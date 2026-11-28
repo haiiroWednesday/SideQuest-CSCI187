@@ -127,3 +127,9 @@ One local collection started at 2026-11-28T19:01:11.210Z against the five regist
 | Qlusion | parked domain, read disabled | unverified | unverified | unverified | unverified |
 
 Zero records were published. ICS start exclusions count UTC-reader rejections, including unsupported timestamp forms. An explicit end in the performance data still needs organizer verification. Resource calendar rows require evidence of open attendance. No source passed hosted acceptance or demonstrated recurring collection in this run. The previously merged #92 server and the reviewed publication path still require an approved durable identity mapping for shared plans. Daven owns this contract and source approvals, Sembiyan reviews material interval changes, Devonny verifies attribution, and Cynthia verifies two-client staging refresh on the chosen release SHA. EventSeries remains deferred under v5.2.1.
+
+### Engineering receipt at 15:08 Pacific on November 28
+
+The live reader recognized 23 entries across four issues. Three had no verified start, 16 had already started, and the four remaining records were separate issue mentions of the same Warriors event, all without an end. The receipt now reports these counts. The reader compares both date and time against the campus clock, including when UTC has already rolled over to the next day. Counts apply only to recognized entries in successfully read issues.
+
+The same afternoon, the public ICS readers produced 0 Engineering, 1 ECP and 7 recreation review candidates, and the ticket reader produced 3 showtimes. The retired Qlusion origin produced a separate failed receipt. Publication count was zero.

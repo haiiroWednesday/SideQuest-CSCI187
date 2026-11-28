@@ -168,3 +168,15 @@ test('independent newsletter collection excludes false starts but retains explic
     ['Workshop', '13:00', '15:00', 'awaiting-review'],
   ])
 })
+
+test('newsletter receipt counts past starts using the campus date across UTC midnight', async () => {
+  const result = await collectEngineeringNewsletters({
+    approvedRead:true, now:new Date('2026-12-02T04:00:00Z'), // December 1 at 20:00 Pacific
+    fetchImpl:async url => response(url.endsWith('current-graduate-students/') ? index :
+      html + '<table><tr><td>Dec</td><td>1</td></tr></table><p>At cutoff</p><p>8:00 p.m., Hall</p>' +
+      '<table><tr><td>Dec</td><td>1</td></tr></table><p>Still upcoming</p><p>8:01 p.m., Hall</p>'),
+  })
+  assert.equal(result.received,10)
+  assert.deepEqual(result.omitted,{missingStart:2,alreadyStarted:4,missingDate:0})
+  assert.deepEqual(result.records.map(r=>r.title),['No end','Still upcoming','No end','Still upcoming'])
+})

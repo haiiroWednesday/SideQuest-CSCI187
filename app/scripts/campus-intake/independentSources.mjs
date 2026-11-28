@@ -1,4 +1,5 @@
 // Independent public source readers. No publication or database access.
+import { campusParts } from './normalize.mjs'
 import { normalizeOrganizerExport } from './organizerExport.mjs'
 import { parseEngineeringNewsletter } from './newsletter.mjs'
 
@@ -68,20 +69,30 @@ export async function collectEngineeringNewsletters({ approvedRead = false, fetc
   if (!approvedRead) throw new Error('Newsletter read approval is required')
   const issues = discoverNewsletterIssues(await readPublic(INDEX, 'text/html', fetchImpl))
   if (!issues.length) throw new Error('No supported newsletter issue links; layout or source changed')
-  const today = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Los_Angeles', year:'numeric', month:'2-digit', day:'2-digit'}).format(now)
+  const current = campusParts(now)
   const records = [], failures = []
+  const omitted = { missingStart: 0, missingDate: 0, alreadyStarted: 0 }
+  let received = 0
   for (const issue of issues) {
     try {
       const html = await readPublic(issue.url, 'text/html', fetchImpl)
       const rows = parseEngineeringNewsletter(html, { ...issue, published: issue.dateAnchor })
       if (!rows.length) throw new Error('No recognized event rows; review issue layout')
-      records.push(...rows.filter(row => row.date && row.date >= today && validStart(row.start))
-        .map(row => ({ ...row, checkedAt: now.toISOString(), dateAnchor: issue.dateAnchor,
-          reviewState: 'awaiting-review' })))
+      received += rows.length
+      for (const row of rows) {
+        if (!validStart(row.start)) { omitted.missingStart++; continue }
+        if (!row.date) { omitted.missingDate++; continue }
+        if (row.date < current.date || (row.date === current.date && row.start <= current.time)) {
+          omitted.alreadyStarted++
+          continue
+        }
+        records.push({ ...row, checkedAt: now.toISOString(), dateAnchor: issue.dateAnchor,
+          reviewState: 'awaiting-review' })
+      }
     } catch (error) { failures.push({ issue: issue.code, error: error.message }) }
   }
   return { provider: 'scu-engineering-newsletter', checkedAt: now.toISOString(),
-    complete: failures.length === 0, issues: issues.map(i => i.code), failures, records }
+    complete: failures.length === 0, issues: issues.map(i => i.code), failures, received, omitted, records }
 }
 
 // Qlusion and other organizers can provide a compatible authorized public JSON feed.
