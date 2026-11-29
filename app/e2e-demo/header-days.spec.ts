@@ -27,6 +27,36 @@ for (const width of [390, 1280]) {
   })
 }
 
+test('desktop navigation stays reachable at the compact breakpoint and with wider font metrics', async ({ page }) => {
+  await open(page, 'discover', 1280)
+  const nav = page.getByRole('navigation', { name: 'SideQuest primary' })
+  await expect(nav).toBeVisible()
+  // Exercise the full-size side of the breakpoint as well as the failing viewport.
+  for (const width of [1259, 1260, 1280, 1281]) {
+    await page.setViewportSize({ width, height: 900 })
+    await noSidewaysScroll(page)
+  }
+
+  // Simulate wider fallback-font metrics without depending on the network or font-loading timing.
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.addStyleTag({ content: '.sq-masthead .sq-nav > :is(.sq-tab, .sq-post) { font-family: Arial, sans-serif !important; font-size: 30px !important; }' })
+  await noSidewaysScroll(page)
+  const controls = await nav.locator('a, button').all()
+  expect(controls.length).toBeGreaterThanOrEqual(5)
+  for (const control of controls) {
+    await expect(control).toBeVisible()
+    const box = (await control.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(1280)
+    const reachable = await control.evaluate(el => {
+      const r = el.getBoundingClientRect()
+      const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+      return el.contains(hit)
+    })
+    expect(reachable).toBe(true)
+  }
+})
+
 test('the week is paper leaves on one line: today the maroon leaf, the chosen leaf pulled forward', async ({ page }) => {
   await open(page, 'discover', 390)
   await expect(page.locator('.sq-dayleaf')).toHaveCount(7)
