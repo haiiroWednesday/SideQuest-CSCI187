@@ -112,3 +112,13 @@ describe('Discover layout in the designed look', () => {
     localStorage.removeItem(DISCOVER_LAYOUT_KEY)
   })
 })
+
+describe('a ticket asked for by ID', () => {
+  it('stays open while the list is still loading, then opens when it arrives (a new post on the live catalog)', () => {
+    saveDiscoverLayout('flip-down')
+    const loading = presentDiscover({ events: [], now: NOW, loading: true })
+    const { rerender } = render(<DiscoverView screen={loading} openId="poetry-2" />)
+    rerender(<DiscoverView screen={presentDiscover({ events, now: NOW })} openId="poetry-2" />)
+    expect(screen.getByRole('region', { name: 'Poetry Reading' })).toBeTruthy()
+  })
+})

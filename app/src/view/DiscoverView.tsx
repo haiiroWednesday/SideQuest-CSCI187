@@ -361,6 +361,10 @@ export function DiscoverView({
   const opened = selected && !selected.fitMark && listedFit?.fitMark ? { ...selected, fitMark: listedFit.fitMark, fitWhy: listedFit.fitWhy } : selected
   useEffect(() => {
     if (!sheetOpen) return
+    // While the list is still loading, a ticket asked for by ID (a new post, a pick on the map) is not
+    // listed yet. Wait for the list instead of closing it: on the live catalog the list reloads right
+    // after a post, and the ticket used to close before it arrived (Nov 29, found on the shared database).
+    if (screen.status === 'loading') return
     if (!showSheet) {
       closeSheet()
       setClosing(false)
