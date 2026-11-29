@@ -42,11 +42,7 @@ export function useSomeday(store?: PersonalStorePort | null) {
   /** Talk to Someday: save the card and link the event the student picked, in one go. */
   const addLinked = (title: string, note: string, eventId: string | null): boolean => {
     if (account) {
-      const added = account.add(title, note)
-      if (!step(added)) return false
-      const id = added.now.items[0]?.id
-      if (eventId && id) step(account.link(id, eventId))
-      return true
+      return step(account.add(title, note, eventId))
     }
     const next = local.add(title, note)
     if (next.error !== null) { setState(next); return false }
