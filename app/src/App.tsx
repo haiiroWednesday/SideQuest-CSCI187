@@ -1,5 +1,5 @@
 // VIEW: compose the shared catalog, posting form and device-local Schedule.
-import { postFoodNotice, presentFoodNotices, presentLeaveNotes, presentStretchAdvice, type FoodNotice } from './controller/presentAdvice'
+import { postFoodNotice, presentFoodNotices, presentLeaveNotes, type FoodNotice } from './controller/presentAdvice'
 import { isEventTag, type EventTag } from './controller/tags'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MapView } from './view/MapView'
@@ -15,6 +15,7 @@ import { useCatalogLiveUpdates } from './view/useCatalogLiveUpdates'
 import { useBrowseDetail } from './view/useBrowseDetail'
 import { useSharedSchedule } from './view/useSharedSchedule'
 import { useSomeday } from './view/useSomeday'
+import type { BusyRange } from './controller/personalClient'
 import { useBusyMarks } from './view/useBusyMarks'
 import type { PersonalStorePort } from './controller/personalClient'
 import { SomedayView } from './view/SomedayView'
@@ -28,12 +29,16 @@ import type { GroupFit } from './view/Social'
 // demo.tsx's dynamic import, so the shipped app never bundles it.
 import type { DesignReviewKit } from './view/DesignReview'
 import { QuietContext } from './view/quietContext'
+import { AccountContext } from './view/accountContext'
 import { trackInputModality } from './view/inputModality'
 import { OnwardContext } from './view/onwardContext'
 import { presentOnward } from './controller/presentOnward'
-import { addBusy, editBusy, dayTime, fillGap, freeMinutesBetween, freeWindows, hasTold, paintMarks, presentMarks, reshapeBusy, type FreeMarks, type When } from './controller/freeMarks'
+import { addBusy, editBusy, addBusyBlocks, dayTime, freeMinutesBetween, freeWindows, hasTold, paintMarks, presentMarks, reshapeBusy, type FreeMarks, type When } from './controller/freeMarks'
 import { BUSY_CLEARED_TEXT, storageNotice } from './controller/planFeedback'
 import type { MarkerProps } from './view/DiscoverView'
+import { FreeMarker } from './view/FreeMarker'
+import { GoogleSetupButton, SetupOnce } from './view/SetupOnce'
+import { markSetupSeen, setupSeen } from './controller/setupOnce'
 import { addPostedId, readPostedIds } from './controller/myPosts'
 // Last stylesheet in: the one type scale for every page in design mode.
 import './view/type-scale.css'
@@ -83,7 +88,7 @@ const pageFromHash = () => {
   return ['#post', '#create-heading'].includes(window.location.hash) ? 'post' : 'discover'
 }
 
-export default function App({ catalog, now, groupSession, emailAuth, realtimeEnabled = false, designReview = false, designKit, quiet = false, signedIn = false, personalStore = null, initialFoodNotices = [] }: {
+export default function App({ catalog, now, groupSession, emailAuth, realtimeEnabled = false, designReview = false, designKit, quiet = false, signedIn = false, personalStore = null, initialFoodNotices = [], seedBusy, googleConnect }: {
   catalog?: ConnectedCatalog
   /** Design review: "food left, come now" notices already shared by hosts. */
   initialFoodNotices?: FoodNotice[]
@@ -93,6 +98,11 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   signedIn?: boolean
   /** Signed in with accounts on: where My Schedule, Someday and busy time are kept. Never built from storage. */
   personalStore?: PersonalStorePort | null
+  /** Design review only: sample busy time, some of it from Google Calendar, for a signed-out page. Never saved. */
+  seedBusy?: readonly BusyRange[]
+  /** Starts the Google Calendar connection from the setup pop-up. The review build passes a stand-in today.
+   *  The live app passes the real one once a SideQuest session survives Google's consent round trip (#94). */
+  googleConnect?: () => void
   /** Design review build: shows the switch between Discover layouts. */
   designReview?: boolean
   /** Design review build only: the groups preview, loaded by demo.tsx with a dynamic import. */
@@ -108,21 +118,29 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const [connection] = useState(() => catalog ?? connectBrowserEventCatalog({}))
   const [page, setPage] = useState(pageFromHash)
   const look = designReview || quiet
-  const routes = groupSession || designReview || signedIn
-    ? { ...baseRoutes, ...(groupSession || designReview ? { groups: '#groups' } : {}), ...(emailAuth ? { onSignOut: emailAuth.signOut } : {}) }
-    : emailAuth?.enabled ? { ...baseRoutes, login: '#login' } : baseRoutes
+  // Sign out shows only to someone signed in. The review build has Groups without an account, so it still offers Sign in.
+  const account = Boolean(groupSession) || signedIn
+  const routes = {
+    ...baseRoutes,
+    ...(groupSession || designReview ? { groups: '#groups' } : {}),
+    ...(account && emailAuth ? { onSignOut: emailAuth.signOut } : {}),
+    ...(!account && emailAuth?.enabled ? { login: '#login' } : {}),
+  }
+  // What the account panel (your picture in the header) can offer on top of the routes.
+  const accountOffers = useMemo(() => ({ googleConnect }), [googleConnect])
   const groupClient = useMemo(() => groupSession
     ? createAuthenticatedGroupClient(groupSession.getAccessToken) : null,
     [groupSession])
   const [freeWindow, setFreeWindow] = useState<FreeWindow>({ date: '', start: '', end: '' })
   const [categories, setCategories] = useState<EventCategory[]>([])
-  const busyMarks = useBusyMarks(personalStore)
+  const busyMarks = useBusyMarks(personalStore, seedBusy)
   const marks: FreeMarks = busyMarks.marks
   const setMarks = busyMarks.setMarks
   const [markDate, setMarkDate] = useState(() => discoverDayFromHash() ?? '')
   const [markWhen, setMarkWhen] = useState<When>('week')
   // "Show all events" stops filtering by free time and changes no marks. Marking again filters again.
   const [showAll, setShowAll] = useState(false)
+  const [setupDone, setSetupDone] = useState(setupSeen)
   // One toast for a change the page made itself (busy time cleared), with Undo.
   const [notice, setNotice] = useState<{ key: string; text: string; undo: () => void } | null>(null)
   const events = useEventCatalog(connection.catalog)
@@ -140,7 +158,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   useEffect(() => {
     if (page === 'schedule') void plans.refresh()
   }, [page, plans.refresh])
-  const markInput = { events: events.events, plannedIds: plans.schedule.ids, now: now?.() ?? new Date(), marks, open: busyMarks.open, mode: busyMarks.mode, when: markWhen }
+  const markInput = { events: events.events, plannedIds: plans.schedule.ids, now: now?.() ?? new Date(), marks, calendar: busyMarks.calendar, open: busyMarks.open, mode: busyMarks.mode, when: markWhen }
   // The bar draws busy time in Busy mode and free time in Free mode; each keeps its own marks.
   const freeMode = busyMarks.mode === 'free'
   const drawn = freeMode ? busyMarks.open : marks
@@ -156,11 +174,11 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
     onDate: setMarkDate,
     onWhen: key => { if (key !== 'week') setMarkDate(''); setShowAll(false); setMarkWhen(key) },
     onAddBusy: (start, end) => { const next = addBusy({ ...drawInput, date: markModel.date }, start, end); if (next) setDrawn(next); return next !== null },
-    onFillGap: w => { setShowAll(false); setMarks(fillGap(markInput, w)) },
     onReshape: (from, first, last) => setDrawn(reshapeBusy({ ...drawInput, date: markModel.date }, from, first, last)),
     onUnbusy: r => setDrawn(paintMarks({ ...drawInput, date: markModel.date }, r.first, r.last, false)),
     // Filter only: every busy and free mark stays.
     onClear: hasTold(markInput) && !showAll ? () => { setShowAll(true); setMarkWhen('week') } : null,
+    fitFilter: hasTold(markInput) ? { on: !showAll, toggle: () => { setShowAll(v => !v); setMarkWhen('week') } } : null,
     // Wipes busy time, so the toast that follows offers Undo.
     onClearBusy: Object.keys(marks).length ? () => {
       const before = marks
@@ -169,6 +187,13 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
     } : null,
     // Nov 25, Cyn: "just keep the busy one". The Busy/Free switch is no longer offered (onMode left out).
     onEditBusy: (r, start, end) => { const next = editBusy({ ...drawInput, date: markModel.date }, r, start, end); if (next) setDrawn(next); return next !== null },
+    // Busy time from a sentence, the mic or a calendar file: laid down in one change, with Undo.
+    onBringIn: blocks => {
+      const before = marks
+      setShowAll(false); setMarks(addBusyBlocks(markInput, blocks))
+      setNotice({ key: `busy-in-${Date.now()}`, text: `Added ${blocks.length} busy ${blocks.length === 1 ? 'time' : 'times'}.`, undo: () => setMarks(before) })
+      return blocks.length
+    },
     social: designReview,
   }
   const [eventTags, setEventTags] = useState<EventTag[]>([])
@@ -206,14 +231,15 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const schedule = useScheduleScreen(withPreview({
     ...plans.schedule, loading: plans.loading, unresolvedIds: plans.unresolvedIds, ownTime,
   }, previewEvent), now?.())
+  // "My day" opens My Schedule on one plan: the week opens that plan's day, so the timeline under it shows it.
+  const focusDay = dayFocus ? schedule.days.find(d => d.events.some(e => e.id === dayFocus))?.date ?? null : null
+  useEffect(() => { if (focusDay) setMarkDate(focusDay) }, [focusDay])
   // The My Schedule tab's badge: clashes among real plans on upcoming days. A "My day" preview is not a plan, so it never counts.
   const clashCount = previewEvent ? presentSchedule({ ...plans.schedule }, now?.()).clashCount : schedule.clashCount
   const [postedIds, setPostedIds] = useState(() => readPostedIds())
   const nowDate = now?.() ?? new Date()
   const fittingIds = discover.days.flatMap(day => day.events.filter(stub => stub.fit === 'fits').map(stub => stub.id))
   const leaveNotes = look ? presentLeaveNotes({ events: events.events, fittingIds, plannedIds: plans.schedule.ids }) : undefined
-  const stretchAdvice = look && discover.status === 'ready'
-    ? presentStretchAdvice({ events: events.events, windows: markModel.windows, plannedIds: plans.schedule.ids, now: nowDate }) : []
   const foodModels = presentFoodNotices({ notices: foodNotices, events: events.events, now: nowDate })
   const foodControlFor = (id: string) => {
     if (!designReview || !postedIds.includes(id)) return null
@@ -256,7 +282,8 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const [mapPick, setMapPick] = useState<string | null>(null)
   const openFromMap = useCallback((id: string) => {
     setMapPick(id)
-    window.location.hash = '#discover'
+    // The ticket opens in the full list, the See all step.
+    window.location.hash = '#discover/events'
     details.open(id)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [details.open])
@@ -264,7 +291,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
     ? 'Public campus events. Your plans, ideas and busy time are saved to your account. Times are in California time.'
     : connection.shared
     ? 'Public campus events. Personal plans stay on this device. Times are in California time.'
-    : 'Posts are saved in this browser only. Dates and times use California time. Personal plans stay on this device.'
+    : 'Saved on this device · Pacific Time'
 
   // Action feedback is temporary: it appears as a toast and leaves on its own.
   // My Schedule already shows its own lasting states (unreadable plans, details
@@ -282,7 +309,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   // A toast that reports a plan change offers Undo, which makes the opposite change.
   const change = plans.change && plans.change.revision === feedbackRevision ? plans.change : null
   const undo = change ? () => { void (change.kind === 'added' ? plans.removeMany(change.ids) : plans.addMany(change.ids)) } : undefined
-  if (plans.message && !showWarning) toasts.push({ key: `message-${feedbackRevision}`, tone: 'success', text: plans.message, action: added ? toSchedule : undefined, undo })
+  if (plans.message && !showWarning) toasts.push({ key: `message-${feedbackRevision}`, tone: 'success', text: look ? plans.message.replace(/^(Removed from My Schedule)\. The original event has not been deleted\.$/, '$1') : plans.message, action: added ? toSchedule : undefined, undo })
   if (showWarning && plans.warning) toasts.push({ key: `warning-${feedbackRevision}`, tone: 'warning', text: plans.warning, action: { label: 'Check My Schedule', href: routes.schedule }, undo })
   if (notice) toasts.push({ key: notice.key, tone: 'success', text: notice.text, undo: notice.undo })
   if (plans.error && !(page === 'schedule' && plans.schedule.blocked)) toasts.push({ key: `error-${feedbackRevision}`, tone: 'error', text: plans.error,
@@ -311,7 +338,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
             openFromMap(id)
           }} />
       ) : page === 'schedule' ? (
-        <ScheduleTrailView screen={schedule} routes={routes} accountStorage={Boolean(personalStore)} now={now?.() ?? new Date()} focusId={dayFocus}
+        <ScheduleTrailView screen={schedule} routes={routes} week={look ? <FreeMarker {...marker} onClear={null} fitText={null} /> : null} day={look ? marker.model.week.find(d => d.selected)?.date ?? null : null} weekDates={look ? marker.model.week.map(d => d.date) : undefined} accountStorage={Boolean(personalStore)} now={now?.() ?? new Date()} focusId={dayFocus}
           onPlan={id => { void plans.add(id) }}
           onRemove={id => { void plans.remove(id) }} onRemoveMany={ids => { void plans.removeMany(ids) }} onRecover={plans.recover}
           onRetry={() => { void plans.refresh() }} />
@@ -320,6 +347,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
           ideas={someday.items} accountStorage={Boolean(personalStore)} blocked={someday.blocked} error={someday.error}
           events={events.events} plannedIds={plans.schedule.ids} routes={routes}
           onAdd={someday.add}
+          onAddLinked={(title, note, eventId) => someday.addLinked(title, note, eventId && events.events.some(e => e.id === eventId) ? eventId : null)}
           onLink={(id, eventId) => {
             if (eventId === null || events.events.some(event => event.id === eventId)) {
               someday.link(id, eventId)
@@ -358,14 +386,20 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
             onPlan={id => { void plans.add(id) }} onRemove={id => { void plans.remove(id) }} onFreeWindowChange={setFreeWindow}
             onCategoryChange={id => setCategories(c => toggleCategory(c, id))} marker={look ? marker : undefined} openId={mapPick} key={mapPick ?? 'list'} layoutSwitcher={false}
             onTagsChange={tags => setEventTags(tags.filter(isEventTag))} foodNotices={foodModels}
-            stretchAdvice={stretchAdvice} leaveNotes={leaveNotes}
-            onPlanMany={ids => { void plans.addMany(ids) }}
+            leaveNotes={leaveNotes}
             foodControlFor={foodControlFor} onShareFood={shareFood} />
       )
   return (
+    <AccountContext.Provider value={accountOffers}>
     <QuietContext.Provider value={look}>
       <ClashCountContext.Provider value={clashCount}>
       <OnwardContext.Provider value={onwardFor}>
+      {/* Setup, once: the first open with no busy time and no Google Calendar. Any answer ends it for good. */}
+      {look && !setupDone && page === 'discover' && !events.loading && busyMarks.ready && !hasTold({ ...markInput, when: 'week' }) && !Object.keys(busyMarks.calendar ?? {}).length && (
+        <SetupOnce onSkip={() => { markSetupSeen(); setSetupDone(true) }}
+          google={googleConnect ? <GoogleSetupButton onConnect={() => { markSetupSeen(); setSetupDone(true); googleConnect() }} /> : null}
+          onAddBusy={() => { markSetupSeen(); setSetupDone(true); window.location.hash = '#schedule' }} />
+      )}
       {designReview && designKit
         ? <designKit.Providers events={events.events} plannedIds={plans.schedule.ids} now={nowFn} myFree={myFree} groupFit={groupFit} onGroupFit={setGroupFit}>{content}</designKit.Providers>
         : content}
@@ -373,5 +407,6 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
       </OnwardContext.Provider>
       </ClashCountContext.Provider>
     </QuietContext.Provider>
+    </AccountContext.Provider>
   )
 }

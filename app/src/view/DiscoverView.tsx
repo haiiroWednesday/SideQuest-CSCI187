@@ -1,7 +1,9 @@
 // VIEW: draw the Discover screen the Controller prepared. No storage, matching,
 // clock reads, date or time comparisons, or Model imports belong here.
-import { TagFilters, FoodNowBoard, StretchAdviceList, LeaveNote, StubTags, FoodNowControl } from './TimeAdvice'
-import type { StretchAdvice, FoodNoticeModel } from '../controller/presentAdvice'
+import { RoseBird } from './RoseBird'
+import { TagFilters, FoodLeftNote, LeaveNote, StubTags, FoodNowControl } from './TimeAdvice'
+import { discoverStepRoute, type DiscoverStep } from '../controller/discoverSteps'
+import { foodFirst, type FoodNoticeModel } from '../controller/presentAdvice'
 import { categoryStyle } from './categoryColors'
 import { categoryOfPlan } from '../controller/eventCategory'
 import { Icon } from './Icon'
@@ -20,14 +22,16 @@ import logoUrl from './assets/sidequest-logo-red.svg'
 import drawingUrl from './assets/mission-arcade-trail.svg'
 import { EventDetailContent, type SelectedDetailState } from './EventDetailContent'
 import { FreeWindowForm } from './FreeWindowForm'
-import { FreeMarker } from './FreeMarker'
 import { Bookmark, NowMark } from './Marks'
 import { shownHost } from './shownHost'
 import { shortDay, useQuiet } from './quietContext'
-import type { MarkMode, MarkModel, MarkRun, MarkWindow, When } from '../controller/freeMarks'
+import { AccountButton } from './AccountPanel'
+import type { MarkMode, MarkModel, MarkRun, When } from '../controller/freeMarks'
 import { useClashCount } from './clashCount'
 import { Greetings, stampFormatFor } from './Greetings'
+import { eventPhoto } from '../controller/eventPhotos'
 import './materials.css'
+import './headfuse.css'
 import './card-fit.css'
 import { CategoryFilters } from './CategoryFilters'
 import { AiDiscoverPanel } from './AiDiscoverPanel'
@@ -37,7 +41,7 @@ import { useMobileDetailFocus, usePhoneViewport } from './useMobileDetailFocus'
 import { FlipCard, boxOf, slideOthers, snapCards, type Box } from './FlipCard'
 import { readDiscoverLayout, saveDiscoverLayout, type DiscoverLayout } from '../controller/viewPreferences'
 import { MAP_FITS_ROUTE } from '../controller/presentMap'
-import { useInboxCount } from './Social'
+import { GroupFitNote, useInboxCount } from './Social'
 import './fit-map-link.css'
 import { GoingFaces, useGoing } from './FriendsGoing'
 import { FitMark } from './FitMark'
@@ -90,6 +94,8 @@ export function SideQuestHeader({
   const current = (key: typeof active) => (active === key ? 'page' : undefined)
   // New open invites and answers since Groups was last open. Zero outside the design review.
   const inbox = useInboxCount()
+  // The designed look keeps signing in and out in the account panel (your picture, top right), not in the tabs.
+  const designed = useQuiet()
   return (
     <header className="sq-masthead">
       <div className="sq-masthead-inner">
@@ -124,12 +130,12 @@ export function SideQuestHeader({
               {inbox > 0 && <><b className="sq-badge sq-badge-inbox" aria-hidden="true">{inbox}</b><span className="sq-visually-hidden">, {inbox} new</span></>}
             </a>
           )}
-          {routes.login && (
+          {!designed && routes.login && (
             <a aria-current={current('login')} className="sq-tab sq-tab-login" href={routes.login}>
               <i className="sq-ic" aria-hidden="true"><Icon name="login" /></i><span>Sign in</span>
             </a>
           )}
-          {routes.onSignOut && (
+          {!designed && routes.onSignOut && (
             <button type="button" className="sq-tab sq-tab-signout" onClick={routes.onSignOut}>
               <i className="sq-ic" aria-hidden="true"><Icon name="login" /></i><span>Sign out</span>
             </button>
@@ -140,22 +146,24 @@ export function SideQuestHeader({
             </a>
           )}
         </nav>
+        {designed && <AccountButton routes={routes} />}
       </div>
     </header>
   )
 }
 
 /** A closed card in the Discover list. Redraws only when what it shows changes. */
-const ListStub = memo(function ListStub({ stub, selected, onOpen, note }: { stub: StubModel; selected: boolean; onOpen: (id: string) => void; note?: { text: string; warn: boolean } }) {
+const ListStub = memo(function ListStub({ stub, selected, onOpen, note, foodLeft }: { stub: StubModel; selected: boolean; onOpen: (id: string) => void; note?: { text: string; warn: boolean }; foodLeft?: number }) {
   const going = useGoing()?.going(stub.id)
   return (
     <EventStub face stub={stub} selected={selected} dim={stub.fit === 'outside'} onSelect={() => onOpen(stub.id)} extraLabel={going?.label}>
       {stub.planned && <span className="sq-planned-mark"><Bookmark label="In My Schedule" /></span>}
       <GoingFaces eventId={stub.id} />
+      <FoodLeftNote minutes={foodLeft} />
       <LeaveNote note={note} />
     </EventStub>
   )
-}, (a, b) => a.selected === b.selected && a.onOpen === b.onOpen && a.note?.text === b.note?.text && JSON.stringify(a.stub) === JSON.stringify(b.stub))
+}, (a, b) => a.selected === b.selected && a.onOpen === b.onOpen && a.note?.text === b.note?.text && a.foodLeft === b.foodLeft && JSON.stringify(a.stub) === JSON.stringify(b.stub))
 
 export type MarkerProps = {
   model: MarkModel
@@ -164,14 +172,17 @@ export type MarkerProps = {
   onDate: (date: string) => void
   onWhen: (key: When) => void
   onAddBusy: (start: string, end: string) => boolean
-  onFillGap: (w: MarkWindow) => void
   onUnbusy: (run: Pick<MarkRun, 'first' | 'last'>) => void
   /** A drag on the day bar. `from` is the busy stretch that was picked up, or null for a new one. */
   onReshape: (from: { first: number; last: number } | null, first: number, last: number) => void
   /** Typed new times for one busy time. */
   onEditBusy?: (run: MarkRun, start: string, end: string) => boolean
+  /** Busy time from a sentence, the mic or a calendar file. Returns how many stretches landed. */
+  onBringIn?: (blocks: { date: string; start: string; end: string }[]) => number
   /** "Show all events": stop filtering by free time, keep every mark. */
   onClear: (() => void) | null
+  /** The free-time filter as a chip beside the kinds. Null until there is busy or free time to filter by. */
+  fitFilter?: { on: boolean; toggle: () => void } | null
   /** "Clear busy time": remove all busy marks (with Undo). */
   onClearBusy?: (() => void) | null
   /** The Busy/Free switch on the day bar. */
@@ -206,6 +217,7 @@ export function EventStub({ stub, selected = false, dim = false, onSelect, child
   const BodyTag = onSelect ? 'span' : 'div'
   // The ticket's name stays its title. The fit mark is read after it, as its description.
   const fitId = useId()
+  const photo = eventPhoto(stub.title)
   const body = (
     <>
       <span className="sq-stub-time">
@@ -231,7 +243,7 @@ export function EventStub({ stub, selected = false, dim = false, onSelect, child
         <StubTags labels={stub.tagLabels} source={stub.tagSourceText} />
         {children}
       </BodyTag>
-      {face && !compact && <span className={`sq-stub-stamp sq-stamp-${stampFormatFor(stub.title)}`} aria-hidden="true"><span className="sq-stamp-paper"><Greetings location={stub.location} format={stampFormatFor(stub.title)} /></span></span>}
+      {face && !compact && <span className={`sq-stub-stamp sq-stamp-${photo?.shape ?? stampFormatFor(stub.title)}`} aria-hidden="true"><span className="sq-stamp-paper">{photo ? <img className="sq-greet sq-photo" src={photo.src} alt="" /> : <Greetings location={stub.location} format={stampFormatFor(stub.title)} />}</span></span>}
     </>
   )
   // The grey outline is a filter on this wrapper. It traces only the ticket, never text placed beside it.
@@ -277,9 +289,6 @@ export type DiscoverViewProps = {
   onTagsChange?: (tags: string[]) => void
   /** Live "food left, come now" notices from hosts. */
   foodNotices?: readonly FoodNoticeModel[]
-  /** One pick, and a short plan, for each free stretch. */
-  stretchAdvice?: readonly StretchAdvice[]
-  onPlanMany?: (ids: string[]) => void
   /** "Leave by 1:42pm for Chem lab" on fitting cards, keyed by event ID. */
   leaveNotes?: ReadonlyMap<string, { text: string; warn: boolean }>
   /** The host's "food left" control on their own live event; null where it doesn't apply. */
@@ -292,7 +301,7 @@ const LAYOUT_NAMES: [DiscoverLayout, string][] = [['panel', 'Side panel'], ['fli
 export function DiscoverView({
   screen: listed, onRetry, onPlan, onRemove, onFreeWindowChange, onCategoryChange, routes, sourceNote, aiSearchEnabled = false,
   detail, onSelectEvent, onRetryDetail, openId = null, layoutSwitcher = false, marker,
-  onTagsChange, foodNotices = [], stretchAdvice = [], onPlanMany, leaveNotes, foodControlFor, onShareFood,
+  onTagsChange, foodNotices = [], leaveNotes, foodControlFor, onShareFood,
 }: DiscoverViewProps) {
   const quiet = useQuiet()
   // With the day bar, every ticket on a day the student has told us about carries its fit mark.
@@ -304,14 +313,37 @@ export function DiscoverView({
   const resultsHeading = useRef<HTMLHeadingElement>(null)
   const trigger = useRef<HTMLElement | null>(null)
   const phone = usePhoneViewport()
-  const [layout, setLayout] = useState<DiscoverLayout>(() => readDiscoverLayout())
+  // The designed look opens a ticket in place (Cyn's pick). The side panel stays the plain look's default.
+  const designed = useQuiet()
+  const [layout, setLayout] = useState<DiscoverLayout>(() => readDiscoverLayout(undefined, designed ? 'flip-down' : 'panel'))
   const flip = layout !== 'panel'
   const [flipFrom, setFlipFrom] = useState<Box | null>(null)
   const [closing, setClosing] = useState(false)
   const list = useRef<HTMLDivElement>(null)
   const before = useRef<Map<string, Box> | null>(null)
   const closeSheet = useCallback(() => setSheetOpen(false), [])
-  const stubs = screen.days.flatMap(day => day.events)
+  // Nov 27 (D6): with the busy-time week, Discover is two steps (When, then Events), each at its own address. Without it
+  // (no designed look) everything stays on one page, as before.
+  const stepped = Boolean(marker)
+  // Discover is the list of events (Nov 28). The week lives in My Schedule, so there is one step and no step bar.
+  const step: DiscoverStep = 'events'
+  const [pendingOpen, setPendingOpen] = useState<string | null>(null)
+  const shows = (s: DiscoverStep) => !stepped || step === s
+  const goStep = (s: DiscoverStep) => { window.location.hash = discoverStepRoute(s) }
+  // A new step starts at its top, with focus on its heading, like a new page does.
+  const firstStep = useRef(true)
+  useEffect(() => {
+    if (firstStep.current) { firstStep.current = false; return }
+    try { window.scrollTo(0, 0) } catch { /* not available (tests) */ }
+    const heading = document.querySelector<HTMLElement>('main h1')
+    if (!heading) return
+    if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1')
+    heading.focus({ preventScroll: true })
+  }, [step])
+  // Leftover food: the notice rides on the event's own ticket, and that ticket leads its day.
+  const days = foodFirst(screen.days, foodNotices)
+  const foodLeft = new Map(foodNotices.map(n => [n.eventId, n.minutesLeft]))
+  const stubs = days.flatMap(day => day.events)
   const requested = stubs.find(stub => stub.id === requestedId)
   const showSheet = sheetOpen && ((!phone && !flip) || requested !== undefined)
   const modal = flip ? layout === 'lift' && showSheet : phone && showSheet
@@ -322,6 +354,10 @@ export function DiscoverView({
   // ticket can never replace this ticket's details.
   const verified = listedSelection && detail?.id === listedSelection.id ? detail : null
   const selected = verified?.status === 'ready' ? verified.stub : listedSelection
+  // The freshly checked ticket comes from the catalog, which knows nothing about the student's time:
+  // it borrows the fit mark and its reasons from the listed ticket.
+  const listedFit = selected ? screen.days.flatMap(day => day.events).find(event => event.id === selected.id) : undefined
+  const opened = selected && !selected.fitMark && listedFit?.fitMark ? { ...selected, fitMark: listedFit.fitMark, fitWhy: listedFit.fitWhy } : selected
   useEffect(() => {
     if (!sheetOpen) return
     if (!showSheet) {
@@ -404,7 +440,7 @@ export function DiscoverView({
     </>
   }
   const detailFor = (stub: StubModel) => (
-    <EventDetailContent selected={selected?.id === stub.id ? selected : stub} verified={verified} onRetryDetail={onRetryDetail} onPlan={onPlan} onRemove={onRemove} planningBlocked={screen.planningBlocked} onClose={requestClose}
+    <EventDetailContent selected={opened?.id === stub.id ? opened : stub} verified={verified} onRetryDetail={onRetryDetail} onPlan={onPlan} onRemove={onRemove} planningBlocked={screen.planningBlocked} onClose={requestClose}
       extras={detailExtras(stub)} />
   )
   // Opening a card re-renders Discover; unchanged cards skip it (that render was the lag on phones).
@@ -413,17 +449,27 @@ export function DiscoverView({
   const pills = (stub: StubModel) => <>
     {stub.planned && <span className="sq-planned-mark"><Bookmark label="In My Schedule" /></span>}
     <GoingFaces eventId={stub.id} />
+    <FoodLeftNote minutes={foodLeft.get(stub.id)} />
     <LeaveNote note={stub.fit === 'fits' ? leaveNotes?.get(stub.id) : undefined} />
   </>
   // A pick or a food notice opens its card in the list, like a tap on the map does.
   const openListed = (id: string) => {
     if (!stubs.some(s => s.id === id)) return
+    // From another step, the ticket opens in the full list.
+    if (stepped && step !== 'events') { setPendingOpen(id); goStep('events'); return }
     openRef.current(id, null)
     requestAnimationFrame(() => document.querySelector(`[data-flip-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center' }))
   }
   // There is one campus map, on the Map tab (owner decision, Nov 25). Discover used to carry a List/Map
   // switch with its own copy. Now a link takes the events that fit there, with "Fits my free time" on.
   const someFit = stubs.some(stub => stub.fit === 'fits')
+  useEffect(() => {
+    if (step !== 'events' || !pendingOpen) return
+    const id = pendingOpen
+    setPendingOpen(null)
+    openListed(id)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, pendingOpen])
   // Arriving with a pick (from the map): bring its card into view on wide screens.
   useEffect(() => {
     if (!openId || phone) return
@@ -436,40 +482,37 @@ export function DiscoverView({
     <div className="sq-discover-page">
       <div inert={modal || undefined}><SideQuestHeader routes={routes} plannedCount={screen.plannedCount} /></div>
       <main className="sq-main" id="content">
-        {marker ? <div inert={modal || undefined}>
-          <FreeMarker {...marker}
-            fitText={marker.onClear && ready ? screen.fitLine ?? null : null} />
-        </div> : <section inert={modal || undefined} className="sq-hero" aria-labelledby="sq-discover-title">
+        {marker ? null : <section inert={modal || undefined} className="sq-hero" aria-labelledby="sq-discover-title">
           <h1 id="sq-discover-title">More to do. <em>Right here.</em></h1>
           {/* Original drawing, not an SCU mark. The red trail ending in an X is the side quest. */}
           <img className="sq-campus-drawing" src={drawingUrl} alt="" aria-hidden="true" />
         </section>}
 
-        {/* The pick for your free time comes first; filters sit just above the list they filter. */}
-        {ready && <div inert={modal || undefined}>
-          <FoodNowBoard notices={foodNotices} onOpen={openListed} />
-          {marker && onPlanMany && <StretchAdviceList items={stretchAdvice} onOpen={openListed} onPlanAll={onPlanMany} blocked={screen.planningBlocked}
-            fitMarks={new Map(stubs.flatMap(stub => stub.fitMark ? [[stub.id, stub.fitMark] as const] : []))} />}
+        {stepped && step === 'events' && <div className="sq-step-head sq-step-head-events">
+          <h1 id="sq-step-events">{someFit ? 'What fits your free time' : 'Events'}</h1>
+          {ready && <p>{screen.fitLine ?? `${screen.count} ${screen.count === 1 ? 'event' : 'events'}`}</p>}
+          {/* "Fits everyone who shared in …", with the way back, when Groups sent you here. */}
+          {marker?.social && <GroupFitNote />}
         </div>}
-        {onCategoryChange && <div inert={modal || undefined}>
+        {onCategoryChange && shows('events') && <div inert={modal || undefined} className={stepped ? 'sq-step-filters' : undefined}>
           <CategoryFilters categories={screen.categories} onChange={onCategoryChange} />
-          {screen.tagFilters && onTagsChange && <TagFilters model={screen.tagFilters} onChange={onTagsChange} />}
+          {screen.tagFilters && onTagsChange && <TagFilters model={screen.tagFilters} onChange={onTagsChange} fit={stepped ? marker?.fitFilter ?? null : null} />}
         </div>}
 
         {free && onFreeWindowChange && !marker && <FreeWindowForm free={free} ready={ready} onWindowChange={onFreeWindowChange} disabledByDialog={modal} />}
-        {aiSearchEnabled && <div inert={modal || undefined}>
+        {aiSearchEnabled && shows('events') && <div inert={modal || undefined}>
           <AiDiscoverPanel visibleEventIds={stubs.map(item => item.id)} onChoose={id => {
             if (!stubs.some(item => item.id === id)) return
-            openStub(id, null)
+            if (stepped) openListed(id); else openStub(id, null)
           }} />
         </div>}
-
-        {marker && ready && someFit && routes?.map && (
+        {marker && ready && someFit && routes?.map && shows('events') && (
           <p className="sq-look-links sq-fit-map-links" inert={modal || undefined}>
             <a className="sq-look-link sq-fit-map-link" href={MAP_FITS_ROUTE}>See these on the map</a>
           </p>
         )}
 
+        {shows('events') && <>
         <div className={`sq-board${flip ? ' sq-flipmode' : ''}`}>
           <section inert={modal || undefined} className="sq-results" aria-labelledby="sq-events-heading">
             <h2 id="sq-events-heading" ref={resultsHeading} tabIndex={-1} className="sq-visually-hidden">{screen.headingText}</h2>
@@ -490,6 +533,7 @@ export function DiscoverView({
               </div>
             ) : screen.status === 'empty' || (screen.status === 'ready' && screen.count === 0) ? (
               <div className="sq-message sq-message-empty">
+                {designed && <RoseBird act="tilt" />}
                 <h3>{free?.active ? 'No events fit this window.'
                   : screen.categories.chosen.length > 0 ? (screen.categories.chosen.length > 1 ? 'No events in these categories.' : 'No events in this category.')
                   : 'No events to show yet.'}</h3>
@@ -504,7 +548,7 @@ export function DiscoverView({
               </div>
             ) : (
               <div className="sq-trail" ref={list}>
-                {screen.days.map(day => (
+                {days.map(day => (
                   <section key={day.date} aria-label={day.long} className={`sq-trail-day${day.isToday ? ' sq-today' : ''}`}>
                     <DayBubble dow={day.dow} dayNumber={day.dayNumber} monthTag={day.monthTag} />
                     <h3 className="sq-day" id={`sq-day-${day.date}`}>{quiet ? <QuietDayName tag={day.tag} long={day.long} /> : <><span>{day.tag}</span>{day.long}</>}</h3>
@@ -522,7 +566,7 @@ export function DiscoverView({
                         return (
                           <li key={stub.id} data-flip-id={stub.id} className={isOpen ? 'sq-flip-hidden' : undefined}>
                             <ListStub stub={stub} selected={!flip && selected?.id === stub.id} onOpen={openStable}
-                              note={stub.fit === 'fits' ? leaveNotes?.get(stub.id) : undefined} />
+                              note={stub.fit === 'fits' ? leaveNotes?.get(stub.id) : undefined} foodLeft={foodLeft.get(stub.id)} />
                           </li>
                         )
                       })}
@@ -530,13 +574,13 @@ export function DiscoverView({
                   </section>
                 ))}
                 {routes?.post && (
-                  <div className="sq-endcap2"><p>That's everything.</p><a className="sq-plan-button sq-endcap-post" href={routes.post}>Post an event</a></div>
+                  <div className="sq-endcap2">{designed && <RoseBird act="sip" />}<p>That's everything.</p><a className="sq-plan-button sq-endcap-post" href={routes.post}>Post an event</a></div>
                 )}
               </div>
             )}
           </section>
           {ready && !flip && <aside ref={sheet} className={`sq-sticker${showSheet ? ' sq-open' : ''}`} hidden={phone && !showSheet} role={modal ? 'dialog' : undefined} aria-modal={modal || undefined} aria-labelledby="sq-detail-title">
-            <EventDetailContent selected={selected} verified={verified} onRetryDetail={onRetryDetail} onPlan={onPlan} onRemove={onRemove} planningBlocked={screen.planningBlocked} onClose={closeSheet}
+            <EventDetailContent selected={opened} verified={verified} onRetryDetail={onRetryDetail} onPlan={onPlan} onRemove={onRemove} planningBlocked={screen.planningBlocked} onClose={closeSheet}
               extras={detailExtras(selected)} />
           </aside>}
         </div>
@@ -554,6 +598,7 @@ export function DiscoverView({
             </ul>
           </section>
         )}
+        </>}
         {!flip && <div className={`sq-scrim${showSheet && selected && ready ? ' sq-open' : ''}`} aria-hidden="true" onClick={closeSheet} />}
         {layout === 'lift' && openFlipId && selected && (
           <FlipCard key={openFlipId} mode="lift" from={flipFrom} phone={phone} closing={closing} onClosed={finishClose}

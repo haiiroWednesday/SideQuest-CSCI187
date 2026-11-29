@@ -1,6 +1,7 @@
 // CONTROLLER: share typed presentation models and event/date formatters.
 // Clock-sensitive presenters accept injected time for deterministic tests.
 import { EVENT_SOURCE_TEXT, TAG_SOURCE_TEXT, isEventSource, isEventTag, isTagSource, tagLabel } from '../model/eventTags'
+import type { FitWhy } from './presentFitWhy'
 import { clockText, toMinutes, type LegacyCampusEvent } from '../model/events'
 import { attendOf } from '../model/attend'
 import type { EventCategory, EventCategorySelection } from '../model/eventCategories'
@@ -65,6 +66,8 @@ export type StubModel = {
   /** The fit mark: the free stretch around the event and where the event sits in it.
    *  Left out when nothing is known about the student's time that day. */
   fitMark?: FitMarkModel
+  /** Why it fits, almost fits or does not, for the opened ticket. Set together with fitMark. */
+  fitWhy?: FitWhy
 }
 
 export type DayModel = {
