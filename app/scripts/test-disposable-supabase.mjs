@@ -113,13 +113,13 @@ async function signIn(identity) {
   const page = await context.newPage()
   console.log('Checking current login UI for a disposable account.')
   await page.goto(base + '/#login')
-  await page.getByLabel('Santa Clara email', { exact: true }).fill(identity.email)
-  await page.getByRole('button', { name: 'Email me a code', exact: true }).click()
+  await page.getByLabel('SCU email address', { exact: true }).fill(identity.email)
+  await page.getByRole('button', { name: 'Send code', exact: true }).click()
   await page.getByLabel('Verification code', { exact: true }).waitFor()
   await page.getByLabel('Verification code', { exact: true }).fill(await readCode(identity.email))
   // This response is intercepted only in the test harness; never log its body.
   const verified = page.waitForResponse(r => new URL(r.url()).pathname === '/api/auth/verify-code')
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await page.getByRole('button', { name: 'Verify', exact: true }).click()
   const response = await verified
   check(response.status() === 200, 'Real OTP verification failed.')
   const session = await response.json()
@@ -260,7 +260,7 @@ try {
   check(logout.status() === 200 && (await logout.json()).revoked === true,
     'Application did not confirm provider logout.')
   await b.page.getByRole('status').filter({ hasText: 'Signed out of this session.' }).waitFor()
-  await b.page.getByLabel('Santa Clara email', { exact: true }).waitFor()
+  await b.page.getByLabel('SCU email address', { exact: true }).waitFor()
   check(await b.page.getByRole('button', { name: 'Sign out', exact: true }).count() === 0,
     'Logged-out tab still offers a private session.')
   await expectStatus(await app(path, a.token), 200, 'Organizer remains signed in')
