@@ -7,7 +7,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { createEventCatalog, type EventCatalogPort, type EventRow, type EventTable, type NewEventRow } from './eventCatalog'
 
 const EVENT_COLUMNS = 'id,title,host_name,description,location,event_date,start_time,end_time'
-// SCU posting-policy columns, added by supabase/proposals/20261125010000_event_access_contact_REVIEW_ONLY.sql (review only, not applied).
+// Legacy optional metadata columns from a withdrawn proposal; never required for normal posts.
 const ACCESS_COLUMNS = ',organizer,contact,accessibility,host_kind'
 // Host-set tags (free food, guest speaker, ...), added by 20261125020000_event_tags.sql.
 const TAG_COLUMNS = ',tags,tags_by'
@@ -43,7 +43,7 @@ export type EventSchemaReport = { access: boolean | 'unknown'; tags: boolean | '
 export type CheckedEventTable = EventTable & { checkSchema(): Promise<EventSchemaReport> }
 
 export const ACCESS_COLUMNS_MISSING = 'Schema check: public.events has no organizer, contact, accessibility or host_kind column. ' +
-  'Apply supabase/proposals/20261125010000_event_access_contact_REVIEW_ONLY.sql after approval. Posts requiring these fields are rejected.'
+  'The 20261125010000_event_access_contact proposal is withdrawn. Posts requiring these legacy fields are rejected.'
 export const TAG_COLUMNS_MISSING = 'Schema check: public.events has no tags or tags_by column. ' +
   'Apply supabase/migrations/20261125020000_event_tags.sql after approval. Tagged posts are rejected.'
 export const ATTEND_COLUMN_MISSING = 'Schema check: public.events has no attend column. ' +

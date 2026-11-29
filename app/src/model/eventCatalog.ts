@@ -20,8 +20,7 @@ export type CampusEvent = {
   organizer?: string     // primary student organizer
   contact?: string       // their email address or phone number
   accessibility?: string // the Access Policy Statement, always accessStatement(organizer, contact)
-  // Who hosts it. Student organization events must carry the statement; university
-  // department events may skip it (team decision, Nov 24). Absent on older events.
+  // Optional legacy host metadata. It does not affect posting eligibility.
   hostKind?: HostKind
   // Optional host-set attributes students can filter on (free food, guest speaker, ...).
   tags?: EventTag[]
@@ -37,20 +36,13 @@ export type CampusEvent = {
 export const HOST_KINDS = ['student-org', 'department'] as const
 export type HostKind = typeof HOST_KINDS[number]
 export const isHostKind = (value: unknown): value is HostKind => (HOST_KINDS as readonly unknown[]).includes(value)
-/** SCU's ADA/504 statement, organizer contact and space check on Post. Off (Cyn, Nov 24): it adds
- *  friction for hosts without giving students anything they use, and it is not an extra-credit item.
- *  The fields stay optional, so imported events that carry them keep them. */
-export const ACCESS_POLICY_ON = false
-// A post with no host kind is held to the student organization rule, the stricter one.
-const needsStatement = (draft: Pick<EventDraft, 'hostKind'>) => draft.hostKind !== 'department'
 // The statement exists only when both of its blanks are filled.
 function builtStatement(organizer: unknown, contact: unknown): string | undefined {
   const name = String(organizer ?? '').trim(), reach = String(contact ?? '').trim()
   return name && reach ? accessStatement(name, reach) : undefined
 }
 
-// A post also confirms its room or space is booked (SCU: advertise only after confirmation).
-// The confirmation gates posting and is not stored.
+// Compatibility for old clients: spaceConfirmed is accepted but never required or stored.
 export type EventDraft = Omit<CampusEvent, 'id'> & { spaceConfirmed?: boolean }
 
 export interface EventCatalogPort {
@@ -86,8 +78,7 @@ export const CATALOG_LIMITS = {
   location: 200,
 } as const
 
-// The posting-policy fields. Optional in storage (older events have none), required
-// for every new post. Mirrored by supabase/proposals/20261125010000_event_access_contact_REVIEW_ONLY.sql (review only).
+// Optional legacy metadata limits; no posting-policy requirement.
 export const ACCESS_LIMITS = {
   organizer: 60,
   contact: 120,
@@ -144,7 +135,7 @@ const FIELD_LABELS: Record<keyof typeof CATALOG_LIMITS, string> = {
 export type CatalogFieldErrors = Partial<Record<keyof EventDraft, string>>
 
 // The order in which fields are checked. It is also the order of the form.
-// The seven fields every stored event has. Organizer, contact and the space check follow them in the form.
+// The seven required event fields; legacy optional metadata remains accepted.
 export const BASE_FIELD_ORDER = ['title', 'hostName', 'description', 'location', 'date', 'start', 'end'] as const
 export const DRAFT_FIELD_ORDER: readonly (keyof EventDraft)[] = [...BASE_FIELD_ORDER, 'attend', 'hostKind', 'organizer', 'contact', 'spaceConfirmed', 'tags']
 
@@ -211,7 +202,6 @@ const ACCESS_MESSAGES: Record<AccessField, { label: string; missing: string }> =
   contact: { label: 'contact', missing: 'Add the organizer\'s email or phone number.' },
   accessibility: { label: 'access statement', missing: 'Add the organizer\'s name and contact for the access statement.' },
 }
-export const SPACE_CONFIRM_ERROR = 'Confirm the room or space is booked. SCU asks hosts to advertise only after that.'
 
 export const postingDraftErrors = catalogPostingErrors
 
@@ -296,16 +286,12 @@ export function catalogPostingErrors(draft: EventDraft, now: Date = new Date()):
       errors[field] = `The ${FIELD_LABELS[field]} must include at least one letter or number.`
     }
   }
-  // SCU's posting policy: a student organization post names its organizer and contact and
-  // carries the Access Policy Statement built from them. A department post may skip all three,
-  // but a statement it does give must be complete. Every post has its room or space confirmed.
-  const statementRequired = ACCESS_POLICY_ON && (needsStatement(value) || Boolean(value.organizer || value.contact))
+  // Legacy optional organizer/contact metadata remains validated when supplied.
   for (const field of ['organizer', 'contact'] as const) {
     if (errors[field]) continue
     const text = value[field] ?? ''
-    if (!text && !statementRequired) continue
-    if (!text) errors[field] = ACCESS_POLICY_ON && needsStatement(value) ? ACCESS_MESSAGES[field].missing : `${ACCESS_MESSAGES[field].missing.replace(/\.$/, '')}, or leave both empty.`
-    else if (!hasLetterOrDigit(text)) errors[field] = `The ${ACCESS_MESSAGES[field].label} must include at least one letter or number.`
+    if (!text) continue
+    if (!hasLetterOrDigit(text)) errors[field] = `The ${ACCESS_MESSAGES[field].label} must include at least one letter or number.`
   }
   if (!errors.contact && value.contact && !isContactEmailOrPhone(value.contact)) {
     errors.contact = 'Use an email address or a phone number.'
@@ -313,7 +299,6 @@ export function catalogPostingErrors(draft: EventDraft, now: Date = new Date()):
   if (!errors.organizer && !errors.contact && value.accessibility && value.accessibility.length > ACCESS_LIMITS.accessibility) {
     errors.contact = ACCESS_MESSAGES.accessibility.missing
   }
-  if (ACCESS_POLICY_ON && value.spaceConfirmed !== true) errors.spaceConfirmed = SPACE_CONFIRM_ERROR
   if (!errors.date && value.date < campus.date) {
     errors.date = 'Events cannot be posted in the past. Choose today or a future date.'
   } else if (!errors.date && !isWithinPostingHorizon(value.date, now)) {

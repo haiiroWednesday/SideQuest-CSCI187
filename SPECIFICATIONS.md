@@ -136,3 +136,7 @@ Request bodies are limited to 16 KiB, browser cross-origin writes are rejected, 
 - **Cancelled showings:** `server/scuCalendar.ts` skips rows with `is_canceled`. Keeping them with a status needs a reviewed column on `public.events`.
 - **No published end time:** `end` stays required. Unknown-end evaluation in `model/fitAssessment.ts` is groundwork only.
 - The full list, with dates and reasons, is in [REQUIREMENTS.md](REQUIREMENTS.md#deferred-agreed-not-built-yet).
+
+### Retired posting-policy workflow (November 28, 2026)
+
+The standalone ADA/504 posting fields, mandatory room confirmation, hidden host defaults and policy-specific CI activation are removed. Basic posting, optional tags, attendance, existing stored metadata and application accessibility remain supported. The withdrawn review-only SQL is in `supabase/archive/` and must not be applied. This does not waive university advertising requirements.
