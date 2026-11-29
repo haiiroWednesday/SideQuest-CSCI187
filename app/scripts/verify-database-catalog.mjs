@@ -112,15 +112,24 @@ async function verifyRealtime({ browser, base, admin, app, json, pass, runId, dr
       const context = await browser.newContext({ viewport: { width, height: 900 } })
       contexts.push(context)
       const page = await context.newPage()
+      await page.addInitScript(() => {
+        const NativeSocket = window.WebSocket
+        window.WebSocket = class extends NativeSocket {
+          constructor(...args) {
+            super(...args)
+            if (new URL(String(args[0])).pathname === '/api/events/live') window.__acceptanceCatalogSocket = this
+          }
+        }
+      })
       const cdp = await context.newCDPSession(page)
       const sockets = new Set(), changes = new Set()
-      let connected = false, navigations = 0
+      let handshakes = 0, navigations = 0
       await cdp.send('Network.enable')
       cdp.on('Network.webSocketCreated', e => {
         if (new URL(e.url).pathname === '/api/events/live') sockets.add(e.requestId)
       })
       cdp.on('Network.webSocketHandshakeResponseReceived', e => {
-        if (sockets.has(e.requestId) && e.response.status === 101) connected = true
+        if (sockets.has(e.requestId) && e.response.status === 101) handshakes++
       })
       page.on('websocket', ws => {
         if (new URL(ws.url()).pathname !== '/api/events/live') return
@@ -134,10 +143,10 @@ async function verifyRealtime({ browser, base, admin, app, json, pass, runId, dr
       await page.goto(base + '/#discover')
       await expect(card(page, title)).toHaveCount(2)
       if (expectQuiet) await page.getByRole('dialog', { name: 'When are you busy?' }).getByRole('button', { name: 'Not now' }).click()
-      await expect.poll(() => connected, { timeout: 15_000 }).toBe(true)
+      await expect.poll(() => handshakes, { timeout: 15_000 }).toBeGreaterThan(0)
       await expect(card(page, liveTitle)).toHaveCount(0)
       page.on('framenavigated', frame => { if (frame === page.mainFrame()) navigations++ })
-      observers.push({ page, changes, navigations: () => navigations })
+      observers.push({ page, context, changes, handshakes: () => handshakes, navigations: () => navigations })
     }
     const live = await json(await app('/api/events', undefined, { ...draft, title: liveTitle, description: 'Live database event ' + runId }), 201, 'Live catalog write')
     for (const observer of observers) {
@@ -149,6 +158,40 @@ async function verifyRealtime({ browser, base, admin, app, json, pass, runId, dr
     expect(stored.error).toBeNull()
     expect(stored.data).toEqual([{ id: live.id }])
     pass('Both already-open independent browsers receive real WebSocket frames and render the PostgreSQL event without reload')
+    const interrupted = observers[0]
+    const before = interrupted.handshakes()
+    await interrupted.context.setOffline(true)
+    // Chromium's offline emulation alone does not necessarily close an existing
+    // WebSocket; explicitly disconnect the real socket to model a broken link.
+    await interrupted.page.evaluate(() => window.__acceptanceCatalogSocket.close())
+    const missedTitle = 'Missed during disconnect ' + runId
+    const missed = await json(await app('/api/events', undefined, { ...draft, title: missedTitle }), 201, 'Write during disconnection')
+    await expect.poll(() => observers[1].changes.has(missed.id), { timeout: 15_000 }).toBe(true)
+    expect(interrupted.changes.has(missed.id)).toBe(false)
+    await interrupted.context.setOffline(false)
+    await expect.poll(() => interrupted.handshakes(), { timeout: 20_000 }).toBeGreaterThan(before)
+    await expect(card(interrupted.page, missedTitle)).toBeVisible({ timeout: 20_000 })
+    expect(interrupted.navigations()).toBe(0)
+    const missedRow = await admin.from('events').select('id').eq('id', missed.id)
+    expect(missedRow.error).toBeNull()
+    expect(missedRow.data).toEqual([{ id: missed.id }])
+    pass('Disconnected browser reconnects and reconciles the missed PostgreSQL event without navigation')
+    const concurrent = await Promise.all([1, 2, 3].map(async number => {
+      const title = `Concurrent ${number} ${runId}`
+      return json(await app('/api/events', undefined, { ...draft, title }), 201, 'Concurrent catalog write')
+    }))
+    expect(new Set(concurrent.map(event => event.id)).size).toBe(3)
+    for (const observer of observers) {
+      for (const event of concurrent) {
+        await expect.poll(() => observer.changes.has(event.id), { timeout: 15_000 }).toBe(true)
+        await expect(card(observer.page, event.title)).toBeVisible({ timeout: 15_000 })
+      }
+      expect(observer.navigations()).toBe(0)
+    }
+    const rows = await admin.from('events').select('id').in('id', concurrent.map(event => event.id))
+    expect(rows.error).toBeNull()
+    expect(rows.data).toHaveLength(3)
+    pass('Concurrent public writers converge on three database records in both connected browsers')
     return live
   } finally {
     await Promise.all(contexts.map(context => context.close()))
