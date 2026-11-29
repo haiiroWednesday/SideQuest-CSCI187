@@ -10,6 +10,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { createClient } from '@supabase/supabase-js'
 import { chromium } from '@playwright/test'
 import { verifyDatabaseCatalog, verifyAccountPlan, verifyGroupBrowser, verifyBusyTime } from './verify-database-catalog.mjs'
+import { waitForOwnedStartup } from './owned-server-startup.mjs'
 
 if (process.env.SQ_DISPOSABLE_SUPABASE !== 'true') {
   throw Error('Refusing to run outside an explicitly disposable Supabase environment.')
@@ -43,8 +44,9 @@ const server = spawn(process.execPath, ['dist-server/index.js'], {
     SIDEQUEST_AUTH_ALLOWED_DOMAINS: 'scu.edu', SIDEQUEST_PUBLIC_ORIGIN: base,
     SIDEQUEST_ACCOUNTS_ENABLED: 'true',
   },
-  stdio: 'ignore',
+  stdio: ['ignore', 'pipe', 'ignore'],
 })
+const ownedStartup = waitForOwnedStartup(server, 'SideQuest listening on port 3317')
 let browser
 let passed = 0
 function pass(label) { passed++; console.log('PASS: ' + label) }
@@ -78,6 +80,7 @@ async function denied(response, label) {
   if (![401, 403, 404].includes(response.status)) throw Error(label + ': expected access denial, received ' + response.status)
 }
 async function waitForServer() {
+  await ownedStartup
   for (let i = 0; i < 50; i++) {
     try {
       if ((await fetch(base + '/api/auth/status', { signal: AbortSignal.timeout(1000) })).ok) return
