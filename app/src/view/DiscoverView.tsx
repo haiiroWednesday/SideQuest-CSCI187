@@ -308,7 +308,9 @@ export function DiscoverView({
   const resultsHeading = useRef<HTMLHeadingElement>(null)
   const trigger = useRef<HTMLElement | null>(null)
   const phone = usePhoneViewport()
-  const [layout, setLayout] = useState<DiscoverLayout>(() => readDiscoverLayout())
+  // The designed look opens a ticket in place (Cyn's pick). The side panel stays the plain look's default.
+  const designed = useQuiet()
+  const [layout, setLayout] = useState<DiscoverLayout>(() => readDiscoverLayout(undefined, designed ? 'flip-down' : 'panel'))
   const flip = layout !== 'panel'
   const [flipFrom, setFlipFrom] = useState<Box | null>(null)
   const [closing, setClosing] = useState(false)

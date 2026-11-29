@@ -183,6 +183,9 @@ button.sq-stub:focus-visible, .sq-stub > button:focus-visible, .sq-stub[tabindex
 /* the close button now sits on the picture, so it gets a paper disc to stay readable */
 :root .sq-sticker-card:has(.sq-pic-plate) .sq-sheet-close { background: #fffaf2 !important; border-radius: 50% !important; box-shadow: 0 1px 3px rgba(48, 36, 33, .3) !important; color: var(--sq-ink, #302421);
   display: grid !important; place-items: center; padding: 0 !important; font-size: 26px !important; line-height: 1 !important; }
+/* On a laptop the side panel stays open beside the list and has no close button (discover.css hides it).
+   The rule above must not bring it back as a stretched disc. */
+@media (min-width: 761px) { :root .sq-board:not(.sq-flipmode) .sq-sticker-card .sq-sheet-close { display: none !important; } }
 
 /* "N going" is a fact row (FriendsGoing.GoingFact): icon column like host and place, same size. */
 

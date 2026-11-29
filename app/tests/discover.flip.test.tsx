@@ -100,3 +100,15 @@ describe('Flip animation geometry', () => {
     } finally { vi.unstubAllGlobals() }
   })
 })
+
+describe('Discover layout in the designed look', () => {
+  it('opens a ticket in place when nothing is saved, and still honours a saved choice', () => {
+    localStorage.removeItem(DISCOVER_LAYOUT_KEY)
+    expect(readDiscoverLayout(undefined, 'flip-down')).toBe('flip-down')
+    saveDiscoverLayout('lift')
+    expect(readDiscoverLayout(undefined, 'flip-down')).toBe('lift')
+    localStorage.setItem(DISCOVER_LAYOUT_KEY, 'sideways')
+    expect(readDiscoverLayout(undefined, 'flip-down')).toBe('flip-down')
+    localStorage.removeItem(DISCOVER_LAYOUT_KEY)
+  })
+})
