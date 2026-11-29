@@ -1,0 +1,55 @@
+# Review-only, separate staging service for PR #119.
+# Do not sync against an existing service or deploy without team/DB-owner approval.
+# Select exact tested app commit a9d2383e005761f233913ae6eb394af63f6a1ca6.
+# Keep Blueprint Auto Sync OFF separately in Render's dashboard.
+services:
+  - type: web
+    name: sidequest-csci187-rc119-staging
+    runtime: node
+    region: oregon
+    plan: free
+    rootDir: app
+    branch: integration/release-real-stack-acceptance-20261129
+    autoDeployTrigger: 'off'
+    buildCommand: npm ci --include=dev --no-audit --no-fund && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    numInstances: 1
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+      # Staging-only catalog credentials; never enter shared production values here.
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      # Exact approved HTTPS origin, without a path; set after URL is known.
+      - key: SIDEQUEST_PUBLIC_ORIGIN
+        sync: false
+      # Build-time Vite flags: real production design, no sign-in UI yet.
+      - key: SIDEQUEST_PUBLIC_QUIET
+        value: 'true'
+      - key: SIDEQUEST_PUBLIC_GROUP_LOGIN
+        value: 'false'
+      # Server-side capability flags: deliberately off pending owner approval.
+      - key: SIDEQUEST_SCU_FEED_ENABLED
+        value: 'false'
+      - key: SIDEQUEST_AUTH_EMAIL_ENABLED
+        value: 'false'
+      - key: SIDEQUEST_AUTH_ALLOW_SIGNUP
+        value: 'false'
+      - key: SIDEQUEST_ACCOUNTS_ENABLED
+        value: 'false'
+      - key: SIDEQUEST_GROUPS_ENABLED
+        value: 'false'
+      - key: SIDEQUEST_GOOGLE_CALENDAR_ENABLED
+        value: 'false'
+      - key: SIDEQUEST_GOOGLE_ROUTES_ENABLED
+        value: 'false'
+      - key: SIDEQUEST_GOOGLE_PLACES_ENABLED
+        value: 'false'
+      - key: SIDEQUEST_AI_DAILY_LIMIT
+        value: '0'
+      # Keep provider keys absent. Confirm proxy behavior before trusting forwarded IPs.
+      - key: SIDEQUEST_TRUST_PROXY
+        value: 'false'
