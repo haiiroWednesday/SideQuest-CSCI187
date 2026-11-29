@@ -114,9 +114,14 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const [connection] = useState(() => catalog ?? connectBrowserEventCatalog({}))
   const [page, setPage] = useState(pageFromHash)
   const look = designReview || quiet
-  const routes = groupSession || designReview || signedIn
-    ? { ...baseRoutes, ...(groupSession || designReview ? { groups: '#groups' } : {}), ...(emailAuth ? { onSignOut: emailAuth.signOut } : {}) }
-    : emailAuth?.enabled ? { ...baseRoutes, login: '#login' } : baseRoutes
+  // Sign out shows only to someone signed in. The review build has Groups without an account, so it still offers Sign in.
+  const account = Boolean(groupSession) || signedIn
+  const routes = {
+    ...baseRoutes,
+    ...(groupSession || designReview ? { groups: '#groups' } : {}),
+    ...(account && emailAuth ? { onSignOut: emailAuth.signOut } : {}),
+    ...(!account && emailAuth?.enabled ? { login: '#login' } : {}),
+  }
   const groupClient = useMemo(() => groupSession
     ? createAuthenticatedGroupClient(groupSession.getAccessToken) : null,
     [groupSession])

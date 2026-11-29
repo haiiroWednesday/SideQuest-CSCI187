@@ -194,7 +194,32 @@ function sampleBusy(): BusyRange[] {
   ]
 }
 const seedBusy = new URLSearchParams(location.search).has('google') ? sampleBusy() : undefined
+// ?login shows the sign-in screen with a stand-in for the server, so the review can walk every state:
+// any @scu.edu address gets "a code", 123456 signs in, anything else is refused. Nothing is sent or saved.
+function DemoApp({ kit }: { kit: NonNullable<Parameters<typeof App>[0]>['designKit'] }) {
+  const wantLogin = new URLSearchParams(location.search).has('login')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [signedIn, setSignedIn] = useState(false)
+  const later = <T,>(value: () => T) => new Promise<T>(done => { setBusy(true); setTimeout(() => { setBusy(false); done(value()) }, 500) })
+  const emailAuth = wantLogin ? {
+    enabled: true, busy, error, message: null, accounts: true,
+    requestCode: (email: string) => later(() => {
+      const ok = /^[^@\s]+@scu\.edu$/i.test(email.trim())
+      setError(ok ? null : 'Use your @scu.edu email.')
+      return ok
+    }),
+    verifyCode: (_email: string, code: string) => later(() => {
+      const ok = code.trim() === '123456'
+      setError(ok ? null : 'That code is wrong or expired. Check the newest email.')
+      if (ok) setSignedIn(true)
+      return ok
+    }),
+    signOut: async () => { setSignedIn(false) },
+  } : undefined
+  return <App catalog={catalog} now={now} designReview designKit={kit} initialFoodNotices={initialFoodNotices} seedBusy={seedBusy} emailAuth={emailAuth} signedIn={signedIn} />
+}
 // Groups, open invites and friends going (sample groups included) load here only, never in main.tsx.
 void import('./view/DesignReview').then(({ kit }) => {
-  createRoot(root).render(<StrictMode><App catalog={catalog} now={now} designReview designKit={kit} initialFoodNotices={initialFoodNotices} seedBusy={seedBusy} /><LookWhenAsked /></StrictMode>)
+  createRoot(root).render(<StrictMode><DemoApp kit={kit} /><LookWhenAsked /></StrictMode>)
 })
