@@ -5,7 +5,7 @@
 // personal), and the page itself, which always comes from the network. Offline, the student sees
 // "You're offline" instead of an old list that could show cancelled events or stale free time.
 const SHELL = 'sq-shell-v1'
-const OFFLINE = ['/offline.html', '/offline.js', '/icons/icon-192.png', '/fonts/instrument-serif-latin-400-normal.woff2', '/fonts/urbanist-latin-wght-normal.woff2']
+const OFFLINE = ['/offline.html', '/offline.js', '/icons/bird-192.png', '/fonts/instrument-serif-latin-400-normal.woff2', '/fonts/urbanist-latin-wght-normal.woff2']
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(SHELL).then(c => c.addAll(OFFLINE)).then(() => self.skipWaiting()))

@@ -1,5 +1,6 @@
 // VIEW: draw the Discover screen the Controller prepared. No storage, matching,
 // clock reads, date or time comparisons, or Model imports belong here.
+import { RoseBird } from './RoseBird'
 import { TagFilters, FoodLeftNote, LeaveNote, StubTags, FoodNowControl } from './TimeAdvice'
 import { discoverStepRoute, type DiscoverStep } from '../controller/discoverSteps'
 import { foodFirst, type FoodNoticeModel } from '../controller/presentAdvice'
@@ -532,6 +533,7 @@ export function DiscoverView({
               </div>
             ) : screen.status === 'empty' || (screen.status === 'ready' && screen.count === 0) ? (
               <div className="sq-message sq-message-empty">
+                {designed && <RoseBird act="tilt" />}
                 <h3>{free?.active ? 'No events fit this window.'
                   : screen.categories.chosen.length > 0 ? (screen.categories.chosen.length > 1 ? 'No events in these categories.' : 'No events in this category.')
                   : 'No events to show yet.'}</h3>
@@ -572,7 +574,7 @@ export function DiscoverView({
                   </section>
                 ))}
                 {routes?.post && (
-                  <div className="sq-endcap2"><p>That's everything.</p><a className="sq-plan-button sq-endcap-post" href={routes.post}>Post an event</a></div>
+                  <div className="sq-endcap2">{designed && <RoseBird act="sip" />}<p>That's everything.</p><a className="sq-plan-button sq-endcap-post" href={routes.post}>Post an event</a></div>
                 )}
               </div>
             )}

@@ -2,6 +2,7 @@ import type React from 'react'
 // VIEW: draw My Schedule from the Controller's ScheduleScreen. The Schedule
 // controller owns reading and changing plans; this file only shows the result
 // and reports which plan the student wants to remove.
+import { RoseBird } from './RoseBird'
 import { readScheduleMode, saveScheduleMode } from '../controller/viewPreferences'
 import { presentSchedule, type PlanStubModel, type ScheduleInput, type ScheduleScreen } from '../controller/presentScreens'
 import { shortDay, useQuiet } from './quietContext'
@@ -157,6 +158,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
         </section>}
         {screen.status === 'loading' ? <p role="status">Loading planned event details…</p> : screen.status === 'empty' ? (
           <div className="sq-empty-card">
+            {quiet && <RoseBird act="rest" />}
             <b>Nothing planned yet.</b>
             {routes?.discover && <a className="sq-plan-button sq-plan-link" href={routes.discover}>Browse Discover →</a>}
           </div>

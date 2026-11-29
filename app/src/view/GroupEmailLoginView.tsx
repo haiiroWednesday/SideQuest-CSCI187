@@ -1,4 +1,5 @@
 import { setSignedInEmail } from '../controller/accountName'
+import { RoseBird } from './RoseBird'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { SideQuestHeader, type SideQuestRoutes } from './DiscoverView'
 import { LOGIN_STARS, StarField } from './StarField'
@@ -63,6 +64,7 @@ export function GroupEmailLoginView({
       <SideQuestHeader routes={routes} active="login" />
       <main id="content" className="sq-main sq-login-main">
         <form className="sq-login-form" aria-labelledby="sq-login-heading" onSubmit={event => { void submit(event) }}>
+          <RoseBird act="hover" />
           <h1 id="sq-login-heading">{step === 'email' ? 'Sign in' : 'Enter verification code'}</h1>
           {step === 'email'
             ? <p className="sq-login-why">{accounts ? 'Sync your schedule across devices.' : 'Sign in to plan with your groups.'}</p>
