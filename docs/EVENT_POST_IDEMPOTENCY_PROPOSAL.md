@@ -27,3 +27,12 @@
 Daven and Agent 1: choose the database transaction and privilege model, operation retention/expiry and storage-abuse limits, canonicalization/versioning, and deployment order for older clients. Cynthia: approve the recovery flow for an edited or abandoned uncertain draft. The proposal does not authorize or claim a migration, API change, UI change, or hosted release.
 
 The test-only pending-post prototype demonstrates same-operation recovery after recreating the storage adapter, changed-payload refusal, and failure when storage is unavailable. It is not integrated into the application and does not solve atomic multi-tab access, client-data retention, database idempotency or server concurrency. It must not be represented as a retry fix.
+
+
+## Disposable database transaction proof (review-only)
+
+The new `supabase/tests/event_post_atomic_fixture.sql` is automatically discovered by the existing isolated SQL runner. It creates a private fixture schema, uses the real events table inside a rolled-back transaction, and gives no client role permission. It tests stable retries, canonical whitespace, separate deliberate submissions with identical fields, rejection of changed payload or capability, rollback when the ownership binding fails, rejection of optional metadata the prototype cannot preserve, non-claimability of existing events, deletion tombstones and client-role denial. It stores distinct retry and edit digests; a public operation UUID is not proof of possession.
+
+The fixture implements a transaction-scoped per-operation advisory lock and a uniqueness backstop. Its current test executes sequentially within a single database connection; concurrent callers, lost HTTP response, application restarts, RLS integration and browser persistence still need independent acceptance. It is deliberately owner-invoked and does not test a production RPC privilege model. The canonical payload is stored as JSONB only for this proof; a versioned fingerprint, digest derivation/transport, retention, old-client behavior and all optional fields need review. There is no cleanup policy in this proof, so a deleted event retains its operation tombstone. No shared editing or retry guarantee is enabled. The tested release candidate #121 is unchanged.
+
+Do not apply the fixture to hosted data. Do not promote the owner-only function to a public RPC. Daven must approve a production transaction/grants design before any application wiring.
