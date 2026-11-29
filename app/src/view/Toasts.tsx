@@ -1,3 +1,4 @@
+import { RoseBird } from './RoseBird'
 // VIEW: short-lived messages that slide in at the bottom of the page and leave on their own.
 // The timer is the shrinking bar's CSS animation. Hovering or focusing a toast pauses it,
 // and the toast closes when the bar finishes. Errors and warnings (a clash) have no timer: they stay until closed.
@@ -15,6 +16,8 @@ export type ToastItem = {
   /** Stays until closed, whatever its tone (a line about the page itself, not news). */
   sticky?: boolean
   testId?: string
+  /** The rose bird darts off this toast (a post going out). */
+  bird?: boolean
 }
 
 const TOAST_EXIT_DURATION_MS = 220
@@ -48,7 +51,8 @@ function Toast({ toast, onClose }: { toast: ToastItem; onClose: () => void }) {
   // A connection notice is information about the page, not news, so it is not announced.
   const role = toast.testId === 'catalog-not-shared' || toast.sticky ? 'note' : ROLE[toast.tone]
   return (
-    <div className={`sq-toast sq-toast-${toast.tone}${leaving ? ' sq-toast-leaving' : ''}`} role={role} data-testid={toast.testId}>
+    <div className={`sq-toast sq-toast-${toast.tone}${toast.bird ? ' sq-toast-bird' : ''}${leaving ? ' sq-toast-leaving' : ''}`} role={role} data-testid={toast.testId}>
+      {toast.bird && <RoseBird act="dart" />}
       <span className="sq-toast-mark" aria-hidden="true">{toast.tone === 'success' ? '✓' : toast.tone === 'info' ? 'i' : '!'}</span>
       <p className="sq-toast-text">{toast.text}</p>
       {(toast.action || toast.undo) && <div className="sq-toast-acts">

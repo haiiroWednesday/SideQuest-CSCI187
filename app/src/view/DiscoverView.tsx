@@ -472,7 +472,25 @@ export function DiscoverView({
   }, [step, pendingOpen])
   // Arriving with a pick (from the map): bring its card into view on wide screens.
   useEffect(() => {
-    if (!openId || phone) return
+    if (!openId) return
+    // The designed look opens the ticket in place, on phones too: bring its top into view
+    // (a pick from the map, or an event just posted).
+    if (flip) {
+      // Rows above render at their real height only once they are near the screen, so the ticket's
+      // top moves while the page scrolls to it. Line it up again a few times, until the student scrolls.
+      const align = () => {
+        const id = CSS.escape(openId)
+        // The open ticket, not the hidden stub that keeps its place in the list.
+        const card = document.querySelector<HTMLElement>(`[data-flip-id="${id}"] .sq-sticker-card`) ?? document.querySelector<HTMLElement>(`[data-flip-id="${id}"]:not(.sq-flip-hidden)`)
+        if (card) window.scrollTo({ top: Math.max(0, card.getBoundingClientRect().top + window.scrollY - 16), behavior: 'auto' })
+      }
+      const timers = [60, 200, 450, 800, 1200].map(ms => window.setTimeout(align, ms))
+      const stop = () => timers.forEach(t => window.clearTimeout(t))
+      const events = ['wheel', 'touchstart', 'keydown'] as const
+      events.forEach(e => window.addEventListener(e, stop, { once: true, passive: true }))
+      return () => { stop(); events.forEach(e => window.removeEventListener(e, stop)) }
+    }
+    if (phone) return
     document.querySelector('.sq-stub-selected')?.scrollIntoView({ block: 'center' })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openId])
