@@ -42,3 +42,31 @@ test('it does not ask someone who already has busy time', async ({ page }) => {
   await expect(page.locator('.sq-stub').first()).toBeVisible()
   await expect(page.getByRole('dialog', { name: 'When are you busy?' })).toHaveCount(0)
 })
+
+for (const width of [390, 1280]) {
+  test(`setup makes its promises before it asks, and offers Google Calendar when it can (${width}px)`, async ({ page }, info) => {
+    await firstOpen(page, width)
+    const sheet = page.getByRole('dialog', { name: 'When are you busy?' })
+    await expect(sheet).toContainText('SideQuest saves the times only, not what you’re doing.')
+    // The promise is shown being kept: the reason is crossed out and only the time stays.
+    await expect(sheet.locator('.sq-setup-said s')).toHaveText('Chem lab')
+    await expect(sheet.locator('.sq-setup-block')).toHaveText('Busy 2–4pm')
+    await expect(sheet.getByRole('button', { name: 'Connect Google Calendar' })).toHaveCount(0)
+    await page.screenshot({ path: info.outputPath(`setup-promises-${width}.png`) })
+
+    // With Google on offer (?gsetup in the review build) it is the first answer, with its own promise.
+    await page.evaluate(() => { localStorage.removeItem('sidequest.setup.v1') })
+    await page.goto('/demo.html?gsetup#discover')
+    const offered = page.getByRole('dialog', { name: 'When are you busy?' })
+    await expect(offered).toContainText('Google Calendar access is read-only. SideQuest can’t add or change events.')
+    const google = offered.getByRole('button', { name: 'Connect Google Calendar' })
+    await expect(google).toBeVisible()
+    expect((await google.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    await google.click()
+    // The stand-in lands on My Schedule with Google's busy time in the week, and setup never comes back.
+    await expect(page).toHaveURL(/\?google#schedule$/)
+    await expect(page.locator('.sq-week-grid')).toBeVisible()
+    await page.goto('/demo.html#discover')
+    await expect(page.getByRole('dialog', { name: 'When are you busy?' })).toHaveCount(0)
+  })
+}

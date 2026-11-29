@@ -16,19 +16,19 @@ describe('email sign-in screen: code first', () => {
       busy={false} error={null} message={null}
       requestCode={requestCode} verifyCode={verifyCode} onSuccess={onSuccess} />)
 
-    expect(screen.queryByLabelText('Code')).toBeNull()
-    fireEvent.change(screen.getByLabelText('SCU email'), { target: { value: 'student@scu.edu' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Email me a code' }))
+    expect(screen.queryByLabelText('Verification code')).toBeNull()
+    fireEvent.change(screen.getByLabelText('SCU email address'), { target: { value: 'student@scu.edu' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send code' }))
     await waitFor(() => expect(requestCode).toHaveBeenCalledWith('student@scu.edu'))
-    await screen.findByRole('heading', { name: 'Check your email' })
+    await screen.findByRole('heading', { name: 'Enter verification code' })
     expect(container.textContent).toContain('student@scu.edu')
     expect(screen.queryByText(/tap the link/i)).toBeNull()
     // One step at a time: the email field is gone, and the email is said once in the sentence.
-    expect(screen.queryByLabelText('SCU email')).toBeNull()
+    expect(screen.queryByLabelText('SCU email address')).toBeNull()
     expect(screen.getAllByRole('heading')).toHaveLength(1)
 
-    fireEvent.change(screen.getByLabelText('Code'), { target: { value: '123456' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    fireEvent.change(screen.getByLabelText('Verification code'), { target: { value: '123456' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Verify' }))
     await waitFor(() => expect(verifyCode).toHaveBeenCalledWith('student@scu.edu', '123456'))
     await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce())
     expect(container.textContent).not.toContain('access_token')
@@ -39,14 +39,14 @@ describe('email sign-in screen: code first', () => {
     const requestCode = vi.fn(async () => true)
     render(<GroupEmailLoginView routes={routes} busy={false} error={null} message={null}
       requestCode={requestCode} verifyCode={vi.fn(async () => false)} onSuccess={vi.fn()} />)
-    fireEvent.change(screen.getByLabelText('SCU email'), { target: { value: 'student@scu.edu' } })
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Email me a code' })) })
-    const resend = screen.getByRole('button', { name: /Send a new code in 60s/ }) as HTMLButtonElement
+    fireEvent.change(screen.getByLabelText('SCU email address'), { target: { value: 'student@scu.edu' } })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send code' })) })
+    const resend = screen.getByRole('button', { name: /Resend code in 60s/ }) as HTMLButtonElement
     expect(resend.disabled).toBe(true)
     for (let second = 0; second < 59; second++) await act(async () => { vi.advanceTimersByTime(1000) })
-    expect((screen.getByRole('button', { name: /Send a new code in 1s/ }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: /Resend code in 1s/ }) as HTMLButtonElement).disabled).toBe(true)
     await act(async () => { vi.advanceTimersByTime(1000) })
-    const ready = screen.getByRole('button', { name: 'Send a new code' }) as HTMLButtonElement
+    const ready = screen.getByRole('button', { name: 'Resend code' }) as HTMLButtonElement
     expect(ready.disabled).toBe(false)
     await act(async () => { fireEvent.click(ready) })
     expect(requestCode).toHaveBeenCalledTimes(2)
@@ -59,15 +59,15 @@ describe('email sign-in screen: code first', () => {
       busy={false} error="The email limit was reached. Try again in an hour." message={null}
       requestCode={requestCode} verifyCode={vi.fn(async () => false)} onSuccess={onSuccess} />)
     expect(screen.getByRole('alert').textContent).toContain('limit')
-    fireEvent.change(screen.getByLabelText('SCU email'), { target: { value: 'student@scu.edu' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Email me a code' }))
+    fireEvent.change(screen.getByLabelText('SCU email address'), { target: { value: 'student@scu.edu' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send code' }))
     await waitFor(() => expect(requestCode).toHaveBeenCalledOnce())
-    expect(screen.queryByRole('heading', { name: 'Check your email' })).toBeNull()
-    expect(screen.queryByLabelText('Code')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Enter verification code' })).toBeNull()
+    expect(screen.queryByLabelText('Verification code')).toBeNull()
     expect(onSuccess).not.toHaveBeenCalled()
     rerender(<GroupEmailLoginView routes={routes} busy={true} error={null} message={null}
       requestCode={requestCode} verifyCode={vi.fn(async () => false)} onSuccess={onSuccess} />)
-    expect((screen.getByRole('button', { name: 'Checking…' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: 'Please wait…' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('says "Sign in" once, gives a way out, and keeps letters out of the code', async () => {
@@ -75,17 +75,17 @@ describe('email sign-in screen: code first', () => {
       busy={false} error={null} message={null}
       requestCode={async () => true} verifyCode={async () => true} onSuccess={() => {}} />)
     expect(screen.getAllByRole('heading').map(h => h.textContent)).toEqual(['Sign in'])
-    expect(container.textContent).toContain('Keep your plans on every phone and laptop.')
-    expect(container.textContent).toContain('You stay signed in until you close this tab.')
+    expect(container.textContent).toContain('Sync your schedule across devices.')
+    expect(container.textContent).toContain('You’ll be signed out when you close this tab.')
     expect(screen.getByRole('link', { name: 'Not now' }).getAttribute('href')).toBe('#discover')
     // The Mission drawing is decoration: it is hidden from screen readers.
-    expect(container.querySelector('img.sq-login-mission')?.getAttribute('alt')).toBe('')
-    fireEvent.change(screen.getByLabelText('SCU email'), { target: { value: 'student@scu.edu' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Email me a code' }))
-    const code = await screen.findByLabelText('Code') as HTMLInputElement
+    expect(container.querySelector('.sq-login-scene')?.getAttribute('aria-hidden')).toBe('true')
+    fireEvent.change(screen.getByLabelText('SCU email address'), { target: { value: 'student@scu.edu' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send code' }))
+    const code = await screen.findByLabelText('Verification code') as HTMLInputElement
     fireEvent.change(code, { target: { value: '12a 34-56' } })
     expect(code.value).toBe('123456')
-    fireEvent.click(screen.getByRole('button', { name: 'Use another email' }))
-    expect((screen.getByLabelText('SCU email') as HTMLInputElement).value).toBe('student@scu.edu')
+    fireEvent.click(screen.getByRole('button', { name: 'Change email' }))
+    expect((screen.getByLabelText('SCU email address') as HTMLInputElement).value).toBe('student@scu.edu')
   })
 })

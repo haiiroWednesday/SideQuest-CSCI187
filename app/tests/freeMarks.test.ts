@@ -38,6 +38,9 @@ describe('free time comes from busy time', () => {
     const gaps = (importedBusyWindows: typeof first[]) => freeWindows({ ...base, importedBusyWindows }).filter(w => w.date === date)
     expect(gaps([second, first])).toEqual([{ date, start: '07:00', end: '09:47' }, { date, start: '11:03', end: '23:59' }])
     expect(gaps([first])[1].start).toBe('10:52')
+    const fit = presentMarks({ ...base, date, importedBusyWindows: [first] }).fitDays.find(day => day.date === date)
+    expect(fit?.windows[0].after).toEqual({ kind: 'google' })
+    expect(fit?.windows[1].before).toEqual({ kind: 'google' })
     expect(presentMarks({ ...base, date, importedBusyWindows: [first, second] }).importedBusyWindows).toEqual([first, second])
   })
 

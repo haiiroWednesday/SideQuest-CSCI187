@@ -7,6 +7,7 @@
 // stretches, so the two pages never disagree about when you are free.
 // Views never do this time math: they render the model and report drags, taps and typed times.
 import { clockSpan, clockText, hhmmOf, toMinutes, type LegacyCampusEvent } from '../model/events'
+import type { FitEdge } from './presentFitWhy'
 import { campusNow } from '../model/eventCatalog'
 
 /** Minutes in one step of the bar. Drags and typed times land on these. */
@@ -67,7 +68,7 @@ export type MarkModel = {
   stamp: { dow: string; day: number; month: string; year: number }
   /** Every day this week for the fit mark on a ticket: its free stretches, and whether the student
    *  has said anything about the day. Nothing known means no mark is drawn. */
-  fitDays: { date: string; known: boolean; windows: { date: string; start: string; end: string }[] }[]
+  fitDays: { date: string; known: boolean; windows: { date: string; start: string; end: string; before?: FitEdge; after?: FitEdge }[] }[]
 }
 export type MarkInput = {
   importedBusyWindows?: readonly { date: string; start: string; end: string }[]
@@ -214,7 +215,24 @@ export function freeWindows(input: MarkInput): { date: string; start: string; en
 function fitDay(input: MarkInput, date: string): MarkModel['fitDays'][number] {
   const marked = (drawnMarks(input)[date] ?? []).length > 0
   const known = marked || (modeOf(input) === 'busy' && (scheduleCells(input, date).size > 0 || !!input.importedBusyWindows?.some(row => row.date === date)))
-  return { date, known, windows: gapsOf(input, date).map(([a, b]) => ({ date, start: hhmmOf(cellStart(a)), end: endOf(cellStart(b + 1)) })) }
+  return { date, known, windows: gapsOf(input, date).map(([a, b]) => ({ date, start: hhmmOf(cellStart(a)), end: endOf(cellStart(b + 1)), before: edgeAt(input, date, a - 1), after: edgeAt(input, date, b + 1) })) }
+}
+
+/** What takes the step next to a free stretch, so an opened ticket can say where the stretch comes from. */
+function edgeAt(input: MarkInput, date: string, cell: number): FitEdge {
+  if (cell < 0 || cell >= CELLS) return { kind: 'day' }
+  if (pastCells(date, input.now).has(cell)) return { kind: 'now' }
+  const from = cellStart(cell), planned = new Set(input.plannedIds)
+  const plan = input.events.find(e => planned.has(e.id) && e.date === date && e.start && e.end && toMin(e.start) < from + CELL && toMin(e.end) > from)
+  if (plan) return { kind: 'plan', title: plan.title }
+  if (modeOf(input) === 'busy') {
+    if (input.importedBusyWindows?.some(row => row.date === date &&
+      toMin(row.start) < from + CELL && toMin(row.end) > from)) return { kind: 'google' }
+    if ((input.calendar?.[date] ?? []).includes(cell)) return { kind: 'google' }
+    if ((input.marks[date] ?? []).includes(cell)) return { kind: 'busy' }
+    if (cell < NIGHT_CELLS) return { kind: 'night' }
+  }
+  return { kind: 'day' }
 }
 
 /** True once the student has said anything about their time in the current mode. */

@@ -1,6 +1,8 @@
 // Content of "SideQuest flow and demo". Edit here when the UI changes, then retake the screenshots.
 // Step: [case id, what happens, state (stays | change | build | cut), note, repeat codes]
 const DECIDED = [
+  'Built Nov 28 (evening): an opened ticket says why it fits, with where the free time comes from. A near miss offers the part you can attend. Setup shows that only the time is saved, and has the Google Calendar answer ready.',
+  'Built Nov 28: sign in is one centred column with the Mission drawing under it. It opens from the Sign in tab only, says "Sign in" once, and "Not now" goes back to events.',
   'Built Nov 28: opening the app shows events. Discover is one page with the kinds and the "Fits my free time" chip on top and the list under them. No steps.',
   'Built Nov 28: the week of busy, free and Google time is on top of My Schedule, with busy-time editing and "Clear busy time".',
   'Built Nov 28: the week picks the day and the timeline under it shows that day, so no plan is listed twice. Plans after this week stay listed. No card opens by itself.',
@@ -33,8 +35,9 @@ const TALK = [
 ]
 const FLOWS = [
   ['A', 'First visit: tell us when you are busy', '1:00', [
-    ['setup-once', 'A new student opens SideQuest and is asked once: when are you busy?', 'stays', 'Setup is asked once, then never again', ['C1']],
-    ['google-today', 'Connect Google Calendar. Its busy time comes in, in Google blue.', 'build', 'The connect button is not on a screen yet', ['C11']],
+    ['setup-once', 'A new student opens SideQuest and is asked once: when are you busy? It shows that only the time is saved.', 'stays', 'Setup is asked once, then never again', ['C1']],
+    ['setup-google', 'With Google Calendar on offer it is the first answer, with a read-only note.', 'build', 'The button is built. The live connection waits on #94', ['C11']],
+    ['google-today', 'Its busy time comes in, in Google blue.', 'stays', '', ['C11']],
     ['discover-bringin-read', 'Or say it in a sentence: "Class MWF 10 to 11". Tick what it found.', 'change', 'Mic needs a real-phone test', ['C2']],
     ['step-when-edit', 'Or add a busy time by hand.', 'stays', 'In My Schedule, under the week', ['C2', 'C5']],
     ['step-events', 'Done. Discover opens.', 'stays', '', []],
@@ -43,7 +46,10 @@ const FLOWS = [
     ['step-events', 'Discover: events that fit your free time, each with a fit mark.', 'stays', 'This is what opens first', ['C3', 'C12']],
     ['step-events-picked', 'Narrow by interest. The list changes right under the filters.', 'stays', '', ['C7']],
     ['card-later', 'Open a ticket: time, place, photo, Plan it.', 'stays', '', ['C8']],
+    ['why-fits', 'The ticket says why it fits: the free time, what it sits between, and what is left.', 'stays', 'Built Nov 28', []],
     ['card-plan', 'Plan it. It goes to My Schedule, with Undo.', 'stays', '', []],
+    ['why-almost', 'Show all events. A near miss says what works, what misses, and offers "Plan to arrive at 3pm".', 'stays', 'Built Nov 28', []],
+    ['why-almost-planned', 'Planned that way, the ticket keeps the reminder.', 'stays', '', []],
     ['card-friends', 'See friends from your groups who are going.', 'stays', '', []],
     ['card-dropin', 'A drop-in event fits with 20 shared minutes.', 'stays', '', []],
   ]],
@@ -67,6 +73,12 @@ const FLOWS = [
     ['post', 'Post an event: name, host, place, time, set time or drop in.', 'stays', 'Pick a campus place, add a room. Any hour. Drop a pin is not built', []],
     ['post-errors', 'Anything missing is said next to its field.', 'stays', '', []],
     ['card-now', 'At your own live event you can share leftover food. The ticket then says "Food left" and leads today\'s list.', 'stays', '', ['C7']],
+  ]],
+  ['G', 'Sign in, only when you want your plans everywhere', '0:30', [
+    ['login-email', 'Tap Sign in. One centred column, with the Mission at dusk under it.', 'stays', 'Built Nov 28', []],
+    ['login-code', 'A 6-digit code comes by email. The code box already has the cursor.', 'stays', '', []],
+    ['login-wrong-code', 'A wrong code gets one line: "Incorrect or expired code. Try again."', 'stays', '', []],
+    ['login-done', 'Signed in: My Schedule opens and the tab says Sign out.', 'stays', 'Sign-in ends when the tab closes', []],
   ]],
 ]
 // Repeat: [code, title, what, proposal, screenshots, decided (text) or undefined]
