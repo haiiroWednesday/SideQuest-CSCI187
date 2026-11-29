@@ -136,8 +136,8 @@ jobs:
             timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit'
           }).format(future)
           writeFileSync(process.env.RUNNER_TEMP + '/review-fixture.json', JSON.stringify({
-            provider: 'scu-livewhale', occurrenceId: 'synthetic-ci-only',
-            sourceUrl: 'https://events.scu.edu/event/123-synthetic-fixture',
+            provider: 'scu-engineering-newsletter', occurrenceId: 'synthetic-ci-only',
+            sourceUrl: 'https://www.scu.edu/email/engineering/synthetic-fixture',
             checkedAt: new Date().toISOString(), identityVerified: true, reuseApproved: true,
             eligibilityVerified: true, duplicateReviewed: true,
             draft: { title: "Fixture's workshop", hostName: 'Fixture club', description: 'Synthetic fixture only',
