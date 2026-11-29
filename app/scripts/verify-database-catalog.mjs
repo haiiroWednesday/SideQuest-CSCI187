@@ -68,49 +68,53 @@ export async function verifyDatabaseCatalog({ browser, base, admin, app, json, p
 }
 
 async function verifyRealtime({ browser, base, admin, app, json, pass, runId, draft, title }) {
-  const context = await browser.newContext()
+  const contexts = []
+  const liveTitle = 'Realtime and group fixture ' + runId
   try {
-    const page = await context.newPage()
-    // Wait for a genuine WebSocket frame, not an arbitrary sleep or a mocked transport.
-    const cdp = await context.newCDPSession(page)
-    const sockets = new Set()
-    let connected = false
-    const changes = new Set()
-    await cdp.send('Network.enable')
-    cdp.on('Network.webSocketCreated', e => {
-      if (new URL(e.url).pathname === '/api/events/live') sockets.add(e.requestId)
-    })
-    cdp.on('Network.webSocketHandshakeResponseReceived', e => {
-      if (sockets.has(e.requestId) && e.response.status === 101) connected = true
-    })
-    page.on('websocket', ws => {
-      if (new URL(ws.url()).pathname !== '/api/events/live') return
-      ws.on('framereceived', frame => {
-        try {
-          const message = JSON.parse(String(frame.payload))
-          if (message.type === 'catalog.changed') changes.add(message.eventId)
-        } catch { /* unrelated frames cannot satisfy the assertion */ }
+    const observers = []
+    for (const width of [390, 1280]) {
+      const context = await browser.newContext({ viewport: { width, height: 900 } })
+      contexts.push(context)
+      const page = await context.newPage()
+      const cdp = await context.newCDPSession(page)
+      const sockets = new Set(), changes = new Set()
+      let connected = false, navigations = 0
+      await cdp.send('Network.enable')
+      cdp.on('Network.webSocketCreated', e => {
+        if (new URL(e.url).pathname === '/api/events/live') sockets.add(e.requestId)
       })
-    })
-    await page.goto(base + '/#discover')
-    await expect(card(page, title)).toHaveCount(2)
-    await expect.poll(() => connected, { timeout: 15_000 }).toBe(true)
-    const liveTitle = 'Realtime and group fixture ' + runId
-    await expect(card(page, liveTitle)).toHaveCount(0)
-    let navigations = 0
-    page.on('framenavigated', frame => { if (frame === page.mainFrame()) navigations++ })
-    // A different client writes through the real server; the observing browser stays untouched.
+      cdp.on('Network.webSocketHandshakeResponseReceived', e => {
+        if (sockets.has(e.requestId) && e.response.status === 101) connected = true
+      })
+      page.on('websocket', ws => {
+        if (new URL(ws.url()).pathname !== '/api/events/live') return
+        ws.on('framereceived', frame => {
+          try {
+            const message = JSON.parse(String(frame.payload))
+            if (message.type === 'catalog.changed') changes.add(message.eventId)
+          } catch { /* unrelated frames cannot satisfy the assertion */ }
+        })
+      })
+      await page.goto(base + '/#discover')
+      await expect(card(page, title)).toHaveCount(2)
+      await expect.poll(() => connected, { timeout: 15_000 }).toBe(true)
+      await expect(card(page, liveTitle)).toHaveCount(0)
+      page.on('framenavigated', frame => { if (frame === page.mainFrame()) navigations++ })
+      observers.push({ page, changes, navigations: () => navigations })
+    }
     const live = await json(await app('/api/events', undefined, { ...draft, title: liveTitle, description: 'Live database event ' + runId }), 201, 'Live catalog write')
-    await expect.poll(() => changes.has(live.id), { timeout: 15_000 }).toBe(true)
-    await expect(card(page, liveTitle)).toBeVisible({ timeout: 15_000 })
-    expect(navigations).toBe(0)
+    for (const observer of observers) {
+      await expect.poll(() => observer.changes.has(live.id), { timeout: 15_000 }).toBe(true)
+      await expect(card(observer.page, liveTitle)).toBeVisible({ timeout: 15_000 })
+      expect(observer.navigations()).toBe(0)
+    }
     const stored = await admin.from('events').select('id').eq('id', live.id)
     expect(stored.error).toBeNull()
     expect(stored.data).toEqual([{ id: live.id }])
-    pass('Real WebSocket notification updates an already-open independent browser from PostgreSQL without reload')
+    pass('Both already-open independent browsers receive real WebSocket frames and render the PostgreSQL event without reload')
     return live
   } finally {
-    await context.close()
+    await Promise.all(contexts.map(context => context.close()))
   }
 }
 
@@ -205,4 +209,46 @@ export async function verifyGroupBrowser({ a, b, c, event, app, json, pass }) {
   await b.page.getByRole('button', { name: /Leave group/ }).click()
   await expect(panel(b.page)).toHaveCount(0)
   pass('Two real signed-in browsers create, invite, accept, conditionally respond, confirm and leave; outsider isolated')
+}
+
+/** Quiet production has the actual typed busy-time picker. Assert database
+ * ownership and deletion rather than trusting a UI toast or local state. */
+export async function verifyBusyTime({ a, c, admin, app, json, pass }) {
+  const page = a.page
+  console.log('CHECK: signed-in busy time picker')
+  await page.getByRole('navigation', { name: 'SideQuest primary' }).getByRole('link', { name: 'Discover', exact: true }).click()
+  await expect(page).toHaveURL(/#discover$/)
+  const days = page.locator('.sq-marks-left .sq-dayleaf')
+  await expect(days).toHaveCount(7)
+  await days.nth(1).click()
+  await expect(days.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(Date.now() + 86400000))
+  const part = type => parts.find(p => p.type === type).value
+  const date = [part('year'), part('month'), part('day')].join('-')
+  const mode = page.getByRole('group', { name: 'What you mark on the bar' })
+  await mode.getByRole('button', { name: 'Busy', exact: true }).click()
+  for (const [label, hour] of [['Busy from', '10am'], ['until', '11am']]) {
+    await page.getByRole('button', { name: new RegExp('^' + label + ', ') }).click()
+    const picker = page.getByRole('dialog', { name: label, exact: true })
+    await picker.getByRole('button', { name: hour, exact: true }).click()
+    await picker.getByRole('button', { name: ':00', exact: true }).click()
+  }
+  await page.locator('.sq-busy-form').getByRole('button', { name: /^Add( another)?$/ }).click()
+  async function rows() {
+    const result = await admin.from('busy_times').select('user_id,busy_date,start_time,end_time,source').eq('user_id', a.id)
+    expect(result.error).toBeNull()
+    return result.data.map(row => ({ ...row, start_time: row.start_time.slice(0,5), end_time: row.end_time.slice(0,5) }))
+  }
+  await expect.poll(rows, { timeout: 15_000 }).toEqual([{ user_id: a.id, busy_date: date, start_time: '10:00', end_time: '11:00', source: 'typed' }])
+  const other = await json(await app('/api/me/busy', c.token), 200, 'Other account busy time')
+  expect(other.busy).toEqual([])
+  // Change pages without losing the authenticated session, then re-open the day.
+  await page.getByRole('navigation', { name: 'SideQuest primary' }).getByRole('link', { name: /My Schedule/ }).click()
+  await page.getByRole('navigation', { name: 'SideQuest primary' }).getByRole('link', { name: 'Discover', exact: true }).click()
+  await days.nth(1).click()
+  const remove = page.getByRole('button', { name: /^Free again / })
+  await expect(remove).toHaveCount(1)
+  await remove.click()
+  await expect.poll(rows, { timeout: 15_000 }).toEqual([])
+  pass('Production busy-time picker persists a private account row and removes it through the UI; another account sees nothing')
 }

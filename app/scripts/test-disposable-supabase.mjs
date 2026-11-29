@@ -9,7 +9,7 @@ import { spawn } from 'node:child_process'
 import { setTimeout as delay } from 'node:timers/promises'
 import { createClient } from '@supabase/supabase-js'
 import { chromium } from '@playwright/test'
-import { verifyDatabaseCatalog, verifyAccountPlan, verifyGroupBrowser } from './verify-database-catalog.mjs'
+import { verifyDatabaseCatalog, verifyAccountPlan, verifyGroupBrowser, verifyBusyTime } from './verify-database-catalog.mjs'
 
 if (process.env.SQ_DISPOSABLE_SUPABASE !== 'true') {
   throw Error('Refusing to run outside an explicitly disposable Supabase environment.')
@@ -156,7 +156,10 @@ async function runAccountChecks(liveEvent, uiOnly) {
   pass('Public anonymous catalog still works against real Supabase')
   await verifyAccountPlan({ page: a.page, otherUserId: c.id, userId: a.id, event, admin, pass })
   await verifyGroupBrowser({ a, b, c, event: liveEvent, app, json, pass })
-  if (uiOnly) return
+  if (uiOnly) {
+    await verifyBusyTime({ a, c, admin, app, json, pass })
+    return
+  }
   // All account creation and password sign-in use only the disposable loopback stack.
   const outsideEmail = 'sq-outside-' + runId + '@example.test'
   const outsidePassword = randomUUID() + 'aA1!'
