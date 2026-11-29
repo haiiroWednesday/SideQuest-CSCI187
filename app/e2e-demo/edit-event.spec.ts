@@ -57,3 +57,18 @@ test('a broken edit link says the event is not in the list', async ({ page }) =>
   await page.goto('/demo.html#edit/not-an-event')
   await expect(page.getByText("This event isn't in the list anymore. It may have already ended.")).toBeVisible()
 })
+
+test('a first-time host who posts sees the event, not the busy-time question over it', async ({ page }) => {
+  // 'setup' leaves the first-run question unanswered.
+  await open(page, 'setup', 390)
+  await page.goto('/demo.html#post')
+  const main = page.locator('main')
+  await main.getByLabel('Event name').fill('Moonlight Sketch Walk')
+  await main.getByLabel('Host name').fill('Art Club')
+  await main.getByLabel('Description').fill('Bring a sketchbook and a warm layer.')
+  await main.getByLabel('Location').fill('Mission Gardens')
+  await page.getByRole('button', { name: /Post event/ }).click()
+  await expect(page.locator('.sq-sticker-card').getByRole('heading', { name: 'Moonlight Sketch Walk' })).toBeVisible()
+  await page.clock.runFor(2000)
+  await expect(page.getByRole('heading', { name: 'When are you busy?' })).toHaveCount(0)
+})

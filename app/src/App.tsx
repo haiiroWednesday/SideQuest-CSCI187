@@ -434,8 +434,9 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
     <QuietContext.Provider value={look}>
       <ClashCountContext.Provider value={clashCount}>
       <OnwardContext.Provider value={onwardFor}>
-      {/* Setup, once: the first open with no busy time and no Google Calendar. Any answer ends it for good. */}
-      {look && !setupDone && page === 'discover' && !events.loading && busyMarks.ready && !hasTold({ ...markInput, when: 'week' }) && !Object.keys(busyMarks.calendar ?? {}).length && (
+      {/* Setup, once: the first open with no busy time and no Google Calendar. Any answer ends it for good.
+          Not over a ticket that was just opened for you (a new post, a saved edit, a pick on the map). */}
+      {look && !setupDone && page === 'discover' && !mapPick && !events.loading && busyMarks.ready && !hasTold({ ...markInput, when: 'week' }) && !Object.keys(busyMarks.calendar ?? {}).length && (
         <SetupOnce onSkip={() => { markSetupSeen(); setSetupDone(true) }}
           google={googleConnect ? <GoogleSetupButton onConnect={() => { markSetupSeen(); setSetupDone(true); googleConnect() }} /> : null}
           onAddBusy={() => { markSetupSeen(); setSetupDone(true); window.location.hash = '#schedule' }} />
