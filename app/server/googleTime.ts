@@ -67,6 +67,15 @@ export function busyToBlocks(busy: { start: string; end: string }[], from: strin
       const pieceEnd = Math.min(end, nextMidnight)
       const startMin = day.minutes
       const endLocal = local(pieceEnd - 1)
+      // A backwards offset change creates an ambiguous repeated local hour.
+      // The date/HH:mm schema cannot encode that interval faithfully. Reject
+      // the whole import before replacing previously saved busy rows.
+      const offsetAt = (instant: number, seen: ReturnType<typeof local>) =>
+        Date.parse(seen.date + 'T00:00:00Z') + seen.minutes * 60_000 + seen.seconds * 1000 -
+        Math.floor(instant / 1000) * 1000
+      if (offsetAt(pieceEnd - 1, endLocal) < offsetAt(start, day)) {
+        throw new Error('Calendar busy interval crosses the repeated local hour.')
+      }
       const endMin = pieceEnd >= nextMidnight ? 24 * 60 : endLocal.minutes + 1
       if (endMin > startMin) {
         blocks.push({ date: day.date, start: hhmm(startMin), end: hhmm(Math.min(endMin, 23 * 60 + 59)) })

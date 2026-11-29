@@ -13,7 +13,7 @@ function client(status: GoogleStatus, extra: Partial<GoogleClient> = {}): Google
     importBusy: vi.fn(async () => [{ date: '2026-11-25', start: '10:00', end: '11:00' }]),
     setExport: vi.fn(async (enabled: boolean) => ({ exportEnabled: enabled })),
     syncPlan: vi.fn(),
-    disconnect: vi.fn(async () => undefined),
+    disconnect: vi.fn(async () => ({ connected: false as const, revocationConfirmed: true })),
     walkingRoute: vi.fn(),
     ...extra,
   } as GoogleClient

@@ -51,7 +51,7 @@ function fixture(options: {
       redirectUri: 'https://sidequest.example/api/google/calendar/callback', sealKey: randomBytes(32) },
     identity, connections, links: memoryPlanLinkStore(), busy: store, fetch: fetchProvider,
   })
-  const begin = () => new URL(service.begin(USER, false)).searchParams.get('state')!
+  const begin = () => new URL(service.begin(USER, false, SESSION)).searchParams.get('state')!
   const finish = (state: string) => service.finish(new URLSearchParams({ state, code: 'fixture-code' }))
   const connect = async () => { expect(await finish(begin())).toBe('google/connected') }
   return { service, store, identity, begin, finish, connect, rows: () => rows,

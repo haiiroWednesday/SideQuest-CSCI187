@@ -162,11 +162,11 @@ export function GooglePanel({ client, week, onImported, onDisconnected, importOn
                 <span>Disconnect and delete the busy time from Google?</span>
                 <button type="button" className="sq-google-go" disabled={busy}
                   onClick={() => run(async () => {
-                    await client.disconnect()
+                    const result = await client.disconnect()
                     setConfirmLeave(false)
                     setStatus({ ...status, calendar: { ...cal, connected: false, exportEnabled: false } })
                     onDisconnected?.()
-                    setNote('Google is disconnected.')
+                    setNote(result.revocationConfirmed === true ? 'Google is disconnected.' : 'Google is disconnected from SideQuest. Provider revocation could not be confirmed; check your Google account permissions.')
                   })}>
                   Disconnect
                 </button>

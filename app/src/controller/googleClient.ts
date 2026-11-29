@@ -93,8 +93,8 @@ export function createGoogleClient(session: SessionTokenProvider, fetchImpl: Fet
     async syncPlan(change: { action: 'upsert'; planId: string; event: { title: string; date: string; start: string; end: string; location?: string } } | { action: 'remove'; planId: string }) {
       return post<{ synced: boolean; googleEventId: string | null }>('/api/google/calendar/plans', change)
     },
-    async disconnect(): Promise<void> {
-      await post('/api/google/calendar/disconnect', {})
+    async disconnect(): Promise<{ connected: false; revocationConfirmed: boolean | null }> {
+      return post('/api/google/calendar/disconnect', {})
     },
     /** A Google walking route for a near-campus place, drawn by our own map. */
     async walkingRoute(from: { lat: number; lng: number }, to: { lat: number; lng: number }): Promise<GoogleWalkRoute> {

@@ -184,13 +184,14 @@ function gapsOf(input: MarkInput, date: string): [number, number][] {
 
 /** Today's free time for one choice. "Now" means the gap you're in, or the next one if you're busy. */
 function todayFor(input: MarkInput, when: Shortcut): { runs: [number, number][]; note: string | null } {
-  const nowCell = Math.max(0, Math.floor((toMin(campusNow(input.now).time) - DAY_START) / CELL))
+  const nowExact = Math.max(0, (toMin(campusNow(input.now).time) - DAY_START) / CELL)
+  const nowCell = Math.floor(nowExact)
   const free = freeCells(input, campusNow(input.now).date)
   if (when === 'now') {
-    const run = availableRuns(input, campusNow(input.now).date, free).find(([, b]) => b + 1 > nowCell)
+    const run = availableRuns(input, campusNow(input.now).date, free).find(([, b]) => b + 1 > nowExact)
     if (!run) return { runs: [], note: 'No free time left today' }
-    const a = Math.max(run[0], nowCell)
-    return { runs: [[a, run[1]]], note: a > nowCell ? `Busy now. Free at ${clock(cellStart(a))}` : null }
+    const a = Math.max(run[0], nowExact)
+    return { runs: [[a, run[1]]], note: a > nowExact ? `Busy now. Free at ${clock(cellStart(a))}` : null }
   }
   const [a, b] = PART_RANGE[when](nowCell)
   const keep = [...free].filter(i => i >= a && i <= b)
