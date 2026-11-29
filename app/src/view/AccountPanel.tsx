@@ -92,7 +92,7 @@ function AccountPanel({ routes, picture, email, signedIn, onClose }: { routes: S
           <div className="sq-acct-top">
             <StarField className="sq-acct-stars" stars={PANEL_STARS} />
             <button type="button" className="sq-acct-close" aria-label="Close account" onClick={onClose}>×</button>
-            <Avatar picture={picture} size={92} />
+            <Avatar picture={picture} size={92} alive />
             <h2 id="sq-acct-title" className={email ? 'sq-acct-email' : undefined}>{email ?? 'Account'}</h2>
             <button type="button" className="sq-acct-change" aria-expanded={picking} aria-controls="sq-acct-pick" onClick={() => setPicking(on => !on)}>Change picture</button>
           </div>

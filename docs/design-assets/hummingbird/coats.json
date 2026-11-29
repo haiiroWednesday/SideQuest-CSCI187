@@ -1,0 +1,66 @@
+{
+  "rose": {
+    "back": "#a3243f",
+    "head": "#a3243f",
+    "belly": "#fff4dc",
+    "throat": "#ffc94d",
+    "bill": "#3a1a20",
+    "accent": "#ffc94d",
+    "wing": [
+      "#a3243f",
+      "#e2506b",
+      "#ffa257",
+      "#ffd866",
+      "#a5ecd9"
+    ],
+    "swatch": "#a3243f"
+  },
+  "green": {
+    "back": "#63c98d",
+    "head": "#2f9a68",
+    "belly": "#fff4dc",
+    "throat": "#ff4f8b",
+    "bill": "#2a2320",
+    "accent": "#ffc94d",
+    "wing": [
+      "#63c98d",
+      "#3fd3c2",
+      "#52a9ff",
+      "#a08fff",
+      "#ffd3f0"
+    ],
+    "swatch": "#2f9a68"
+  },
+  "lilac": {
+    "back": "#bca8ff",
+    "head": "#bca8ff",
+    "belly": "#fff4dc",
+    "throat": "#ff7aa3",
+    "bill": "#33202c",
+    "accent": "#ffc94d",
+    "wing": [
+      "#bca8ff",
+      "#8fb6ff",
+      "#ff9ad2",
+      "#ffcf8a",
+      "#fff3b0"
+    ],
+    "swatch": "#8f66e0"
+  },
+  "gold": {
+    "back": "#d9a62e",
+    "head": "#d9a62e",
+    "belly": "#fff4dc",
+    "throat": "#3552d6",
+    "bill": "#2a2320",
+    "accent": "#a3243f",
+    "wing": [
+      "#d9a62e",
+      "#f6c94a",
+      "#ffe39a",
+      "#8fa8ff",
+      "#3552d6"
+    ],
+    "swatch": "#d9a62e"
+  }
+}

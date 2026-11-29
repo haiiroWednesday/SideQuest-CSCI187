@@ -12,7 +12,7 @@ describe('profile picture on this device', () => {
     expect(readPicture()).toEqual({ figure: 'hum-gold' })
     expect(DEFAULT_PICTURE).toEqual({ figure: 'hum-gold' })
     expect(FIGURE_IDS).toHaveLength(12)
-    expect(FIGURE_IDS.filter(id => id.startsWith('hum-'))).toHaveLength(4)
+    expect(FIGURE_IDS.filter(id => id.startsWith('hum-'))).toEqual(['hum-gold', 'hum-rose', 'hum-green', 'hum-lilac'])
     expect(FIGURE_IDS.some(id => id.startsWith('kid-'))).toBe(false)
   })
 

@@ -1,9 +1,9 @@
-// CONTROLLER: the profile picture this device shows for you. A hummingbird, one of the shape
+// CONTROLLER: the profile picture this device shows for you. One of Cyn's four hummingbirds, one of the shape
 // creatures (flat shapes with faces, from the round-6 boards), or a small
 // photo you chose. Kept on the device: accounts have nowhere to store a picture yet.
 export const PICTURE_KEY = 'sidequest.profile-picture.v1'
 export const FIGURE_IDS = [
-  'hum-gold', 'hum-rose', 'hum-sage', 'hum-dusk',
+  'hum-gold', 'hum-rose', 'hum-green', 'hum-lilac',
   'sun', 'blob', 'cloud', 'flower', 'peak', 'burst',
   'star', 'ticket',
 ] as const

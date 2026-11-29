@@ -44,6 +44,10 @@ for (const width of [390, 1280]) {
     const figures = panel.getByRole('radiogroup', { name: 'Profile picture' }).getByRole('radio')
     await expect(figures).toHaveCount(12)
     await expect(panel.getByRole('radio', { name: 'Gold hummingbird' })).toBeChecked()
+    // Cyn's hummingbird kit: the open panel shows the hover loop, the header and the choices a still.
+    await expect(panel.locator('.sq-acct-top .sq-av-bird img')).toHaveAttribute('src', /loop/)
+    await expect(page.locator('.sq-acct-btn .sq-av-bird img')).not.toHaveAttribute('src', /loop/)
+    for (const coat of ['Rose', 'Green', 'Lilac']) await expect(panel.getByRole('radio', { name: `${coat} hummingbird` })).toBeVisible()
     for (const figure of await figures.all()) {
       const b = (await figure.boundingBox())!
       expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44)
