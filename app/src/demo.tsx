@@ -198,6 +198,8 @@ const seedBusy = new URLSearchParams(location.search).has('google') ? sampleBusy
 // any @scu.edu address gets "a code", 123456 signs in, anything else is refused. Nothing is sent or saved.
 function DemoApp({ kit }: { kit: NonNullable<Parameters<typeof App>[0]>['designKit'] }) {
   const wantLogin = new URLSearchParams(location.search).has('login')
+  // ?gsetup offers Google Calendar in the setup pop-up. Connecting is a stand-in: it loads the sample week with Google's busy time.
+  const wantGoogleSetup = new URLSearchParams(location.search).has('gsetup')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [signedIn, setSignedIn] = useState(false)
@@ -206,18 +208,18 @@ function DemoApp({ kit }: { kit: NonNullable<Parameters<typeof App>[0]>['designK
     enabled: true, busy, error, message: null, accounts: true,
     requestCode: (email: string) => later(() => {
       const ok = /^[^@\s]+@scu\.edu$/i.test(email.trim())
-      setError(ok ? null : 'Use your @scu.edu email.')
+      setError(ok ? null : 'Enter a valid @scu.edu email address.')
       return ok
     }),
     verifyCode: (_email: string, code: string) => later(() => {
       const ok = code.trim() === '123456'
-      setError(ok ? null : 'That code is wrong or expired. Check the newest email.')
+      setError(ok ? null : 'Incorrect or expired code. Try again.')
       if (ok) setSignedIn(true)
       return ok
     }),
     signOut: async () => { setSignedIn(false) },
   } : undefined
-  return <App catalog={catalog} now={now} designReview designKit={kit} initialFoodNotices={initialFoodNotices} seedBusy={seedBusy} emailAuth={emailAuth} signedIn={signedIn} />
+  return <App catalog={catalog} now={now} designReview designKit={kit} initialFoodNotices={initialFoodNotices} seedBusy={seedBusy} emailAuth={emailAuth} signedIn={signedIn} googleConnect={wantGoogleSetup ? () => { window.location.assign(`${location.pathname}?google#schedule`) } : undefined} />
 }
 // Groups, open invites and friends going (sample groups included) load here only, never in main.tsx.
 void import('./view/DesignReview').then(({ kit }) => {

@@ -1,5 +1,7 @@
 // VIEW: display a selected event and its verified catalog state.
 import { EventPicture } from './EventPicture'
+import { FitWhy, GoNoteRow } from './FitWhy'
+import { setGoNote } from '../controller/leaveNotes'
 import type { StubModel } from '../controller/presentScreens'
 import { titleSizeClass } from './titleSize'
 import { OFFICIAL_SCU_CAMPUS_MAP, googleMapsVenueSearchUrl } from '../controller/campusMapLinks'
@@ -146,6 +148,10 @@ function QuietDetails({ event, onPlan, onRemove, planningBlocked }: { event: Stu
             <span>{event.organizer}{event.organizer && event.contact && <span className="sq-access-sep">{' · '}</span>}{event.contact && <span className="sq-access-contact">{event.contact.split('@').map((part, i) => i ? <span key={i}>@<wbr />{part}</span> : part)}</span>}</span></li>}
           {ACCESS_POLICY_ON && event.accessibility && <li><svg viewBox="0 0 24 24" aria-label="Accessibility" role="img"><circle cx="12" cy="4.5" r="2" /><path d="M5 8.5c2.3.7 4.6 1 7 1s4.7-.3 7-1M12 9.5v5m0 0-3 6.5m3-6.5 3 6.5" /></svg><span>{event.accessibility}</span></li>}
         </ul>}
+        {/* Why it fits, almost fits or does not (Nov 28), and the part of a near miss you can make. */}
+        {!event.planned && event.fitMark && event.fitWhy && <FitWhy why={event.fitWhy} mark={event.fitMark} disabled={planningBlocked}
+          onGo={onPlan ? go => { setGoNote(event.id, { kind: go.kind, at: go.at }); onPlan(event.id) } : undefined} />}
+        {event.planned && <GoNoteRow eventId={event.id} />}
         {event.dropIn && <p className="sq-dropin-line">{event.dropIn.line}</p>}
         {event.description && !/Sample data for the design review/.test(event.description) && <p className="sq-sticker-desc">{event.description}</p>}
         <QuietHandoffs event={event} />

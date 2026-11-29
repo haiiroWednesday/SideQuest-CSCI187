@@ -36,7 +36,7 @@ import { addBusy, editBusy, addBusyBlocks, dayTime, freeMinutesBetween, freeWind
 import { BUSY_CLEARED_TEXT, storageNotice } from './controller/planFeedback'
 import type { MarkerProps } from './view/DiscoverView'
 import { FreeMarker } from './view/FreeMarker'
-import { SetupOnce } from './view/SetupOnce'
+import { GoogleSetupButton, SetupOnce } from './view/SetupOnce'
 import { markSetupSeen, setupSeen } from './controller/setupOnce'
 import { addPostedId, readPostedIds } from './controller/myPosts'
 // Last stylesheet in: the one type scale for every page in design mode.
@@ -87,7 +87,7 @@ const pageFromHash = () => {
   return ['#post', '#create-heading'].includes(window.location.hash) ? 'post' : 'discover'
 }
 
-export default function App({ catalog, now, groupSession, emailAuth, realtimeEnabled = false, designReview = false, designKit, quiet = false, signedIn = false, personalStore = null, initialFoodNotices = [], seedBusy }: {
+export default function App({ catalog, now, groupSession, emailAuth, realtimeEnabled = false, designReview = false, designKit, quiet = false, signedIn = false, personalStore = null, initialFoodNotices = [], seedBusy, googleConnect }: {
   catalog?: ConnectedCatalog
   /** Design review: "food left, come now" notices already shared by hosts. */
   initialFoodNotices?: FoodNotice[]
@@ -99,6 +99,9 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   personalStore?: PersonalStorePort | null
   /** Design review only: sample busy time, some of it from Google Calendar, for a signed-out page. Never saved. */
   seedBusy?: readonly BusyRange[]
+  /** Starts the Google Calendar connection from the setup pop-up. The review build passes a stand-in today.
+   *  The live app passes the real one once a SideQuest session survives Google's consent round trip (#94). */
+  googleConnect?: () => void
   /** Design review build: shows the switch between Discover layouts. */
   designReview?: boolean
   /** Design review build only: the groups preview, loaded by demo.tsx with a dynamic import. */
@@ -390,6 +393,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
       {/* Setup, once: the first open with no busy time and no Google Calendar. Any answer ends it for good. */}
       {look && !setupDone && page === 'discover' && !events.loading && busyMarks.ready && !hasTold({ ...markInput, when: 'week' }) && !Object.keys(busyMarks.calendar ?? {}).length && (
         <SetupOnce onSkip={() => { markSetupSeen(); setSetupDone(true) }}
+          google={googleConnect ? <GoogleSetupButton onConnect={() => { markSetupSeen(); setSetupDone(true); googleConnect() }} /> : null}
           onAddBusy={() => { markSetupSeen(); setSetupDone(true); window.location.hash = '#schedule' }} />
       )}
       {designReview && designKit

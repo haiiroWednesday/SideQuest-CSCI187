@@ -347,6 +347,10 @@ export function DiscoverView({
   // ticket can never replace this ticket's details.
   const verified = listedSelection && detail?.id === listedSelection.id ? detail : null
   const selected = verified?.status === 'ready' ? verified.stub : listedSelection
+  // The freshly checked ticket comes from the catalog, which knows nothing about the student's time:
+  // it borrows the fit mark and its reasons from the listed ticket.
+  const listedFit = selected ? screen.days.flatMap(day => day.events).find(event => event.id === selected.id) : undefined
+  const opened = selected && !selected.fitMark && listedFit?.fitMark ? { ...selected, fitMark: listedFit.fitMark, fitWhy: listedFit.fitWhy } : selected
   useEffect(() => {
     if (!sheetOpen) return
     if (!showSheet) {
@@ -429,7 +433,7 @@ export function DiscoverView({
     </>
   }
   const detailFor = (stub: StubModel) => (
-    <EventDetailContent selected={selected?.id === stub.id ? selected : stub} verified={verified} onRetryDetail={onRetryDetail} onPlan={onPlan} onRemove={onRemove} planningBlocked={screen.planningBlocked} onClose={requestClose}
+    <EventDetailContent selected={opened?.id === stub.id ? opened : stub} verified={verified} onRetryDetail={onRetryDetail} onPlan={onPlan} onRemove={onRemove} planningBlocked={screen.planningBlocked} onClose={requestClose}
       extras={detailExtras(stub)} />
   )
   // Opening a card re-renders Discover; unchanged cards skip it (that render was the lag on phones).
@@ -568,7 +572,7 @@ export function DiscoverView({
             )}
           </section>
           {ready && !flip && <aside ref={sheet} className={`sq-sticker${showSheet ? ' sq-open' : ''}`} hidden={phone && !showSheet} role={modal ? 'dialog' : undefined} aria-modal={modal || undefined} aria-labelledby="sq-detail-title">
-            <EventDetailContent selected={selected} verified={verified} onRetryDetail={onRetryDetail} onPlan={onPlan} onRemove={onRemove} planningBlocked={screen.planningBlocked} onClose={closeSheet}
+            <EventDetailContent selected={opened} verified={verified} onRetryDetail={onRetryDetail} onPlan={onPlan} onRemove={onRemove} planningBlocked={screen.planningBlocked} onClose={closeSheet}
               extras={detailExtras(selected)} />
           </aside>}
         </div>

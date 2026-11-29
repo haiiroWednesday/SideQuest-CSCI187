@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { SideQuestHeader, type SideQuestRoutes } from './DiscoverView'
-import missionInk from './assets/mission-ink.webp'
-import missionInkSmall from './assets/mission-ink-1000.webp'
+import { LOGIN_STARS, StarField } from './StarField'
 import './group-login.css'
 
 /** A code email takes a while; waiting a minute before resending keeps students under the sender's hourly limit. */
@@ -62,38 +61,43 @@ export function GroupEmailLoginView({
       <SideQuestHeader routes={routes} active="login" />
       <main id="content" className="sq-main sq-login-main">
         <form className="sq-login-form" aria-labelledby="sq-login-heading" onSubmit={event => { void submit(event) }}>
-          <h1 id="sq-login-heading">{step === 'email' ? 'Sign in' : 'Check your email'}</h1>
+          <h1 id="sq-login-heading">{step === 'email' ? 'Sign in' : 'Enter verification code'}</h1>
           {step === 'email'
-            ? <p className="sq-login-why">{accounts ? 'Keep your plans on every phone and laptop.' : 'Plan with your groups.'}</p>
+            ? <p className="sq-login-why">{accounts ? 'Sync your schedule across devices.' : 'Sign in to plan with your groups.'}</p>
             : <p className="sq-login-why sq-login-sent">We sent a 6-digit code to <strong>{email}</strong>.</p>}
           {error && <p role="alert" className="sq-login-error">{error}</p>}
           {step === 'email' ? <>
-            <label htmlFor="sq-login-email">SCU email</label>
+            <label htmlFor="sq-login-email">SCU email address</label>
             <input id="sq-login-email" type="email" required autoComplete="email" inputMode="email"
               value={email} maxLength={254} disabled={busy}
-              placeholder="you@scu.edu" onChange={event => setEmail(event.target.value)} />
+              placeholder="name@scu.edu" onChange={event => setEmail(event.target.value)} />
           </> : <>
-            <label htmlFor="sq-login-code">Code</label>
+            <label htmlFor="sq-login-code">Verification code</label>
             <input id="sq-login-code" type="text" inputMode="numeric" autoComplete="one-time-code"
               required pattern="[0-9]{6,8}" minLength={6} maxLength={8} ref={codeBox}
               value={code} disabled={busy} onChange={event => setCode(event.target.value.replace(/\D/g, ''))} />
           </>}
           <button type="submit" disabled={busy}>
-            {busy ? 'Checking…' : step === 'email' ? 'Email me a code' : 'Sign in'}
+            {busy ? 'Please wait…' : step === 'email' ? 'Send code' : 'Verify'}
           </button>
           {step === 'code' && <div className="sq-login-alternatives">
             <button type="button" disabled={busy} onClick={() => { setStep('email'); setCode('') }}>
-              Use another email
+              Change email
             </button>
             <button type="button" disabled={busy || wait > 0} onClick={() => { void send() }}>
-              {wait > 0 ? `Send a new code in ${wait}s` : 'Send a new code'}
+              {wait > 0 ? `Resend code in ${wait}s` : 'Resend code'}
             </button>
           </div>}
-          {step === 'email' && <p className="sq-login-foot">You stay signed in until you close this tab.</p>}
+          {step === 'email' && <p className="sq-login-foot">You’ll be signed out when you close this tab.</p>}
           {step === 'email' && routes.discover && <a className="sq-login-skip" href={routes.discover}>Not now</a>}
         </form>
-        <img className="sq-login-mission" src={missionInk} srcSet={`${missionInkSmall} 1000w, ${missionInk} 2000w`} sizes="(min-width: 761px) 1040px, 100vw"
-          width={2000} height={1000} alt="" decoding="async" />
+        {/* The Mission at dusk: a wash of sky, a few stars, and Cyn's pen drawing inked in a gradient. Decoration only. */}
+        <div className="sq-login-scene" aria-hidden="true">
+          <span className="sq-login-sky" />
+          <StarField className="sq-login-stars" stars={LOGIN_STARS} />
+          {/* The drawing fades in from the top and thins out toward both edges. */}
+          <span className="sq-login-fade"><span className="sq-login-mission" /></span>
+        </div>
       </main>
       <footer className="sq-footer"><span>SideQuest</span><span>Santa Clara · California</span></footer>
     </div>

@@ -197,15 +197,19 @@ describe('the week the day bar hands to the mark', () => {
   })
   it('gives the same free stretches Discover filters by', () => {
     const marked = { ...base, marks: addBusy({ ...base, date: DAY }, '19:00', '21:00')! }
-    expect(presentMarks(marked).fitDays.flatMap(day => day.windows)).toEqual(freeWindows(marked))
+    // Each stretch also says what ends it on each side (for "why it fits"); the times are the same ones Discover filters by.
+    const times = (windows: readonly { date: string; start: string; end: string }[]) => windows.map(({ date, start, end }) => ({ date, start, end }))
+    expect(times(presentMarks(marked).fitDays.flatMap(day => day.windows))).toEqual(freeWindows(marked))
     // 10:40 now, a seminar at noon and a shift from 7 to 9.
-    expect(dayOf(marked, DAY).windows).toEqual([free('10:40', '12:00'), free('13:00', '19:00'), free('21:00', '23:59')])
+    expect(times(dayOf(marked, DAY).windows)).toEqual([free('10:40', '12:00'), free('13:00', '19:00'), free('21:00', '23:59')])
+    expect(dayOf(marked, DAY).windows.map(w => [w.before?.kind, w.after?.kind])).toEqual([['now', 'plan'], ['plan', 'busy'], ['busy', 'day']])
   })
   it('in Free mode knows a day only once free time is marked on it', () => {
     const freeMode: MarkInput = { ...base, mode: 'free' }
     expect(dayOf(freeMode, DAY)).toEqual({ date: DAY, known: false, windows: [] })
     const open = addBusy({ ...freeMode, marks: {}, date: DAY }, '13:10', '13:55')!
-    expect(dayOf({ ...freeMode, open }, DAY)).toEqual({ date: DAY, known: true, windows: [free('13:10', '13:55')] })
+    expect(dayOf({ ...freeMode, open }, DAY)).toMatchObject({ date: DAY, known: true, windows: [free('13:10', '13:55')] })
+    expect(dayOf({ ...freeMode, open }, DAY).windows).toHaveLength(1)
     expect(dayOf({ ...freeMode, open }, NEXT).known).toBe(false)
   })
 })
