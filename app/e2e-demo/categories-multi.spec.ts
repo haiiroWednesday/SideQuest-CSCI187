@@ -29,8 +29,9 @@ for (const width of [390, 1280]) {
     await expect(all).toHaveAttribute('aria-pressed', 'false')
     expect(await page.locator('.sq-trail .sq-stub').count()).toBeGreaterThan(countOne)
     // chosen ones wear the brush highlight: a painted swatch behind the label, white words on it
-    const swatch = await one.evaluate(el => getComputedStyle(el, '::before').opacity)
-    expect(Number(swatch)).toBeGreaterThan(.8)
+    // The selected brush fades in; retain the contrast threshold after it settles.
+    await expect.poll(async () => Number(await one.evaluate(el => getComputedStyle(el, '::before').opacity)))
+      .toBeGreaterThan(.8)
     expect(await one.evaluate(el => getComputedStyle(el).color)).toBe('rgb(255, 255, 255)')
     await shot('two-chosen')
     await noSidewaysScroll(page)

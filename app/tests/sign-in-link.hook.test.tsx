@@ -9,10 +9,10 @@ const TOKEN = 'link-access-token-from-the-address-for-tests'
 
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.resetModules(); localStorage.clear() })
 
-async function hookWith(linkSession: (body: unknown) => Response) {
+async function hookWith(linkSession: (body: unknown) => Response, status: object = { enabled: true, groups: false, accounts: true }) {
   vi.stubEnv('SIDEQUEST_PUBLIC_GROUP_LOGIN', 'true')
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => url === '/api/auth/status'
-    ? new Response(JSON.stringify({ enabled: true, groups: false, accounts: true }))
+    ? new Response(JSON.stringify(status))
     : linkSession(JSON.parse(String(init?.body))))
   vi.stubGlobal('fetch', fetchMock)
   const { useGroupEmailAuth } = await import('../src/view/useGroupEmailAuth')
@@ -20,6 +20,12 @@ async function hookWith(linkSession: (body: unknown) => Response) {
 }
 
 describe('signing in from an email link', () => {
+  it('keeps groups hidden unless the server explicitly enables them', async () => {
+    const { useGroupEmailAuth } = await hookWith(() => new Response('{}'), { enabled: true, accounts: true })
+    const { result } = renderHook(() => useGroupEmailAuth())
+    await waitFor(() => expect(result.current.enabled).toBe(true))
+    expect(result.current.features).toEqual({ groups: false, accounts: true })
+  })
   it('turns a checked link into the in-memory session, without storing it', async () => {
     const { useGroupEmailAuth, fetchMock } = await hookWith(() =>
       new Response(JSON.stringify({ userId: actorId, accessToken: TOKEN, expiresAt: Date.now() + 3600000 })))

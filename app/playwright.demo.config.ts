@@ -4,6 +4,8 @@ import { defineConfig } from '@playwright/test'
 // Someday wall, postcards and Groups. These tests open that build, not the plain app.
 export default defineConfig({
   testDir: './e2e-demo',
+  // Manual screenshot generator with no assertions; it is not a release test.
+  testIgnore: ['**/_lab.spec.ts'],
   projects: [{ name: 'demo-chromium', use: { browserName: 'chromium' } }],
   retries: process.env.CI ? 1 : 0,
   // A test that only passes on the retry is flaky: CI fails instead of showing green.

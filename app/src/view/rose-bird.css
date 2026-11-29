@@ -1,24 +1,25 @@
-/* The rose hummingbird in motion (RoseBird.tsx). Sizes are set per place, never bigger than the words beside it. */
-.sq-rosebird { display: inline-block; flex: none; pointer-events: none; user-select: none; line-height: 0; }
-.sq-rosebird img { display: block; width: 100%; height: auto; }
-/* On the wire: the wire fades out at both ends, like a line drawn across the margin. */
-.sq-rosebird-rest img, .sq-rosebird-tilt img { -webkit-mask: linear-gradient(90deg, #0000, #000 22%, #000 78%, #0000); mask: linear-gradient(90deg, #0000, #000 22%, #000 78%, #0000); }
-.sq-rosebird-dart { animation: sq-rosebird-gone 0s linear 2.7s forwards; }
-@keyframes sq-rosebird-gone { to { visibility: hidden; } }
-@media (prefers-reduced-motion: reduce) { .sq-rosebird-dart { display: none; } }
+/* The rose hummingbird (RoseBird.tsx). Each recording is the live bird's whole stage, so the bird
+   can fly across it: the box is as wide as the place allows, and the bird travels inside it. */
+.sq-rosebird { display: block; flex: none; pointer-events: none; user-select: none; line-height: 0; }
+.sq-rosebird img { display: block; width: 100%; height: 100%; }
+/* It comes in from the left: that edge fades, so it never appears from a hard line. */
+.sq-rosebird img { -webkit-mask: linear-gradient(90deg, #0000, #000 14%); mask: linear-gradient(90deg, #0000, #000 14%); }
+/* The wire it lands on fades out at the right too, like a line drawn across the margin. */
+.sq-rosebird-rest img, .sq-rosebird-tilt img { -webkit-mask: linear-gradient(90deg, #0000, #000 14%, #000 80%, #0000); mask: linear-gradient(90deg, #0000, #000 14%, #000 80%, #0000); }
+.sq-rosebird-dart img { -webkit-mask: linear-gradient(90deg, #000 80%, #0000); mask: linear-gradient(90deg, #000 80%, #0000); }
+.sq-rosebird-dart[data-stage='gone'] { display: none; }
 
-/* Sign in: hovering beside the heading, bill toward the words. Out of the flow, so the screen stays one screen tall on a phone. */
+/* Sign in: it flies in and hovers beside the heading. Out of the flow, so a phone screen stays one screen tall. */
 .sq-login-form { position: relative; }
-.sq-login-form .sq-rosebird-hover { position: absolute; top: -30px; left: calc(50% - 150px); width: 78px; }
-@media (max-width: 760px) { .sq-login-form .sq-rosebird-hover { top: -22px; left: calc(50% - 128px); width: 66px; } }
-/* The end of Discover: sipping beside "That's everything." */
-.sq-endcap2:has(.sq-rosebird) { grid-template-columns: auto 1fr; align-items: center; column-gap: 6px; }
-.sq-endcap2 .sq-rosebird-sip { grid-row: span 2; width: 104px; margin-left: -10px; }
-@media (max-width: 760px) { .sq-endcap2 .sq-rosebird-sip { width: 82px; } }
-/* Nothing found: the bird tilts its head. */
-.sq-message-empty .sq-rosebird-tilt { flex-basis: 100%; max-width: 132px; margin: -6px 0 -4px -14px; }
-/* Nothing planned: resting on the wire. */
-.sq-empty-card .sq-rosebird-rest { width: 150px; margin: -12px 0 -10px -14px; }
-/* Posted: darts off once, above the confirmation. */
+.sq-login-form .sq-rosebird-hover { position: absolute; top: -32px; left: calc(50% - 172px); width: 128px; }
+@media (max-width: 760px) { .sq-login-form .sq-rosebird-hover { top: -24px; left: calc(50% - 146px); width: 108px; } }
+/* The end of Discover: it flies across to a flower and sips, above "That's everything." */
+.sq-endcap2 .sq-rosebird-sip { width: min(100%, 320px); margin: 0 0 -4px -6px; }
+@media (max-width: 760px) { .sq-endcap2 .sq-rosebird-sip { width: min(100%, 250px); } }
+/* Nothing found: it lands and tilts its head. */
+.sq-message-empty .sq-rosebird-tilt { flex-basis: 100%; max-width: 260px; margin: -10px 0 0 -12px; }
+/* Nothing planned: it lands on the wire. */
+.sq-empty-card .sq-rosebird-rest { width: min(100%, 260px); margin: -18px 0 -2px -14px; }
+/* Posted: it darts away once, above the confirmation. */
 .sq-post-done { display: grid; justify-items: start; }
-.sq-post-done .sq-rosebird-dart { width: 150px; margin: -10px 0 -18px -12px; }
+.sq-post-done .sq-rosebird-dart { width: min(100%, 230px); margin: -6px 0 -14px -10px; }

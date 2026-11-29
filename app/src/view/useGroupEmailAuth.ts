@@ -13,7 +13,7 @@ type Credentials = { userId: string; accessToken: string; expiresAt: number }
 /** `link`: a sign-in link this page was opened from, already wiped from the address by main.tsx. */
 export function useGroupEmailAuth(link: SignInLink | null = null) {
   const [enabled, setEnabled] = useState(false)
-  // Which signed-in pages this server can back. An older server only knew groups.
+  // Only expose signed-in pages explicitly enabled by the server.
   const [features, setFeatures] = useState({ groups: false, accounts: false })
   const [checking, setChecking] = useState(PUBLIC_LOGIN)
   const [busy, setBusy] = useState(false)
@@ -31,7 +31,7 @@ export function useGroupEmailAuth(link: SignInLink | null = null) {
         if (!active) return
         const on = data?.enabled === true
         setEnabled(on)
-        setFeatures({ groups: on && (data?.groups ?? true), accounts: on && data?.accounts === true })
+        setFeatures({ groups: on && data?.groups === true, accounts: on && data?.accounts === true })
       })
       .catch(() => { if (active) setEnabled(false) })
       .finally(() => { if (active) setChecking(false) })

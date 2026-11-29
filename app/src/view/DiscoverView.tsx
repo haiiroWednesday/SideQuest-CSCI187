@@ -392,7 +392,9 @@ export function DiscoverView({
     before.current = null
   }, [openFlipId, closing])
   const requestClose = useCallback(() => { if (flip) setClosing(true); else setSheetOpen(false) }, [flip])
-  const finishClose = useCallback(() => {
+  const finishClose = useCallback((expectedId: string) => {
+    // An old close animation must not dismiss a newly selected event.
+    if (openIdRef.current !== expectedId) return
     before.current = snapCards(list.current)
     const id = openIdRef.current
     setClosing(false)
@@ -558,7 +560,7 @@ export function DiscoverView({
                         const isOpen = openFlipId === stub.id
                         if (isOpen && layout !== 'lift') return (
                           <li key={stub.id} data-flip-id={stub.id} className={`sq-flip-open-${layout}`}>
-                            <FlipCard mode={layout as Exclude<DiscoverLayout, 'panel'>} from={flipFrom} phone={phone} closing={closing} onClosed={finishClose}
+                            <FlipCard mode={layout as Exclude<DiscoverLayout, 'panel'>} from={flipFrom} phone={phone} closing={closing} onClosed={() => finishClose(stub.id)}
                               front={<EventStub face stub={stub} dim={stub.fit === 'outside'}>{pills(stub)}</EventStub>}>
                               {detailFor(stub)}
                             </FlipCard>
@@ -602,7 +604,7 @@ export function DiscoverView({
         </>}
         {!flip && <div className={`sq-scrim${showSheet && selected && ready ? ' sq-open' : ''}`} aria-hidden="true" onClick={closeSheet} />}
         {layout === 'lift' && openFlipId && selected && (
-          <FlipCard key={openFlipId} mode="lift" from={flipFrom} phone={phone} closing={closing} onClosed={finishClose}
+          <FlipCard key={openFlipId} mode="lift" from={flipFrom} phone={phone} closing={closing} onClosed={() => finishClose(selected.id)}
             front={<EventStub stub={selected}>{pills(selected)}</EventStub>}>
             {detailFor(selected)}
           </FlipCard>

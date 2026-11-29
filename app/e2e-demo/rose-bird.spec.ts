@@ -13,11 +13,17 @@ async function empty(page: Page) {
   await page.reload()
 }
 const bird = (page: Page, act: string) => page.locator(`.sq-rosebird-${act}`)
-async function moving(page: Page, act: string) {
+/** The bird is decoration. It flies in when it comes into view, then settles into its loop. */
+async function moving(page: Page, act: string, settledSrc = `bird-${act}.webp`) {
   const b = bird(page, act)
   await b.scrollIntoViewIfNeeded()
   await expect(b).toHaveAttribute('aria-hidden', 'true')
-  await expect(b.locator('img')).toHaveAttribute('src', new RegExp(`bird-${act}`))
+  await expect(b).toHaveAttribute('data-stage', 'flying')
+  await expect(b.locator('img')).toHaveAttribute('src', /-in\.webp|bird-dart/)
+  if (act === 'dart') return b
+  await page.clock.runFor(5000)
+  await expect(b).toHaveAttribute('data-stage', 'settled')
+  await expect(b.locator('img')).toHaveAttribute('src', new RegExp(settledSrc.replace('.', '[^/]*\\.')))
   await expect.poll(() => b.locator('img').evaluate(i => (i as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
   return b
 }
@@ -28,7 +34,8 @@ for (const width of [390, 1280]) {
     const end = await moving(page, 'sip')
     await end.scrollIntoViewIfNeeded()
     const [b, p] = [await end.boundingBox(), await page.getByText("That's everything.").boundingBox()]
-    expect(b!.x + b!.width).toBeLessThanOrEqual(p!.x + 4)
+    // Above the words, never over them.
+    expect(b!.y).toBeLessThan(p!.y)
     await page.screenshot({ path: info.outputPath(`sip-${width}.png`) })
     await page.goto('/demo.html?login#login')
     await moving(page, 'hover')
@@ -36,7 +43,8 @@ for (const width of [390, 1280]) {
     // The words of the heading, not its full-width box.
     const t = await page.getByRole('heading', { name: 'Sign in' }).evaluate(el => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return { x: b.x, y: b.y, height: b.height } })
     // Beside the heading, never over its words.
-    expect(h!.x + h!.width).toBeLessThanOrEqual(t!.x + 6)
+    // The settled bird fills the left 78% of its box; its bill stops short of the words.
+    expect(h!.x + h!.width * 0.78).toBeLessThanOrEqual(t!.x + 6)
     expect(h!.y).toBeLessThan(t!.y + t!.height)
     await page.screenshot({ path: info.outputPath(`hover-${width}.png`) })
     // The code step has a longer heading: the bird has done its job and steps aside.
@@ -72,7 +80,8 @@ for (const width of [390, 1280]) {
     await expect(page.getByRole('status').filter({ hasText: 'Posted' })).toBeVisible()
     await moving(page, 'dart')
     await page.screenshot({ path: info.outputPath(`dart-${width}.png`) })
-    await page.clock.runFor(3000)
+    await page.clock.runFor(1500)
+    await expect(bird(page, 'dart')).toHaveAttribute('data-stage', 'gone')
     await expect(bird(page, 'dart')).toBeHidden()
   })
 }
@@ -81,9 +90,10 @@ test('with reduced motion the bird holds still, and the dart does not show', asy
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await open(page, 'discover', 390)
   await bird(page, 'sip').scrollIntoViewIfNeeded()
-  await expect.poll(() => bird(page, 'sip').locator('img').evaluate(i => (i as HTMLImageElement).currentSrc)).toMatch(/bird-sip-still/)
+  await expect(bird(page, 'sip')).toHaveAttribute('data-stage', 'still')
+  await expect(bird(page, 'sip').locator('img')).toHaveAttribute('src', /bird-sip-still/)
   await page.goto('/demo.html?login#login')
-  await expect.poll(() => bird(page, 'hover').locator('img').evaluate(i => (i as HTMLImageElement).currentSrc)).toMatch(/bird-hover-still/)
+  await expect(bird(page, 'hover').locator('img')).toHaveAttribute('src', /bird-hover-still/)
   await page.goto('/demo.html#post')
   await expect(page.locator('.sq-rosebird-dart')).toHaveCount(0)
 })

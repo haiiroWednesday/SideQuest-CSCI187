@@ -178,7 +178,7 @@ async function verifyCalendarDatabase(a, c, date) {
   await denied(await refresh(undefined, payload), 'Anonymous calendar refresh')
   check((await refresh(a.token, { ...payload, p_blocks: [] })).ok, 'Calendar empty refresh failed.')
   check(JSON.stringify(await readRows()) === JSON.stringify(before), 'Calendar cleanup touched the wrong owner or source.')
-  await expectStatus(await request(base + '/api/me/busy/' + before[0].id, { token: c.token, method: 'DELETE', origin: base }), 204, 'Clean calendar fixture')
+  await expectStatus(await request(base + '/api/me/busy?id=' + encodeURIComponent(before[0].id), { token: c.token, method: 'DELETE', origin: base }), 204, 'Clean calendar fixture')
   pass('Actual PostgREST calendar refresh preserves exact minutes, stable identities, atomic rollback and account ownership')
 }
 
