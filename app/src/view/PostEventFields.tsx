@@ -1,3 +1,7 @@
+import { categoryForPost } from '../controller/eventCategory'
+import { categoryStyle } from './categoryColors'
+import { Icon, isIconName } from './Icon'
+import './categories.css'
 // VIEW: accessible posting inputs. Validation decisions are supplied by the controller-facing form.
 import { PlaceField } from './PlaceField'
 import type { FormEvent } from 'react'
@@ -37,6 +41,7 @@ const limitOf = (field: keyof EventDraft): number | null =>
   field in LIMITS ? LIMITS[field as CountedField] : null
 
 export function PostEventFields({ draft, fieldErrors, submitting, now, onSubmit, onChange, onBlur, onConfirmSpace, onTags, submitLabel }: PostEventFieldsProps) {
+  const listedUnder = categoryForPost(draft)
   // Count the trimmed length in UTF-16 units: the same value catalogPostingErrors()
   // checks, so the counter turns red exactly when posting would fail. The input
   // itself still shows the raw draft text.
@@ -103,6 +108,21 @@ export function PostEventFields({ draft, fieldErrors, submitting, now, onSubmit,
           {fieldError('hostName')}
           {fieldHint('hostName')}
         </div>
+        {/* Hosts never pick a category: Discover guesses it from the name and host. Show the guess while they
+            type, so a host can see where students will find the event and reword it (Nov 29, Cyn's question). */}
+        {listedUnder && (
+          <p className="sq-post-listed" aria-live="polite">
+            <span>Listed under</span>
+            <b style={categoryStyle(listedUnder.id)}>
+              <span className="sq-category-symbol" aria-hidden="true">
+                <svg className="sq-category-dab" viewBox="0 0 40 40"><path d="M20 3C29 2 37 9 37 19S30 37 20 37 3 31 4 20 11 4 20 3Z" /></svg>
+                {isIconName(listedUnder.id) && <Icon name={listedUnder.id} />}
+              </span>
+              {listedUnder.label}
+            </b>
+            <small>{listedUnder.id === 'other' ? 'No clear match in the name or host.' : 'From the words in the name and host.'}</small>
+          </p>
+        )}
         <div className="field">
           <label htmlFor="post-description"><span>DESCRIPTION</span></label>
           <textarea id="post-description" value={draft.description} required rows={3} {...fieldProps('description')}
