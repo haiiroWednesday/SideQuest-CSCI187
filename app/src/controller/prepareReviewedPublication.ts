@@ -46,6 +46,15 @@ export function prepareReviewedPublication(candidate: Candidate, now = new Date(
       checked < now.getTime() - 7 * 24 * 60 * 60 * 1000) {
     throw new Error('Invalid or stale source evidence')
   }
+  // The first-publication SQL accepts only the seven core event fields.
+  // Reject unsupported metadata at the JSON boundary instead of silently
+  // reducing a reviewed event (e.g. a drop-in becoming a set-time event).
+  const fields = ['title', 'hostName', 'description', 'location', 'date', 'start', 'end'] as const
+  if (!candidate.draft || typeof candidate.draft !== 'object' || Array.isArray(candidate.draft) ||
+      Object.keys(candidate.draft).some(key => !(fields as readonly string[]).includes(key)) ||
+      fields.some(key => typeof candidate.draft[key] !== 'string')) {
+    throw new Error('Reviewed publication requires the seven supported event fields; unsupported metadata needs separate review')
+  }
   const error = firstFieldError(catalogPostingErrors(candidate.draft, now))
   if (error !== null) throw new Error(error)
   const draft = trimDraft(candidate.draft)

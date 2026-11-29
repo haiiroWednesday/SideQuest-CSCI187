@@ -75,6 +75,25 @@ describe('reviewed campus publication preparation', () => {
     }
   })
 
+  it('never silently drops reviewed metadata that the first-publication SQL cannot store', () => {
+    for (const extra of [
+      { attend: 'dropin' }, { tags: ['free-food'] }, { organizer: 'Fixture host' },
+      { contact: 'fixture@example.invalid' }, { accessibility: 'Access statement' },
+      { hostKind: 'student-org' }, { sourceId: 'different-identity' },
+    ]) {
+      expect(() => prepareReviewedPublication({
+        ...candidate, draft: { ...candidate.draft, ...extra },
+      }, now)).toThrow(/unsupported metadata needs separate review/)
+    }
+  })
+
+  it('rejects non-string JSON draft fields rather than coercing them to event text', () => {
+    for (const value of [null, [], {}, 42, true]) {
+      const draft = { ...candidate.draft, title: value } as unknown as typeof candidate.draft
+      expect(() => prepareReviewedPublication({ ...candidate, draft }, now)).toThrow(/seven supported event fields/)
+    }
+  })
+
   it('retains the actual catalog text, date and interval rules', () => {
     for (const changes of [
       { end: '' }, { end: '13:00' }, { title: 'x'.repeat(81) },
