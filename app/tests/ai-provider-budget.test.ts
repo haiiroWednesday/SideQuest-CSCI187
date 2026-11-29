@@ -18,6 +18,15 @@ describe('shared AI provider admission', () => {
     expect(Array.from({ length: 101 }, () => capped.reserve(before)).filter(Boolean)).toHaveLength(100)
   })
 
+  it('disables paid calls for malformed explicit configuration, and defaults only when omitted', () => {
+    const now = new Date('2026-11-29T20:00:00Z')
+    for (const value of [-1, 0.5, NaN, Infinity, -Infinity]) {
+      expect(createAiProviderBudget(value).reserve(now)).toBe(false)
+    }
+    const unset = createAiProviderBudget()
+    expect(Array.from({ length: 101 }, () => unset.reserve(now)).filter(Boolean)).toHaveLength(100)
+  })
+
   it('shares one ceiling across concurrent Discover and busy/Someday HTTP calls', async () => {
     const now = new Date('2026-11-24T17:00:00Z')
     const event: CampusEvent = { id: '11111111-1111-4111-8111-111111111111', title: 'Art workshop', hostName: 'Art Club',

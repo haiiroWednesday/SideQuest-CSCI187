@@ -31,11 +31,14 @@ self.addEventListener('fetch', event => {
   // fonts. Only same-origin public static files without query strings qualify.
   if (!url.search && (OFFLINE.includes(url.pathname) || url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/'))) {
     event.respondWith((async () => {
-      const cache = await caches.open(SHELL)
-      const hit = await cache.match(req)
-      if (hit) return hit
+      let cache
+      try {
+        cache = await caches.open(SHELL)
+        const hit = await cache.match(req)
+        if (hit) return hit
+      } catch { cache = undefined /* cache unavailable; use the network */ }
       const res = await fetch(req)
-      if (res.ok && (res.type === 'basic' || res.type === 'default')) {
+      if (cache && res.ok && (res.type === 'basic' || res.type === 'default')) {
         // A full or unavailable cache must not prevent online use.
         try { await cache.put(req, res.clone()) } catch { /* no cache */ }
       }
