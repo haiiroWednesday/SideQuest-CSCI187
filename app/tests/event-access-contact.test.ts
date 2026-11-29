@@ -1,7 +1,7 @@
 // SCU posting policy (scu.edu/csi/organizations/resources/advertising): every new event names
 // its primary student organizer and their email or phone, carries the Access Policy Statement
 // word for word, and has its room or space confirmed. Older events without them still load.
-// The server keeps posting while the live table has not had the migration yet.
+// Compatible legacy posts remain supported; supplied access fields cannot be silently dropped.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ACCESS_POLICY_ON } from '../src/model/eventCatalog'
 import { createServer, type Server } from 'node:http'
@@ -184,7 +184,9 @@ describe('live table without the new columns yet', () => {
       auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: fetcher },
     }), warn)
     const catalog = createEventCatalog(table, clock)
-    const created = await catalog.create(draft())
+    await expect(catalog.create(draft())).rejects.toMatchObject({ kind: 'unavailable' })
+    expect(bodies).toHaveLength(0)
+    const created = await catalog.create(draft({ organizer: undefined, contact: undefined }))
     expect(created.id).toBe(ID)
     expect(created).not.toHaveProperty('contact')
     for (const key of ['organizer', 'contact', 'accessibility', 'host_kind', 'spaceConfirmed']) expect(bodies.at(-1)).not.toHaveProperty(key)
@@ -200,6 +202,7 @@ describe('live table without the new columns yet', () => {
     const fetcher = vi.fn<typeof fetch>(async (input, init) => {
       const request = new Request(input, init)
       selects.push(new URL(request.url).searchParams.get('select') ?? '')
+      if (request.method === 'GET') return response([])
       const body = await request.json() as Omit<EventRow, 'id'>
       return response({ ...body, id: ID, start_time: '14:30:00', end_time: '15:30:00' }, 201)
     })

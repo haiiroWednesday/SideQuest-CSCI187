@@ -38,85 +38,132 @@ export function isMissingAttendColumn(error: PostgrestLikeError): boolean {
   return /\battend\b/i.test(error.message ?? '')
 }
 
-/** What the startup schema check found. 'unknown' when the table could not be reached. */
+/** A complete schema probe, or all unknown if the final read failed. */
 export type EventSchemaReport = { access: boolean | 'unknown'; tags: boolean | 'unknown'; attend: boolean | 'unknown' }
 export type CheckedEventTable = EventTable & { checkSchema(): Promise<EventSchemaReport> }
 
 export const ACCESS_COLUMNS_MISSING = 'Schema check: public.events has no organizer, contact, accessibility or host_kind column. ' +
-  'Apply supabase/proposals/20261125010000_event_access_contact_REVIEW_ONLY.sql. Until then every new post is saved without its organizer, contact and host kind.'
+  'Apply supabase/proposals/20261125010000_event_access_contact_REVIEW_ONLY.sql after approval. Posts requiring these fields are rejected.'
 export const TAG_COLUMNS_MISSING = 'Schema check: public.events has no tags or tags_by column. ' +
-  'Apply supabase/migrations/20261125020000_event_tags.sql. Until then every new post is saved without its tags.'
+  'Apply supabase/migrations/20261125020000_event_tags.sql after approval. Tagged posts are rejected.'
 export const ATTEND_COLUMN_MISSING = 'Schema check: public.events has no attend column. ' +
-  'Apply supabase/proposals/20261126000000_event_attend_REVIEW_ONLY.sql. Until then every new post is saved as starting at a set time, and "Drop in any time" is lost.'
+  'Apply supabase/proposals/20261126000000_event_attend_REVIEW_ONLY.sql. Drop-in posts are rejected until the migration is approved and applied.'
+
+type SchemaCapabilities = { access: boolean; tags: boolean; attend: boolean }
+const allColumns = (): SchemaCapabilities => ({ access: true, tags: true, attend: true })
+const unknownSchema = (): EventSchemaReport => ({ access: 'unknown', tags: 'unknown', attend: 'unknown' })
+const READ_SCHEMA_TTL_MS = 60_000
+
+function eventColumns(schema: SchemaCapabilities): string {
+  return EVENT_COLUMNS + (schema.access ? ACCESS_COLUMNS : '') + (schema.tags ? TAG_COLUMNS : '') +
+    (schema.attend ? ATTEND_COLUMNS : '')
+}
+
+// Only reads may retry missing-column errors. The projection is local to this
+// operation, so overlapping requests cannot change another request's columns.
+async function readWithSchema<T>(
+  attempt: (columns: string) => PromiseLike<{ data: T; error: PostgrestLikeError }>,
+  initial: SchemaCapabilities,
+): Promise<{ data: T; schema: SchemaCapabilities }> {
+  const schema = { ...initial }
+  for (;;) {
+    const { data, error } = await attempt(eventColumns(schema))
+    if (!error) return { data, schema }
+    if (schema.access && isMissingAccessColumn(error)) schema.access = false
+    else if (schema.tags && isMissingTagsColumn(error)) schema.tags = false
+    else if (schema.attend && isMissingAttendColumn(error)) schema.attend = false
+    else throw error
+  }
+}
+
+function requireWritableSchema(row: NewEventRow, schema: SchemaCapabilities): void {
+  // toEventRow omits unset optional fields, empty tags and set-time attendance.
+  // A caller that supplies an optional column must have a schema that stores it.
+  if (!schema.access && [row.organizer, row.contact, row.accessibility, row.host_kind].some(value => value !== undefined)) {
+    throw new Error('Event access fields are not supported by the current database schema.')
+  }
+  if (!schema.tags && (row.tags !== undefined || row.tags_by !== undefined)) {
+    throw new Error('Event tags are not supported by the current database schema.')
+  }
+  if (!schema.attend && row.attend !== undefined) {
+    throw new Error('Event attendance mode is not supported by the current database schema.')
+  }
+}
 
 export function createSupabaseEventTable(client: SupabaseClient, warn: (message: string) => void = message => console.warn(message)): CheckedEventTable {
   const events = () => client.from('events')
-  // Feature-detected once: until the migration is applied, posting and reading keep
-  // working with the seven original columns and the two new fields are dropped.
-  let accessColumns: boolean | null = null
-  let tagColumns: boolean | null = null
-  let attendColumn: boolean | null = null
-  const columns = () => EVENT_COLUMNS + (accessColumns === false ? '' : ACCESS_COLUMNS) + (tagColumns === false ? '' : TAG_COLUMNS) +
-    (attendColumn === false ? '' : ATTEND_COLUMNS)
-  const markAttendMissing = () => {
-    if (attendColumn === false) return
-    attendColumn = false
-    warn(ATTEND_COLUMN_MISSING)
-  }
-  const markTagsMissing = () => {
-    if (tagColumns === false) return
-    tagColumns = false
-    warn(TAG_COLUMNS_MISSING)
-  }
-  const markMissing = () => {
-    if (accessColumns === false) return
-    accessColumns = false
-    warn(ACCESS_COLUMNS_MISSING)
-  }
-  async function run<T>(attempt: () => PromiseLike<{ data: T; error: PostgrestLikeError }>): Promise<T> {
-    let { data, error } = await attempt()
-    // Each optional column group is dropped at most once, so this retries at most three times.
-    for (let tries = 0; error && tries < 3; tries++) {
-      if (accessColumns !== false && isMissingAccessColumn(error)) markMissing()
-      else if (tagColumns !== false && isMissingTagsColumn(error)) markTagsMissing()
-      else if (attendColumn !== false && isMissingAttendColumn(error)) markAttendMissing()
-      else break
-      ;({ data, error } = await attempt())
+  // This cache is only a read projection hint. Writes always require a fresh
+  // successful probe, including when all optional groups were previously absent.
+  let cached: { schema: SchemaCapabilities; checkedAt: number } | null = null
+  let pendingProbe: Promise<SchemaCapabilities | null> | null = null
+  const warned = new Set<keyof SchemaCapabilities>()
+  const warnings = { access: ACCESS_COLUMNS_MISSING, tags: TAG_COLUMNS_MISSING, attend: ATTEND_COLUMN_MISSING }
+
+  function remember(schema: SchemaCapabilities) {
+    cached = { schema, checkedAt: Date.now() }
+    for (const group of ['access', 'tags', 'attend'] as const) {
+      if (schema[group]) warned.delete(group)
+      else if (!warned.has(group)) {
+        warned.add(group)
+        warn(warnings[group])
+      }
     }
-    if (error) throw error
-    if (accessColumns === null) accessColumns = true
-    if (tagColumns === null) tagColumns = true
-    if (attendColumn === null) attendColumn = true
+  }
+
+  async function probeSchema(): Promise<SchemaCapabilities | null> {
+    try {
+      const { data, schema } = await readWithSchema(columns => events().select(columns).limit(1), allColumns())
+      if (!Array.isArray(data)) throw new Error('Invalid event schema probe response.')
+      remember(schema)
+      return schema
+    } catch {
+      // A failed final base-table read invalidates the entire probe.
+      cached = null
+      return null
+    }
+  }
+
+  function freshSchema(): Promise<SchemaCapabilities | null> {
+    pendingProbe ??= probeSchema().finally(() => { pendingProbe = null })
+    return pendingProbe
+  }
+
+  async function read<T>(attempt: (columns: string) => PromiseLike<{ data: T; error: PostgrestLikeError }>): Promise<T> {
+    const previous = cached
+    const fresh = previous !== null && Date.now() - previous.checkedAt < READ_SCHEMA_TTL_MS
+    const initial = fresh && previous ? previous.schema : allColumns()
+    const { data, schema } = await readWithSchema(attempt, initial)
+    // A read started before a newer probe must not overwrite that probe.
+    // Reading with an old negative projection must not extend its lifetime.
+    if (!pendingProbe && cached === previous && (!fresh ||
+      schema.access !== initial.access || schema.tags !== initial.tags || schema.attend !== initial.attend)) {
+      remember(schema)
+    }
     return data
   }
-  const withoutAccess = (row: NewEventRow): NewEventRow => {
-    let out = row
-    if (accessColumns === false) { const { organizer: _o, accessibility: _a, contact: _c, host_kind: _k, ...base } = out; out = base }
-    if (tagColumns === false) { const { tags: _t, tags_by: _b, ...base } = out; out = base }
-    if (attendColumn === false) { const { attend: _d, ...base } = out; out = base }
-    return out
-  }
+
   return {
-    // Run once at startup: finds missing columns before the first post, logs each gap once,
-    // and lets every later post skip the failed-then-retried insert.
     async checkSchema() {
-      try { await run(() => events().select(columns()).limit(1)) }
-      catch { return { access: accessColumns ?? 'unknown', tags: tagColumns ?? 'unknown', attend: attendColumn ?? 'unknown' } }
-      return { access: accessColumns !== false, tags: tagColumns !== false, attend: attendColumn !== false }
+      const schema = await freshSchema()
+      return schema ? { ...schema } : unknownSchema()
     },
     async insert(row) {
-      // The database fills in id and created_at. Callers may only INSERT the
-      // columns granted in the migrations (the seven originals plus the posting-policy, tag and attend columns).
-      const data = await run(() => events().insert(withoutAccess(row)).select(columns()).single())
+      const schema = await freshSchema()
+      if (!schema) throw new Error('Could not verify the event database schema.')
+      requireWritableSchema(row, schema)
+      // Send the original payload exactly once. Even a missing-column write
+      // error is not a reason to retry with a reduced payload.
+      const { data, error } = await events().insert(row).select(eventColumns(schema)).single()
+      if (error) throw error
       return data as unknown as EventRow
     },
     async selectFromDate(date) {
-      const data = await run(() => events().select(columns()).gte('event_date', date)
+      const data = await read(columns => events().select(columns).gte('event_date', date)
         .order('event_date').order('start_time').order('id'))
       return ((data ?? []) as unknown) as EventRow[]
     },
     async selectById(id) {
-      const data = await run(() => events().select(columns()).eq('id', id).maybeSingle())
+      const data = await read(columns => events().select(columns).eq('id', id).maybeSingle())
       return ((data as unknown) as EventRow | null) ?? null
     },
   }
@@ -158,7 +205,7 @@ export function createCheckedSupabaseEventCatalogFromEnv(
   if (!client) return null
   const table = createSupabaseEventTable(client, warn)
   void table.checkSchema().then(report => {
-    if (report.access === 'unknown' || report.tags === 'unknown' || report.attend === 'unknown') warn('Schema check: public.events could not be read at startup. Missing columns will be reported on the first post.')
+    if (report.access === 'unknown' || report.tags === 'unknown' || report.attend === 'unknown') warn('Schema check: public.events could not be read at startup. Posting will recheck the schema before writing.')
   })
   return createEventCatalog(table)
 }
