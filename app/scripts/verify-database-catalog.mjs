@@ -63,8 +63,24 @@ export async function verifyDatabaseCatalog({ browser, base, admin, app, json, p
         await expect(target).toBeVisible()
         await target.click()
         const openDetail = expectQuiet ? row.locator('.sq-flip-back .sq-sticker-card') : detail(page)
-        if (expectQuiet) await expect(row.locator('.sq-flip-down.sq-flip-done')).toHaveCount(1)
-        await expect(openDetail).toContainText(event.description)
+        if (expectQuiet) {
+          console.log('CHECK: verify visible flipped details at ' + width + 'px')
+          try {
+            await expect(row.locator('.sq-flip-down')).toHaveCount(1)
+            await expect(openDetail).toBeVisible()
+            await expect(openDetail).toContainText(event.description)
+          } catch (error) {
+            // Only structural data from anonymous, synthetic catalog pages.
+            console.log('PUBLIC CARD DIAGNOSTICS: ' + JSON.stringify(await page.evaluate(() => ({
+              layout: localStorage.getItem('sidequest.discover-layout.v1'),
+              board: document.querySelector('.sq-board')?.className,
+              flips: [...document.querySelectorAll('.sq-flip')].map(el => el.className),
+              setup: Boolean(document.querySelector('.sq-setup')),
+              visibleDetails: document.querySelectorAll('.sq-sticker-card').length,
+            }))))
+            throw error
+          }
+        } else await expect(openDetail).toContainText(event.description)
         const bounds = await openDetail.boundingBox()
         expect(bounds.x).toBeGreaterThanOrEqual(-1)
         expect(bounds.x + bounds.width).toBeLessThanOrEqual(width + 1)

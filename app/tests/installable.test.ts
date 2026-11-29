@@ -34,10 +34,11 @@ function worker(network: (url: string) => Promise<Response>) {
   const cache = {
     addAll: vi.fn(async (urls: string[]) => { for (const u of urls) store.set(u, new Response('kept ' + u)) }),
     put: vi.fn(async (req: Request | string, res: Response) => { store.set(typeof req === 'string' ? req : new URL(req.url).pathname, res) }),
+    match: async (req: Request | string) => { const k = typeof req === 'string' ? req : new URL(req.url).pathname; return store.get(k)?.clone() },
   }
   const caches = {
     open: async () => cache,
-    keys: async () => ['sq-shell-v0', 'sq-shell-v1'],
+    keys: async () => ['sq-shell-v0', 'sq-shell-v1', 'sq-shell-v2', 'unrelated-app-cache'],
     delete: vi.fn(async () => true),
     match: async (req: Request | string) => { const k = typeof req === 'string' ? req : new URL(req.url).pathname; return store.get(k)?.clone() },
   }
@@ -61,7 +62,9 @@ describe('Add to Home Screen: what the service worker keeps', () => {
     expect([...w.store.keys()]).toContain('/offline.html')
     await w.wait('activate')
     expect(w.caches.delete).toHaveBeenCalledWith('sq-shell-v0')
-    expect(w.caches.delete).not.toHaveBeenCalledWith('sq-shell-v1')
+    expect(w.caches.delete).toHaveBeenCalledWith('sq-shell-v1')
+    expect(w.caches.delete).not.toHaveBeenCalledWith('sq-shell-v2')
+    expect(w.caches.delete).not.toHaveBeenCalledWith('unrelated-app-cache')
   })
   it('never answers for /api/, the socket, posts or other sites', async () => {
     const w = worker(async () => new Response('net'))
@@ -77,6 +80,9 @@ describe('Add to Home Screen: what the service worker keeps', () => {
     expect(await w.ask('/', { mode: 'navigate' })).toBe('fresh /')
     online = false
     expect(await w.ask('/', { mode: 'navigate' })).toBe('kept /offline.html')
+    expect(await w.ask('/offline.js')).toBe('kept /offline.js')
+    expect(await w.ask('/fonts/instrument-serif-latin-400-normal.woff2')).toBe('kept /fonts/instrument-serif-latin-400-normal.woff2')
+    expect(await w.ask('/fonts/urbanist-latin-wght-normal.woff2')).toBe('kept /fonts/urbanist-latin-wght-normal.woff2')
   })
   it('keeps built files after the first fetch, since their names change every build', async () => {
     let calls = 0
