@@ -125,6 +125,7 @@ jobs:
         run: |
           npm ci
           npm run build
+          node --test scripts/owned-server-startup.test.mjs
           npx playwright install --with-deps chromium
       - name: Real accounts, OTP, HTTP, browser and direct PostgREST permission tests
         working-directory: app
