@@ -8,7 +8,7 @@ import {
 import { createInMemoryEventTable } from '../src/model/inMemoryEventTable'
 import { createBrowserEventTable, LOCAL_CATALOG_KEY, LOCAL_EDIT_HASHES_KEY } from '../src/model/browserEventTable'
 import { createHttpEventCatalog } from '../src/model/httpEventCatalog'
-import { createSupabaseEventTable, EDIT_FUNCTIONS_MISSING } from '../src/model/supabaseEventTable'
+import { createSupabaseEventTable } from '../src/model/supabaseEventTable'
 import { draftFromEvent } from '../src/controller/postEvent'
 import { campusDateFromToday } from './fixtures/campusDates'
 
@@ -140,15 +140,17 @@ describe('over HTTP', () => {
   })
 })
 
-describe('Supabase table before the proposal is applied', () => {
-  it('posts without a key and says editing is off, logging the missing functions once', async () => {
-    const warnings: string[] = []
-    const missing = { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } }
-    const client = { rpc: async () => missing } as unknown as Parameters<typeof createSupabaseEventTable>[0]
-    const table = createSupabaseEventTable(client, message => warnings.push(message))
-    expect(await table.claimEditKey!('11111111-1111-4111-8111-111111111111', 'a'.repeat(64))).toBe(false)
-    await expect(table.updateWithKey!('11111111-1111-4111-8111-111111111111', 'a'.repeat(64), {} as never)).rejects.toMatchObject({ message: EDITING_OFF_ERROR })
-    expect(warnings).toEqual([EDIT_FUNCTIONS_MISSING])
+describe('shared Supabase editing security hold', () => {
+  it('does not expose the legacy claim or update adapter even if the RPC exists', async () => {
+    let rpcCalls = 0
+    const client = { rpc: async () => { rpcCalls++; return { data: true, error: null } } } as unknown as Parameters<typeof createSupabaseEventTable>[0]
+    const table = createSupabaseEventTable(client)
+    expect(table.claimEditKey).toBeUndefined()
+    expect(table.updateWithKey).toBeUndefined()
+    const catalog = createEventCatalog(table)
+    await expect(catalog.update!('11111111-1111-4111-8111-111111111111', draft, 'a'.repeat(64)))
+      .rejects.toMatchObject({ message: EDITING_OFF_ERROR })
+    expect(rpcCalls).toBe(0)
   })
 })
 
