@@ -176,7 +176,7 @@ test('export keeps unknown times, cancellation and restricted audiences in revie
 
 const { planReviewedSynchronization } = await import('./reviewedSyncPlan.mjs')
 const eventId = '12345678-1234-4234-8234-123456789012'
-const mapping = { provider: 'qlusion', occurrenceId: 'club-event-42', eventId, revision: 3 }
+const mapping = { provider: 'fixture-campus', occurrenceId: 'club-event-42', eventId, revision: 3 }
 const decision = { provider: mapping.provider, occurrenceId: mapping.occurrenceId,
   approved: true, identityVerified: true, expectedRevision: 3, intent: 'publish',
   candidate: { date: '2026-12-02', start: '14:00', end: '15:00' } }
@@ -306,4 +306,15 @@ test('complete pages may include all-day placeholders or an explicitly unknown s
   assert.equal(snapshot.received, 3)
   assert.equal(snapshot.excludedUntimed, 2)
   assert.deepEqual(snapshot.records.map(record => record.providerId), ['123456'])
+})
+
+test('official and retired source decisions cannot create parallel catalog records', () => {
+  for (const provider of ['scu-livewhale', 'qlusion']) {
+    const result = plan({ provider, possibleDuplicate: false }, { mappings: [], catalog: [] })[0]
+    assert.equal(result.action, 'hold')
+    assert.equal(result.reason, 'source-ownership-review-required')
+  }
+  const reserved = 'da2f880c-2a83-8d1a-8c04-00000007bd2b'
+  assert.equal(plan({}, { mappings: [{ ...mapping, eventId: reserved }],
+    catalog: [{ id: reserved, origin: 'imported' }] })[0].reason, 'source-ownership-review-required')
 })
