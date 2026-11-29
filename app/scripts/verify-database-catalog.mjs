@@ -139,6 +139,22 @@ async function verifyRealtime({ browser, base, admin, app, json, pass, runId, dr
     expect(missedRow.error).toBeNull()
     expect(missedRow.data).toEqual([{ id: missed.id }])
     pass('Disconnected browser reconnects and reconciles the missed PostgreSQL event without navigation')
+    const concurrent = await Promise.all([1, 2, 3].map(async number => {
+      const title = `Concurrent ${number} ${runId}`
+      return json(await app('/api/events', undefined, { ...draft, title }), 201, 'Concurrent catalog write')
+    }))
+    expect(new Set(concurrent.map(event => event.id)).size).toBe(3)
+    for (const observer of observers) {
+      for (const event of concurrent) {
+        await expect.poll(() => observer.changes.has(event.id), { timeout: 15_000 }).toBe(true)
+        await expect(card(observer.page, event.title)).toBeVisible({ timeout: 15_000 })
+      }
+      expect(observer.navigations()).toBe(0)
+    }
+    const rows = await admin.from('events').select('id').in('id', concurrent.map(event => event.id))
+    expect(rows.error).toBeNull()
+    expect(rows.data).toHaveLength(3)
+    pass('Concurrent public writers converge on three database records in both connected browsers')
     return live
   } finally {
     await Promise.all(contexts.map(context => context.close()))

@@ -6,6 +6,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import { spawn } from 'node:child_process'
+import { createServer } from 'node:http'
 import { setTimeout as delay } from 'node:timers/promises'
 import { createClient } from '@supabase/supabase-js'
 import { chromium } from '@playwright/test'
@@ -351,6 +352,38 @@ async function verifyPersonalPersistence(owner, outsider, event) {
   pass('Profile and Someday lifecycle persist in PostgreSQL and remain isolated between accounts')
 }
 
+// Diagnostic, not a passing idempotency guarantee. The proxy drains the first
+// successful response, then breaks the client connection before forwarding it.
+async function diagnoseLostPostResponse() {
+  const date = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10)
+  const title = 'Retry diagnostic ' + runId
+  const draft = { title, hostName: 'Disposable tester', description: 'Isolated retry diagnostic', location: 'Fixture campus', date, start: '14:00', end: '15:00' }
+  let upstreamStatus = 0
+  const proxy = createServer(async (req, res) => {
+    try {
+      const parts = []
+      for await (const part of req) parts.push(part)
+      const response = await fetch(base + '/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: base }, body: Buffer.concat(parts) })
+      upstreamStatus = response.status
+      await response.arrayBuffer()
+      res.destroy()
+    } catch { res.destroy() }
+  })
+  await new Promise((resolve, reject) => { proxy.once('error', reject); proxy.listen(0, '127.0.0.1', resolve) })
+  try {
+    const address = proxy.address()
+    let lost = false
+    try { await fetch(`http://127.0.0.1:${address.port}/`, { method: 'POST', body: JSON.stringify(draft) }) } catch { lost = true }
+    check(lost && upstreamStatus === 201, 'Did not reproduce a lost response after a successful upstream insertion.')
+    const before = await admin.from('events').select('id').eq('title', title)
+    check(!before.error && before.data.length === 1, 'First committed record was not independently verified.')
+    const retry = await json(await app('/api/events', undefined, draft), 201, 'Retry uncertain event post')
+    const after = await admin.from('events').select('id').eq('title', title)
+    check(!after.error && after.data.length === 2 && after.data.some(row => row.id === retry.id) && before.data[0].id !== retry.id, 'Expected duplicate was not observed; revisit the diagnostic.')
+    console.log('DEFECT: retry after a lost successful response created two distinct event records')
+  } finally { await new Promise(resolve => proxy.close(resolve)) }
+}
+
 async function verifyConcurrentGroupWrites(owner, first, second, event) {
   const plan = await json(await app('/api/groups', owner.token, { eventId: event.id }), 201, 'Create concurrent group')
   const path = '/api/groups/' + plan.id
@@ -372,10 +405,14 @@ try {
   await waitForServer()
   check((await json(await app('/api/auth/status'), 200, 'Auth status')).enabled === true, 'Auth feature disabled in isolated test.')
   browser = await chromium.launch({ headless: true })
+  if (process.argv.includes('--diagnose-lost-post')) {
+    await diagnoseLostPostResponse()
+  } else {
   const expectQuiet = process.argv.includes('--expect-quiet')
   const liveEvent = await verifyDatabaseCatalog({ browser, base, admin, app, json, pass, runId, expectQuiet })
   if (!process.argv.includes('--catalog-only')) await runAccountChecks(liveEvent, process.argv.includes('--ui-only'))
   console.log('Completed ' + passed + ' real-stack acceptance checkpoints.')
+  }
 } catch (error) {
   // Never print exception objects, response bodies, tokens, codes or traces.
   // Playwright failures may include sensitive field values in their messages.
