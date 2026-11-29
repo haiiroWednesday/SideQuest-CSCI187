@@ -104,6 +104,27 @@ describe('Google panel', () => {
     expect(screen.getByRole('button', { name: 'Connect Google' })).toBeTruthy()
   })
 
+  it('can retry imported-row cleanup after the disconnected panel is reopened', async () => {
+    const c = client(on(true))
+    vi.mocked(c.disconnect).mockRejectedValueOnce(new Error('Could not remove imported busy times.'))
+      .mockResolvedValueOnce({ connected: false, revocationConfirmed: null })
+    const cleared = vi.fn()
+    const first = render(<GooglePanel client={c} week={week} hasImportedBusy onDisconnected={cleared} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }))
+    fireEvent.click(screen.getByRole('group', { name: 'Disconnect Google' }).querySelector('button')!)
+    expect(await screen.findByText('Could not remove imported busy times.')).toBeTruthy()
+    expect(cleared).not.toHaveBeenCalled()
+    first.unmount()
+    vi.mocked(c.status).mockResolvedValue(on(false))
+    const second = render(<GooglePanel client={c} week={week} hasImportedBusy onDisconnected={cleared} />)
+    expect(await screen.findByRole('button', { name: 'Connect Google' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove imported Google busy times' }))
+    await waitFor(() => expect(cleared).toHaveBeenCalledOnce())
+    expect(c.disconnect).toHaveBeenCalledTimes(2)
+    second.rerender(<GooglePanel client={c} week={week} hasImportedBusy={false} onDisconnected={cleared} />)
+    expect(screen.queryByRole('button', { name: 'Remove imported Google busy times' })).toBeNull()
+  })
+
   it('distinguishes local cleanup from an unconfirmed Google revocation', async () => {
     const c = client(on(true), { disconnect: vi.fn(async () => ({ connected: false as const, revocationConfirmed: false })) })
     const cleared = vi.fn()

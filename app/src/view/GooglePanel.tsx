@@ -12,13 +12,15 @@ type Props = {
   /** The days shown on the day bar, YYYY-MM-DD, at most two weeks. */
   week: { from: string; to: string }
   importOnly?: boolean
+  /** Persisted imported rows can outlive a lost connection or failed cleanup. */
+  hasImportedBusy?: boolean
   onDisconnected?: () => void
   onImported?: (blocks: BusyBlock[]) => void
 }
 
 type ConsentAttempt = { url: string; write: boolean }
 
-export function GooglePanel({ client, week, onImported, onDisconnected, importOnly = false }: Props) {
+export function GooglePanel({ client, week, onImported, onDisconnected, importOnly = false, hasImportedBusy = false }: Props) {
   const [status, setStatus] = useState<GoogleStatus | null>(null)
   const [withPlans, setWithPlans] = useState(false)
   const [note, setNote] = useState<string | null>(null)
@@ -75,6 +77,13 @@ export function GooglePanel({ client, week, onImported, onDisconnected, importOn
     </section>
   )
   const cal = status.calendar
+  const disconnect = () => run(async () => {
+    const result = await client.disconnect()
+    setConfirmLeave(false)
+    setStatus({ ...status, calendar: { ...cal, connected: false, exportEnabled: false } })
+    onDisconnected?.()
+    setNote(result.revocationConfirmed === true ? 'Google is disconnected.' : 'Google is disconnected from SideQuest. Provider revocation could not be confirmed; check your Google account permissions.')
+  })
 
   return (
     <section className="sq-google" aria-labelledby="sq-google-title">
@@ -87,7 +96,7 @@ export function GooglePanel({ client, week, onImported, onDisconnected, importOn
         <ul className="sq-google-shared" aria-label="What SideQuest sees">
           <li>When you're busy: start and end only. No titles, people or places.</li>
           {!importOnly && <li>Your plans go to Google only if you turn that on.</li>}
-          <li>Disconnect removes Google's access and deletes what came in.</li>
+          <li>Disconnect removes imported busy times from SideQuest and attempts to revoke Google access. We tell you if revocation is unconfirmed.</li>
         </ul>
       )}
 
@@ -127,6 +136,12 @@ export function GooglePanel({ client, week, onImported, onDisconnected, importOn
         </div>
       )}
 
+      {cal.enabled && !cal.connected && !attempt && hasImportedBusy && (
+        <button type="button" className="sq-google-quiet" disabled={busy} onClick={disconnect}>
+          Remove imported Google busy times
+        </button>
+      )}
+
       {cal.enabled && cal.connected && !attempt && (
         <>
           <div className="sq-google-row">
@@ -161,13 +176,7 @@ export function GooglePanel({ client, week, onImported, onDisconnected, importOn
               <div className="sq-google-row" role="group" aria-label="Disconnect Google">
                 <span>Disconnect and delete the busy time from Google?</span>
                 <button type="button" className="sq-google-go" disabled={busy}
-                  onClick={() => run(async () => {
-                    const result = await client.disconnect()
-                    setConfirmLeave(false)
-                    setStatus({ ...status, calendar: { ...cal, connected: false, exportEnabled: false } })
-                    onDisconnected?.()
-                    setNote(result.revocationConfirmed === true ? 'Google is disconnected.' : 'Google is disconnected from SideQuest. Provider revocation could not be confirmed; check your Google account permissions.')
-                  })}>
+                  onClick={disconnect}>
                   Disconnect
                 </button>
                 <button type="button" className="sq-google-quiet" onClick={() => setConfirmLeave(false)}>Keep it</button>

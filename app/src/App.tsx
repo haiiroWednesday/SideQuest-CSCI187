@@ -172,7 +172,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const myFree = designReview ? freeWindows({ ...markInput, when: 'week' }) : []
   const marker: MarkerProps = {
     model: markModel,
-    googleImport: googleClient && <GooglePanel client={googleClient} importOnly
+    googleImport: googleClient && <GooglePanel client={googleClient} importOnly hasImportedBusy={busyMarks.importedBusyWindows.length > 0}
       week={{ from: markModel.days[0].date, to: markModel.days[markModel.days.length - 1].date }}
       onImported={async () => { await busyMarks.refreshCalendar(); setShowAll(false) }}
       onDisconnected={busyMarks.clearCalendar} />,
