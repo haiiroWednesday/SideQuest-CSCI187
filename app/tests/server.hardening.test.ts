@@ -332,7 +332,7 @@ describe('the scu.edu rule on every Supabase session check', () => {
       const auth = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined)).get('authorization') ?? ''
       const email = emails[auth.replace('Bearer ', '')]
       if (String(input instanceof Request ? input.url : input).includes('/rpc/sidequest_private_active_actor')) {
-        return new Response(JSON.stringify('22222222-2222-4222-8222-222222222222'), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        return new Response(JSON.stringify(email?.endsWith('@scu.edu') ? '22222222-2222-4222-8222-222222222222' : null), { status: 200, headers: { 'Content-Type': 'application/json' } })
       }
       return new Response(JSON.stringify({ id: '22222222-2222-4222-8222-222222222222', aud: 'authenticated', email }), { status: 200, headers: { 'Content-Type': 'application/json' } })
     })

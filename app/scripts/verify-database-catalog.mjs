@@ -66,7 +66,8 @@ export async function verifyDatabaseCatalog({ browser, base, admin, app, json, p
         if (expectQuiet) {
           console.log('CHECK: verify visible flipped details at ' + width + 'px')
           try {
-            await expect(row.locator('.sq-flip-down')).toHaveCount(1)
+            await expect(row.locator('.sq-flip[data-axis="X"]')).toHaveCount(1)
+            await expect(row.locator('.sq-flip-done')).toHaveCount(1)
             await expect(openDetail).toBeVisible()
             await expect(openDetail).toContainText(event.description)
           } catch (error) {

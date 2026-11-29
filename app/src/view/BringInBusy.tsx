@@ -11,7 +11,8 @@ import './bring-in.css'
  *  screen. The reader (model/icsBusy.ts) and its tests stay, behind the same port Google Calendar uses. */
 export const CALENDAR_FILE_ON = false
 
-export function BringInBusy({ today, onAdd }: {
+export function BringInBusy({ today, onAdd, children }: {
+  children?: React.ReactNode
   /** The first of the 7 days, YYYY-MM-DD. */
   today: string
   /** Lays the kept stretches on the day bar in one change. Returns how many landed. */
@@ -65,6 +66,7 @@ export function BringInBusy({ today, onAdd }: {
         <button type="button" className="sq-bringin-x" aria-label="Close, bring in busy time" onClick={() => { stop.current?.(); setOpen(false); setHelp(null) }}>×</button>
       </div>
 
+      {children}
       {!help && <>
         <label className="sq-bringin-label" htmlFor={`${id}-w`}>{mic ? 'Say or type it' : 'Type it'}</label>
         <div className="sq-bringin-say">

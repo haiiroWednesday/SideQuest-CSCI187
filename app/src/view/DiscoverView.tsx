@@ -178,6 +178,7 @@ export type MarkerProps = {
   /** Typed new times for one busy time. */
   onEditBusy?: (run: MarkRun, start: string, end: string) => boolean
   /** Busy time from a sentence, the mic or a calendar file. Returns how many stretches landed. */
+  googleImport?: React.ReactNode
   onBringIn?: (blocks: { date: string; start: string; end: string }[]) => number
   /** "Show all events": stop filtering by free time, keep every mark. */
   onClear: (() => void) | null

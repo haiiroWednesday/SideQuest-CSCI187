@@ -13,7 +13,7 @@ function client(status: GoogleStatus, extra: Partial<GoogleClient> = {}): Google
     importBusy: vi.fn(async () => [{ date: '2026-11-25', start: '10:00', end: '11:00' }]),
     setExport: vi.fn(async (enabled: boolean) => ({ exportEnabled: enabled })),
     syncPlan: vi.fn(),
-    disconnect: vi.fn(async () => undefined),
+    disconnect: vi.fn(async () => ({ connected: false as const, revocationConfirmed: true })),
     walkingRoute: vi.fn(),
     ...extra,
   } as GoogleClient
@@ -27,15 +27,66 @@ describe('Google panel', () => {
     expect(screen.queryByRole('button', { name: 'Connect Google' })).toBeNull()
   })
 
-  it('shows what is shared and sends the page to Google consent', async () => {
-    const go = vi.fn()
+  it('keeps the signed-in tab in place and checks actual consent before enabling import', async () => {
     const c = client(on(false))
-    render(<GooglePanel client={c} week={week} go={go} />)
+    const original = window.location.href
+    render(<GooglePanel client={c} week={week} />)
     expect(await screen.findByText(/start and end only/)).toBeTruthy()
     fireEvent.click(screen.getByLabelText('Also add my plans to Google'))
     fireEvent.click(screen.getByRole('button', { name: 'Connect Google' }))
-    await waitFor(() => expect(go).toHaveBeenCalledWith('https://accounts.google.com/o/oauth2/v2/auth?x=1'))
+    const consent = await screen.findByRole('link', { name: 'Continue to Google (new tab)' })
+    expect(consent.getAttribute('href')).toBe('https://accounts.google.com/o/oauth2/v2/auth?x=1')
+    expect(consent.getAttribute('target')).toBe('_blank')
+    expect(consent.getAttribute('rel')).toBe('noopener noreferrer')
+    expect(window.location.href).toBe(original)
     expect(c.connectUrl).toHaveBeenCalledWith(true)
+    expect(screen.queryByRole('button', { name: 'Bring in this week' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Check Google connection' }))
+    expect(await screen.findByText(/requested Google access is not confirmed/)).toBeTruthy()
+    vi.mocked(c.status).mockResolvedValueOnce(on(true))
+    fireEvent.click(screen.getByRole('button', { name: 'Check Google connection' }))
+    await waitFor(() => {
+      expect(c.status).toHaveBeenCalledTimes(3)
+      expect((screen.getByRole('button', { name: 'Check Google connection' }) as HTMLButtonElement).disabled).toBe(false)
+    })
+    expect(screen.queryByRole('button', { name: 'Bring in this week' })).toBeNull()
+    vi.mocked(c.status).mockResolvedValueOnce({ ...on(true), calendar: { enabled: true, connected: true, exportEnabled: true } })
+    fireEvent.click(screen.getByRole('button', { name: 'Check Google connection' }))
+    expect(await screen.findByRole('button', { name: 'Bring in this week' })).toBeTruthy()
+    expect(c.status).toHaveBeenLastCalledWith(true)
+    expect(window.location.href).toBe(original)
+  })
+
+  it('uses the same separate-tab flow when upgrading to write permission', async () => {
+    const c = client(on(true), { setExport: vi.fn(async () => ({
+      exportEnabled: false, authorizeUrl: 'https://accounts.google.com/o/oauth2/v2/auth?upgrade=1',
+    })) })
+    render(<GooglePanel client={c} week={week} />)
+    fireEvent.click(await screen.findByLabelText('Add my plans to Google'))
+    const consent = await screen.findByRole('link', { name: 'Continue to Google (new tab)' })
+    expect(consent.getAttribute('target')).toBe('_blank')
+    expect(consent.getAttribute('href')).toContain('upgrade=1')
+    fireEvent.click(screen.getByRole('button', { name: 'Check Google connection' }))
+    expect(await screen.findByText(/requested Google access is not confirmed/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('link', { name: 'Continue to Google (new tab)' })).toBeNull()
+    expect((screen.getByLabelText('Add my plans to Google') as HTMLInputElement).checked).toBe(false)
+  })
+
+  it('never treats a callback hash as proof and disables actions after a failed session check', async () => {
+    const previous = window.location.hash
+    window.location.hash = '#google/connected'
+    try {
+      const c = client(on(false))
+      render(<GooglePanel client={c} week={week} />)
+      expect(await screen.findByRole('button', { name: 'Connect Google' })).toBeTruthy()
+      expect(screen.queryByText('Google Calendar is connected.')).toBeNull()
+      vi.mocked(c.status).mockRejectedValueOnce(new Error('Sign in to SideQuest first.'))
+      fireEvent.click(screen.getByRole('button', { name: 'Check Google connection' }))
+      expect(await screen.findByText('Sign in to SideQuest first.')).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Connect Google' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Bring in this week' })).toBeNull()
+    } finally { window.location.hash = previous }
   })
 
   it('brings in the week, then disconnects only after a second tap', async () => {
@@ -51,6 +102,38 @@ describe('Google panel', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Disconnect' }).at(-1)!)
     expect(await screen.findByText('Google is disconnected.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Connect Google' })).toBeTruthy()
+  })
+
+  it('can retry imported-row cleanup after the disconnected panel is reopened', async () => {
+    const c = client(on(true))
+    vi.mocked(c.disconnect).mockRejectedValueOnce(new Error('Could not remove imported busy times.'))
+      .mockResolvedValueOnce({ connected: false, revocationConfirmed: null })
+    const cleared = vi.fn()
+    const first = render(<GooglePanel client={c} week={week} hasImportedBusy onDisconnected={cleared} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }))
+    fireEvent.click(screen.getByRole('group', { name: 'Disconnect Google' }).querySelector('button')!)
+    expect(await screen.findByText('Could not remove imported busy times.')).toBeTruthy()
+    expect(cleared).not.toHaveBeenCalled()
+    first.unmount()
+    vi.mocked(c.status).mockResolvedValue(on(false))
+    const second = render(<GooglePanel client={c} week={week} hasImportedBusy onDisconnected={cleared} />)
+    expect(await screen.findByRole('button', { name: 'Connect Google' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove imported Google busy times' }))
+    await waitFor(() => expect(cleared).toHaveBeenCalledOnce())
+    expect(c.disconnect).toHaveBeenCalledTimes(2)
+    second.rerender(<GooglePanel client={c} week={week} hasImportedBusy={false} onDisconnected={cleared} />)
+    expect(screen.queryByRole('button', { name: 'Remove imported Google busy times' })).toBeNull()
+  })
+
+  it('distinguishes local cleanup from an unconfirmed Google revocation', async () => {
+    const c = client(on(true), { disconnect: vi.fn(async () => ({ connected: false as const, revocationConfirmed: false })) })
+    const cleared = vi.fn()
+    render(<GooglePanel client={c} week={week} onDisconnected={cleared} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Disconnect' }).at(-1)!)
+    expect(await screen.findByText(/Provider revocation could not be confirmed/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Connect Google' })).toBeTruthy()
+    expect(cleared).toHaveBeenCalledOnce()
   })
 })
 
@@ -70,6 +153,20 @@ describe('Google client', () => {
     const c = createGoogleClient(async () => 'session-token', fake)
     await expect(c.connectUrl(false)).rejects.toThrow('Unexpected reply.')
     expect(new Headers(seen[0].headers).get('authorization')).toBe('Bearer session-token')
+  })
+
+  it('uses the strict session probe and rejects untrusted write-upgrade consent URLs', async () => {
+    const seen: string[] = []
+    const c = createGoogleClient(async () => 'session-token', async (path) => {
+      seen.push(path)
+      if (path.includes('/status')) return new Response(JSON.stringify({ error: 'Sign in to SideQuest first.', code: 'signed_out' }), { status: 401 })
+      return new Response(JSON.stringify({ exportEnabled: false, authorizeUrl: 'https://evil.example/login' }), { status: 200 })
+    })
+    await expect(c.status(true)).rejects.toMatchObject({ status: 401, code: 'signed_out' })
+    expect(seen[0]).toBe('/api/google/status?session=required')
+    await expect(c.setExport(true)).rejects.toThrow('Unexpected reply.')
+    const signedOut = createGoogleClient(async () => null, async () => { throw Error('must not fetch') })
+    await expect(signedOut.status(true)).rejects.toMatchObject({ code: 'signed_out' })
   })
 
   it('falls back to everything off when the server is unreachable', async () => {

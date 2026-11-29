@@ -147,6 +147,41 @@ async function signIn(identity, designed) {
   return { ...identity, token: session.accessToken, expiresAt: session.expiresAt, context, page }
 }
 
+// Test the actual calendar persistence boundary independently of the external
+// provider. All rows and caller JWTs belong to the disposable Supabase instance.
+async function verifyCalendarDatabase(a, c, date) {
+  const payload = { p_from: date, p_to: date, p_blocks: [
+    { date, start: '09:47', end: '10:52' },
+    { date, start: '10:30', end: '11:00' },
+  ] }
+  const readRows = async () => {
+    const result = await admin.from('busy_times').select('id,user_id,busy_date,start_time,end_time,source')
+      .in('user_id', [a.id, c.id]).order('id')
+    check(!result.error, 'Calendar fixture database read failed.')
+    return result.data
+  }
+  const refresh = (token, body) => rpc('sidequest_refresh_calendar_busy', token, body)
+  await expectStatus(await app('/api/me/busy', c.token, { date, start: '12:00', end: '13:00', source: 'typed' }), 201, 'Other owner typed fixture')
+  const before = await readRows()
+  check(before.length === 1 && before[0].user_id === c.id, 'Unexpected initial calendar fixture rows.')
+  check((await refresh(a.token, payload)).ok, 'Real calendar refresh failed.')
+  const saved = await readRows()
+  const own = saved.filter(row => row.user_id === a.id)
+  check(own.length === 2 && own.every(row => row.source === 'calendar'), 'Calendar rows were not persisted for the authenticated owner.')
+  check(own.some(row => row.start_time.slice(0,5) === '09:47' && row.end_time.slice(0,5) === '10:52'), 'Exact-minute calendar data was rounded.')
+  check(JSON.stringify(saved.filter(row => row.user_id === c.id)) === JSON.stringify(before), 'Calendar refresh affected another account.')
+  check((await refresh(a.token, payload)).ok, 'Repeat calendar refresh failed.')
+  check(JSON.stringify(await readRows()) === JSON.stringify(saved), 'Repeated refresh changed stable row IDs.')
+  const invalid = { ...payload, p_blocks: [payload.p_blocks[0], { date, start: '11:00', end: '10:00' }] }
+  check(!(await refresh(a.token, invalid)).ok, 'Invalid interval was accepted.')
+  check(JSON.stringify(await readRows()) === JSON.stringify(saved), 'Failed transaction changed previously saved rows.')
+  await denied(await refresh(undefined, payload), 'Anonymous calendar refresh')
+  check((await refresh(a.token, { ...payload, p_blocks: [] })).ok, 'Calendar empty refresh failed.')
+  check(JSON.stringify(await readRows()) === JSON.stringify(before), 'Calendar cleanup touched the wrong owner or source.')
+  await expectStatus(await request(base + '/api/me/busy/' + before[0].id, { token: c.token, method: 'DELETE', origin: base }), 204, 'Clean calendar fixture')
+  pass('Actual PostgREST calendar refresh preserves exact minutes, stable identities, atomic rollback and account ownership')
+}
+
 async function runAccountChecks(liveEvent, uiOnly, designed) {
   const users = await Promise.all(['organizer', 'member', 'outsider'].map(provision))
   const a = await signIn(users[0], designed)
@@ -163,6 +198,7 @@ async function runAccountChecks(liveEvent, uiOnly, designed) {
   pass('Public anonymous catalog still works against real Supabase')
   await verifyAccountPlan({ page: a.page, otherUserId: c.id, userId: a.id, event, admin, pass })
   await verifyGroupBrowser({ a, b, c, event: liveEvent, app, json, pass })
+  if (!uiOnly) await verifyCalendarDatabase(a, c, date)
   if (uiOnly) {
     await verifyBusyTime({ a, c, admin, app, json, pass })
     console.log('CHECK: account-panel sign-out and actual provider revocation')

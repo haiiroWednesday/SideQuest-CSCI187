@@ -3,6 +3,7 @@
 // Signed in, My Schedule, Someday and busy time are kept in the student's account
 // (when the server has accounts on); group pages appear only when groups are on.
 import { useMemo } from 'react'
+import { createGoogleClient } from '../controller/googleClient'
 import App from '../App'
 import type { ConnectedCatalog } from '../controller/postEvent'
 import { createServerPersonalStore } from '../controller/personalClient'
@@ -24,7 +25,9 @@ export function AuthenticatedApp({ catalog, quiet = false, link = null }: { cata
   const session = auth.enabled ? auth.session : null
   const personalStore = useMemo(() => session && auth.features.accounts
     ? createServerPersonalStore(session.getAccessToken) : null, [session, auth.features.accounts])
-  return <App catalog={catalog} realtimeEnabled quiet={quiet}
+  const googleClient = useMemo(() => session && personalStore
+    ? createGoogleClient(session.getAccessToken) : null, [session, personalStore])
+  return <App key={session?.actorId ?? 'guest'} googleClient={googleClient} catalog={catalog} realtimeEnabled quiet={quiet}
     groupSession={session && auth.features.groups ? session : undefined}
     signedIn={session !== null}
     personalStore={personalStore}

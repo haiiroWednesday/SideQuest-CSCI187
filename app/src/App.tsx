@@ -15,6 +15,8 @@ import { useCatalogLiveUpdates } from './view/useCatalogLiveUpdates'
 import { useBrowseDetail } from './view/useBrowseDetail'
 import { useSharedSchedule } from './view/useSharedSchedule'
 import { useSomeday } from './view/useSomeday'
+import { GooglePanel } from './view/GooglePanel'
+import type { GoogleClient } from './controller/googleClient'
 import type { BusyRange } from './controller/personalClient'
 import { useBusyMarks } from './view/useBusyMarks'
 import type { PersonalStorePort } from './controller/personalClient'
@@ -88,7 +90,7 @@ const pageFromHash = () => {
   return ['#post', '#create-heading'].includes(window.location.hash) ? 'post' : 'discover'
 }
 
-export default function App({ catalog, now, groupSession, emailAuth, realtimeEnabled = false, designReview = false, designKit, quiet = false, signedIn = false, personalStore = null, initialFoodNotices = [], seedBusy, googleConnect }: {
+export default function App({ catalog, now, groupSession, emailAuth, realtimeEnabled = false, designReview = false, designKit, quiet = false, signedIn = false, personalStore = null, googleClient = null, initialFoodNotices = [], seedBusy, googleConnect }: {
   catalog?: ConnectedCatalog
   /** Design review: "food left, come now" notices already shared by hosts. */
   initialFoodNotices?: FoodNotice[]
@@ -97,6 +99,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   /** A verified email-code session exists in this tab. */
   signedIn?: boolean
   /** Signed in with accounts on: where My Schedule, Someday and busy time are kept. Never built from storage. */
+  googleClient?: GoogleClient | null
   personalStore?: PersonalStorePort | null
   /** Design review only: sample busy time, some of it from Google Calendar, for a signed-out page. Never saved. */
   seedBusy?: readonly BusyRange[]
@@ -126,7 +129,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
     ...(account && emailAuth ? { onSignOut: emailAuth.signOut } : {}),
     ...(!account && emailAuth?.enabled ? { login: '#login' } : {}),
   }
-  // What the account panel (your picture in the header) can offer on top of the routes.
+  // What the account panel can offer on top of the routes.
   const accountOffers = useMemo(() => ({ googleConnect }), [googleConnect])
   const groupClient = useMemo(() => groupSession
     ? createAuthenticatedGroupClient(groupSession.getAccessToken) : null,
@@ -158,7 +161,8 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   useEffect(() => {
     if (page === 'schedule') void plans.refresh()
   }, [page, plans.refresh])
-  const markInput = { events: events.events, plannedIds: plans.schedule.ids, now: now?.() ?? new Date(), marks, calendar: busyMarks.calendar, open: busyMarks.open, mode: busyMarks.mode, when: markWhen }
+  const timeEnabled = look || Boolean(googleClient)
+  const markInput = { events: events.events, plannedIds: plans.schedule.ids, now: now?.() ?? new Date(), marks, importedBusyWindows: busyMarks.importedBusyWindows, calendar: busyMarks.calendar, open: busyMarks.open, mode: busyMarks.mode, when: markWhen }
   // The bar draws busy time in Busy mode and free time in Free mode; each keeps its own marks.
   const freeMode = busyMarks.mode === 'free'
   const drawn = freeMode ? busyMarks.open : marks
@@ -171,6 +175,10 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const myFree = designReview ? freeWindows({ ...markInput, when: 'week' }) : []
   const marker: MarkerProps = {
     model: markModel,
+    googleImport: googleClient && <GooglePanel client={googleClient} importOnly hasImportedBusy={busyMarks.importedBusyWindows.length > 0}
+      week={{ from: markModel.days[0].date, to: markModel.days[markModel.days.length - 1].date }}
+      onImported={async () => { await busyMarks.refreshCalendar(); setShowAll(false) }}
+      onDisconnected={busyMarks.clearCalendar} />,
     onDate: setMarkDate,
     onWhen: key => { if (key !== 'week') setMarkDate(''); setShowAll(false); setMarkWhen(key) },
     onAddBusy: (start, end) => { const next = addBusy({ ...drawInput, date: markModel.date }, start, end); if (next) setDrawn(next); return next !== null },
@@ -207,7 +215,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
     events: events.events, loading: events.loading, error: events.error,
     plannedIds: plans.schedule.ids, freeWindow, categories, tags: eventTags,
     // While Discover shows what fits a whole group, the group's common free time replaces your own.
-    ...(designReview && groupFit ? { freeWindows: groupFit.windows } : look && told ? { freeWindows: freeWindows(markInput) } : {}),
+    ...(designReview && groupFit ? { freeWindows: groupFit.windows } : timeEnabled && told ? { freeWindows: freeWindows(markInput) } : {}),
     planningBlocked: plans.schedule.blocked || plans.loading,
     ...(now ? { now: now() } : {}),
   })
@@ -225,11 +233,11 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const onwardFor = useCallback((id: string) => presentOnward(id, events.events, plans.schedule.ids), [events.events, plans.schedule.ids])
   const previewEvent = dayFocus && !plans.schedule.ids.includes(dayFocus) ? events.events.find(e => e.id === dayFocus) ?? null : null
   // My Schedule reads the same busy and free time as Discover, once the student has marked any.
-  const ownTime = look && hasTold({ ...markInput, when: 'week' })
+  const ownTime = timeEnabled && hasTold({ ...markInput, when: 'week' })
     ? (date: string) => ({ ...dayTime(markInput, date), freeBetween: (from: number, to: number) => freeMinutesBetween(markInput, date, from, to) })
     : null
   const schedule = useScheduleScreen(withPreview({
-    ...plans.schedule, loading: plans.loading, unresolvedIds: plans.unresolvedIds, ownTime,
+    ...plans.schedule, loading: plans.loading, unresolvedIds: plans.unresolvedIds, ownTime, importedBusyWindows: busyMarks.importedBusyWindows,
   }, previewEvent), now?.())
   // "My day" opens My Schedule on one plan: the week opens that plan's day, so the timeline under it shows it.
   const focusDay = dayFocus ? schedule.days.find(d => d.events.some(e => e.id === dayFocus))?.date ?? null : null
@@ -338,7 +346,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
             openFromMap(id)
           }} />
       ) : page === 'schedule' ? (
-        <ScheduleTrailView screen={schedule} routes={routes} week={look ? <FreeMarker {...marker} onClear={null} fitText={null} /> : null} day={look ? marker.model.week.find(d => d.selected)?.date ?? null : null} weekDates={look ? marker.model.week.map(d => d.date) : undefined} accountStorage={Boolean(personalStore)} now={now?.() ?? new Date()} focusId={dayFocus}
+        <ScheduleTrailView screen={schedule} routes={routes} week={timeEnabled ? <FreeMarker {...marker} onClear={null} fitText={null} /> : null} day={timeEnabled ? marker.model.week.find(d => d.selected)?.date ?? null : null} weekDates={timeEnabled ? marker.model.week.map(d => d.date) : undefined} accountStorage={Boolean(personalStore)} now={now?.() ?? new Date()} focusId={dayFocus}
           onPlan={id => { void plans.add(id) }}
           onRemove={id => { void plans.remove(id) }} onRemoveMany={ids => { void plans.removeMany(ids) }} onRecover={plans.recover}
           onRetry={() => { void plans.refresh() }} />
@@ -384,7 +392,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
             detail={selectedDetail} onSelectEvent={details.open} onRetryDetail={details.retry}
             onRetry={() => { void events.refresh() }}
             onPlan={id => { void plans.add(id) }} onRemove={id => { void plans.remove(id) }} onFreeWindowChange={setFreeWindow}
-            onCategoryChange={id => setCategories(c => toggleCategory(c, id))} marker={look ? marker : undefined} openId={mapPick} key={mapPick ?? 'list'} layoutSwitcher={false}
+            onCategoryChange={id => setCategories(c => toggleCategory(c, id))} marker={timeEnabled ? marker : undefined} openId={mapPick} key={mapPick ?? 'list'} layoutSwitcher={false}
             onTagsChange={tags => setEventTags(tags.filter(isEventTag))} foodNotices={foodModels}
             leaveNotes={leaveNotes}
             foodControlFor={foodControlFor} onShareFood={shareFood} />
