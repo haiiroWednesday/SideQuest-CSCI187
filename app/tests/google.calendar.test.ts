@@ -139,6 +139,20 @@ describe('free/busy import', () => {
     await expect(s.service.importBusy(user, session, '2026-11-25', '2026-11-25')).rejects.toMatchObject({ status: 502 })
     expect(s.busy.rows.get(session)).toMatchObject({ blocks: old })
   })
+  it.each([
+    ['repeated fall-back hour', '2026-11-01', '2026-11-01T08:50:00Z', '2026-11-01T09:10:00Z'],
+    ['final minute before midnight', '2026-11-24', '2026-11-25T07:59:00Z', '2026-11-25T08:00:00Z'],
+  ])('reports an unrepresentable interval (%s) without replacing saved rows', async (label, date, start, end) => {
+    const s = setup({ 'POST https://www.googleapis.com/calendar/v3/freeBusy': () => json({ calendars: { primary: { busy: [{ start, end }] } } }) })
+    await connect(s, false)
+    const old = [{ date, start: '09:47', end: '10:52' }]
+    await s.busy.replace(session, date, date, old)
+    await expect(s.service.importBusy(user, session, date, date)).rejects.toMatchObject({
+      status: 422, code: 'unrepresentable_busy_time', message: expect.stringContaining(label),
+    })
+    expect(s.busy.rows.get(session)).toMatchObject({ blocks: old })
+  })
+
   it('turns Google busy instants into Santa Clara same-day blocks, split at midnight', () => {
     expect(busyToBlocks([
       { start: '2026-11-24T17:00:00Z', end: '2026-11-24T18:30:00Z' }, // 9:00-10:30 PST
@@ -149,6 +163,12 @@ describe('free/busy import', () => {
       { date: '2026-11-24', start: '22:00', end: '23:59' },
       { date: '2026-11-25', start: '00:00', end: '01:00' },
     ])
+  })
+
+  it('refuses to drop an interval in the final minute before midnight', () => {
+    expect(() => busyToBlocks([
+      { start: '2026-11-25T07:59:00Z', end: '2026-11-25T08:00:00Z' },
+    ], '2026-11-24', '2026-11-24')).toThrow(/final minute before midnight/)
   })
 
   it('handles the daylight-saving change in March', () => {
@@ -208,8 +228,44 @@ describe('plans to Google', () => {
   it('does nothing until the person turns export on', async () => {
     const s = setup()
     await connect(s, false)
-    expect(await s.service.syncPlan(user, { action: 'upsert', planId: 'p1', event: plan })).toEqual({ synced: false, googleEventId: null })
+    expect(await s.service.syncPlan(user, { action: 'upsert', planId: 'p1', event: plan }, session)).toEqual({ synced: false, googleEventId: null })
     expect(s.google.calls.filter(c => c.url.includes('/events'))).toHaveLength(0)
+  })
+
+  it('does not let a revoked session change export or write to Google while waiting for another operation', async () => {
+    const s = setup({
+      'POST https://www.googleapis.com/calendar/v3/calendars/primary/events': () => json({ id: 'gEvent1' }),
+    })
+    await connect(s, true)
+    // Both operations are enqueued synchronously; revocation occurs before the
+    // queued microtasks can authorize their changes.
+    const toggle = s.service.setExport(user, false, session)
+    const upsert = s.service.syncPlan(user, { action: 'upsert', planId: 'p1', event: plan }, session)
+    const results = Promise.allSettled([toggle, upsert])
+    s.revoke()
+    for (const result of await results) {
+      expect(result.status).toBe('rejected')
+      if (result.status === 'rejected') expect(result.reason).toMatchObject({ status: 401 })
+    }
+    expect(s.google.calls.filter(c => c.url.includes('/events'))).toHaveLength(0)
+    expect(s.links.rows.size).toBe(0)
+    expect((await s.service.status(user)).exportEnabled).toBe(true)
+  })
+
+  it('does not retry a Google write after the initiating session is revoked during PATCH', async () => {
+    let posts = 0
+    const s = setup({
+      'POST https://www.googleapis.com/calendar/v3/calendars/primary/events': () => json({ id: 'g' + ++posts }),
+      'PATCH https://www.googleapis.com/calendar/v3/calendars/primary/events/g1': () => {
+        s.revoke()
+        return new Response(null, { status: 410 })
+      },
+    })
+    await connect(s, true)
+    await s.service.syncPlan(user, { action: 'upsert', planId: 'p1', event: plan }, session)
+    await expect(s.service.syncPlan(user, { action: 'upsert', planId: 'p1', event: plan }, session))
+      .rejects.toMatchObject({ status: 401 })
+    expect(posts).toBe(1)
   })
 
   it('adds, updates the same event, then deletes it when the plan is dropped', async () => {
@@ -219,7 +275,7 @@ describe('plans to Google', () => {
       'DELETE https://www.googleapis.com/calendar/v3/calendars/primary/events/gEvent1': () => new Response(null, { status: 204 }),
     })
     await connect(s, true)
-    expect(await s.service.syncPlan(user, { action: 'upsert', planId: 'p1', event: plan })).toEqual({ synced: true, googleEventId: 'gEvent1' })
+    expect(await s.service.syncPlan(user, { action: 'upsert', planId: 'p1', event: plan }, session)).toEqual({ synced: true, googleEventId: 'gEvent1' })
     const added = JSON.parse(String(s.google.calls.at(-1)!.init?.body))
     expect(added).toMatchObject({
       summary: 'Boba run', location: 'Benson',
@@ -227,9 +283,9 @@ describe('plans to Google', () => {
       end: { dateTime: '2026-11-26T20:00:00', timeZone: 'America/Los_Angeles' },
       extendedProperties: { private: { sidequestPlanId: 'p1' } },
     })
-    await s.service.syncPlan(user, { action: 'upsert', planId: 'p1', event: { ...plan, end: '21:00' } })
+    await s.service.syncPlan(user, { action: 'upsert', planId: 'p1', event: { ...plan, end: '21:00' } }, session)
     expect(s.google.calls.at(-1)!.init?.method).toBe('PATCH')
-    await s.service.syncPlan(user, { action: 'remove', planId: 'p1' })
+    await s.service.syncPlan(user, { action: 'remove', planId: 'p1' }, session)
     expect(s.google.calls.at(-1)!.init?.method).toBe('DELETE')
     expect(s.links.rows.size).toBe(0)
   })
@@ -241,8 +297,8 @@ describe('plans to Google', () => {
       'PATCH https://www.googleapis.com/calendar/v3/calendars/primary/events/g1': () => new Response(null, { status: 410 }),
     })
     await connect(s, true)
-    await s.service.syncPlan(user, { action: 'upsert', planId: 'p1', event: plan })
-    expect((await s.service.syncPlan(user, { action: 'upsert', planId: 'p1', event: plan })).googleEventId).toBe('g2')
+    await s.service.syncPlan(user, { action: 'upsert', planId: 'p1', event: plan }, session)
+    expect((await s.service.syncPlan(user, { action: 'upsert', planId: 'p1', event: plan }, session)).googleEventId).toBe('g2')
   })
 })
 
@@ -253,7 +309,7 @@ describe('disconnect', () => {
       'POST https://www.googleapis.com/calendar/v3/calendars/primary/events': () => json({ id: 'gEvent1' }),
     })
     await connect(s, true)
-    await s.service.syncPlan(user, { action: 'upsert', planId: 'p1', event: { title: 'Run', date: '2026-11-26', start: '07:00', end: '08:00' } })
+    await s.service.syncPlan(user, { action: 'upsert', planId: 'p1', event: { title: 'Run', date: '2026-11-26', start: '07:00', end: '08:00' } }, session)
     await s.busy.replace(session, '2026-11-24', '2026-11-30', [])
     await s.service.disconnect(user, session)
     const revoke = s.google.calls.find(c => c.url === 'https://oauth2.googleapis.com/revoke')!
