@@ -9,6 +9,7 @@ import { spawn } from 'node:child_process'
 import { setTimeout as delay } from 'node:timers/promises'
 import { createClient } from '@supabase/supabase-js'
 import { chromium } from '@playwright/test'
+import { verifyDatabaseCatalog, verifyAccountPlan } from './verify-database-catalog.mjs'
 
 if (process.env.SQ_DISPOSABLE_SUPABASE !== 'true') {
   throw Error('Refusing to run outside an explicitly disposable Supabase environment.')
@@ -139,11 +140,8 @@ async function signIn(identity) {
   return { ...identity, token: session.accessToken, expiresAt: session.expiresAt, context, page }
 }
 
-try {
-  await waitForServer()
-  check((await json(await app('/api/auth/status'), 200, 'Auth status')).enabled === true, 'Auth feature disabled in isolated test.')
+async function runAccountChecks() {
   const users = await Promise.all(['organizer', 'member', 'outsider'].map(provision))
-  browser = await chromium.launch({ headless: true })
   const a = await signIn(users[0])
   const b = await signIn(users[1])
   const c = await signIn(users[2])
@@ -156,6 +154,7 @@ try {
   const catalog = await json(await app('/api/events'), 200, 'Public catalog read')
   check(catalog.some(e => e.id === event.id), 'Real catalog did not persist the event.')
   pass('Public anonymous catalog still works against real Supabase')
+  await verifyAccountPlan({ page: a.page, otherUserId: c.id, userId: a.id, event, admin, pass })
   // All account creation and password sign-in use only the disposable loopback stack.
   const outsideEmail = 'sq-outside-' + runId + '@example.test'
   const outsidePassword = randomUUID() + 'aA1!'
@@ -318,6 +317,14 @@ try {
   await denied(await app('/api/groups', c.token), 'Naturally expired JWT via application')
   await denied(await rpc('sidequest_group_list', c.token, {}), 'Naturally expired JWT via direct PostgREST')
   pass('Actual issued access token expires and loses both application and RPC access')
+}
+
+try {
+  await waitForServer()
+  check((await json(await app('/api/auth/status'), 200, 'Auth status')).enabled === true, 'Auth feature disabled in isolated test.')
+  browser = await chromium.launch({ headless: true })
+  await verifyDatabaseCatalog({ browser, base, admin, app, json, pass, runId })
+  if (!process.argv.includes('--catalog-only')) await runAccountChecks()
   console.log('Completed ' + passed + ' real-stack acceptance checkpoints.')
 } catch (error) {
   // Never print exception objects, response bodies, tokens, codes or traces.

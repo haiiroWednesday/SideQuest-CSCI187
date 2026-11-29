@@ -130,6 +130,18 @@ jobs:
         env:
           SQ_DISPOSABLE_SUPABASE: 'true'
         run: node scripts/test-disposable-supabase.mjs
+      - name: Build the production design with the same real catalog
+        working-directory: app
+        env:
+          SIDEQUEST_PUBLIC_QUIET: 'true'
+          SIDEQUEST_PUBLIC_GROUP_LOGIN: 'true'
+          OPENAI_API_KEY: ''
+        run: npm run build
+      - name: Database-backed event cards in the production design (no demo seed)
+        working-directory: app
+        env:
+          SQ_DISPOSABLE_SUPABASE: 'true'
+        run: node scripts/test-disposable-supabase.mjs --catalog-only
       - name: Destroy local Supabase volumes
         if: always()
         shell: bash
