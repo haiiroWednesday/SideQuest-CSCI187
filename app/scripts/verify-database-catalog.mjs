@@ -42,11 +42,13 @@ export async function verifyDatabaseCatalog({ browser, base, admin, app, json, p
     const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
     try {
       const page = await context.newPage()
+      console.log('CHECK: open production catalog at ' + width + 'px')
       await page.goto(base + '/#discover')
       const cards = card(page, title)
       await expect(cards).toHaveCount(2, { timeout: 20_000 })
       expect(await page.locator('html').getAttribute('data-quiet')).toBe(expectQuiet ? '1' : null)
       if (expectQuiet) {
+        console.log('CHECK: dismiss first-run setup at ' + width + 'px')
         const setup = page.getByRole('dialog', { name: 'When are you busy?' })
         await setup.getByRole('button', { name: 'Not now' }).click()
         await expect(setup).toHaveCount(0)
@@ -55,12 +57,23 @@ export async function verifyDatabaseCatalog({ browser, base, admin, app, json, p
       expect(await page.evaluate(() => localStorage.getItem('sidequest.demo-seed.v7'))).toBeNull()
       // Read both same-title occurrences separately, by their chronological order.
       for (const [index, event] of [first, second].entries()) {
-        await cards.nth(index).click()
-        await expect(detail(page)).toContainText(event.description)
-        const bounds = await detail(page).boundingBox()
+        console.log('CHECK: open database occurrence ' + (index + 1) + ' at ' + width + 'px')
+        const row = page.locator('[data-flip-id="' + event.id + '"]')
+        const target = row.getByRole('button', { name: 'View details for ' + title, exact: true })
+        await expect(target).toBeVisible()
+        await target.click()
+        const openDetail = expectQuiet ? row.locator('.sq-flip-back .sq-sticker-card') : detail(page)
+        if (expectQuiet) await expect(row.locator('.sq-flip-down.sq-flip-done')).toHaveCount(1)
+        await expect(openDetail).toContainText(event.description)
+        const bounds = await openDetail.boundingBox()
         expect(bounds.x).toBeGreaterThanOrEqual(-1)
         expect(bounds.x + bounds.width).toBeLessThanOrEqual(width + 1)
-        if (width === 320) await page.getByRole('button', { name: 'Close details' }).click()
+        if (expectQuiet || width === 320) {
+          console.log('CHECK: close database occurrence ' + (index + 1) + ' at ' + width + 'px')
+          await openDetail.getByRole('button', { name: 'Close details' }).click()
+          await expect(target).toBeVisible()
+          await expect(cards).toHaveCount(2)
+        }
       }
       await page.reload()
       await expect(card(page, title)).toHaveCount(2, { timeout: 20_000 })
@@ -136,7 +149,7 @@ export async function verifyAccountPlan({ page, userId, otherUserId, event, admi
   await card(page, event.title).click()
   await expect(detail(page)).toContainText(event.description)
   console.log('CHECK: save plan from event details')
-  const add = detail(page).locator('.sq-plan-button')
+  const add = detail(page).locator('.sq-quiet-act .sq-plan-button, .sq-sticker-actions .sq-plan-button, .sq-plan-button').filter({ hasText: /^(Plan it|\+ Plan to attend)$/ })
   await expect(add).toHaveText(/^(Plan it|\+ Plan to attend)$/)
   await expect(add).toBeEnabled()
   await add.click()
