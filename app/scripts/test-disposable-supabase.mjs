@@ -202,6 +202,24 @@ async function runAccountChecks(liveEvent, uiOnly, designed) {
   const catalog = await json(await app('/api/events'), 200, 'Public catalog read')
   check(catalog.some(e => e.id === event.id), 'Real catalog did not persist the event.')
   pass('Public anonymous catalog still works against real Supabase')
+  // Shared editing remains disabled even though local demo editing is available.
+  check(!Object.hasOwn(event, 'editKey'), 'Shared POST returned an edit capability during the security hold.')
+  const titleBefore = event.title
+  const changes = { title: 'Unexpected edit ' + runId, hostName: event.hostName, description: event.description,
+    location: event.location, date: event.date, start: event.start, end: event.end }
+  const refused = await fetch(base + '/api/events?id=' + encodeURIComponent(event.id), {
+    method: 'PATCH', redirect: 'error', headers: { Origin: base, 'Content-Type': 'application/json', 'X-SideQuest-Edit-Key': 'a'.repeat(64) },
+    body: JSON.stringify(changes), signal: AbortSignal.timeout(20_000),
+  })
+  await expectStatus(refused, 503, 'Shared edit refused while atomic ownership is unimplemented')
+  for (const token of [anon, a.token, c.token]) {
+    await denied(await request(supabase + '/rest/v1/events?id=eq.' + event.id, {
+      key: anon, token, method: 'PATCH', body: { title: changes.title },
+    }), 'Direct event UPDATE must remain denied')
+  }
+  const still = await admin.from('events').select('id,title').eq('id', event.id).single()
+  check(!still.error && still.data.title === titleBefore, 'A refused shared edit changed the database.')
+  pass('Shared editing hold verified through the actual API, browser catalog and PostgreSQL permissions')
   await verifyAccountPlan({ page: a.page, otherUserId: c.id, userId: a.id, event, admin, pass })
   await verifyPersonalPersistence(a, c, event)
   await verifyGroupBrowser({ a, b, c, event: liveEvent, app, json, pass })
