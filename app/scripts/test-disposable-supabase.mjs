@@ -64,6 +64,7 @@ async function request(url, { token, key, body, method, origin } = {}) {
   })
 }
 const app = (path, token, body) => request(base + path, { token, body, origin: base })
+const appMethod = (path, token, method, body) => request(base + path, { token, method, body, origin: base })
 const rpc = (name, token, body) => request(supabase + '/rest/v1/rpc/' + name, {
   key: anon, token: token ?? anon, body,
 })
@@ -155,7 +156,9 @@ async function runAccountChecks(liveEvent, uiOnly) {
   check(catalog.some(e => e.id === event.id), 'Real catalog did not persist the event.')
   pass('Public anonymous catalog still works against real Supabase')
   await verifyAccountPlan({ page: a.page, otherUserId: c.id, userId: a.id, event, admin, pass })
+  await verifyPersonalPersistence(a, c, event)
   await verifyGroupBrowser({ a, b, c, event: liveEvent, app, json, pass })
+  await verifyConcurrentGroupWrites(a, b, c, event)
   if (uiOnly) {
     await verifyBusyTime({ a, c, admin, app, json, pass })
     return
@@ -322,6 +325,47 @@ async function runAccountChecks(liveEvent, uiOnly) {
   await denied(await app('/api/groups', c.token), 'Naturally expired JWT via application')
   await denied(await rpc('sidequest_group_list', c.token, {}), 'Naturally expired JWT via direct PostgREST')
   pass('Actual issued access token expires and loses both application and RPC access')
+}
+
+async function verifyPersonalPersistence(owner, outsider, event) {
+  const profile = await json(await appMethod('/api/me/profile', owner.token, 'PUT', { displayName: 'Test ' + runId }), 200, 'Update profile')
+  check(profile.displayName === 'Test ' + runId, 'Profile response did not persist the name.')
+  const profileRow = await admin.from('profiles').select('id,display_name').eq('id', owner.id).single()
+  check(!profileRow.error && profileRow.data.display_name === profile.displayName, 'Profile database row differs.')
+  const other = await json(await app('/api/me', outsider.token), 200, 'Other account snapshot')
+  check(other.profile?.displayName !== profile.displayName, 'Profile leaked to another account.')
+
+  const item = await json(await app('/api/me/someday', owner.token, { title: 'Idea ' + runId, note: 'Initial', source: 'typed' }), 201, 'Create idea')
+  const path = '/api/me/someday?id=' + encodeURIComponent(item.id)
+  await expectStatus(await appMethod(path, outsider.token, 'PATCH', { title: 'Unauthorized' }), 404, 'Other account edits idea')
+  for (const patch of [{ title: 'Edited ' + runId, note: 'Changed' }, { status: 'deferred' }, { status: 'ready', eventId: event.id }, { status: 'completed' }]) {
+    await json(await appMethod(path, owner.token, 'PATCH', patch), 200, 'Update idea')
+  }
+  const stored = await admin.from('someday_ideas').select('user_id,title,note,status,event_id').eq('id', item.id).single()
+  check(!stored.error && stored.data.user_id === owner.id && stored.data.title === 'Edited ' + runId && stored.data.note === 'Changed' && stored.data.status === 'completed' && stored.data.event_id === event.id, 'Idea lifecycle did not persist correctly.')
+  const outsidersIdeas = await json(await app('/api/me/someday', outsider.token), 200, 'Other account ideas')
+  check(!outsidersIdeas.ideas.some(idea => idea.id === item.id), 'Idea leaked to another account.')
+  await expectStatus(await appMethod(path, owner.token, 'DELETE'), 204, 'Delete idea')
+  const removed = await admin.from('someday_ideas').select('id').eq('id', item.id)
+  check(!removed.error && removed.data.length === 0, 'Deleted idea remains in database.')
+  pass('Profile and Someday lifecycle persist in PostgreSQL and remain isolated between accounts')
+}
+
+async function verifyConcurrentGroupWrites(owner, first, second, event) {
+  const plan = await json(await app('/api/groups', owner.token, { eventId: event.id }), 201, 'Create concurrent group')
+  const path = '/api/groups/' + plan.id
+  const action = (token, body) => app(path + '/actions', token, body)
+  const invited = await json(await action(owner.token, { expectedRevision: 0, action: 'invite', inviteeId: first.id }), 200, 'Invite concurrent member')
+  await json(await action(first.token, { expectedRevision: invited.revision, action: 'accept' }), 200, 'Accept concurrent member')
+  const responses = await Promise.all([
+    action(first.token, { expectedRevision: 2, action: 'respond', response: 'works' }),
+    action(owner.token, { expectedRevision: 2, action: 'invite', inviteeId: second.id }),
+  ])
+  check(responses.map(response => response.status).sort().join(',') === '200,409', 'Concurrent group writes did not produce one winner and one conflict.')
+  const actual = await json(await app(path, owner.token), 200, 'Read concurrent group')
+  check(actual.revision === 3, 'Concurrent writes advanced the revision incorrectly.')
+  check((actual.participants.some(person => person.userId === first.id && person.response === 'works') ? 1 : 0) + (actual.invitations.includes(second.id) ? 1 : 0) === 1, 'Concurrent write state did not match exactly one winner.')
+  pass('Concurrent authenticated group changes produce one committed revision and one conflict')
 }
 
 try {
