@@ -29,6 +29,12 @@ export function prepareReviewedPublication(candidate: Candidate, now = new Date(
       url.password || url.search || url.hash || url.href.length > 500) {
     throw new Error('Invalid source URL')
   }
+  // The live calendar owns these occurrences. The reviewed writer cannot yet
+  // attach a correction to the same ID, so never create a parallel database event.
+  if (candidate.provider === 'scu-livewhale' || url.hostname === 'events.scu.edu' ||
+      candidate.provider === 'qlusion' || ['qlusion.com', 'www.qlusion.com'].includes(url.hostname)) {
+    throw new Error('Source ownership review required before publication')
+  }
   const checked = typeof candidate.checkedAt === 'string' &&
     /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(candidate.checkedAt)
     ? Date.parse(candidate.checkedAt) : NaN
