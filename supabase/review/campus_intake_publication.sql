@@ -39,6 +39,12 @@ begin
     or p_checked_at < statement_timestamp() - interval '7 days'
   then raise exception 'Invalid or stale source evidence' using errcode = '22023'; end if;
 
+  -- The live calendar owns its IDs and the historical Qlusion origin is retired.
+  -- Do not mint a competing database UUID, even through a direct operator call.
+  if p_provider in ('scu-livewhale', 'qlusion')
+    or lower(p_source_url) ~ '^https://(events\.scu\.edu|(www\.)?qlusion\.com)(:[0-9]+)?/'
+  then raise exception 'Source ownership review required before publication' using errcode = '22023'; end if;
+
   if p_title is null or char_length(btrim(p_title)) not between 1 and 80
     or p_host is null or char_length(btrim(p_host)) not between 1 and 60
     or p_description is null or char_length(btrim(p_description)) not between 1 and 1000
