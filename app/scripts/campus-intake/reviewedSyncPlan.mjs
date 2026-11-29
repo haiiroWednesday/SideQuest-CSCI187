@@ -61,6 +61,13 @@ export function planReviewedSynchronization({ mappings, catalog, decisions }) {
       continue
     }
     if (!['publish', 'cancel'].includes(decision.intent)) throw new Error('Invalid review intent')
+    // Official calendar occurrences are served by #92's reserved UUID namespace.
+    // The first-publication writer cannot store a reviewed overlay for that namespace.
+    if (decision.provider === 'scu-livewhale' || decision.provider === 'qlusion' ||
+        current?.eventId.toLowerCase().startsWith('da2f880c-2a83-8d1a-8c04-')) {
+      result.push({ ...base, action: 'hold', reason: 'source-ownership-review-required' })
+      continue
+    }
     if (decision.intent === 'publish' && !hasValidInterval(decision.candidate)) {
       result.push({ ...base, action: 'hold', reason: 'invalid-candidate-interval' })
       continue
