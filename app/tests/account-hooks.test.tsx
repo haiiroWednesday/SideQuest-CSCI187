@@ -46,7 +46,7 @@ describe('hooks with an account', () => {
     const store = createMemoryPersonalTables().forUser(A)
     await store.addBusy({ date: '2030-11-08', start: '09:00', end: '10:00', source: 'typed' })
     const { result } = renderHook(() => useBusyMarks(store))
-    await waitFor(() => expect(result.current.marks).toEqual({ '2030-11-08': Array.from({ length: 12 }, (_, i) => 12 + i) }))
+    await waitFor(() => expect(result.current.marks).toEqual({ '2030-11-08': Array.from({ length: 12 }, (_, i) => 108 + i) }))
     act(() => { result.current.setMarks({}) })
     await waitFor(async () => expect(await store.listBusy()).toEqual([]))
   })
@@ -62,6 +62,7 @@ describe('the app signed in', () => {
   it('says things are saved to the account, offers sign out, and shows no sample groups', async () => {
     const store = createMemoryPersonalTables().forUser(A)
     const signOut = vi.fn()
+    location.hash = '#discover/events'
     render(<App catalog={{ catalog, shared: true }} quiet signedIn personalStore={store}
       emailAuth={{ enabled: true, busy: false, error: null, message: null, accounts: true, requestCode: async () => true, verifyCode: async () => true, signOut }} />)
     await screen.findAllByText('Ceramics')

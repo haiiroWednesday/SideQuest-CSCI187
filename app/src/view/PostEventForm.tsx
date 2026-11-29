@@ -1,5 +1,6 @@
 // VIEW: compose the post editor and catalog list without behavior flags.
 // Posting validation and storage operations remain behind Controller ports.
+import { RoseBird } from './RoseBird'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   postEvent, postingDraftErrors, initialCampusWindow,
@@ -59,6 +60,7 @@ function PostEventEditor({ connection, now = () => new Date(), onPosted }: Props
   const [validatedFields, setValidatedFields] = useState<Partial<Record<keyof EventDraft, boolean>>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [posts, setPosts] = useState(0)
   const [submitting, setSubmitting] = useState(false)
   const update = (field: keyof EventDraft, value: string) => {
     const nextDraft = { ...draft, [field]: value }
@@ -112,6 +114,7 @@ function PostEventEditor({ connection, now = () => new Date(), onPosted }: Props
     setFieldErrors({})
     setValidatedFields({})
     setNotice(result.message)
+    setPosts(n => n + 1)
     // Keep host name, organizer, contact, date and times to make posting a similar event quicker.
     // The room or space has to be confirmed again for the next event.
     setDraft(current => ({ ...current, title: '', description: '', location: '', tags: [], spaceConfirmed: false }))
@@ -125,7 +128,7 @@ function PostEventEditor({ connection, now = () => new Date(), onPosted }: Props
         onConfirmSpace={confirmSpace}
         onTags={tags => setDraft(current => ({ ...current, tags }))} />
       {formError && <p className="error" role="alert">{formError}</p>}
-      {notice && <p className="success" role="status">{notice}</p>}
+      {notice && <div className="sq-post-done"><RoseBird key={notice + posts} act="dart" /><p className="success" role="status">{notice}</p></div>}
     </div>
   )
 }

@@ -1,0 +1,13 @@
+/* Profile pictures: a figure on a disc of tinted paper, with a slightly uneven edge like a hand-cut sticker. */
+.sq-av { display: inline-grid; flex: none; place-items: center; overflow: hidden; border-radius: 47% 53% 51% 49% / 52% 48% 52% 48%; box-shadow: 0 0 0 2px #fffaf2, 0 0 0 3.2px rgba(48, 36, 33, .78); }
+.sq-av svg { display: block; width: 100%; height: 100%; }
+.sq-av-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Cyn's hummingbirds: a soft render, sized past the disc so the face fills it. */
+.sq-av-bird img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sq-av-bird picture { display: contents; }
+/* The shape creatures blink instead. */
+.sq-av-eyes { transform-box: fill-box; transform-origin: 50% 50%; }
+@media (prefers-reduced-motion: no-preference) {
+  button:hover > .sq-av .sq-av-eyes, button:focus-visible > .sq-av .sq-av-eyes { animation: sq-av-blink .3s ease-in-out 1; }
+}
+@keyframes sq-av-blink { 45%, 55% { transform: scaleY(.12); } }

@@ -8,6 +8,7 @@ import { fitSpan, sharedOf } from '../model/fitMark'
 import { MIN_DROP_IN_MINUTES } from '../model/fitAssessment'
 import type { FitTimeRecord, FitWindow } from '../model/fitAssessment'
 import { spanText, type DiscoverScreen } from './screenModels'
+import { presentFitWhy, type EdgedWindow } from './presentFitWhy'
 
 /** A piece of the bar, in percent of its width. */
 export type FitPart = { left: number; width: number }
@@ -33,7 +34,7 @@ export type FitMarkModel = {
 }
 /** One day's free stretches for the mark. `known` is false when the student has said nothing
  *  about the day (no plans, no busy or free marks), so its tickets carry no mark. */
-export type FitDay = { date: string; known: boolean; windows: readonly FitWindow[] }
+export type FitDay = { date: string; known: boolean; windows: readonly EdgedWindow[] }
 
 /** Under this much spare time the mark says how much. With an hour or more it only says "Fits". */
 const TIGHT_MINUTES = 60
@@ -101,7 +102,7 @@ export function presentFitMark(event: FitTimeRecord, windows: readonly FitWindow
 }
 
 /** The stretches of one known day, or null when the day is unknown or not in the list. */
-function knownDay(days: readonly FitDay[], date: string): readonly FitWindow[] | null {
+function knownDay(days: readonly FitDay[], date: string): readonly EdgedWindow[] | null {
   const day = days.find(item => item.date === date)
   return day && day.known ? day.windows : null
 }
@@ -118,11 +119,12 @@ export function withFitMarks(screen: DiscoverScreen, days: readonly FitDay[] | u
     days: screen.days.map(day => ({
       ...day,
       events: day.events.map(stub => {
-        if (stub.fitMark || stub.planned || stub.live?.kind === 'now' || !stub.clock) return stub
+        if (stub.planned || stub.live?.kind === 'now' || !stub.clock) return stub
         const windows = knownDay(days, stub.date)
         if (!windows) return stub
-        const fitMark = presentFitMark({ date: stub.date, ...stub.clock, ...(stub.dropIn ? { attend: 'dropin' as const } : {}) }, windows, 'say')
-        return fitMark ? { ...stub, fitMark } : stub
+        // A ticket may arrive with its mark already (the free-time filter makes one). It still gets its reasons here.
+        const fitMark = stub.fitMark ?? presentFitMark({ date: stub.date, ...stub.clock, ...(stub.dropIn ? { attend: 'dropin' as const } : {}) }, windows, 'say')
+        return fitMark ? { ...stub, fitMark, fitWhy: stub.fitWhy ?? presentFitWhy(fitMark, windows) } : stub
       }),
     })),
   }

@@ -2,6 +2,7 @@
 // The model proposes public event IDs; SideQuest validates every ID and time fit.
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { clientIp } from './clientIp'
+import { createAiProviderBudget, type AiProviderBudget } from './aiProviderBudget'
 import { readCatalogWithDeadline } from '../src/controller/catalogReads'
 import { fitsFully, isValidDate, validateSearchWindow } from '../src/model/events'
 import { recognizeWeekendRange, type WeekendDateRange } from '../src/model/relativeDates'
@@ -14,8 +15,6 @@ export const AI_QUERY_MAX = 240
 export const AI_MAX_CANDIDATES = 40
 export const AI_MAX_SUGGESTIONS = 8
 export const AI_REQUESTS_PER_MINUTE = 5
-// Default single-process ceiling on attempted paid calls, independent of IP.
-export const AI_PROVIDER_CALLS_PER_UTC_DAY = 100
 
 export type AiDiscoverConfig = {
   apiKey?: string
@@ -23,6 +22,7 @@ export type AiDiscoverConfig = {
   fetcher?: typeof fetch
   clock?: () => Date
   providerDailyLimit?: number
+  providerBudget?: AiProviderBudget
 }
 
 type ModelSelection = { event_ids: string[]; date: string | null; date_end?: string | null; start: string | null; end: string | null }
@@ -171,18 +171,7 @@ async function askModel(
 
 export function createAiDiscoverApi(catalog: EventCatalogPort | null, config: AiDiscoverConfig = {}) {
   const limits = new Map<string, { count: number; until: number }>()
-  const configuredLimit = config.providerDailyLimit
-  const dailyLimit = typeof configuredLimit === 'number' && Number.isSafeInteger(configuredLimit) && configuredLimit > 0
-    ? Math.min(configuredLimit, AI_PROVIDER_CALLS_PER_UTC_DAY) : AI_PROVIDER_CALLS_PER_UTC_DAY
-  let providerBudget = { day: '', used: 0 }
-
-  function reserveProviderCall(): boolean {
-    const day = (config.clock?.() ?? new Date()).toISOString().slice(0, 10)
-    if (providerBudget.day !== day) providerBudget = { day, used: 0 }
-    if (providerBudget.used >= dailyLimit) return false
-    providerBudget.used++ // Reserve synchronously before the first provider await; failures count too.
-    return true
-  }
+  const budget = config.providerBudget ?? createAiProviderBudget(config.providerDailyLimit, config.clock)
   const reply = (res: ServerResponse, status: number, data: unknown) => {
     res.writeHead(status, {
       'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store',
@@ -268,7 +257,7 @@ export function createAiDiscoverApi(catalog: EventCatalogPort | null, config: Ai
         }, false, weekendRange))
         return true
       }
-      if (!reserveProviderCall()) {
+      if (!budget.reserve()) {
         reply(res, 429, { error: 'AI discovery has reached its daily limit. Use the regular event filters.' })
         return true
       }

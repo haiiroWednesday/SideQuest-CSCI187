@@ -16,9 +16,10 @@ export type DiscoverLayout = 'panel' | 'flip-row' | 'flip-down' | 'lift'
 export const DISCOVER_LAYOUT_KEY = 'sidequest.discover-layout.v1'
 const LAYOUTS: DiscoverLayout[] = ['panel', 'flip-row', 'flip-down', 'lift']
 
-/** How Discover opens an event: the side panel, or a card that turns over. */
-export function readDiscoverLayout(storage: Pick<Storage, 'getItem'> | null = safeLocalStorage()): DiscoverLayout {
-  try { const v = storage?.getItem(DISCOVER_LAYOUT_KEY) as DiscoverLayout | null; return v && LAYOUTS.includes(v) ? v : 'panel' } catch { return 'panel' }
+/** How Discover opens an event: the side panel, or a card that turns over. With nothing saved it is
+ *  `fallback`: the designed look passes 'flip-down' (the ticket turns over in place), the plain look keeps the panel. */
+export function readDiscoverLayout(storage: Pick<Storage, 'getItem'> | null = safeLocalStorage(), fallback: DiscoverLayout = 'panel'): DiscoverLayout {
+  try { const v = storage?.getItem(DISCOVER_LAYOUT_KEY) as DiscoverLayout | null; return v && LAYOUTS.includes(v) ? v : fallback } catch { return fallback }
 }
 
 export function saveDiscoverLayout(layout: DiscoverLayout, storage: Pick<Storage, 'setItem'> | null = safeLocalStorage()): void {
