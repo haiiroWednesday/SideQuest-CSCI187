@@ -41,7 +41,9 @@ for (const width of [390, 1280]) {
     await page.getByLabel('Verification code', { exact: true }).fill('123456')
     await page.getByRole('button', { name: 'Verify', exact: true }).click()
     await expect(page).toHaveURL(/#schedule$/)
-    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+    // Signing out lives in the account panel (your picture, top right), with the email you used.
+    await page.getByRole('button', { name: 'Account, signed in as cjiao@scu.edu' }).click()
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Sign out' })).toBeVisible()
   })
 
   test(`sign in: every tap target is finger sized and "Not now" goes back to events (${width}px)`, async ({ page }) => {

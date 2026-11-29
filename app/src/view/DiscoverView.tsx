@@ -24,6 +24,7 @@ import { FreeWindowForm } from './FreeWindowForm'
 import { Bookmark, NowMark } from './Marks'
 import { shownHost } from './shownHost'
 import { shortDay, useQuiet } from './quietContext'
+import { AccountButton } from './AccountPanel'
 import type { MarkMode, MarkModel, MarkRun, When } from '../controller/freeMarks'
 import { useClashCount } from './clashCount'
 import { Greetings, stampFormatFor } from './Greetings'
@@ -92,6 +93,8 @@ export function SideQuestHeader({
   const current = (key: typeof active) => (active === key ? 'page' : undefined)
   // New open invites and answers since Groups was last open. Zero outside the design review.
   const inbox = useInboxCount()
+  // The designed look keeps signing in and out in the account panel (your picture, top right), not in the tabs.
+  const designed = useQuiet()
   return (
     <header className="sq-masthead">
       <div className="sq-masthead-inner">
@@ -126,12 +129,12 @@ export function SideQuestHeader({
               {inbox > 0 && <><b className="sq-badge sq-badge-inbox" aria-hidden="true">{inbox}</b><span className="sq-visually-hidden">, {inbox} new</span></>}
             </a>
           )}
-          {routes.login && (
+          {!designed && routes.login && (
             <a aria-current={current('login')} className="sq-tab sq-tab-login" href={routes.login}>
               <i className="sq-ic" aria-hidden="true"><Icon name="login" /></i><span>Sign in</span>
             </a>
           )}
-          {routes.onSignOut && (
+          {!designed && routes.onSignOut && (
             <button type="button" className="sq-tab sq-tab-signout" onClick={routes.onSignOut}>
               <i className="sq-ic" aria-hidden="true"><Icon name="login" /></i><span>Sign out</span>
             </button>
@@ -142,6 +145,7 @@ export function SideQuestHeader({
             </a>
           )}
         </nav>
+        {designed && <AccountButton routes={routes} />}
       </div>
     </header>
   )

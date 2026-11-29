@@ -1,3 +1,4 @@
+import { setSignedInEmail } from '../controller/accountName'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { SideQuestHeader, type SideQuestRoutes } from './DiscoverView'
 import { LOGIN_STARS, StarField } from './StarField'
@@ -50,6 +51,7 @@ export function GroupEmailLoginView({
       await send()
     } else {
       if (await verifyCode(email, code)) {
+        setSignedInEmail(email)
         setCode('')
         onSuccess()
       }

@@ -131,7 +131,8 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
         <section className="sq-hero sq-hero-schedule" aria-labelledby="sq-schedule-title">
           <div>
             <h1 id="sq-schedule-title">My Schedule</h1>
-            <nav className="sq-look-links" aria-label="Also in My Schedule"><a className="sq-look-link sq-look-link-someday" href="#someday">Someday ideas</a>{routes?.groups && <a className="sq-look-link sq-look-link-groups" href={routes.groups}>Groups</a>}</nav>
+            {/* Someday is put away for now (Cyn, Nov 28): no link here. The page still opens at #someday. */}
+            {routes?.groups && <nav className="sq-look-links" aria-label="Also in My Schedule"><a className="sq-look-link sq-look-link-groups" href={routes.groups}>Groups</a></nav>}
             <p className="sq-device">{accountStorage ? 'Saved to your account' : 'Saved on this device'}</p>
           </div>
           {screen.status === 'ready' && ((screen.overlapCount > 0 && !quiet) || screen.missingCount > 0) && (
