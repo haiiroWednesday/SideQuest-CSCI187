@@ -213,9 +213,17 @@ export function createAccountBusyController(store: PersonalStorePort) {
   let wanted: FreeMarks = {}
   let sequence = 0
   return {
-    async load(): Promise<{ marks: FreeMarks; error: string | null }> {
-      try { rows = await store.listBusy(); wanted = rangesToMarks(rows); return { marks: wanted, error: null } }
-      catch (error) { return { marks: rangesToMarks(rows), error: problem(error, 'Your busy time could not be loaded.') } }
+    async calendarRows() {
+      return (await store.listBusy()).filter(row => row.source === 'calendar')
+    },
+    async load() {
+      try {
+        const all = await store.listBusy()
+        rows = all.filter(row => row.source !== 'calendar')
+        wanted = rangesToMarks(rows)
+        return { marks: wanted, calendar: all.filter(row => row.source === 'calendar'), error: null }
+      }
+      catch (error) { return { marks: rangesToMarks(rows), calendar: [], error: problem(error, 'Your busy time could not be loaded.') } }
     },
     /** Saves run one after another. A refused save takes back only its own change. */
     save(marks: FreeMarks): Promise<BusySaveResult> {

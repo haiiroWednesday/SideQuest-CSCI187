@@ -31,6 +31,16 @@ describe('free time comes from busy time', () => {
     expect(presentMarks(base).windows.map(w => w.label)).toEqual(['10:40–11am', '12–1pm', '6–11pm'])
   })
 
+  it('subtracts overlapping imports at exact minutes while retaining each source range', () => {
+    const date = '2026-11-25'
+    const first = { date, start: '09:47', end: '10:52' }
+    const second = { date, start: '10:32', end: '11:03' }
+    const gaps = (calendar: typeof first[]) => freeWindows({ ...base, calendar }).filter(w => w.date === date)
+    expect(gaps([second, first])).toEqual([{ date, start: '08:00', end: '09:47' }, { date, start: '11:03', end: '23:00' }])
+    expect(gaps([first])[1].start).toBe('10:52')
+    expect(presentMarks({ ...base, date, calendar: [first, second] }).calendar).toEqual([first, second])
+  })
+
   it('dragging busy time splits a gap', () => {
     const marks = paintMarks({ ...base, date: '2026-11-24' }, cell('19:00'), upto('21:00'), true)
     expect(today(freeWindows({ ...base, marks }))).toEqual(['10:40-11:00', '12:00-13:00', '18:00-19:00', '21:00-23:00'])

@@ -292,8 +292,12 @@ export function createGoogleCalendarService(deps: CalendarDeps) {
       if (!response.ok) throw new GoogleHttpError(502, 'Google did not answer. Try again.')
       const data = await response.json() as { calendars?: Record<string, { busy?: { start: string; end: string }[]; errors?: unknown[] }> }
       const primary = data.calendars?.primary
-      if (!primary || primary.errors?.length) throw new GoogleHttpError(502, 'Google could not read that calendar.')
-      const blocks = busyToBlocks((primary.busy ?? []).slice(0, 500), from, to)
+      if (primary?.errors?.length || !Array.isArray(primary?.busy) || primary.busy.length > 500 ||
+        !primary.busy.every(interval => interval && typeof interval.start === 'string' &&
+          typeof interval.end === 'string' && Date.parse(interval.start) < Date.parse(interval.end))) {
+        throw new GoogleHttpError(502, 'Google did not return a complete busy-time list. Try again.')
+      }
+      const blocks = busyToBlocks(primary.busy, from, to)
       await deps.busy.replace(sessionToken, from, to, blocks)
       return blocks
     },

@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { afterEach, describe, expect, it } from 'vitest'
-import { createGoogleApi } from '../server/googleApi'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createGoogleApi, supabaseCalendarBusyFromEnv } from '../server/googleApi'
 import {
   SCOPE_EVENTS, SCOPE_FREEBUSY, createGoogleCalendarService, memoryConnectionStore, memoryPlanLinkStore,
   type CalendarBusyStore, type SessionIdentity,
@@ -21,6 +21,26 @@ afterEach(async () => {
 
 const identity: SessionIdentity = { async verify(token) { return token === session ? { userId: user } : null } }
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status })
+
+it('submits the refresh as one owner-scoped RPC and propagates a failed transaction', async () => {
+  const request = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+    json({ message: 'refresh failed' }, 400))
+  vi.stubGlobal('fetch', request)
+  try {
+    const store = supabaseCalendarBusyFromEnv({
+      SUPABASE_URL: 'https://fixture.example', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture',
+    })!
+    const blocks = [{ date: '2026-11-27', start: '09:47', end: '10:52' }]
+    await expect(store.replace(session, '2026-11-27', '2026-11-27', blocks)).rejects.toThrow('refresh')
+    expect(request).toHaveBeenCalledTimes(1)
+    const [url, init] = request.mock.calls[0]
+    expect(String(url)).toBe('https://fixture.example/rest/v1/rpc/sidequest_refresh_calendar_busy')
+    expect(new Headers(init?.headers).get('authorization')).toBe('Bearer ' + session)
+    expect(JSON.parse(String(init?.body))).toEqual({ p_from: '2026-11-27', p_to: '2026-11-27', p_blocks: blocks })
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
 
 async function start(on: boolean) {
   const googleCalls: string[] = []
@@ -123,6 +143,22 @@ describe('Google HTTP routes', () => {
     expect((await s.post('/api/google/calendar/connect', {}, { token: null })).status).toBe(401)
     expect((await s.post('/api/google/calendar/connect', {}, { token: 'someone-elses-made-up-token' })).status).toBe(401)
     expect((await s.post('/api/google/calendar/connect', {}, { origin: 'https://evil.example' })).status).toBe(403)
+  })
+
+  it('requires a verified account for the strict Calendar status check', async () => {
+    const s = await start(true)
+    const url = s.base + '/api/google/status?session=required'
+    expect((await fetch_(url)).status).toBe(401)
+    expect((await fetch_(url, { headers: { Authorization: 'Bearer invalid-sidequest-session' } })).status).toBe(401)
+    const initial = await fetch_(url, { headers: { Authorization: 'Bearer ' + session } })
+    expect((await initial.json()).calendar.connected).toBe(false)
+    const connect = await s.post('/api/google/calendar/connect', {})
+    const state = new URL((await connect.json()).authorizeUrl).searchParams.get('state')
+    await fetch_(s.base + '/api/google/calendar/callback?state=' + state + '&code=good-code')
+    expect((await fetch_(url)).status).toBe(401)
+    const checked = await fetch_(url, { headers: { Authorization: 'Bearer ' + session } })
+    expect((await checked.json()).calendar.connected).toBe(true)
+    expect(checked.headers.get('cache-control')).toContain('no-store')
   })
 
   it('validates plan changes before anything reaches Google', async () => {

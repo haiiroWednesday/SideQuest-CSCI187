@@ -3,6 +3,8 @@
 // change a student makes to plans or busy time reports itself in a toast with Undo.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { createGoogleClient, GOOGLE_OFF } from '../src/controller/googleClient'
+import { createMemoryPersonalTables, type BusyRange } from '../src/model/personalData'
 import App from '../src/App'
 import type { CampusEvent, EventCatalogPort } from '../src/model/eventCatalog'
 import { PLANNED_IDS_KEY } from '../src/model/schedule'
@@ -70,6 +72,56 @@ describe('My Schedule reads the busy time marked on Discover', () => {
     await go('#discover/2030-11-09')
     const picked = await screen.findByRole('button', { pressed: true, name: /^Sat\s*9/ })
     expect(picked).toBeTruthy()
+  })
+})
+
+describe('Google busy import through Discover', () => {
+  it('flags a planned event crossing into an imported window and allows an exact boundary', () => {
+    const event = ev(7, 'Ends at busy start', '13:00', '13:47')
+    const schedule = presentSchedule({
+      ids: [ceramics.id, event.id], missingIds: [],
+      entries: [event, ceramics].map(e => ({ event: { ...e, host: e.hostName }, conflict: null })),
+      calendar: [{ id: id(8), date: event.date, start: '13:47', end: '14:52', source: 'calendar' }],
+    }, now())
+    const plans = schedule.days[0].events
+    expect(plans.find(p => p.id === ceramics.id)?.overlap?.text).toMatch(/Google Calendar/)
+    expect(plans.find(p => p.id === event.id)?.overlap).toBeNull()
+  })
+
+  it('refreshes one exact account interval on both pages and clears it on disconnect', async () => {
+    const store = createMemoryPersonalTables().forUser(id(9))
+    const row: BusyRange = { id: id(8), source: 'calendar', date: '2030-11-08', start: '13:47', end: '14:52' }
+    let saved: BusyRange[] = []
+    vi.spyOn(store, 'listBusy').mockImplementation(async () => [...saved])
+    const add = vi.spyOn(store, 'addBusy')
+    const google = createGoogleClient(async () => null)
+    vi.spyOn(google, 'status').mockResolvedValue({ ...GOOGLE_OFF, calendar: { enabled: true, connected: true, exportEnabled: false } })
+    const bring = vi.spyOn(google, 'importBusy').mockImplementation(async () => { saved = [row]; return [row] })
+    vi.spyOn(google, 'disconnect').mockImplementation(async () => { saved = [] })
+    render(<App catalog={{ catalog: port(), shared: true }} personalStore={store} googleClient={google} now={now} />)
+    const open = async () => fireEvent.click(await screen.findByRole('button', { name: /Bring in a week/ }))
+    await open()
+    for (let n = 0; n < 2; n++) {
+      const button = await screen.findByRole('button', { name: 'Bring in this week' })
+      fireEvent.click(button)
+      await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false))
+    }
+    expect(bring).toHaveBeenCalledTimes(2)
+    expect(bring).toHaveBeenCalledWith('2030-11-08', '2030-11-14')
+    expect(screen.queryByRole('button', { name: 'View details for Ceramics' })).toBeNull()
+    expect(await screen.findByRole('button', { name: 'View details for Film night' })).toBeTruthy()
+    await go('#schedule')
+    expect(await screen.findByText('Nothing planned yet.')).toBeTruthy()
+    expect(screen.getAllByText('2030-11-08 · 13:47–14:52')).toHaveLength(1)
+    await go('#discover')
+    await open()
+    fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }))
+    fireEvent.click(within(screen.getByRole('group', { name: 'Disconnect Google' })).getByRole('button', { name: 'Disconnect' }))
+    expect(await screen.findByText('Google is disconnected.')).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'View details for Ceramics' })).toBeTruthy()
+    await go('#schedule')
+    expect(screen.queryByRole('region', { name: 'Google Calendar busy times' })).toBeNull()
+    expect(add).not.toHaveBeenCalled()
   })
 })
 

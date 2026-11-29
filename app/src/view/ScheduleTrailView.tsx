@@ -136,6 +136,10 @@ export function ScheduleTrailView({ screen, accountStorage = false, onRemove, on
           )}
         </section>
 
+        {!!screen.calendar?.length && <section aria-label="Google Calendar busy times">
+          <h2>Google Calendar busy times</h2>
+          <ul>{screen.calendar.map(row => <li key={row.id}>{row.date} · {row.start}–{row.end}</li>)}</ul>
+        </section>}
         {message && <p className="sq-feedback" role="status">{message}</p>}
         {error && <p className="sq-feedback sq-feedback-error" role="alert">{error}</p>}
 

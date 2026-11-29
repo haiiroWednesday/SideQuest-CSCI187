@@ -117,6 +117,18 @@ describe('Google Calendar connection (OAuth web flow with state and PKCE)', () =
 })
 
 describe('free/busy import', () => {
+  it.each([
+    ['missing intervals', {}],
+    ['invalid interval', { busy: [{ start: 'bad', end: 'bad' }] }],
+    ['reversed interval', { busy: [{ start: '2026-11-25T19:00:00Z', end: '2026-11-25T18:00:00Z' }] }],
+  ])('keeps the previous import when Google returns %s', async (_label, primary) => {
+    const s = setup({ 'POST https://www.googleapis.com/calendar/v3/freeBusy': () => json({ calendars: { primary } }) })
+    await connect(s, false)
+    const old = [{ date: '2026-11-25', start: '09:47', end: '10:52' }]
+    await s.busy.replace(session, '2026-11-25', '2026-11-25', old)
+    await expect(s.service.importBusy(user, session, '2026-11-25', '2026-11-25')).rejects.toMatchObject({ status: 502 })
+    expect(s.busy.rows.get(session)).toMatchObject({ blocks: old })
+  })
   it('turns Google busy instants into Santa Clara same-day blocks, split at midnight', () => {
     expect(busyToBlocks([
       { start: '2026-11-24T17:00:00Z', end: '2026-11-24T18:30:00Z' }, // 9:00-10:30 PST
@@ -132,6 +144,15 @@ describe('free/busy import', () => {
   it('handles the daylight-saving change in March', () => {
     expect(new Date(campusMidnight('2027-03-14')).toISOString()).toBe('2027-03-14T08:00:00.000Z')
     expect(new Date(campusMidnight('2027-03-15')).toISOString()).toBe('2027-03-15T07:00:00.000Z')
+  })
+
+  it('drops repeated FreeBusy intervals and keeps distinct overlapping appointments', () => {
+    const first = { start: '2026-11-25T17:47:00Z', end: '2026-11-25T18:52:00Z' }
+    const second = { ...first, end: '2026-11-25T18:32:00Z' }
+    expect(busyToBlocks([first, second, first], '2026-11-25', '2026-11-25')).toEqual([
+      { date: '2026-11-25', start: '09:47', end: '10:32' },
+      { date: '2026-11-25', start: '09:47', end: '10:52' },
+    ])
   })
 
   it('reads the primary calendar for the shown week and stores busy blocks only', async () => {

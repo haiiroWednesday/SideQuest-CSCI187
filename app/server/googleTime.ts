@@ -74,6 +74,10 @@ export function busyToBlocks(busy: { start: string; end: string }[], from: strin
       start = pieceEnd
     }
   }
-  blocks.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))
-  return blocks.filter(b => b.start < b.end)
+  blocks.sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start) || a.end.localeCompare(b.end))
+  return blocks.filter((block, index) => {
+    const previous = blocks[index - 1]
+    return block.start < block.end && (!previous || block.date !== previous.date ||
+      block.start !== previous.start || block.end !== previous.end)
+  })
 }

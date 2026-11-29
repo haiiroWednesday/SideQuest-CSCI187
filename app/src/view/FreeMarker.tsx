@@ -14,7 +14,7 @@ import { MAP_FITS_ROUTE } from '../controller/presentMap'
 import './gaps.css'
 import './marks.css'
 
-export function FreeMarker({ model, fitText, onDate, onAddBusy, onFillGap, onUnbusy, onReshape, onEditBusy, onBringIn, onClear, onClearBusy = null, onMode, social = false }: {
+export function FreeMarker({ model, fitText, onDate, onAddBusy, onFillGap, onUnbusy, onReshape, onEditBusy, googleImport, onBringIn, onClear, onClearBusy = null, onMode, social = false }: {
   model: MarkModel
   fitText: string | null
   onDate: (date: string) => void
@@ -28,6 +28,7 @@ export function FreeMarker({ model, fitText, onDate, onAddBusy, onFillGap, onUnb
   /** New typed times for a busy time you already have. Returns false when they make no sense. */
   onEditBusy?: (run: MarkRun, start: string, end: string) => boolean
   /** Busy time brought in from a sentence, the mic or a calendar file, after the student ticks it. */
+  googleImport?: React.ReactNode
   onBringIn?: (blocks: { date: string; start: string; end: string }[]) => number
   /** "Show all events": stop filtering by free time. Changes no marks. */
   onClear: (() => void) | null
@@ -112,7 +113,10 @@ export function FreeMarker({ model, fitText, onDate, onAddBusy, onFillGap, onUnb
           {model.mine.map(r => <BusyTime key={r.first} run={r} onEdit={onEditBusy} onRemove={() => onUnbusy(r)} />)}
         </ul>
       )}
-      {!freeMode && onBringIn && model.days[0] && <BringInBusy today={model.days[0].date} onAdd={onBringIn} />}
+      {!!model.calendar?.length && <ul aria-label="Google Calendar busy times">
+        {model.calendar.map(row => <li key={row.start + row.end}>Google Calendar · {row.start}–{row.end}</li>)}
+      </ul>}
+      {!freeMode && onBringIn && model.days[0] && <BringInBusy today={model.days[0].date} onAdd={onBringIn}>{googleImport}</BringInBusy>}
       </div>
 
       </div>
