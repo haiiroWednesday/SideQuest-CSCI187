@@ -222,23 +222,28 @@ export async function verifyBusyTime({ a, c, admin, app, json, pass }) {
   await expect(days).toHaveCount(7)
   await days.nth(1).click()
   await expect(days.nth(1)).toHaveAttribute('aria-pressed', 'true')
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(Date.now() + 86400000))
-  const part = type => parts.find(p => p.type === type).value
-  const date = [part('year'), part('month'), part('day')].join('-')
-  const mode = page.getByRole('group', { name: 'What you mark on the bar' })
-  await mode.getByRole('button', { name: 'Busy', exact: true }).click()
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date())
+  const part = type => Number(parts.find(p => p.type === type).value)
+  const date = new Date(Date.UTC(part('year'), part('month') - 1, part('day') + 1)).toISOString().slice(0, 10)
+  // The shipped UI is busy-only: App intentionally omits onMode. Use the
+  // visible form rather than a design-review-only Busy/Free control.
+  const form = page.locator('.sq-busy-form')
+  await expect(form).toHaveAccessibleName(/^Add busy time,/)
   for (const [label, hour] of [['Busy from', '10am'], ['until', '11am']]) {
-    await page.getByRole('button', { name: new RegExp('^' + label + ', ') }).click()
-    const picker = page.getByRole('dialog', { name: label, exact: true })
+    console.log('CHECK: choose busy time ' + label)
+    await form.getByRole('button', { name: new RegExp('^' + label + ', ') }).click()
+    const picker = form.getByRole('dialog', { name: label, exact: true })
     await picker.getByRole('button', { name: hour, exact: true }).click()
     await picker.getByRole('button', { name: ':00', exact: true }).click()
   }
-  await page.locator('.sq-busy-form').getByRole('button', { name: /^Add( another)?$/ }).click()
+  console.log('CHECK: save private busy time')
+  await form.getByRole('button', { name: /^Add( another)?$/ }).click()
   async function rows() {
     const result = await admin.from('busy_times').select('user_id,busy_date,start_time,end_time,source').eq('user_id', a.id)
     expect(result.error).toBeNull()
     return result.data.map(row => ({ ...row, start_time: row.start_time.slice(0,5), end_time: row.end_time.slice(0,5) }))
   }
+  console.log('CHECK: verify private database row')
   await expect.poll(rows, { timeout: 15_000 }).toEqual([{ user_id: a.id, busy_date: date, start_time: '10:00', end_time: '11:00', source: 'typed' }])
   const other = await json(await app('/api/me/busy', c.token), 200, 'Other account busy time')
   expect(other.busy).toEqual([])
@@ -248,6 +253,7 @@ export async function verifyBusyTime({ a, c, admin, app, json, pass }) {
   await days.nth(1).click()
   const remove = page.getByRole('button', { name: /^Free again / })
   await expect(remove).toHaveCount(1)
+  console.log('CHECK: remove private busy time')
   await remove.click()
   await expect.poll(rows, { timeout: 15_000 }).toEqual([])
   pass('Production busy-time picker persists a private account row and removes it through the UI; another account sees nothing')
