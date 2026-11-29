@@ -63,7 +63,22 @@ test('a university department may post without the statement', async ({ page }, 
   await main.getByLabel('University department').scrollIntoViewIfNeeded()
   await shot('department')
   await page.getByRole('button', { name: /Post event/ }).click()
-  await expect(page.getByRole('status').filter({ hasText: 'Posted' })).toBeVisible()
+  // Since Nov 29 a new post opens in full on Discover, with a short toast (hidden in screenshots, so checked by text).
+  await expect(page.locator('.sq-toast[role=status]', { hasText: 'Your event is posted.' })).toHaveCount(1)
+  await expect(page).toHaveURL(/#discover\/events$/)
+  const ticket = page.locator('.sq-sticker-card')
+  await expect(ticket.getByRole('heading', { name: 'Library Open House' })).toBeVisible()
+  await expect(ticket.getByText('University Library')).toBeVisible()
+  // A department post carries no access statement, so the opened ticket shows none.
+  await expect(ticket.locator('.sq-quiet-access')).toHaveCount(0)
+  // What was saved: the department kind, the confirmed space, and no organizer or contact.
+  const saved = await page.evaluate(() => (JSON.parse(localStorage.getItem('sidequest.local-catalog.v1') ?? '[]') as Record<string, unknown>[])
+    .filter(row => row.title === 'Library Open House'))
+  expect(saved).toHaveLength(1)
+  expect(saved[0]).toMatchObject({ host_name: 'University Library', location: 'Learning Commons', host_kind: 'department' })
+  expect(saved[0].organizer ?? null).toBeNull()
+  expect(saved[0].contact ?? null).toBeNull()
+  await shot('department-posted')
 })
 
 for (const width of [390, 1280]) {
