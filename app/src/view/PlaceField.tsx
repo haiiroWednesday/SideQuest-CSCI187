@@ -14,7 +14,9 @@ export function PlaceField({ id, value, onChange, onBlur, inputProps }: {
   const [focused, setFocused] = useState(false)
   const [active, setActive] = useState(0)
   const picked = pickedPlace(value)
-  const shown = picked ? picked.option.text : value
+  // With a room, the room has its own field, so the box shows the place alone. Without one, the box shows
+  // exactly what was typed: "Benson " must keep its space or "Benson Center" can't be typed (Nov 29).
+  const shown = picked && picked.room ? picked.option.text : value
   const options = focused && !picked ? suggestPlaces(value) : []
   const choose = (option: PlaceOption) => { onChange(withRoom(option, picked?.room ?? '')); setActive(0) }
   const typed = (text: string) => { setActive(0); onChange(picked?.room && text ? `${text}, ${picked.room}` : text) }
