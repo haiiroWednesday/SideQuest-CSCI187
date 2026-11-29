@@ -145,7 +145,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const [showAll, setShowAll] = useState(false)
   const [setupDone, setSetupDone] = useState(setupSeen)
   // One toast for a change the page made itself (busy time cleared), with Undo.
-  const [notice, setNotice] = useState<{ key: string; text: string; undo: () => void } | null>(null)
+  const [notice, setNotice] = useState<{ key: string; text: string; undo?: () => void; bird?: boolean } | null>(null)
   const events = useEventCatalog(connection.catalog)
   const plans = useSharedSchedule(connection.catalog, personalStore)
   const someday = useSomeday(personalStore)
@@ -319,7 +319,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const undo = change ? () => { void (change.kind === 'added' ? plans.removeMany(change.ids) : plans.addMany(change.ids)) } : undefined
   if (plans.message && !showWarning) toasts.push({ key: `message-${feedbackRevision}`, tone: 'success', text: look ? plans.message.replace(/^(Removed from My Schedule)\. The original event has not been deleted\.$/, '$1') : plans.message, action: added ? toSchedule : undefined, undo })
   if (showWarning && plans.warning) toasts.push({ key: `warning-${feedbackRevision}`, tone: 'warning', text: plans.warning, action: { label: 'Check My Schedule', href: routes.schedule }, undo })
-  if (notice) toasts.push({ key: notice.key, tone: 'success', text: notice.text, undo: notice.undo })
+  if (notice) toasts.push({ key: notice.key, tone: 'success', text: notice.text, undo: notice.undo, bird: notice.bird })
   if (plans.error && !(page === 'schedule' && plans.schedule.blocked)) toasts.push({ key: `error-${feedbackRevision}`, tone: 'error', text: plans.error,
     action: plans.schedule.blocked ? { label: 'Recover valid plans', onClick: plans.recover } : undefined })
   else if (page !== 'schedule' && plans.lookupError) toasts.push({ key: `lookup-${feedbackRevision}`, tone: 'error', text: plans.lookupError,
@@ -382,7 +382,15 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
               <h1 id="post-heading">Post an event</h1>
               <p>Share a campus activity. Dates and times use California time.{!connection.shared && ' Posts are saved in this browser only.'}</p>
               <EmbeddedPostEventForm connection={connection} now={now}
-                onPosted={posted => { setPostedIds(addPostedId(posted.id)); void events.refresh() }} />
+                onPosted={posted => {
+                  setPostedIds(addPostedId(posted.id))
+                  const shown = events.refresh()
+                  // The designed look shows the new event right away, opened in full, the way students see it (Cyn, Nov 29).
+                  if (look) void Promise.resolve(shown).then(() => {
+                    setNotice({ key: `posted-${posted.id}`, text: 'Your event is posted.', bird: true })
+                    openFromMap(posted.id)
+                  })
+                }} openOnPost={look} />
               <a className="sq-text-link sq-post-back" href="#discover">Back to Discover</a>
             </section>
           </main>

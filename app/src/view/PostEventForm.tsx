@@ -10,7 +10,9 @@ import { keepPostDraft, readPostDraft } from '../controller/postDrafts'
 import { PostedEventsList } from './PostedEventsList'
 import { PostEventFields } from './PostEventFields'
 
-type Props = { connection: ConnectedCatalog; now?: () => Date; onPosted?: (event: CampusEvent) => void }
+type Props = { connection: ConnectedCatalog; now?: () => Date; onPosted?: (event: CampusEvent) => void
+  /** The page opens the posted event itself, so the form shows no success line. */
+  openOnPost?: boolean }
 
 // Full posting view: compose an editor, a connection notice, and the catalog list.
 export function PostEventForm({ connection, now, onPosted }: Props) {
@@ -35,7 +37,7 @@ export function EmbeddedPostEventForm(props: Props) {
   return <PostEventEditor {...props} />
 }
 
-function PostEventEditor({ connection, now = () => new Date(), onPosted }: Props) {
+function PostEventEditor({ connection, now = () => new Date(), onPosted, openOnPost = false }: Props) {
   const { catalog, shared } = connection
   const [restored] = useState(() => readPostDraft(connection))
   const [draft, setDraft] = useState<EventDraft>(() => ({
@@ -104,8 +106,7 @@ function PostEventEditor({ connection, now = () => new Date(), onPosted }: Props
     }
     setFieldErrors({})
     setValidatedFields({})
-    setNotice(result.message)
-    setPosts(n => n + 1)
+    if (!openOnPost) { setNotice(result.message); setPosts(n => n + 1) }
     // Keep host name, date and times to make posting a similar event quicker.
     setDraft(current => ({ ...current, title: '', description: '', location: '', tags: [] }))
     onPosted?.(result.event)
