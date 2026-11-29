@@ -9,7 +9,7 @@ import { spawn } from 'node:child_process'
 import { setTimeout as delay } from 'node:timers/promises'
 import { createClient } from '@supabase/supabase-js'
 import { chromium } from '@playwright/test'
-import { verifyDatabaseCatalog, verifyAccountPlan } from './verify-database-catalog.mjs'
+import { verifyDatabaseCatalog, verifyAccountPlan, verifyGroupBrowser } from './verify-database-catalog.mjs'
 
 if (process.env.SQ_DISPOSABLE_SUPABASE !== 'true') {
   throw Error('Refusing to run outside an explicitly disposable Supabase environment.')
@@ -140,14 +140,14 @@ async function signIn(identity) {
   return { ...identity, token: session.accessToken, expiresAt: session.expiresAt, context, page }
 }
 
-async function runAccountChecks() {
+async function runAccountChecks(liveEvent, uiOnly) {
   const users = await Promise.all(['organizer', 'member', 'outsider'].map(provision))
   const a = await signIn(users[0])
   const b = await signIn(users[1])
   const c = await signIn(users[2])
-  const date = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10)
+  const date = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10)
   const event = await json(await app('/api/events', undefined, {
-    title: 'Disposable integration event', hostName: 'SideQuest testing',
+    title: 'Disposable integration event ' + runId, hostName: 'SideQuest testing',
     description: 'Synthetic event for disposable integration tests only.',
     location: 'Fixture campus', date, start: '14:00', end: '15:00',
   }), 201, 'Public catalog write')
@@ -155,6 +155,8 @@ async function runAccountChecks() {
   check(catalog.some(e => e.id === event.id), 'Real catalog did not persist the event.')
   pass('Public anonymous catalog still works against real Supabase')
   await verifyAccountPlan({ page: a.page, otherUserId: c.id, userId: a.id, event, admin, pass })
+  await verifyGroupBrowser({ a, b, c, event: liveEvent, app, json, pass })
+  if (uiOnly) return
   // All account creation and password sign-in use only the disposable loopback stack.
   const outsideEmail = 'sq-outside-' + runId + '@example.test'
   const outsidePassword = randomUUID() + 'aA1!'
@@ -323,8 +325,9 @@ try {
   await waitForServer()
   check((await json(await app('/api/auth/status'), 200, 'Auth status')).enabled === true, 'Auth feature disabled in isolated test.')
   browser = await chromium.launch({ headless: true })
-  await verifyDatabaseCatalog({ browser, base, admin, app, json, pass, runId })
-  if (!process.argv.includes('--catalog-only')) await runAccountChecks()
+  const expectQuiet = process.argv.includes('--expect-quiet')
+  const liveEvent = await verifyDatabaseCatalog({ browser, base, admin, app, json, pass, runId, expectQuiet })
+  if (!process.argv.includes('--catalog-only')) await runAccountChecks(liveEvent, process.argv.includes('--ui-only'))
   console.log('Completed ' + passed + ' real-stack acceptance checkpoints.')
 } catch (error) {
   // Never print exception objects, response bodies, tokens, codes or traces.
