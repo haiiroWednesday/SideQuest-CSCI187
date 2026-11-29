@@ -124,6 +124,8 @@ jobs:
           SIDEQUEST_PUBLIC_GROUP_LOGIN: 'true'
           OPENAI_API_KEY: ''
         run: |
+          node --check scripts/test-disposable-supabase.mjs
+          node --check scripts/verify-database-catalog.mjs
           npm ci
           npm run build
           node --test scripts/owned-server-startup.test.mjs
