@@ -100,7 +100,8 @@ void main(){
   const COATS = {
     A: { c: ['#a3243f', '#a3243f', '#fff4dc', '#ffc94d', '#3a1a20', '#ffc94d'], w: ['#a3243f', '#e2506b', '#ffa257', '#ffd866', '#a5ecd9'], dot: '#a3243f' },
     B: { c: ['#63c98d', '#2f9a68', '#fff4dc', '#ff4f8b', '#2a2320', '#ffc94d'], w: ['#63c98d', '#3fd3c2', '#52a9ff', '#a08fff', '#ffd3f0'], dot: '#2f9a68' },
-    C: { c: ['#bca8ff', '#8f2c50', '#fff4dc', '#ff7aa3', '#33202c', '#ffc94d'], w: ['#bca8ff', '#8fb6ff', '#ff9ad2', '#ffcf8a', '#fff3b0'], dot: '#8f66e0' } }
+    C: { c: ['#bca8ff', '#bca8ff', '#fff4dc', '#ff7aa3', '#33202c', '#ffc94d'], w: ['#bca8ff', '#8fb6ff', '#ff9ad2', '#ffcf8a', '#fff3b0'], dot: '#8f66e0' },
+    D: { c: ['#d9a62e', '#d9a62e', '#fff4dc', '#3552d6', '#2a2320', '#a3243f'], w: ['#d9a62e', '#f6c94a', '#ffe39a', '#8fa8ff', '#3552d6'], dot: '#d9a62e' } }
   let coat = 'A'
   const paint = () => { const k = COATS[coat];['cBk', 'cHd', 'cBl', 'cTh', 'cBi', 'cGd'].forEach((n, i) => gl.uniform3fv(U[n], hex(k.c[i]))); gl.uniform3fv(U.cW, [].concat(...k.w.map(hex))) }
   const fit = () => { const w = stage.clientWidth, pr2 = Math.min(window.devicePixelRatio || 1, 1.5); cv.width = Math.round(w * pr2); cv.height = Math.round(w * 2 / 3 * pr2); gl.viewport(0, 0, cv.width, cv.height) }
