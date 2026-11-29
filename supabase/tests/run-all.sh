@@ -72,6 +72,13 @@ for t in "$root"/proposals/tests/*.sql; do
   echo "== proposals/tests/$name"; run "$db" "$t"; drop_db "$db"
 done
 
+# Independent connection proof: load the owner-only fixture in a separate clone.
+db="${prefix}_t$((n++))"; created+=("$db"); copy_db "$db"
+echo "== tests/event_post_atomic_concurrency.sh"
+run "$db" "$root/review/event_post_atomic_fixture_setup.sql"
+SQ_ATOMIC_FIXTURE_DISPOSABLE=yes bash "$here/event_post_atomic_concurrency.sh" "$db"
+drop_db "$db"
+
 for p in "${APPLY_ONLY[@]}"; do
   db="${prefix}_t$((n++))"; created+=("$db"); copy_db "$db"
   echo "== apply only (no behaviour test yet): $(basename "$p")"; run "$db" "$p"; drop_db "$db"
