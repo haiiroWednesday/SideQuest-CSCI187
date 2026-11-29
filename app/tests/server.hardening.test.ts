@@ -343,7 +343,7 @@ describe('the scu.edu rule on every Supabase session check', () => {
 })
 
 describe('startup schema check for public.events', () => {
-  it('reports missing columns once, before any post, and later posts skip the failed insert', async () => {
+  it('reports missing columns once, rejects unsupported metadata and probes before a compatible insert', async () => {
     const methods: string[] = []
     const fetcher = vi.fn<typeof fetch>(async (input, init) => {
       const request = new Request(input, init)
@@ -367,12 +367,15 @@ describe('startup schema check for public.events', () => {
     expect(warn.mock.calls.every(([message]) => /^Schema check: /.test(message))).toBe(true)
     methods.length = 0
     const NOW = new Date('2030-11-07T17:00:00Z')
-    const created = await createEventCatalog(table, () => NOW).create({
-      title: 'Photo Walk', hostName: 'Art Club', description: 'Bring a camera.', location: 'Library',
-      date: '2030-11-14', start: '14:30', end: '15:30', organizer: 'Ana Ruiz', contact: 'ana@scu.edu', spaceConfirmed: true,
-    })
+    const catalog = createEventCatalog(table, () => NOW)
+    const base = { title: 'Photo Walk', hostName: 'Art Club', description: 'Bring a camera.', location: 'Library',
+      date: '2030-11-14', start: '14:30', end: '15:30' }
+    await expect(catalog.create({ ...base, organizer: 'Ana Ruiz', contact: 'ana@scu.edu' })).rejects.toMatchObject({ kind: 'unavailable' })
+    expect(methods).toEqual(['GET', 'GET', 'GET'])
+    methods.length = 0
+    const created = await catalog.create(base)
     expect(created.title).toBe('Photo Walk')
-    expect(methods).toEqual(['POST']) // one insert, no refused-then-retried attempt
+    expect(methods).toEqual(['GET', 'GET', 'GET', 'POST']) // fresh probe, then one insert
     expect(warn).toHaveBeenCalledTimes(2)
   })
 })

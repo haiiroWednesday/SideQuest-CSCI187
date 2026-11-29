@@ -44,7 +44,7 @@ describe('live table without the tags column yet', () => {
     expect(isMissingTagsColumn({ code: '42703', message: 'column events.contact does not exist' })).toBe(false)
     expect(isMissingTagsColumn({ code: '42501', message: 'permission denied for tags' })).toBe(false)
   })
-  it('keeps posting without tags, warning once, even when the access columns are missing too', async () => {
+  it('rejects unsupported tags and access fields, while allowing a compatible legacy post', async () => {
     const bodies: Record<string, unknown>[] = [], selects: string[] = []
     const fetcher = vi.fn<typeof fetch>(async (input, init) => {
       const request = new Request(input, init)
@@ -52,6 +52,7 @@ describe('live table without the tags column yet', () => {
       selects.push(select)
       if (/accessibility/.test(select)) return response({ code: '42703', message: 'column events.accessibility does not exist' }, 400)
       if (/tags/.test(select)) return response({ code: '42703', message: 'column events.tags does not exist' }, 400)
+      if (request.method === 'GET') return response([])
       const body = await request.json() as Record<string, unknown>
       bodies.push(body)
       return response({ ...body, id: ID, start_time: '12:00:00', end_time: '13:00:00' }, 201)
@@ -60,7 +61,9 @@ describe('live table without the tags column yet', () => {
     const catalog = createEventCatalog(createSupabaseEventTable(createClient('https://sidequest-http.test', 'sb_publishable_fixture', {
       auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: fetcher },
     }), warn), clock)
-    const created = await catalog.create(draft({ tags: ['free-food'] }))
+    await expect(catalog.create(draft({ tags: ['free-food'] }))).rejects.toMatchObject({ kind: 'unavailable' })
+    expect(bodies).toHaveLength(0)
+    const created = await catalog.create(draft({ organizer: undefined, contact: undefined }))
     expect(created.id).toBe(ID)
     expect(bodies.at(-1)).not.toHaveProperty('tags')
     expect(selects.at(-1)).not.toMatch(/tags|accessibility/)
@@ -72,6 +75,7 @@ describe('live table without the tags column yet', () => {
     const fetcher = vi.fn<typeof fetch>(async (input, init) => {
       const request = new Request(input, init)
       selects.push(new URL(request.url).searchParams.get('select') ?? '')
+      if (request.method === 'GET') return response([])
       const body = await request.json() as Record<string, unknown>
       return response({ ...body, id: ID, start_time: '12:00:00', end_time: '13:00:00' }, 201)
     })

@@ -31,8 +31,7 @@ export function createCatalogApi(catalog: EventCatalogPort | null, clock: () => 
     try { value = JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { throw new HttpError(400, 'Event details must be valid JSON.') }
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new HttpError(400, 'Provide an event object.')
     const data = value as Record<string, unknown>
-    // The seven base fields are always text. Organizer, contact and the space confirmation may be
-    // left out here; the catalog's posting rule then refuses the post with a readable message.
+    // The seven base fields are always text. Legacy policy fields are optional for compatibility.
     // The access statement is never accepted from a client: the catalog builds it word for word.
     if (Object.keys(data).some(key => !(DRAFT_FIELD_ORDER as readonly string[]).includes(key)) ||
         BASE_FIELD_ORDER.some(key => typeof data[key] !== 'string') ||

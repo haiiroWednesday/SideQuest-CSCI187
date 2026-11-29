@@ -95,7 +95,7 @@ Request bodies are limited to 16 KiB, browser cross-origin writes are rejected, 
 
 ## S7 — Explain strict event fit (new final-project draft)
 - `model/fitAssessment.ts` reports confirmed full fit, time overlap without confirmed attendance flexibility, non-overlap or unknown end time. An event cannot become a strict M2 match merely because its interval partly overlaps.
-- Drop-in events (Nov 25): when the host marks an event `attend: 'dropin'`, `model/attend.ts` lets it fit a free stretch it shares at least `MIN_DROP_IN_MINUTES` (20) with. Set-time events keep the full-fit rule above. The same rule drives the Discover list, the fit mark, near-miss reasons and Our pick. The column is a review-only proposal (`supabase/proposals/20261126000000_event_attend_REVIEW_ONLY.sql`); without it the adapter reads every event as set-time.
+- Drop-in events (Nov 25): when the host marks an event `attend: 'dropin'`, `model/attend.ts` lets it fit a free stretch it shares at least `MIN_DROP_IN_MINUTES` (20) with. Set-time events keep the full-fit rule above. The same rule drives the Discover list, the fit mark, near-miss reasons and Our pick. The column is a review-only proposal (`supabase/proposals/20261126000000_event_attend_REVIEW_ONLY.sql`); without it the adapter reads legacy events as set-time and rejects new drop-in posts rather than changing their meaning. Before every insert the adapter completes a read-only schema probe; failed probes block every write, and unavailable optional columns block posts that supply them. Concurrent probes share one in-flight result. Read projections expire after 60 seconds; new posts recheck immediately, so approved migrations can be detected without a server restart once PostgREST exposes the columns. An insertion is attempted at most once.
 - `controller/presentDiscover.ts` keeps the exact existing `findEvents` filtering/count and additionally prepares up to five same-date nonmatching events with reasons. `DiscoverView` displays them separately, with no eligible-plan claim.
 - Existing catalog records still require valid start and end times. Unknown-end evaluation is additive groundwork for source import and is not evidence that undated or incomplete official events have been ingested.
 
@@ -136,3 +136,7 @@ Request bodies are limited to 16 KiB, browser cross-origin writes are rejected, 
 - **Cancelled showings:** `server/scuCalendar.ts` skips rows with `is_canceled`. Keeping them with a status needs a reviewed column on `public.events`.
 - **No published end time:** `end` stays required. Unknown-end evaluation in `model/fitAssessment.ts` is groundwork only.
 - The full list, with dates and reasons, is in [REQUIREMENTS.md](REQUIREMENTS.md#deferred-agreed-not-built-yet).
+
+### Retired posting-policy workflow (November 28, 2026)
+
+The standalone ADA/504 posting fields, mandatory room confirmation, hidden host defaults and policy-specific CI activation are removed. Basic posting, optional tags, attendance, existing stored metadata and application accessibility remain supported. The withdrawn review-only SQL is in `supabase/archive/` and must not be applied. This does not waive university advertising requirements.

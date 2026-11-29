@@ -1,0 +1,3 @@
+# Integrated review candidate: schema recovery, design, groups and AI
+
+This branch includes PR #110 at 9332a2f, #113 at 967c0d5 and the original AI budget fix. The new tree preserves the private-session guard SQL test mapping and all authorization regressions, incorporates the retired posting-policy removal as specified on #110, and retains the updated default flip-card acceptance scenario. It is a draft integration candidate only: Daven's independent approval and the hosted schema check remain required. No database migrations or deployment are activated. Existing accessibility checks remain; the withdrawn posting-policy fixture is no longer part of CI, consistent with #110.
