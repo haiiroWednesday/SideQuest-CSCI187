@@ -535,8 +535,14 @@
   .sq-tab .sq-ic { width: 18px !important; height: 18px !important; }
   .sq-masthead .sq-post { margin-left: 6px !important; padding: 10px 14px 10px 11px !important; font-size: 14px !important; white-space: nowrap; }
 }
-/* 1101-1259px: the full-size tabs are 25px and ran Post off the right edge. */
-@media (min-width: 1101px) and (max-width: 1259px) {
+/* Desktop navigation may need a second row when the font or badges are wider.
+   Keep every control reachable instead of forcing the page wider than the viewport. */
+@media (min-width: 761px) {
+  .sq-masthead .sq-nav { min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+  .sq-masthead .sq-nav > :is(.sq-tab, .sq-post) { flex: none; }
+}
+/* Keep the compact header at 1280px too, where the full-size tabs can overflow. */
+@media (min-width: 1101px) and (max-width: 1280px) {
   .sq-masthead-inner { gap: 10px; }
   .sq-nav { gap: 2px; }
   .sq-tab { font-size: 21px !important; padding: 10px 9px 8px !important; gap: 6px; }

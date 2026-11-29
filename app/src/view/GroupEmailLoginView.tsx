@@ -22,7 +22,7 @@ export type GroupEmailLoginProps = {
 }
 
 export function GroupEmailLoginView({
-  routes, busy, error, requestCode, verifyCode, onSuccess, accounts = false,
+  routes, busy, error, message, requestCode, verifyCode, onSuccess, accounts = false,
 }: GroupEmailLoginProps) {
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
@@ -70,6 +70,7 @@ export function GroupEmailLoginView({
             ? <p className="sq-login-why">{accounts ? 'Sync your schedule across devices.' : 'Sign in to plan with your groups.'}</p>
             : <p className="sq-login-why sq-login-sent">We sent a 6-digit code to <strong>{email}</strong>.</p>}
           {error && <p role="alert" className="sq-login-error">{error}</p>}
+          {message && step === 'email' && !error && <p role="status" className="sq-login-sent">{message}</p>}
           {step === 'email' ? <>
             <label htmlFor="sq-login-email">SCU email address</label>
             <input id="sq-login-email" type="email" required autoComplete="email" inputMode="email"
