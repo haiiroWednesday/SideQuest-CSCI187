@@ -26,7 +26,7 @@
 
 Daven and Agent 1: choose the database transaction and privilege model, operation retention/expiry and storage-abuse limits, canonicalization/versioning, and deployment order for older clients. Cynthia: approve the recovery flow for an edited or abandoned uncertain draft. The proposal does not authorize or claim a migration, API change, UI change, or hosted release.
 
-The test-only pending-post prototype demonstrates same-operation recovery after recreating the storage adapter, changed-payload refusal, and failure when storage is unavailable. It is not integrated into the application and does not solve atomic multi-tab access, client-data retention, database idempotency or server concurrency. It must not be represented as a retry fix.
+The test-only pending-post prototype retains distinct retry and edit capabilities and the exact serialized payload across store instances. It requires an origin-wide exclusive lock, includes a Web Locks adapter that refuses unsupported browsers, and tests concurrent matching/conflicting stores with a deterministic lock double, stale completion, failed storage cleanup and legacy records. Actual multi-tab browser acceptance, raw-capability storage and XSS risk, canonicalization, retention and recovery UI still need review. There is no production wiring or implemented retry guarantee.
 
 
 ## Disposable database transaction proof (review-only)
