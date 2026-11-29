@@ -143,10 +143,11 @@ async function signIn(identity) {
 }
 
 async function runAccountChecks(liveEvent, uiOnly) {
-  const users = await Promise.all(['organizer', 'member', 'outsider'].map(provision))
+  const users = await Promise.all(['organizer', 'member', 'outsider', 'concurrency'].map(provision))
   const a = await signIn(users[0])
   const b = await signIn(users[1])
   const c = await signIn(users[2])
+  const d = await signIn(users[3])
   const date = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10)
   const event = await json(await app('/api/events', undefined, {
     title: 'Disposable integration event ' + runId, hostName: 'SideQuest testing',
@@ -159,7 +160,9 @@ async function runAccountChecks(liveEvent, uiOnly) {
   await verifyAccountPlan({ page: a.page, otherUserId: c.id, userId: a.id, event, admin, pass })
   await verifyPersonalPersistence(a, c, event)
   await verifyGroupBrowser({ a, b, c, event: liveEvent, app, json, pass })
-  await verifyConcurrentGroupWrites(a, b, c, event)
+  // A distinct organizer keeps the concurrent scenario within the production
+  // per-actor rate limit while leaving the separate capacity scenario intact.
+  await verifyConcurrentGroupWrites(d, b, c, event)
   if (uiOnly) {
     await verifyBusyTime({ a, c, admin, app, json, pass })
     return
