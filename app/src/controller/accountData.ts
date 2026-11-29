@@ -124,13 +124,21 @@ export function createAccountSomedayController(store: PersonalStorePort) {
       }
       catch (error) { return refused(problem(error, 'Your Someday ideas could not be loaded. Try again.')) }
     },
-    add(title: string, note: string): AccountSomedayStep {
+    add(title: string, note: string, eventId: string | null = null): AccountSomedayStep {
       const temp = `pending-${++pending}`
       const next = addIntention(items, title, note, temp)
       if (next.error) return { now: refused(next.error), saved: null }
       items = next.items
       const saved = store.addIdea({ title: title.trim(), note: note.trim(), source: 'typed' })
-        .then(row => { items = items.map(item => item.id === temp ? row : item); confirmed.set(row.id, row); savedDuringLoad?.add(row.id); return ok() })
+        .then(row => {
+          items = items.map(item => item.id === temp ? row : item)
+          confirmed.set(row.id, row)
+          savedDuringLoad?.add(row.id)
+          if (!eventId) return ok()
+          const linked = update(row.id, list => linkIntention(list, row.id, eventId),
+            () => store.updateIdea(row.id, { eventId, status: 'ready' }))
+          return linked.saved ?? linked.now
+        })
         .catch(error => { items = items.filter(item => item.id !== temp); return refused(problem(error, 'This idea was not saved. Try again.')) })
       return { now: ok(), saved }
     },
