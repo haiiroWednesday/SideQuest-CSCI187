@@ -3,13 +3,13 @@ import { prepareReviewedPublication } from '../src/controller/prepareReviewedPub
 
 const now = new Date('2026-11-24T20:00:00Z')
 const candidate = {
-  provider: 'scu-livewhale', occurrenceId: 'verified-123',
-  sourceUrl: 'https://events.scu.edu/event/123-example', sourceOrigin: 'https://events.scu.edu',
+  provider: 'scu-engineering-newsletter', occurrenceId: 'verified-123',
+  sourceUrl: 'https://www.scu.edu/email/engineering/fixture', sourceOrigin: 'https://www.scu.edu',
   checkedAt: '2026-11-24T19:00:00Z',
   identityVerified: true, reuseApproved: true, eligibilityVerified: true, duplicateReviewed: true,
   draft: {
     title: ' Fixture music event ', hostName: 'Fixture club',
-    description: 'Source: https://events.scu.edu/event/123-example',
+    description: 'Source: https://www.scu.edu/email/engineering/fixture',
     location: 'Fixture hall', date: '2026-12-01', start: '14:00', end: '15:00',
   },
 }
@@ -31,6 +31,17 @@ describe('reviewed campus publication preparation', () => {
     expect(() => prepareReviewedPublication({
       ...candidate, draft: { ...draft, description: 'x'.repeat(1000) },
     }, now)).toThrow()
+  })
+
+  it('rejects official and retired source publication even with review flags', () => {
+    for (const changes of [
+      { provider: 'scu-livewhale' },
+      { sourceUrl: 'https://events.scu.edu/event/123-example', sourceOrigin: 'https://events.scu.edu' },
+      { provider: 'qlusion' },
+      { sourceUrl: 'https://www.qlusion.com/events/123', sourceOrigin: 'https://www.qlusion.com' },
+    ]) {
+      expect(() => prepareReviewedPublication({ ...candidate, ...changes }, now)).toThrow(/Source ownership/)
+    }
   })
 
   it('requires explicit review of identity, reuse, audience and duplication', () => {
