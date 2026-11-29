@@ -10,7 +10,12 @@ export function waitForOwnedStartup(child, expectedLine, timeoutMs = 25_000) {
       child.off('error', onError)
       child.off('exit', onExit)
       if (error) reject(error)
-      else resolve()
+      else {
+        // Continue draining later server output without logging credentials or
+        // letting a full pipe stall a long-running acceptance run.
+        child.stdout.resume()
+        resolve()
+      }
     }
     function onData(chunk) {
       output += chunk.toString()
