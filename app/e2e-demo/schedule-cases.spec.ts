@@ -180,3 +180,19 @@ for (const width of [390, 820, 1280]) test(`schedule: a picked ticket keeps its 
   await noSidewaysScroll(page)
   await shooter(page, info)('picked-ticket', true)
 })
+
+// Nov 29, found on real data: on a short laptop window the picked ticket opened below the fold, so the
+// student had to scroll to find it (and its Remove button). It now comes into view by itself.
+for (const [width, height] of [[1280, 720], [390, 700]] as const) test(`schedule: a picked ticket opens in view (${width}x${height})`, async ({ page }) => {
+  await seed(page, [
+    [0, '10:00', '11:00', 'Ceramics Workshop', 'Ceramics Club', 'Dowd 104'],
+    [0, '13:00', '14:00', 'Poetry Reading', 'Poetry Club', 'Library'],
+    [0, '16:00', '17:00', 'Study Jam', 'Learning Commons', 'Library, 2nd floor'],
+  ], width)
+  await page.setViewportSize({ width, height })
+  await page.getByRole('group', { name: 'Schedule view' }).getByRole('button', { name: 'Tickets', exact: true }).click()
+  await page.locator('.sqm-dayblock').getByText('Study Jam').first().click()
+  const open = page.locator('.sqm-open')
+  await expect(open.locator('.sqm-openhead')).toContainText('PICKED')
+  await expect(open.getByRole('button', { name: /^Remove .* from plans$/ })).toBeInViewport({ timeout: 3000 })
+})
