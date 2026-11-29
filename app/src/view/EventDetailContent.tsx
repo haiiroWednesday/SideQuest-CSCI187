@@ -5,7 +5,7 @@ import { setGoNote } from '../controller/leaveNotes'
 import type { StubModel } from '../controller/presentScreens'
 import { titleSizeClass } from './titleSize'
 import { OFFICIAL_SCU_CAMPUS_MAP, googleMapsVenueSearchUrl } from '../controller/campusMapLinks'
-import { ACCESS_POLICY_ON } from '../controller/postEvent'
+import { ACCESS_POLICY_ON, canEditEvent } from '../controller/postEvent'
 import { DeviceWalkingDirections } from './DeviceWalkingDirections'
 import { useQuiet } from './quietContext'
 import { DateStamp } from './DateStamp'
@@ -141,6 +141,9 @@ function QuietDetails({ event, onPlan, onRemove, planningBlocked }: { event: Stu
           <li><svg viewBox="0 0 24 24" aria-label="Where" role="img"><path d="M12 22s7-7 7-12a7 7 0 1 0-14 0c0 5 7 12 7 12z" /><circle cx="12" cy="10" r="2.5" /></svg>
             {event.location.trim() ? <a href={`#map/${encodeURIComponent(event.location.trim())}`}>{event.location}</a> : 'Place not given'}</li>
           <GoingFact eventId={event.id} />
+          {/* Only the browser that posted this event holds its edit key (Nov 29). */}
+          {canEditEvent(event.id) && <li className="sq-edit-own"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
+            <a href={`#edit/${encodeURIComponent(event.id)}`}>Edit your event</a></li>}
         </ul>
         {/* Nov 26 (Cyn): with the access policy off, the card names no person and shows no email. */}
         {ACCESS_POLICY_ON && (event.organizer || event.contact || event.accessibility) && <ul className="sq-quiet-facts sq-quiet-access">

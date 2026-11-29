@@ -81,10 +81,11 @@ for (const width of [390, 1280]) {
     await page.getByRole('button', { name: /Post event/ }).click()
     // The new event opens in full on Discover, and the toast carries the dart.
     await expect(page.getByRole('status').filter({ hasText: 'Your event is posted.' })).toBeVisible()
+    // The toast leaves after a few seconds of real time, so its bird is checked first.
+    await moving(page, 'dart')
     await expect(page).toHaveURL(/#discover\/events$/)
     await expect(page.getByRole('heading', { name: 'Moonlight Sketch Walk' }).first()).toBeInViewport()
     await expect(page.getByText('Event ID')).toHaveCount(0)
-    await moving(page, 'dart')
     await page.screenshot({ path: info.outputPath(`dart-${width}.png`) })
     await page.screenshot({ path: `/tmp/posted-${width}.png` })
     await page.clock.runFor(1500)

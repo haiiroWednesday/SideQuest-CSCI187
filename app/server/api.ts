@@ -1,12 +1,14 @@
 // HTTP Controller. Shared validation and persistence remain in Model.
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { clientIp } from './clientIp'
-import { EventCatalogError, BASE_FIELD_ORDER, DRAFT_FIELD_ORDER, type EventCatalogPort, type EventDraft } from '../src/model/eventCatalog'
+import { EventCatalogError, BASE_FIELD_ORDER, DRAFT_FIELD_ORDER, EDITING_OFF_ERROR, NOT_YOUR_EVENT_ERROR, isCatalogId, isEditKey, type EventCatalogPort, type EventDraft } from '../src/model/eventCatalog'
 import { readCatalogWithDeadline, CatalogReadTimeoutError } from '../src/controller/catalogReads'
 import type { CatalogPublisherPort } from '../src/model/catalogChanged'
 
 export const MAX_POST_BYTES = 16_384
 export const POSTS_PER_MINUTE = 20
+/** The poster's edit key travels in this header, never in the URL, so it stays out of access logs. */
+export const EDIT_KEY_HEADER = 'x-sidequest-edit-key'
 class HttpError extends Error {
   status: number
   constructor(status: number, message: string) { super(message); this.status = status }
@@ -49,7 +51,7 @@ export function createCatalogApi(catalog: EventCatalogPort | null, clock: () => 
     try {
       if (url.pathname === '/api/catalog' && req.method === 'GET') { reply(res, 200, { shared: catalog !== null }); return true }
       if (url.pathname !== '/api/events') throw new HttpError(404, 'Unknown catalog endpoint.')
-      if (!['GET', 'POST'].includes(req.method ?? '')) throw new HttpError(405, 'Only reading and posting events are supported.')
+      if (!['GET', 'POST', 'PATCH'].includes(req.method ?? '')) throw new HttpError(405, 'Only reading, posting and editing events are supported.')
       if (!catalog) throw new HttpError(503, 'The shared catalog is not configured on this server.')
       if (req.method === 'GET') {
         if ([...url.searchParams.keys()].some(key => key !== 'id')) throw new HttpError(400, 'Unsupported catalog query.')
@@ -58,14 +60,25 @@ export function createCatalogApi(catalog: EventCatalogPort | null, clock: () => 
         reply(res, 200, data)
       } else {
         const origin = req.headers.origin
-        if (origin && new URL(origin).host !== req.headers.host) throw new HttpError(403, 'Post events from the SideQuest site.')
+        if (origin && new URL(origin).host !== req.headers.host) throw new HttpError(403, req.method === 'PATCH' ? 'Edit events from the SideQuest site.' : 'Post events from the SideQuest site.')
         const now = clock(), ip = clientIp(req)
         for (const [key, value] of limits) if (value.until <= now) limits.delete(key)
         if (limits.size >= 10_000 && !limits.has(ip)) throw new HttpError(429, 'The catalog is busy. Please try again later.')
         const limit = limits.get(ip) ?? { count: 0, until: now + 60_000 }
         if (limit.count >= POSTS_PER_MINUTE) throw new HttpError(429, 'Too many event submissions. Wait a minute before trying again.')
         limit.count++; limits.set(ip, limit)
-        const created = await catalog.create(await draftFrom(req))
+        if (req.method === 'PATCH') {
+          if ([...url.searchParams.keys()].some(key => key !== 'id')) throw new HttpError(400, 'Unsupported catalog query.')
+          const id = url.searchParams.get('id') ?? ''
+          const key = req.headers[EDIT_KEY_HEADER]
+          if (!catalog.update) throw new HttpError(501, EDITING_OFF_ERROR)
+          if (!isCatalogId(id) || !isEditKey(key)) throw new HttpError(403, NOT_YOUR_EVENT_ERROR)
+          const updated = await catalog.update(id, await draftFrom(req), key)
+          reply(res, 200, updated)
+          try { publisher?.publish(updated.id) } catch { /* A manual refresh remains available. */ }
+          return true
+        }
+        const created = catalog.createWithEditKey ? await catalog.createWithEditKey(await draftFrom(req)) : await catalog.create(await draftFrom(req))
         reply(res, 201, created)
         // Notifications are best-effort; confirmed writes are authoritative.
         try { publisher?.publish(created.id) } catch { /* A manual refresh remains available. */ }
@@ -73,7 +86,7 @@ export function createCatalogApi(catalog: EventCatalogPort | null, clock: () => 
     } catch (error) {
       if (error instanceof HttpError) reply(res, error.status, { error: error.message })
       else if (error instanceof CatalogReadTimeoutError) reply(res, 504, { error: error.message })
-      else if (error instanceof EventCatalogError) reply(res, error.kind === 'invalid' ? 400 : 503, { error: error.message })
+      else if (error instanceof EventCatalogError) reply(res, error.message === NOT_YOUR_EVENT_ERROR ? 403 : error.kind === 'invalid' ? 400 : 503, { error: error.message })
       else reply(res, 503, { error: 'The catalog is unavailable. Please try again.' })
     }
     return true

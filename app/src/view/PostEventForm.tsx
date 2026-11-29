@@ -3,7 +3,7 @@
 import { RoseBird } from './RoseBird'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
-  postEvent, postingDraftErrors, initialCampusWindow,
+  postEvent, editEvent, draftFromEvent, postingDraftErrors, initialCampusWindow,
   type CampusEvent, type CatalogFieldErrors, type ConnectedCatalog, type EventDraft,
 } from '../controller/postEvent'
 import { keepPostDraft, readPostDraft } from '../controller/postDrafts'
@@ -12,7 +12,9 @@ import { PostEventFields } from './PostEventFields'
 
 type Props = { connection: ConnectedCatalog; now?: () => Date; onPosted?: (event: CampusEvent) => void
   /** The page opens the posted event itself, so the form shows no success line. */
-  openOnPost?: boolean }
+  openOnPost?: boolean
+  /** Edit mode: the form starts from this event and saves changes to it instead of posting. */
+  editing?: { event: CampusEvent; onSaved: (event: CampusEvent) => void } }
 
 // Full posting view: compose an editor, a connection notice, and the catalog list.
 export function PostEventForm({ connection, now, onPosted }: Props) {
@@ -37,15 +39,21 @@ export function EmbeddedPostEventForm(props: Props) {
   return <PostEventEditor {...props} />
 }
 
-function PostEventEditor({ connection, now = () => new Date(), onPosted, openOnPost = false }: Props) {
+/** The same form, filled in with an event this browser posted, saving changes to it. */
+export function EditEventForm({ connection, now, event, onSaved }: { connection: ConnectedCatalog; now?: () => Date; event: CampusEvent; onSaved: (event: CampusEvent) => void }) {
+  return <PostEventEditor connection={connection} now={now} editing={{ event, onSaved }} />
+}
+
+function PostEventEditor({ connection, now = () => new Date(), onPosted, openOnPost = false, editing }: Props) {
   const { catalog, shared } = connection
-  const [restored] = useState(() => readPostDraft(connection))
-  const [draft, setDraft] = useState<EventDraft>(() => ({
+  // An edit starts from the event, never from an unfinished post.
+  const [restored] = useState(() => editing ? null : readPostDraft(connection))
+  const [draft, setDraft] = useState<EventDraft>(() => editing ? draftFromEvent(editing.event) : ({
     title: '', hostName: '', description: '', location: '', ...initialCampusWindow(now()),
     hostKind: 'student-org', organizer: '', contact: '', spaceConfirmed: false, ...(restored ?? {}),
   }))
   // An unfinished post survives switching tabs (kept in memory by the controller).
-  useEffect(() => { keepPostDraft(connection, draft) }, [connection, draft])
+  useEffect(() => { if (!editing) keepPostDraft(connection, draft) }, [connection, draft, editing])
   // After a failed submit, move focus to the first field that needs fixing,
   // so a keyboard user lands on it instead of on whatever comes next.
   const formArea = useRef<HTMLDivElement>(null)
@@ -99,7 +107,7 @@ function PostEventEditor({ connection, now = () => new Date(), onPosted, openOnP
     setSubmitting(true)
     setNotice(null)
     setFormError(null)
-    const result = await postEvent(catalog, draft, { now: now(), shared })
+    const result = editing ? await editEvent(catalog, editing.event.id, draft, { now: now() }) : await postEvent(catalog, draft, { now: now(), shared })
     setSubmitting(false)
     if (result.status === 'invalid') {
       setFieldErrors(result.fieldErrors)
@@ -115,6 +123,7 @@ function PostEventEditor({ connection, now = () => new Date(), onPosted, openOnP
     }
     setFieldErrors({})
     setValidatedFields({})
+    if (result.status === 'saved') { editing?.onSaved(result.event); return }
     if (!openOnPost) { setNotice(result.message); setPosts(n => n + 1) }
     // Keep host name, organizer, contact, date and times to make posting a similar event quicker.
     // The room or space has to be confirmed again for the next event.
@@ -125,7 +134,7 @@ function PostEventEditor({ connection, now = () => new Date(), onPosted, openOnP
   return (
     <div ref={formArea} className="sq-post-editor">
       {restored && !notice && <p className="sq-draft-note" role="status">Your unfinished post is still here.</p>}
-      <PostEventFields draft={draft} fieldErrors={fieldErrors} submitting={submitting} now={now} onSubmit={handleSubmit} onChange={update} onBlur={validateOnBlur}
+      <PostEventFields submitLabel={editing ? 'Save changes' : undefined} draft={draft} fieldErrors={fieldErrors} submitting={submitting} now={now} onSubmit={handleSubmit} onChange={update} onBlur={validateOnBlur}
         onConfirmSpace={confirmSpace}
         onTags={tags => setDraft(current => ({ ...current, tags }))} />
       {formError && <p className="error" role="alert">{formError}</p>}

@@ -77,7 +77,12 @@ test('Post: the Art Club posts "Moonlight Sketch Walk" for tomorrow 7–8:30pm a
   await expect(main.getByRole('button', { name: 'End, 8:30pm' })).toBeVisible()
   await shot('filled', true)
   await page.getByRole('button', { name: /Post event/ }).click()
-  await page.goto('/demo.html#discover/events')
+  // Since Nov 29 the new event opens in full right away.
+  await expect(page).toHaveURL(/#discover\/events$/)
+  await expect(page.locator('.sq-sticker-card').getByRole('heading', { name: 'Moonlight Sketch Walk' })).toBeVisible()
+  await shot('posted-open')
+  // Closed again (a fresh load), it is a card in the list like any other.
+  await page.reload()
   const card = page.getByRole('button', { name: 'View details for Moonlight Sketch Walk' })
   await card.scrollIntoViewIfNeeded()
   await expect(card).toContainText('7:00')

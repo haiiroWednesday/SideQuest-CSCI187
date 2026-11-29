@@ -2,9 +2,18 @@
 // Local storage persists on this browser only; it does not sync between browser profiles or devices.
 // Demonstrate a shared catalog using the configured server, not this fallback.
 // This key is separate from the archived M1 event-storage key.
-import { toSqlTime, type EventRow, type EventTable, type NewEventRow } from './eventCatalog'
+import { toSqlTime, type EditableEventRow, type EventRow, type EventTable, type NewEventRow } from './eventCatalog'
 
 export const LOCAL_CATALOG_KEY = 'sidequest.local-catalog.v1'
+/** Edit key hashes for events posted in this browser, by event ID (the browser copy of public.event_edit_keys). */
+export const LOCAL_EDIT_HASHES_KEY = 'sidequest.local-edit-hashes.v1'
+
+function readHashes(storage: CatalogStorage): Record<string, string> {
+  try {
+    const parsed: unknown = JSON.parse(storage.getItem(LOCAL_EDIT_HASHES_KEY) ?? '{}')
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, string> : {}
+  } catch { return {} }
+}
 
 export type CatalogStorage = Pick<Storage, 'getItem' | 'setItem'>
 
@@ -39,6 +48,21 @@ export function createBrowserEventTable(
       if (rows.some(existing => existing.id === id)) throw new Error(`Duplicate event ID ${id}`)
       const stored: EventRow = { ...row, id, start_time: toSqlTime(row.start_time), end_time: toSqlTime(row.end_time) }
       storage.setItem(LOCAL_CATALOG_KEY, JSON.stringify([...rows, stored]))
+      return stored
+    },
+    async claimEditKey(id: string, keyHash: string) {
+      const hashes = readHashes(storage)
+      if (hashes[id] || !readRows(storage).some(row => row.id === id)) return false
+      storage.setItem(LOCAL_EDIT_HASHES_KEY, JSON.stringify({ ...hashes, [id]: keyHash }))
+      return true
+    },
+    async updateWithKey(id: string, keyHash: string, changes: EditableEventRow) {
+      // Read the latest rows, so a post from another tab is kept.
+      const rows = readRows(storage)
+      const at = rows.findIndex(row => row.id === id)
+      if (at < 0 || readHashes(storage)[id] !== keyHash) return null
+      const stored: EventRow = { ...rows[at], ...changes, id, start_time: toSqlTime(changes.start_time), end_time: toSqlTime(changes.end_time) }
+      storage.setItem(LOCAL_CATALOG_KEY, JSON.stringify(rows.map((row, i) => i === at ? stored : row)))
       return stored
     },
     async selectFromDate(date: string) {

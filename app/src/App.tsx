@@ -5,10 +5,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MapView } from './view/MapView'
 import { MAP_FITS_ROUTE } from './controller/presentMap'
 import { toggleCategory, type EventCategory } from './controller/presentDiscover'
-import { CATALOG_RECOVERY_CONFIRMATION, connectBrowserEventCatalog, localCatalogDamaged, recoverLocalCatalog, type ConnectedCatalog } from './controller/postEvent'
+import { CATALOG_RECOVERY_CONFIRMATION, NOT_YOUR_EVENT_ERROR, canEditEvent, connectBrowserEventCatalog, localCatalogDamaged, recoverLocalCatalog, type ConnectedCatalog } from './controller/postEvent'
 import { DiscoverView, SideQuestHeader, useDiscoverScreen } from './view/DiscoverView'
 import { ScheduleTrailView, useScheduleScreen } from './view/ScheduleTrailView'
-import { EmbeddedPostEventForm } from './view/PostEventForm'
+import { EditEventForm, EmbeddedPostEventForm } from './view/PostEventForm'
 import { ToastStack, type ToastItem } from './view/Toasts'
 import { useEventCatalog } from './view/useEventCatalog'
 import { useCatalogLiveUpdates } from './view/useCatalogLiveUpdates'
@@ -79,7 +79,13 @@ const discoverDayFromHash = () => {
   const m = /^#discover\/(\d{4}-\d{2}-\d{2})$/.exec(window.location.hash)
   return m ? m[1] : null
 }
+/** "#edit/<event id>": change an event this browser posted. */
+const editIdFromHash = () => {
+  if (!window.location.hash.startsWith('#edit/')) return null
+  try { return decodeURIComponent(window.location.hash.slice(6)) || null } catch { return null }
+}
 const pageFromHash = () => {
+  if (window.location.hash.startsWith('#edit/')) return 'edit'
   if (window.location.hash === '#map' || window.location.hash === MAP_FITS_ROUTE || window.location.hash.startsWith('#map/') || window.location.hash.startsWith('#walk/')) return 'map'
   if (window.location.hash === '#schedule' || window.location.hash.startsWith('#day/')) return 'schedule'
   if (window.location.hash === '#someday') return 'someday'
@@ -366,6 +372,32 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
       ) : page === 'groups' && groupSession && groupClient ? (
         <GroupPlanningView actorId={groupSession.actorId} client={groupClient}
           events={events.events} routes={routes} />
+      ) : page === 'edit' ? (
+        <div className="sq-discover-page sq-post-page">
+          <SideQuestHeader routes={routes} plannedCount={plans.schedule.ids.length} />
+          <main className="sq-main" id="content">
+            <section className="sq-post-panel" aria-labelledby="post-heading">
+              <h1 id="post-heading">Edit your event</h1>
+              {(() => {
+                const id = editIdFromHash()
+                const editing = id ? events.events.find(event => event.id === id) : undefined
+                if (events.loading && !editing) return <div className="sq-edit-msg" role="status"><p>Loading your event…</p></div>
+                if (!id || !editing) return <div className="sq-edit-msg"><p>This event isn't in the list anymore. It may have already ended.</p></div>
+                if (!canEditEvent(id)) return <div className="sq-edit-msg"><p>{NOT_YOUR_EVENT_ERROR}</p></div>
+                return <>
+                  <EditEventForm key={id} connection={connection} now={now} event={editing}
+                    onSaved={saved => {
+                      void Promise.resolve(events.refresh()).then(() => {
+                        setNotice({ key: `edited-${saved.id}-${Date.now()}`, text: 'Changes saved.' })
+                        openFromMap(saved.id)
+                      })
+                    }} />
+                </>
+              })()}
+              <a className="sq-text-link sq-post-back" href="#discover">Cancel</a>
+            </section>
+          </main>
+        </div>
       ) : page === 'post' ? (
         <div className="sq-discover-page sq-post-page">
           <SideQuestHeader routes={routes} active="post" plannedCount={plans.schedule.ids.length} />

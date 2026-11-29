@@ -1,6 +1,8 @@
 // Content of "SideQuest flow and demo". Edit here when the UI changes, then retake the screenshots.
 // Step: [case id, what happens, state (stays | change | build | cut), note, repeat codes]
 const DECIDED = [
+  'Built Nov 29: after Post event, your event opens in full on Discover with a short "Your event is posted." note. The line with the event ID is gone.',
+  'Built Nov 29: you can edit an event you posted. Only the browser that posted it gets a secret edit key, so only it shows "Edit your event". On the shared catalog this needs Daven to apply a database update (a review-only SQL file) first. Until then, the app says editing is not available yet.',
   'Built Nov 29: the rose hummingbird is SideQuest\'s bird. It is the site icon, and it moves in five places: hovering over Sign in, sipping at the end of Discover, tilting its head when nothing is found, resting on a wire when nothing is planned, and darting off once after you post.',
   'Built Nov 28 (night): your picture, top right on every page, opens the account panel. It holds your picture (four hummingbirds, eight shape creatures with faces, or your own photo), Sign in or Sign out, Busy times and Groups. Sign in is no longer a tab.',
   'Decided Nov 28 (night): Someday is put away for now. No link leads to it. The page and its tests are kept, so it can come back as a future feature.',
@@ -74,6 +76,9 @@ const FLOWS = [
   ['F', 'Host an event', '0:40', [
     ['post', 'Post an event: name, host, place, time, set time or drop in.', 'stays', 'Pick a campus place, add a room. Any hour. Drop a pin is not built', []],
     ['post-errors', 'Anything missing is said next to its field.', 'stays', '', []],
+    ['post-posted', 'Press Post event: your event opens in full, the way students see it.', 'change', 'Built Nov 29. No more line with the event ID', []],
+    ['edit-form', 'Tap "Edit your event" on your own ticket: the same form, filled in.', 'build', 'Built Nov 29. Only the browser that posted can edit', []],
+    ['edit-saved', 'Save changes: the ticket opens again with the new details.', 'build', 'Shared events need Daven\'s database update first', []],
     ['card-now', 'At your own live event you can share leftover food. The ticket then says "Food left" and leads today\'s list.', 'stays', '', ['C7']],
   ]],
   ['G', 'Sign in, only when you want your plans everywhere', '0:30', [

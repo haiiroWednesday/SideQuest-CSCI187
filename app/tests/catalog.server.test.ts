@@ -45,10 +45,17 @@ describe('same-origin server API', () => {
     expect((await post(input)).status).toBe(400)
     expect(table.rows.size).toBe(0)
   })
-  it.each(['DELETE', 'PATCH', 'PUT'])('does not forward public %s operations', async method => {
+  it.each(['DELETE', 'PUT'])('does not forward public %s operations', async method => {
     const { url, table } = await setup()
     expect((await fetch(url + '/api/events', { method })).status).toBe(405)
     expect(table.rows.size).toBe(0)
+  })
+  it('refuses a PATCH that carries no edit key, and changes nothing', async () => {
+    const { url, post, table } = await setup()
+    const created = await (await post(draft)).json() as { id: string }
+    const response = await fetch(url + `/api/events?id=${created.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...draft, title: 'Changed' }) })
+    expect(response.status).toBe(403)
+    expect(table.rows.get(created.id)?.title).toBe('Server workshop')
   })
   it('rejects cross-origin writes, malformed JSON, oversized bodies and unsupported fields', async () => {
     const { url, table } = await setup()

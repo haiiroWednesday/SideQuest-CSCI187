@@ -20,6 +20,8 @@ type PostEventFieldsProps = {
   onConfirmSpace: (confirmed: boolean) => void
   /** Optional host-set tags students can filter on. Left out, the form shows no tag choices. */
   onTags?: (tags: EventTag[]) => void
+  /** Edit mode names the button for what it does. Left out, the button posts. */
+  submitLabel?: string
 }
 
 // The description always shows its counter. Short one-line fields show it
@@ -34,7 +36,7 @@ const LIMITS: Record<CountedField, number> = { ...POSTING_LIMITS, ...ACCESS_LIMI
 const limitOf = (field: keyof EventDraft): number | null =>
   field in LIMITS ? LIMITS[field as CountedField] : null
 
-export function PostEventFields({ draft, fieldErrors, submitting, now, onSubmit, onChange, onBlur, onConfirmSpace, onTags }: PostEventFieldsProps) {
+export function PostEventFields({ draft, fieldErrors, submitting, now, onSubmit, onChange, onBlur, onConfirmSpace, onTags, submitLabel }: PostEventFieldsProps) {
   // Count the trimmed length in UTF-16 units: the same value catalogPostingErrors()
   // checks, so the counter turns red exactly when posting would fail. The input
   // itself still shows the raw draft text.
@@ -230,7 +232,7 @@ export function PostEventFields({ draft, fieldErrors, submitting, now, onSubmit,
           </fieldset>
         )}
         <button className="primary-button" type="submit" disabled={submitting}>
-          {submitting ? 'Posting…' : '+ Post event'}
+          {submitLabel ? (submitting ? 'Saving…' : submitLabel) : submitting ? 'Posting…' : '+ Post event'}
         </button>
       </fieldset>
     </form>

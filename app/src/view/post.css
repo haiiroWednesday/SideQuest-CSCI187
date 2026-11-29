@@ -71,3 +71,6 @@
 /* The base form styles stack every label's contents in a column; keep these checks on one line.
    50px tall so they stay 44px+ under the phone's .88 page zoom. */
 .sq-post-panel .event-form :is(.sq-space-confirm label, .sq-host-kind-option) { flex-direction: row; flex: 0 0 auto; justify-content: flex-start; text-align: left; min-height: 50px; box-sizing: border-box; padding: 4px 0; }
+
+/* Edit your event: the one line shown instead of the form when the event can't be edited here. */
+.sq-edit-msg p { margin: 0 0 24px; font: 500 19px/1.5 var(--font-sans); color: var(--sq-ink, #302421); }

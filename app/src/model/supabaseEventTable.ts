@@ -4,7 +4,7 @@
 // Never expose privileged keys or Supabase configuration in the browser bundle.
 // Browser requests use the same-origin HTTP catalog API.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { createEventCatalog, type EventCatalogPort, type EventRow, type EventTable, type NewEventRow } from './eventCatalog'
+import { createEventCatalog, EDITING_OFF_ERROR, EventCatalogError, type EventCatalogPort, type EventRow, type EventTable, type NewEventRow } from './eventCatalog'
 
 const EVENT_COLUMNS = 'id,title,host_name,description,location,event_date,start_time,end_time'
 // SCU posting-policy columns, added by supabase/proposals/20261125010000_event_access_contact_REVIEW_ONLY.sql (review only, not applied).
@@ -49,6 +49,15 @@ export const TAG_COLUMNS_MISSING = 'Schema check: public.events has no tags or t
 export const ATTEND_COLUMN_MISSING = 'Schema check: public.events has no attend column. ' +
   'Apply supabase/proposals/20261126000000_event_attend_REVIEW_ONLY.sql. Until then every new post is saved as starting at a set time, and "Drop in any time" is lost.'
 
+export const EDIT_FUNCTIONS_MISSING = 'Schema check: the edit-key functions are missing. ' +
+  'Apply supabase/proposals/20261129000000_event_edit_key_REVIEW_ONLY.sql. Until then new posts get no edit key and editing is off.'
+
+/** PostgREST answers PGRST202 (or Postgres 42883) when an RPC function does not exist. */
+function isMissingFunction(error: PostgrestLikeError): boolean {
+  const code = (error as { code?: unknown } | null)?.code
+  return code === 'PGRST202' || code === '42883'
+}
+
 export function createSupabaseEventTable(client: SupabaseClient, warn: (message: string) => void = message => console.warn(message)): CheckedEventTable {
   const events = () => client.from('events')
   // Feature-detected once: until the migration is applied, posting and reading keep
@@ -67,6 +76,12 @@ export function createSupabaseEventTable(client: SupabaseClient, warn: (message:
     if (tagColumns === false) return
     tagColumns = false
     warn(TAG_COLUMNS_MISSING)
+  }
+  let editingWarned = false
+  const markEditingMissing = () => {
+    if (editingWarned) return
+    editingWarned = true
+    warn(EDIT_FUNCTIONS_MISSING)
   }
   const markMissing = () => {
     if (accessColumns === false) return
@@ -109,6 +124,25 @@ export function createSupabaseEventTable(client: SupabaseClient, warn: (message:
       // columns granted in the migrations (the seven originals plus the posting-policy, tag and attend columns).
       const data = await run(() => events().insert(withoutAccess(row)).select(columns()).single())
       return data as unknown as EventRow
+    },
+    // Editing needs supabase/proposals/20261129000000_event_edit_key_REVIEW_ONLY.sql. Until it is applied,
+    // a post simply gets no key (logged once) and an edit says editing is not available yet.
+    async claimEditKey(id, keyHash) {
+      const { data, error } = await client.rpc('claim_event_edit_key', { p_event_id: id, p_key_hash: keyHash })
+      if (error) { if (isMissingFunction(error)) markEditingMissing(); return false }
+      return data === true
+    },
+    async updateWithKey(id, keyHash, changes) {
+      // Only the columns anon may update are written; the function ignores the rest.
+      const { organizer: _o, contact: _c, accessibility: _a, host_kind: _k, ...editable } = changes
+      const { data, error } = await client.rpc('update_event_with_key', { p_event_id: id, p_key_hash: keyHash, p_changes: editable })
+      if (error) {
+        if (isMissingFunction(error)) { markEditingMissing(); throw new EventCatalogError('unavailable', EDITING_OFF_ERROR) }
+        throw error
+      }
+      if (data !== true) return null
+      const row = await run(() => events().select(columns()).eq('id', id).maybeSingle())
+      return ((row as unknown) as EventRow | null) ?? null
     },
     async selectFromDate(date) {
       const data = await run(() => events().select(columns()).gte('event_date', date)

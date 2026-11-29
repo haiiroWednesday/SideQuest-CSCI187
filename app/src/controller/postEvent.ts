@@ -1,13 +1,14 @@
 // CONTROLLER: prepare posting feedback and delegate validation and storage
 // to the shared EventCatalogPort. The View never writes directly to storage.
 import {
-  createEventCatalog, EventCatalogError, firstFieldError, postingDraftErrors,
-  type CampusEvent, type CatalogFieldErrors, type EventCatalogPort, type EventDraft,
+  createEventCatalog, EventCatalogError, firstFieldError, postingDraftErrors, EDITING_OFF_ERROR, NOT_YOUR_EVENT_ERROR, DRAFT_FIELD_ORDER,
+  type CampusEvent, type CatalogFieldErrors, type EventCatalogPort, type EventDraft, type PostedEvent,
 } from '../model/eventCatalog'
 import { browserCatalogUnreadable, createBrowserEventTable, recoverBrowserCatalog, type CatalogStorage } from '../model/browserEventTable'
 import { readCatalogWithDeadline, CatalogReadTimeoutError } from './catalogReads'
 import { createHttpEventCatalog } from '../model/httpEventCatalog'
 import { deviceStorage } from '../model/deviceStorage'
+import { editKeyFor, saveEditKey } from './editKeys'
 
 export type { CampusEvent, CatalogFieldErrors, EventCatalogPort, EventDraft } from '../model/eventCatalog'
 
@@ -78,7 +79,10 @@ export async function postEvent(
   const first = firstFieldError(fieldErrors)
   if (first !== null) return { status: 'invalid', fieldErrors, error: 'Please fix the highlighted fields.' }
   try {
-    const event = await catalog.create(draft)
+    const posted: PostedEvent = catalog.createWithEditKey ? await catalog.createWithEditKey(draft) : await catalog.create(draft)
+    const { editKey, ...event } = posted
+    // Kept on this device so the poster can edit later; never kept in the event itself.
+    if (editKey) saveEditKey(event.id, editKey)
     const where = options.shared === false ? 'in this browser only (shared catalog not connected)' : 'to the shared catalog'
     return { status: 'posted', event, message: `Posted “${event.title}” ${where}. Event ID: ${event.id}` }
   } catch (error) {
@@ -88,6 +92,39 @@ export async function postEvent(
     return { status: 'failed', error: 'Could not post this event right now. Please try again.' }
   }
 }
+
+export type EditResult =
+  | { status: 'saved'; event: CampusEvent }
+  | { status: 'invalid'; fieldErrors: CatalogFieldErrors; error: string }
+  | { status: 'failed'; error: string }
+
+/** Save changes to an event this browser posted. Same rules as posting. */
+export async function editEvent(
+  catalog: EventCatalogPort, id: string, draft: EventDraft, options: { now?: Date } = {},
+): Promise<EditResult> {
+  const fieldErrors = postingDraftErrors(draft, options.now)
+  if (firstFieldError(fieldErrors) !== null) return { status: 'invalid', fieldErrors, error: 'Please fix the highlighted fields.' }
+  const key = editKeyFor(id)
+  if (!catalog.update) return { status: 'failed', error: EDITING_OFF_ERROR }
+  if (!key) return { status: 'failed', error: NOT_YOUR_EVENT_ERROR }
+  try {
+    return { status: 'saved', event: await catalog.update(id, draft, key) }
+  } catch (error) {
+    if (error instanceof EventCatalogError) return { status: 'failed', error: error.message }
+    return { status: 'failed', error: 'Could not save your changes. Check the event before trying again.' }
+  }
+}
+
+/** The form's starting values for an event being edited. */
+export function draftFromEvent(event: CampusEvent): EventDraft {
+  // Only the fields the form owns: the server refuses anything else (source, tagsBy, the access statement).
+  const picked = Object.fromEntries(DRAFT_FIELD_ORDER.filter(key => key !== 'spaceConfirmed' && key !== 'tags' && event[key as keyof CampusEvent] !== undefined)
+    .map(key => [key, event[key as keyof CampusEvent]])) as unknown as EventDraft
+  return { ...picked, tags: event.tags ?? [], spaceConfirmed: false }
+}
+
+export { canEditEvent } from './editKeys'
+export { NOT_YOUR_EVENT_ERROR, EDITING_OFF_ERROR } from '../model/eventCatalog'
 
 // The "Posted events" list next to the form. Errors become a message,
 // never an exception, so the View can always show something honest.
