@@ -121,7 +121,7 @@ describe('Google busy import through My Schedule', () => {
     const google = createGoogleClient(async () => null)
     vi.spyOn(google, 'status').mockResolvedValue({ ...GOOGLE_OFF, calendar: { enabled: true, connected: true, exportEnabled: false } })
     const bring = vi.spyOn(google, 'importBusy').mockImplementation(async () => { saved = [row]; return [row] })
-    vi.spyOn(google, 'disconnect').mockImplementation(async () => { saved = [] })
+    vi.spyOn(google, 'disconnect').mockImplementation(async () => { saved = []; return { connected: false, revocationConfirmed: true } })
     render(<App catalog={{ catalog: port(), shared: true }} personalStore={store} googleClient={google} now={now} />)
     const open = async () => {
       await go('#schedule')

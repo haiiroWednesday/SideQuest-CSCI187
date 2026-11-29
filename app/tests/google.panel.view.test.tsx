@@ -103,6 +103,17 @@ describe('Google panel', () => {
     expect(await screen.findByText('Google is disconnected.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Connect Google' })).toBeTruthy()
   })
+
+  it('distinguishes local cleanup from an unconfirmed Google revocation', async () => {
+    const c = client(on(true), { disconnect: vi.fn(async () => ({ connected: false as const, revocationConfirmed: false })) })
+    const cleared = vi.fn()
+    render(<GooglePanel client={c} week={week} onDisconnected={cleared} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Disconnect' }).at(-1)!)
+    expect(await screen.findByText(/Provider revocation could not be confirmed/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Connect Google' })).toBeTruthy()
+    expect(cleared).toHaveBeenCalledOnce()
+  })
 })
 
 describe('Google client', () => {

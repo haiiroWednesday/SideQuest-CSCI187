@@ -326,6 +326,9 @@ describe('the scu.edu rule on every Supabase session check', () => {
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
       const auth = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined)).get('authorization') ?? ''
       const email = emails[auth.replace('Bearer ', '')]
+      if (String(input instanceof Request ? input.url : input).includes('/rpc/sidequest_private_active_actor')) {
+        return new Response(JSON.stringify(email?.endsWith('@scu.edu') ? '22222222-2222-4222-8222-222222222222' : null), { status: 200, headers: { 'Content-Type': 'application/json' } })
+      }
       return new Response(JSON.stringify({ id: '22222222-2222-4222-8222-222222222222', aud: 'authenticated', email }), { status: 200, headers: { 'Content-Type': 'application/json' } })
     })
     const identity = supabaseIdentityFromEnv({ SUPABASE_URL: 'https://sq.supabase.test', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture' })!
