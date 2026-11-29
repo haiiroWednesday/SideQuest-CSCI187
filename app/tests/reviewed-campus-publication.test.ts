@@ -81,9 +81,9 @@ describe('reviewed campus publication preparation', () => {
       { contact: 'fixture@example.invalid' }, { accessibility: 'Access statement' },
       { hostKind: 'student-org' }, { sourceId: 'different-identity' },
     ]) {
-      expect(() => prepareReviewedPublication({
-        ...candidate, draft: { ...candidate.draft, ...extra },
-      }, now)).toThrow(/unsupported metadata needs separate review/)
+      // JSON input is untrusted at runtime; deliberately bypass the static type.
+      const draft = { ...candidate.draft, ...extra } as unknown as Parameters<typeof prepareReviewedPublication>[0]['draft']
+      expect(() => prepareReviewedPublication({ ...candidate, draft }, now)).toThrow(/unsupported metadata needs separate review/)
     }
   })
 
