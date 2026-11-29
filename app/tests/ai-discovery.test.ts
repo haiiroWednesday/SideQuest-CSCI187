@@ -83,6 +83,16 @@ describe('AI discovery: bounded, deterministic interpretation', () => {
     })
   })
 
+  it('does not call a partially overlapping drop-in event a full-window fit', () => {
+    const partial = { ...base, attend: 'dropin' as const, start: '13:40', end: '14:40' }
+    const contained = { ...base, id: B, attend: 'dropin' as const, start: '14:00', end: '14:10' }
+    const result = evaluateAiSelection([partial, contained], selection({
+      date: base.date, start: '14:00', end: '15:00',
+    }))
+    expect(result.timeInterpretation.applied).toBe('full_window')
+    expect(result.matches.map(event => event.id)).toEqual([B])
+  })
+
   it('never declares a full fit from missing or reversed time boundaries', () => {
     const incomplete = evaluateAiSelection(events, selection({
       date: '2030-11-08', start: '15:00', end: null,
