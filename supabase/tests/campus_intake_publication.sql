@@ -59,6 +59,25 @@ begin
       'Unsafe URL','Club','Details','Fixture room',future_day,'16:00','17:00');
     raise exception 'Query string accepted';
   exception when invalid_parameter_value then null; end;
+  -- A direct SQL call must not bypass the controller's source ownership gate.
+  begin
+    perform sidequest_intake.publish_reviewed_occurrence(
+      'scu-livewhale','507179','https://events.scu.edu/event/507179',now(),
+      'Official event','Club','Details','Fixture room',future_day,'16:00','17:00');
+    raise exception 'Official event received a competing UUID';
+  exception when invalid_parameter_value then null; end;
+  begin
+    perform sidequest_intake.publish_reviewed_occurrence(
+      'fixture-campus','occurrence-4','https://events.scu.edu/event/507179',now(),
+      'Official event','Club','Details','Fixture room',future_day,'16:00','17:00');
+    raise exception 'Official origin bypassed provider guard';
+  exception when invalid_parameter_value then null; end;
+  begin
+    perform sidequest_intake.publish_reviewed_occurrence(
+      'qlusion','occurrence-5','https://www.qlusion.com/events/5',now(),
+      'Retired source','Club','Details','Fixture room',future_day,'16:00','17:00');
+    raise exception 'Retired source was accepted';
+  exception when invalid_parameter_value then null; end;
   if (select count(*) from public.events) <> before_count + 2 then raise exception 'Invalid requests left orphan records'; end if;
 end $$;
 
