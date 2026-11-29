@@ -3,14 +3,17 @@
 // account and every change is saved there. Free time marked in Free mode and the Busy/Free
 // switch last for this visit.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createAccountBusyController } from '../controller/accountData'
+import { calendarMarksOf, calendarWithin, createAccountBusyController, rangesToMarks } from '../controller/accountData'
 import type { FreeMarks, MarkMode } from '../controller/freeMarks'
 import type { BusyRange, PersonalStorePort } from '../controller/personalClient'
 
-export function useBusyMarks(store?: PersonalStorePort | null) {
+export function useBusyMarks(store?: PersonalStorePort | null, seed?: readonly BusyRange[]) {
   const account = useMemo(() => store ? createAccountBusyController(store) : null, [store])
-  const [marks, setLocal] = useState<FreeMarks>({})
-  const [calendar, setCalendar] = useState<BusyRange[]>([])
+  const [marks, setLocal] = useState<FreeMarks>(() => !store && seed ? rangesToMarks(seed) : {})
+  const [importedBusyWindows, setImportedBusyWindows] = useState<BusyRange[]>([])
+  const [ready, setReady] = useState(!store)
+  const calendar = useMemo(() => account ? calendarMarksOf(importedBusyWindows)
+    : calendarWithin(calendarMarksOf(seed ?? []), marks), [account, importedBusyWindows, seed, marks])
   const revision = useRef(0)
   const [open, setOpen] = useState<FreeMarks>({})
   const [mode, setMode] = useState<MarkMode>('busy')
@@ -21,15 +24,17 @@ export function useBusyMarks(store?: PersonalStorePort | null) {
   live.current = account
   useEffect(() => {
     const initial = ++revision.current
-    setLocal({}); setCalendar([]); setError(null)
+    setReady(!account)
+    setLocal(!account && seed ? rangesToMarks(seed) : {}); setImportedBusyWindows([]); setError(null)
     if (!account) return
     void account.load().then(result => {
       if (live.current !== account) return
       setLocal(result.marks)
-      if (initial === revision.current) setCalendar(result.calendar)
+      if (initial === revision.current) setImportedBusyWindows(result.importedBusyWindows)
       setError(result.error)
+      setReady(true)
     })
-  }, [account])
+  }, [account, seed])
   const setMarks = useCallback((next: FreeMarks) => {
     setLocal(next)
     setError(null)
@@ -45,12 +50,12 @@ export function useBusyMarks(store?: PersonalStorePort | null) {
     if (!account) return
     const request = ++revision.current
     const rows = await account.calendarRows()
-    if (live.current === account && request === revision.current) setCalendar(rows)
+    if (live.current === account && request === revision.current) setImportedBusyWindows(rows)
   }, [account])
   const clearCalendar = useCallback(() => {
     if (live.current !== account) return
     ++revision.current
-    setCalendar([])
+    setImportedBusyWindows([])
   }, [account])
-  return { calendar, refreshCalendar, clearCalendar, marks, setMarks, open, setOpen, mode, setMode, error }
+  return { ready, calendar, importedBusyWindows, refreshCalendar, clearCalendar, marks, setMarks, open, setOpen, mode, setMode, error }
 }

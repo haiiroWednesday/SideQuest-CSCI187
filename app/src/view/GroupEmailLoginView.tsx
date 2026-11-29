@@ -1,5 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { SideQuestHeader, type SideQuestRoutes } from './DiscoverView'
+import missionInk from './assets/mission-ink.webp'
+import missionInkSmall from './assets/mission-ink-1000.webp'
 import './group-login.css'
 
 /** A code email takes a while; waiting a minute before resending keeps students under the sender's hourly limit. */
@@ -32,6 +34,9 @@ export function GroupEmailLoginView({
     const timer = setTimeout(() => setWait(seconds => seconds - 1), 1000)
     return () => clearTimeout(timer)
   }, [wait])
+  // The code box takes the cursor as soon as it can be typed in, so the keyboard is already up.
+  const codeBox = useRef<HTMLInputElement>(null)
+  useEffect(() => { if (step === 'code' && !busy) codeBox.current?.focus() }, [step, busy])
   const send = async () => {
     if (await requestCode(email)) {
       setStep('code')
@@ -55,37 +60,28 @@ export function GroupEmailLoginView({
   return (
     <div className="sq-discover-page sq-group-login-page">
       <SideQuestHeader routes={routes} active="login" />
-      <main id="content" className="sq-main">
-        <section className="sq-hero" aria-labelledby="sq-login-heading">
-          {accounts ? <>
-            <h1 id="sq-login-heading">Sign in</h1>
-            <p>Your plans, Someday ideas and busy time follow you to any phone or laptop.</p>
-          </> : <>
-            <h1 id="sq-login-heading">Plan <em>with friends.</em></h1>
-            <p>Sign in to coordinate with invited participants. Your personal Someday ideas remain on this device.</p>
-          </>}
-        </section>
-        <form className="sq-login-form" onSubmit={event => { void submit(event) }}>
-          <h2>{step === 'email' ? 'Get a sign-in code' : 'Enter the code from your email'}</h2>
-          {step === 'code'
-            ? <p className="sq-login-sent">We sent a 6-digit code to <strong>{email}</strong>. It can take a minute. Read it on any device.</p>
-            : <p>SideQuest keeps your sign-in only in this tab. Closing the tab signs you out.</p>}
+      <main id="content" className="sq-main sq-login-main">
+        <form className="sq-login-form" aria-labelledby="sq-login-heading" onSubmit={event => { void submit(event) }}>
+          <h1 id="sq-login-heading">{step === 'email' ? 'Sign in' : 'Check your email'}</h1>
+          {step === 'email'
+            ? <p className="sq-login-why">{accounts ? 'Keep your plans on every phone and laptop.' : 'Plan with your groups.'}</p>
+            : <p className="sq-login-why sq-login-sent">We sent a 6-digit code to <strong>{email}</strong>.</p>}
           {error && <p role="alert" className="sq-login-error">{error}</p>}
-          <label htmlFor="sq-login-email">Santa Clara email</label>
-          <input id="sq-login-email" type="email" required autoComplete="email"
-            value={email} maxLength={254} disabled={busy || step !== 'email'}
-            placeholder="you@scu.edu" onChange={event => setEmail(event.target.value)} />
-          {step === 'code' && <>
-            <label htmlFor="sq-login-code">Verification code</label>
+          {step === 'email' ? <>
+            <label htmlFor="sq-login-email">SCU email</label>
+            <input id="sq-login-email" type="email" required autoComplete="email" inputMode="email"
+              value={email} maxLength={254} disabled={busy}
+              placeholder="you@scu.edu" onChange={event => setEmail(event.target.value)} />
+          </> : <>
+            <label htmlFor="sq-login-code">Code</label>
             <input id="sq-login-code" type="text" inputMode="numeric" autoComplete="one-time-code"
-              required pattern="[0-9]{6,8}" minLength={6} maxLength={8}
-              value={code} disabled={busy} onChange={event => setCode(event.target.value)}
-              placeholder="123456" />
+              required pattern="[0-9]{6,8}" minLength={6} maxLength={8} ref={codeBox}
+              value={code} disabled={busy} onChange={event => setCode(event.target.value.replace(/\D/g, ''))} />
           </>}
           <button type="submit" disabled={busy}>
             {busy ? 'Checking…' : step === 'email' ? 'Email me a code' : 'Sign in'}
           </button>
-          {step !== 'email' && <div className="sq-login-alternatives">
+          {step === 'code' && <div className="sq-login-alternatives">
             <button type="button" disabled={busy} onClick={() => { setStep('email'); setCode('') }}>
               Use another email
             </button>
@@ -93,10 +89,11 @@ export function GroupEmailLoginView({
               {wait > 0 ? `Send a new code in ${wait}s` : 'Send a new code'}
             </button>
           </div>}
-          <p className="sq-login-foot">{accounts
-            ? 'Only you can see your saved things.'
-            : 'Only verified members can read or change a private group plan. Sharing the plan ID alone does not grant access.'}</p>
+          {step === 'email' && <p className="sq-login-foot">You stay signed in until you close this tab.</p>}
+          {step === 'email' && routes.discover && <a className="sq-login-skip" href={routes.discover}>Not now</a>}
         </form>
+        <img className="sq-login-mission" src={missionInk} srcSet={`${missionInkSmall} 1000w, ${missionInk} 2000w`} sizes="(min-width: 761px) 1040px, 100vw"
+          width={2000} height={1000} alt="" decoding="async" />
       </main>
       <footer className="sq-footer"><span>SideQuest</span><span>Santa Clara · California</span></footer>
     </div>

@@ -1,14 +1,41 @@
-/* Login page shares SideQuest tokens; no auth token appears in the DOM. */
-.sq-login-form { display: grid; gap: 14px; max-width: 660px; min-width: 0; padding: clamp(18px,4vw,36px); margin: 18px 0 36px; background: var(--sq-ticket-bg); border: 1.5px solid var(--sq-rule-strong); border-radius: 24px; }
-.sq-login-form h2 { margin: 0; font: 400 34px/1.18 var(--font-display); }
-.sq-login-form p { margin: 0; font: 500 15px/1.5 var(--font-sans); }
-.sq-login-form label { font: 750 15px/1.3 var(--font-sans); }
-.sq-login-form input { width: 100%; min-width: 0; padding: 13px 14px; background: #fff; border: 1.5px solid var(--sq-rule-strong); border-radius: 12px; color: var(--sq-ink); font: 500 17px/1.3 var(--font-sans); }
-.sq-login-form input:disabled { background: var(--sq-disabled-bg); }
-.sq-login-form > button[type="submit"] { justify-self: start; min-height: 44px; padding: 10px 22px; background: var(--sq-red-deep); color: var(--sq-on-red); border: 1.5px solid var(--sq-red-deep); border-radius: 999px; font: 750 16px/1.3 var(--font-sans); cursor: pointer; }
+/* Sign in: one centred column on the page's own paper, with the Mission in pen and ink at the foot of the page.
+   No auth token appears in the DOM. */
+/* --lz undoes the phone page zoom (look.css), so viewport units still mean the real screen here. */
+.sq-group-login-page { --lz: 1; overflow-x: clip; display: flex; flex-direction: column; box-sizing: border-box; min-height: calc(100dvh / var(--lz)); }
+@media (max-width: 760px) {
+  :root[data-look-density="compact"] .sq-group-login-page { --lz: .88; }
+  :root[data-look-density="dense"] .sq-group-login-page { --lz: .8; }
+}
+.sq-group-login-page > .sq-footer { display: none; }
+.sq-discover-page.sq-group-login-page .sq-login-main { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; width: 100%; box-sizing: border-box; padding-bottom: 0 !important; /* beats the phone tab-bar spacing in taste.css: the page's own bottom padding already clears the bar */ }
+.sq-login-form { display: grid; gap: 14px; width: min(100%, 380px); min-width: 0; margin: clamp(20px, 6vh, 72px) 0 28px; text-align: center; }
+.sq-login-form h1 { margin: 0; font: 400 44px/1.08 var(--font-display); -webkit-text-stroke: .7px currentColor; paint-order: stroke fill; color: var(--sq-ink, #302421); padding-bottom: .06em; }
+.sq-login-why { margin: 0 0 10px; font: 500 17px/1.4 var(--font-sans); color: var(--sq-ink, #302421); overflow-wrap: anywhere; }
+.sq-login-form label { text-align: left; font: 800 12px/1.3 var(--font-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--sq-red, #a32035); }
+.sq-login-form input { width: 100%; min-width: 0; min-height: 50px; padding: 10px 2px; border: 0; border-bottom: 1.5px solid rgba(110, 74, 60, .6); border-radius: 0; background: transparent; color: var(--sq-ink, #302421); font: 500 19px/1.3 var(--font-sans); }
+.sq-login-form input::placeholder { color: #8f8177; opacity: 1; }
+.sq-login-form input:focus-visible { outline: 0; border-bottom: 3px solid var(--sq-focus, #751728); padding-bottom: 8.5px; }
+.sq-login-form input#sq-login-code { text-align: center; font: 400 34px/1.2 var(--font-display); letter-spacing: .3em; text-indent: .3em; }
+.sq-login-form label[for="sq-login-code"] { text-align: center; }
+.sq-login-form > button[type="submit"] { position: relative; isolation: isolate; width: 100%; min-height: 54px; margin-top: 8px; padding: 12px 30px; border: 0; border-radius: 0; background: none; color: var(--sq-on-red, #fff); font: 700 18px var(--font-sans); cursor: pointer; }
+/* The brush sits on a layer behind the label, so the focus ring is not clipped by the brush shape. */
+.sq-login-form > button[type="submit"]::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--sq-red-deep, #751728);
+  -webkit-mask: url('./assets/mat-brush.svg') 0 0 / 100% 100% no-repeat; mask: url('./assets/mat-brush.svg') 0 0 / 100% 100% no-repeat; }
+.sq-login-form > button[type="submit"]:focus-visible { outline: 3px solid var(--sq-focus, #751728); outline-offset: 4px; }
 .sq-login-form button:disabled { cursor: not-allowed; opacity: .6; }
-.sq-login-error { border-left: 4px solid var(--sq-red-deep); background: var(--sq-row-hover); padding: 12px; }
-.sq-login-status { border-left: 4px solid var(--sq-rule-strong); padding: 10px; background: var(--sq-paper); }
-.sq-login-alternatives { display: flex; flex-wrap: wrap; gap: 12px; }
-.sq-login-alternatives button { border: 0; background: transparent; color: var(--sq-red-deep); cursor: pointer; font: 700 14px/1.3 var(--font-sans); text-decoration: underline; text-underline-offset: 3px; padding: 5px; }
-.sq-login-form .sq-login-foot { color: var(--sq-muted); font-size: 13px; }
+.sq-login-error { margin: 0; font: 700 15px/1.4 var(--font-sans); color: var(--sq-red-deep, #751728); }
+.sq-login-alternatives { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px; }
+.sq-login-alternatives button, .sq-login-skip { min-height: 50px; padding: 0 6px; border: 0; background: none; color: var(--sq-red-deep, #751728); font: 700 16px/1.3 var(--font-sans); cursor: pointer; text-decoration: none; }
+.sq-login-alternatives button:disabled { color: #5c4a42; opacity: 1; }
+.sq-login-skip { display: inline-grid; place-items: center; justify-self: center; color: #5c4a42; }
+.sq-login-alternatives button:focus-visible, .sq-login-skip:focus-visible { outline: 3px solid var(--sq-focus, #751728); outline-offset: 2px; }
+.sq-login-form .sq-login-foot { margin: 0; font: 500 15px/1.4 var(--font-sans); color: #5c4a42; }
+/* The drawing keeps its own paper, so it is multiplied into the page and faded in at the top and the sides. */
+.sq-login-mission { display: block; flex: none; width: calc(100vw / var(--lz)); max-width: none; height: auto; margin-top: auto; mix-blend-mode: multiply; pointer-events: none; user-select: none;
+  -webkit-mask-image: linear-gradient(to bottom, #0000 0, #000 26%); mask-image: linear-gradient(to bottom, #0000 0, #000 26%); }
+@media (min-width: 761px) {
+  .sq-login-form h1 { font-size: 52px; }
+  /* On a laptop the drawing rises from the bottom edge like a skyline: it fills what is left under the form and is cut at the fold. */
+  .sq-login-mission { width: min(1100px, 100vw); flex: 1 1 0; min-height: 210px; max-height: 550px; object-fit: cover; object-position: 50% 0; -webkit-mask-image: linear-gradient(to bottom, #0000 0, #000 26%), linear-gradient(to right, #0000 0, #000 9%, #000 91%, #0000 100%); -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to bottom, #0000 0, #000 26%), linear-gradient(to right, #0000 0, #000 9%, #000 91%, #0000 100%); mask-composite: intersect; }
+}

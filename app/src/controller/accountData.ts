@@ -165,10 +165,10 @@ export function marksToRanges(marks: FreeMarks): Omit<BusyDraft, 'source'>[] {
     let first = -1, last = -2
     for (const cell of [...cells].sort((a, b) => a - b)) {
       if (cell === last + 1) { last = cell; continue }
-      if (first >= 0) out.push({ date, start: hhmm(DAY_START + first * CELL), end: hhmm(DAY_START + (last + 1) * CELL) })
+      if (first >= 0) out.push({ date, start: hhmm(DAY_START + first * CELL), end: hhmm(Math.min(DAY_START + (last + 1) * CELL, 24 * 60 - 1)) })
       first = last = cell
     }
-    if (first >= 0) out.push({ date, start: hhmm(DAY_START + first * CELL), end: hhmm(DAY_START + (last + 1) * CELL) })
+    if (first >= 0) out.push({ date, start: hhmm(DAY_START + first * CELL), end: hhmm(Math.min(DAY_START + (last + 1) * CELL, 24 * 60 - 1)) })
   }
   return out
 }
@@ -197,6 +197,22 @@ export function planBusySync(rows: readonly BusyRange[], marks: FreeMarks): { re
   }
 }
 
+/** The steps that came from Google Calendar, so a View can colour them apart. Display only: saving never reads it. */
+export function calendarMarksOf(rows: readonly BusyRange[]): FreeMarks {
+  return rangesToMarks(rows.filter(row => row.source === 'calendar'))
+}
+
+/** Keeps only the calendar steps the bar still marks busy, after a drag took some away. */
+export function calendarWithin(calendar: FreeMarks, marks: FreeMarks): FreeMarks {
+  const out: Record<string, number[]> = {}
+  for (const [date, cells] of Object.entries(calendar)) {
+    const kept = new Set(marks[date] ?? [])
+    const left = cells.filter(cell => kept.has(cell))
+    if (left.length) out[date] = left
+  }
+  return out
+}
+
 export type BusySaveResult = {
   /** What the bar should show now: the newest change asked for, minus any change the server refused. */
   marks: FreeMarks
@@ -221,9 +237,9 @@ export function createAccountBusyController(store: PersonalStorePort) {
         const all = await store.listBusy()
         rows = all.filter(row => row.source !== 'calendar')
         wanted = rangesToMarks(rows)
-        return { marks: wanted, calendar: all.filter(row => row.source === 'calendar'), error: null }
+        return { marks: wanted, importedBusyWindows: all.filter(row => row.source === 'calendar'), error: null }
       }
-      catch (error) { return { marks: rangesToMarks(rows), calendar: [], error: problem(error, 'Your busy time could not be loaded.') } }
+      catch (error) { return { marks: rangesToMarks(rows), importedBusyWindows: [], error: problem(error, 'Your busy time could not be loaded.') } }
     },
     /** Saves run one after another. A refused save takes back only its own change. */
     save(marks: FreeMarks): Promise<BusySaveResult> {

@@ -9,7 +9,7 @@ import { byTime, describeDay, groupDays, spanText, toStub, type ScreenEvent, typ
 
 /** The shape the Schedule controller already returns (entries with one representative conflict, plus IDs it could not find). */
 export type ScheduleInput = {
-  calendar?: readonly BusyRange[]
+  importedBusyWindows?: readonly BusyRange[]
   ids: readonly string[]
   entries: readonly { event: ScreenEvent; conflict: ScreenEvent | null }[]
   missingIds: readonly string[]
@@ -47,7 +47,6 @@ export type NextUpModel = {
 
 export type ScheduleScreen = {
   status: 'empty' | 'ready' | 'blocked' | 'loading'
-  calendar?: readonly BusyRange[]
   plannedCount: number
   overlapCount: number
   /** Clashes across every upcoming day, counted the way each day's badge and the clash sheet count them. */
@@ -94,7 +93,7 @@ export function presentSchedule(input: ScheduleInput, now: Date = new Date()): S
     // Every plan this one overlaps, and the minutes it overlaps any of them: the clash sheet's number.
     const others = sorted.map(entry => entry.event).filter(other => overlapSpan(event, other))
     const extra = others.length > 1 ? ` and ${others.length - 1} more` : ''
-    const calendarConflict = input.calendar?.some(row => row.date === event.date &&
+    const calendarConflict = input.importedBusyWindows?.some(row => row.date === event.date &&
       event.start && event.end && event.start < row.end && row.start < event.end)
     return {
       ...toStub(event, now, ids, null),
@@ -125,7 +124,6 @@ export function presentSchedule(input: ScheduleInput, now: Date = new Date()): S
 
   return {
     status: input.blocked ? 'blocked' : input.loading ? 'loading' : input.ids.length === 0 && !input.previewId ? 'empty' : 'ready',
-    calendar: input.calendar && [...input.calendar].sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start)),
     plannedCount: input.ids.length,
     overlapCount: upcoming.filter(stub => stub.overlap).length,
     clashCount: days.reduce((total, day) => total + day.clashes.length, 0),

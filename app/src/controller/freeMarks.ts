@@ -11,9 +11,14 @@ import { campusNow } from '../model/eventCatalog'
 
 /** Minutes in one step of the bar. Drags and typed times land on these. */
 export const CELL = 5
-export const DAY_START = 8 * 60
-export const DAY_END = 23 * 60
+// The day is all 24 hours (Nov 28). It used to stop at 8am and 11pm so a day fit a phone screen, which left
+// no room for a 7am practice or a midnight study session.
+export const DAY_START = 0
+export const DAY_END = 24 * 60
+/** Free time is counted from 7am. Before that is the night: drawn, plannable, but not offered as free time. */
+export const FREE_FROM = 7 * 60
 export const CELLS = (DAY_END - DAY_START) / CELL
+export const NIGHT_CELLS = (FREE_FROM - DAY_START) / CELL
 const HOUR = 60 / CELL
 const WEEK = 7
 /** A free gap is what is left over between busy times and plans. It counts once it could hold a short
@@ -29,12 +34,16 @@ export type MarkMode = 'busy' | 'free'
 export type Shortcut = 'now' | 'afternoon' | 'tonight'
 export type When = 'week' | Shortcut
 /** 'unset' is a step nobody marked in Free mode: not known to be free. */
-export type CellState = 'past' | 'busy' | 'mine' | 'free' | 'unset'
+export type CellState = 'past' | 'busy' | 'mine' | 'free' | 'unset' | 'night'
 
 export type MarkDay = { date: string; dow: string; day: number; month: string; today: boolean; marked: number; selected: boolean }
 export type MarkWindow = { date: string; start: string; end: string; label: string; dayLabel: string; first: number; last: number }
 export type MarkCell = { i: number; state: CellState; label: string }
 export type MarkRun = { first: number; last: number; left: number; width: number; label: string; start: string; end: string }
+/** One day of the week view: what is drawn in its column. Runs are five-minute steps from DAY_START. */
+export type WeekPlan = { id: string; title: string; first: number; last: number; label: string }
+export type WeekDay = { date: string; dow: string; day: number; today: boolean; selected: boolean; past: number;
+  mine: MarkRun[]; google: MarkRun[]; plans: WeekPlan[]; free: MarkRun[] }
 export type MarkModel = {
   mode: MarkMode
   days: MarkDay[]
@@ -42,8 +51,13 @@ export type MarkModel = {
   cells: MarkCell[]
   busy: MarkRun[]
   /** The stretches the student drew in the current mode: busy blocks, or free blocks in Free mode. */
-  calendar?: { start: string; end: string }[]
   mine: MarkRun[]
+  /** Exact Google times shown under the selected day. */
+  importedBusyWindows?: { start: string; end: string }[]
+  /** The busy stretches that came from Google Calendar (Busy mode only). */
+  google: MarkRun[]
+  /** All seven days for the week view, the selected one included. */
+  week: WeekDay[]
   free: MarkRun[]
   windows: MarkWindow[]
   ticks: { left: number; label: string }[]
@@ -56,12 +70,14 @@ export type MarkModel = {
   fitDays: { date: string; known: boolean; windows: { date: string; start: string; end: string }[] }[]
 }
 export type MarkInput = {
-  calendar?: readonly { date: string; start: string; end: string }[]
+  importedBusyWindows?: readonly { date: string; start: string; end: string }[]
   events: readonly LegacyCampusEvent[]
   plannedIds: readonly string[]
   now: Date
   /** Busy time the student marked. */
   marks: FreeMarks
+  /** Display cells for Google blue in the week editor. */
+  calendar?: FreeMarks
   /** Free time the student marked in Free mode. */
   open?: FreeMarks
   mode?: MarkMode
@@ -79,7 +95,9 @@ const pct = (i: number) => Math.round((i / CELLS) * 10000) / 100
 
 /** Kept for callers that already import these names; both are the model's one 12-hour clock. */
 export const clock = clockText
-export const span = clockSpan
+// A stretch that runs to midnight reads "11pm–12am" and is saved as ending 23:59, the last time of that day.
+export const span = (from: number, to: number) => (to >= 24 * 60 ? `${clockText(from)}–12am` : clockSpan(from, to))
+const endOf = (minutes: number) => hhmmOf(Math.min(minutes, 24 * 60 - 1))
 
 function addDays(date: string, n: number): string {
   const [y, m, d] = date.split('-').map(Number)
@@ -137,14 +155,14 @@ function freeCells(input: MarkInput, date: string): Set<number> {
   const free = modeOf(input) === 'free'
   const marked = new Set((free ? input.open?.[date] : input.marks[date]) ?? [])
   const out = new Set<number>()
-  for (let i = 0; i < CELLS; i++) if (!past.has(i) && !sched.has(i) && marked.has(i) === free) out.add(i)
+  for (let i = free ? 0 : NIGHT_CELLS; i < CELLS; i++) if (!past.has(i) && !sched.has(i) && marked.has(i) === free) out.add(i)
   return out
 }
 /** Subtract imported windows at minute precision. A fractional cell position is
  * only a drawing coordinate. Google ranges never enter the editable marks. */
 function availableRuns(input: MarkInput, date: string, cells: Iterable<number>): [number, number][] {
   let spans = runsOf(cells).map(([a, b]) => ({ start: cellStart(a), end: cellStart(b + 1) }))
-  for (const busy of input.calendar ?? []) {
+  for (const busy of input.importedBusyWindows ?? []) {
     if (busy.date !== date) continue
     const start = toMin(busy.start), end = toMin(busy.end)
     spans = spans.flatMap(s => {
@@ -183,10 +201,10 @@ function todayFor(input: MarkInput, when: Shortcut): { runs: [number, number][];
 export function freeWindows(input: MarkInput): { date: string; start: string; end: string }[] {
   const today = campusNow(input.now).date
   const when = input.when ?? 'week'
-  if (when !== 'week') return todayFor(input, when).runs.map(([a, b]) => ({ date: today, start: hhmmOf(cellStart(a)), end: hhmmOf(cellStart(b + 1)) }))
+  if (when !== 'week') return todayFor(input, when).runs.map(([a, b]) => ({ date: today, start: hhmmOf(cellStart(a)), end: endOf(cellStart(b + 1)) }))
   return [...Array(WEEK).keys()].flatMap(k => {
     const date = addDays(today, k)
-    return gapsOf(input, date).map(([a, b]) => ({ date, start: hhmmOf(cellStart(a)), end: hhmmOf(cellStart(b + 1)) }))
+    return gapsOf(input, date).map(([a, b]) => ({ date, start: hhmmOf(cellStart(a)), end: endOf(cellStart(b + 1)) }))
   })
 }
 
@@ -195,14 +213,14 @@ export function freeWindows(input: MarkInput): { date: string; start: string; en
  *  says nothing about when you are free. */
 function fitDay(input: MarkInput, date: string): MarkModel['fitDays'][number] {
   const marked = (drawnMarks(input)[date] ?? []).length > 0
-  const known = marked || (modeOf(input) === 'busy' && (scheduleCells(input, date).size > 0 || !!input.calendar?.some(row => row.date === date)))
-  return { date, known, windows: gapsOf(input, date).map(([a, b]) => ({ date, start: hhmmOf(cellStart(a)), end: hhmmOf(cellStart(b + 1)) })) }
+  const known = marked || (modeOf(input) === 'busy' && (scheduleCells(input, date).size > 0 || !!input.importedBusyWindows?.some(row => row.date === date)))
+  return { date, known, windows: gapsOf(input, date).map(([a, b]) => ({ date, start: hhmmOf(cellStart(a)), end: endOf(cellStart(b + 1)) })) }
 }
 
 /** True once the student has said anything about their time in the current mode. */
-export function hasTold(input: Pick<MarkInput, 'marks' | 'open' | 'mode' | 'when' | 'calendar'>): boolean {
+export function hasTold(input: Pick<MarkInput, 'marks' | 'open' | 'mode' | 'when' | 'importedBusyWindows'>): boolean {
   const drawn = (input.mode ?? 'busy') === 'free' ? input.open ?? {} : input.marks
-  return Boolean(input.mode !== 'free' && input.calendar?.length) || Object.keys(drawn).length > 0 || (input.when ?? 'week') !== 'week'
+  return Boolean(input.mode !== 'free' && input.importedBusyWindows?.length) || Object.keys(drawn).length > 0 || (input.when ?? 'week') !== 'week'
 }
 
 /** One day's own time for My Schedule, from the same marks Discover draws: what the student
@@ -237,21 +255,21 @@ export function presentMarks(input: MarkInput): MarkModel {
   const date = input.date && input.date >= today && input.date <= addDays(today, WEEK - 1) ? input.date : today
   const days: MarkDay[] = [...Array(WEEK).keys()].map(k => {
     const d = addDays(today, k), p = parts(d)
-    return { date: d, dow: k === 0 ? 'Today' : DOW[p.w], day: p.d, month: MON[p.m - 1], today: k === 0, marked: (drawn[d] ?? []).length + (input.calendar?.filter(row => row.date === d).length ?? 0), selected: d === date }
+    return { date: d, dow: k === 0 ? 'Today' : DOW[p.w], day: p.d, month: MON[p.m - 1], today: k === 0, marked: (drawn[d] ?? []).length + (input.importedBusyWindows?.filter(row => row.date === d).length ?? 0), selected: d === date }
   })
   const past = pastCells(date, input.now), sched = scheduleCells(input, date), mine = new Set(drawn[date] ?? [])
-  const imported = new Set((input.calendar ?? []).filter(row => row.date === date)
+  const imported = new Set((input.importedBusyWindows ?? []).filter(row => row.date === date)
     .flatMap(row => cellsTouching(toMin(row.start), toMin(row.end))))
   const occupied = new Set([...sched, ...imported])
   const said = mode === 'free' ? 'you said free' : 'you said busy'
   const cells: MarkCell[] = [...Array(CELLS).keys()].map(i => {
-    const state: CellState = past.has(i) ? 'past' : occupied.has(i) ? 'busy' : mine.has(i) ? 'mine' : mode === 'free' ? 'unset' : 'free'
-    const what = state === 'past' ? 'already over' : state === 'busy' ? (imported.has(i) ? 'Google Calendar busy time' : 'in My Schedule') : state === 'mine' ? said : state === 'unset' ? 'not marked' : 'free'
+    const state: CellState = past.has(i) ? 'past' : occupied.has(i) ? 'busy' : mine.has(i) ? 'mine' : mode === 'free' ? 'unset' : i < NIGHT_CELLS ? 'night' : 'free'
+    const what = state === 'past' ? 'already over' : state === 'busy' ? (imported.has(i) ? 'Google Calendar busy time' : 'in My Schedule') : state === 'mine' ? said : state === 'unset' ? 'not marked' : state === 'night' ? 'night' : 'free'
     return { i, state, label: `${span(cellStart(i), cellStart(i) + CELL)}, ${what}` }
   })
-  const toRun = ([a, b]: [number, number]): MarkRun => ({ first: a, last: b, left: pct(a), width: pct(b + 1) - pct(a), label: span(cellStart(a), cellStart(b + 1)), start: hhmmOf(cellStart(a)), end: hhmmOf(cellStart(b + 1)) })
+  const toRun = ([a, b]: [number, number]): MarkRun => ({ first: a, last: b, left: pct(a), width: pct(b + 1) - pct(a), label: span(cellStart(a), cellStart(b + 1)), start: hhmmOf(cellStart(a)), end: endOf(cellStart(b + 1)) })
   const d = days.find(x => x.selected)!
-  const windows = gapsOf(input, date).map(([a, b]) => ({ date, first: Math.ceil(a), last: Math.floor(b), start: hhmmOf(cellStart(a)), end: hhmmOf(cellStart(b + 1)), label: span(cellStart(a), cellStart(b + 1)), dayLabel: d.today ? 'Today' : `${d.dow} ${d.day}` }))
+  const windows = gapsOf(input, date).map(([a, b]) => ({ date, first: Math.ceil(a), last: Math.floor(b), start: hhmmOf(cellStart(a)), end: endOf(cellStart(b + 1)), label: span(cellStart(a), cellStart(b + 1)), dayLabel: d.today ? 'Today' : `${d.dow} ${d.day}` }))
   const p = parts(today), when = input.when ?? 'week'
   const shortcuts = (['week', 'now', 'afternoon', 'tonight'] as When[]).map(key => ({
     key, on: key === when,
@@ -260,13 +278,34 @@ export function presentMarks(input: MarkInput): MarkModel {
   const whenNote = when === 'week' ? null : todayFor(input, when).note
   return {
     mode, days, date, cells, windows, shortcuts, whenNote,
-    calendar: input.calendar?.filter(row => row.date === date),
+    importedBusyWindows: input.importedBusyWindows?.filter(row => row.date === date),
     fitDays: days.map(day => fitDay(input, day.date)),
-    busy: runsOf([...occupied].filter(i => !past.has(i))).map(toRun),
+    week: days.map(day => weekDay(input, day, mode, drawn, toRun)),
+    busy: runsOf([...sched].filter(i => !past.has(i))).map(toRun),
     mine: runsOf([...mine].filter(i => !past.has(i) && !sched.has(i))).map(toRun),
+    google: mode === 'free' ? [] : runsOf((input.calendar?.[date] ?? []).filter(i => (mine.has(i) || !!input.importedBusyWindows?.length) && !past.has(i) && !sched.has(i))).map(toRun),
     free: gapsOf(input, date).map(toRun),
     ticks: [9, 12, 15, 18, 21].map(h => ({ left: pct((h * 60 - DAY_START) / CELL), label: h === 12 ? 'noon' : h < 12 ? `${h}am` : `${h - 12}pm` })),
     stamp: { dow: DOW_LONG[p.w], day: p.d, month: MON[p.m - 1].toUpperCase(), year: p.y },
+  }
+}
+
+function weekDay(input: MarkInput, day: MarkDay, mode: MarkMode, drawn: FreeMarks,
+  toRun: (r: [number, number]) => MarkRun): WeekDay {
+  const past = pastCells(day.date, input.now), sched = scheduleCells(input, day.date), mine = new Set(drawn[day.date] ?? [])
+  const planned = new Set(input.plannedIds)
+  const plans: WeekPlan[] = input.events
+    .filter(e => planned.has(e.id) && e.date === day.date && e.start && e.end)
+    .flatMap(e => {
+      const cells = cellsTouching(toMin(e.start!), toMin(e.end!))
+      return cells.length ? [{ id: e.id, title: e.title, first: cells[0], last: cells[cells.length - 1], label: span(toMin(e.start!), toMin(e.end!)) }] : []
+    })
+  const pastCount = [...past].length
+  return {
+    date: day.date, dow: day.dow, day: day.day, today: day.today, selected: day.selected, past: pastCount, plans,
+    mine: runsOf([...mine].filter(i => !past.has(i) && !sched.has(i))).map(toRun),
+    google: mode === 'free' ? [] : runsOf((input.calendar?.[day.date] ?? []).filter(i => (mine.has(i) || !!input.importedBusyWindows?.length) && !past.has(i) && !sched.has(i))).map(toRun),
+    free: gapsOf(input, day.date).map(toRun),
   }
 }
 

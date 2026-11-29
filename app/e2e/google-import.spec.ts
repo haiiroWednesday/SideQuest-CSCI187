@@ -40,7 +40,11 @@ test('Google consent preserves the signed-in tab and refreshes its busy times', 
     await route.fulfill({ status: 302, headers: { location: app + '/#google/connected' } })
   })
   await page.goto(app + '/#access_token=' + session + '&type=magiclink')
-  const open = () => page.getByRole('button', { name: 'Bring in a week of busy time' }).click()
+  const open = async () => {
+    await page.goto(app + '/#schedule')
+    await page.getByRole('button', { name: 'Edit busy times' }).click()
+    await page.getByRole('button', { name: 'Bring in a week of busy time' }).click()
+  }
   await open()
   await page.getByRole('button', { name: 'Connect Google', exact: true }).click()
   const consent = context.waitForEvent('page')
@@ -55,9 +59,8 @@ test('Google consent preserves the signed-in tab and refreshes its busy times', 
     await expect(page.getByText('Brought in 1 busy time.')).toBeVisible()
   }
   expect(imports).toBe(2)
-  await expect(page.getByText('Google Calendar · 09:47–10:52')).toHaveCount(1)
-  await page.goto(app + '/#schedule')
-  await expect(page.getByText('2030-11-08 · 09:47–10:52')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Imported Google busy times' }).getByRole('listitem')).toHaveCount(1)
+  await expect(page.getByText('09:47–10:52', { exact: false }).first()).toBeVisible()
   await page.goto(app + '/#discover')
   await open()
   await page.getByRole('button', { name: 'Disconnect', exact: true }).click()
@@ -65,5 +68,5 @@ test('Google consent preserves the signed-in tab and refreshes its busy times', 
   await expect(page.getByText('Google is disconnected.')).toBeVisible()
   await page.goto(app + '/#schedule')
   await expect(page.getByRole('heading', { name: 'My Schedule' })).toBeVisible()
-  await expect(page.getByText('2030-11-08 · 09:47–10:52')).toHaveCount(0)
+  await expect(page.getByRole('list', { name: 'Imported Google busy times' })).toHaveCount(0)
 })
