@@ -10,7 +10,7 @@ import {
   GoogleHttpError, NOT_ENABLED, bearer, createRateLimiter, pathOf, readJson,
   redirectHome, requireSameOrigin, sendError, sendJson, withDeadline, type FetchLike,
 } from './googleShared'
-import { CAMPUS_TIME_ZONE, addDays, busyToBlocks, campusMidnight, isIsoDate, type BusyBlock } from './googleTime'
+import { CAMPUS_TIME_ZONE, addDays, busyToBlocks, campusMidnight, isIsoDate, UnrepresentableBusyTimeError, type BusyBlock } from './googleTime'
 
 export const SCOPE_FREEBUSY = 'https://www.googleapis.com/auth/calendar.freebusy'
 export const SCOPE_EVENTS = 'https://www.googleapis.com/auth/calendar.events'
@@ -322,34 +322,44 @@ export function createGoogleCalendarService(deps: CalendarDeps) {
             typeof interval.end === 'string' && Date.parse(interval.start) < Date.parse(interval.end))) {
           throw new GoogleHttpError(502, 'Google did not return a complete busy-time list. Try again.')
         }
-        const blocks = busyToBlocks(primary.busy, from, to)
+        let blocks: BusyBlock[]
+        try {
+          blocks = busyToBlocks(primary.busy, from, to)
+        } catch (error) {
+          if (!(error instanceof UnrepresentableBusyTimeError)) throw error
+          throw new GoogleHttpError(422, error.message + ' Your previous import was kept.', 'unrepresentable_busy_time')
+        }
         if (!await active(userId, sessionToken)) throw new GoogleHttpError(401, 'Sign in to SideQuest first.', 'signed_out')
         await deps.busy.replace(sessionToken, from, to, blocks)
         return blocks
       })
     },
 
-    async setExport(userId: string, enabled: boolean): Promise<{ exportEnabled: boolean; needsConsent: boolean }> {
+    async setExport(userId: string, enabled: boolean, sessionToken: string): Promise<{ exportEnabled: boolean; needsConsent: boolean }> {
       return serial(userId, async () => {
         need()
+        if (!await active(userId, sessionToken)) throw new GoogleHttpError(401, 'Sign in to SideQuest first.', 'signed_out')
         const connection = await deps.connections.get(userId)
         if (!connection) throw new GoogleHttpError(409, 'Connect Google first.', 'not_connected')
         if (enabled && !connection.scopes.includes(SCOPE_EVENTS)) return { exportEnabled: false, needsConsent: true }
+        if (!await active(userId, sessionToken)) throw new GoogleHttpError(401, 'Sign in to SideQuest first.', 'signed_out')
         await deps.connections.put({ ...connection, exportEnabled: enabled })
         return { exportEnabled: enabled, needsConsent: false }
       })
     },
 
     /** Mirrors one plan change into the person's Google Calendar, if export is on. */
-    async syncPlan(userId: string, change: PlanChange): Promise<{ synced: boolean; googleEventId: string | null }> {
+    async syncPlan(userId: string, change: PlanChange, sessionToken: string): Promise<{ synced: boolean; googleEventId: string | null }> {
       return serial(userId, async () => {
         need()
+        if (!await active(userId, sessionToken)) throw new GoogleHttpError(401, 'Sign in to SideQuest first.', 'signed_out')
         const connection = await deps.connections.get(userId)
         if (!connection?.exportEnabled || !connection.scopes.includes(SCOPE_EVENTS)) {
           return { synced: false, googleEventId: null }
         }
         const { token } = await accessToken(userId)
         const existing = await deps.links.get(userId, change.planId)
+        if (!await active(userId, sessionToken)) throw new GoogleHttpError(401, 'Sign in to SideQuest first.', 'signed_out')
         if (change.action === 'remove') {
           if (existing) {
             const response = await google(token, 'DELETE', `/calendars/primary/events/${encodeURIComponent(existing)}`)
@@ -373,6 +383,7 @@ export function createGoogleCalendarService(deps: CalendarDeps) {
           ? await google(token, 'PATCH', `/calendars/primary/events/${encodeURIComponent(existing)}`, body)
           : await google(token, 'POST', '/calendars/primary/events', body)
         if (existing && (response.status === 404 || response.status === 410)) {
+          if (!await active(userId, sessionToken)) throw new GoogleHttpError(401, 'Sign in to SideQuest first.', 'signed_out')
           response = await google(token, 'POST', '/calendars/primary/events', body) // deleted in Google: add it again
         }
         if (!response.ok) throw new GoogleHttpError(502, 'Google did not answer. Try again.')
@@ -472,12 +483,12 @@ export function createGoogleCalendarApi(
         sendJson(res, 200, { blocks })
       } else if (path === '/api/google/calendar/export') {
         if (typeof data.enabled !== 'boolean') throw new GoogleHttpError(400, 'Invalid request.')
-        const result = await service.setExport(me.userId, data.enabled)
+        const result = await service.setExport(me.userId, data.enabled, me.session)
         sendJson(res, 200, result.needsConsent
           ? { ...result, authorizeUrl: service.begin(me.userId, true, me.session) }
           : result)
       } else if (path === '/api/google/calendar/plans') {
-        sendJson(res, 200, await service.syncPlan(me.userId, planChangeFrom(data)))
+        sendJson(res, 200, await service.syncPlan(me.userId, planChangeFrom(data), me.session))
       } else if (path === '/api/google/calendar/disconnect') {
         const result = await service.disconnect(me.userId, me.session)
         sendJson(res, 200, { connected: false, ...result })

@@ -61,6 +61,12 @@ Calendar also needs the SideQuest sign-in to work, because it checks who is sign
 
 ## Known limits
 
+- The lifecycle queue coordinates Calendar requests within one Node process. Use one instance for staging acceptance. Multiple instances need shared coordination before release.
+- The private Calendar status and consent flow require the reviewed active-session guard. Daven needs to confirm that the staging guard and refresh RPC enforce the approved session and owner contracts.
+- Imports crossing the repeated autumn hour fail with a message and preserve the previous import. The same-day schema caps midnight at 23:59. An interval that would disappear entirely because of that cap also fails the refresh.
+- If Google revocation cannot be confirmed, use Google Account permissions to remove access. If local cleanup fails, reopen Calendar and choose **Remove imported Google busy times** to retry.
+
+
 - Busy imports on this branch require the reviewed `sidequest_refresh_calendar_busy` RPC. The phase 2 SQL is in `supabase/proposals/20261127000000_calendar_busy_refresh_REVIEW_ONLY.sql`. Until Daven verifies the hosted schema and approves the change, exercise it with the disposable SQL suite. A missing RPC returns a refresh error and preserves prior windows. A successful empty Google result clears only that account's calendar windows in the requested days.
 
 - Google tokens are kept in server memory, so a restart means reconnecting. The table that would keep them is in `supabase/proposals/20261125000000_google_connections_REVIEW_ONLY.sql` and needs Daven's review before anything is applied.
