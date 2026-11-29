@@ -33,7 +33,7 @@ test('Google consent preserves the signed-in tab and refreshes its busy times', 
     }
     expect(path).toBe('/api/google/calendar/disconnect')
     connected = imported = false
-    return route.fulfill({ json: {} })
+    return route.fulfill({ json: { connected: false, revocationConfirmed: true } })
   })
   await context.route('https://accounts.google.com/**', async route => {
     connected = true
