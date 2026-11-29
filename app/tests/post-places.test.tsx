@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { pickedPlace, suggestPlaces, withRoom } from '../src/controller/postPlaces'
 import { placeLabelFor } from '../src/model/walkEstimate'
@@ -64,5 +65,18 @@ describe('the place field on the post form', () => {
     fireEvent.change(field(), { target: { value: 'Taqueria on The Alameda' } })
     expect(container.querySelector('output')!.textContent).toBe('Taqueria on The Alameda')
     expect(screen.queryByText('On the campus map')).toBeNull()
+  })
+
+  it('keeps a space typed after a place name, so a longer name can be typed key by key', async () => {
+    const user = userEvent.setup()
+    function Host() {
+      const [value, setValue] = useState('')
+      return <><PlaceField id="where" value={value} onChange={setValue} onBlur={() => {}} inputProps={{ 'aria-label': 'Location' }} /><output>{value}</output></>
+    }
+    render(<Host />)
+    const box = screen.getByLabelText('Location')
+    await user.type(box, 'Benson Center lawn')
+    expect((box as HTMLInputElement).value).toBe('Benson Center lawn')
+    expect(document.querySelector('output')!.textContent).toBe('Benson Center lawn')
   })
 })

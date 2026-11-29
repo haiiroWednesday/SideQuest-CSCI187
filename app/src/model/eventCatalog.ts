@@ -45,11 +45,22 @@ function builtStatement(organizer: unknown, contact: unknown): string | undefine
 // Compatibility for old clients: spaceConfirmed is accepted but never required or stored.
 export type EventDraft = Omit<CampusEvent, 'id'> & { spaceConfirmed?: boolean }
 
+/** A new post. `editKey` is present when the catalog can change this event later: only the
+ *  browser that posted gets it, and only that key can edit the event. It is never stored in the event. */
+export type PostedEvent = CampusEvent & { editKey?: string }
+
 export interface EventCatalogPort {
   create(draft: EventDraft): Promise<CampusEvent>
+  /** Post and, when this catalog can edit, also return the new event's edit key. Optional. */
+  createWithEditKey?(draft: EventDraft): Promise<PostedEvent>
   listUpcoming(): Promise<CampusEvent[]>
   getById(id: string): Promise<CampusEvent | null>
+  /** Change an event with the key it was posted with. Optional: a catalog without it cannot edit. */
+  update?(id: string, draft: EventDraft, editKey: string): Promise<CampusEvent>
 }
+
+export const EDITING_OFF_ERROR = 'Editing isn\'t available yet. Your event is unchanged.'
+export const NOT_YOUR_EVENT_ERROR = 'This event can only be edited from the browser that posted it.'
 
 // ---------------------------------------------------------------------------
 // Errors. Every port method returns a Promise, so a failure is a REJECTED
@@ -355,6 +366,11 @@ export type EventRow = {
 }
 
 export type NewEventRow = Omit<EventRow, 'id'>
+/** An edit writes every field the form owns. Optional ones are null when cleared, so a removed
+ *  tag or a switch back to a set time is saved too. */
+export type EditableEventRow = Omit<NewEventRow, 'tags' | 'tags_by' | 'attend'> & {
+  tags: EventRow['tags'] | null; tags_by: EventRow['tags_by'] | null; attend: EventRow['attend'] | null
+}
 
 // Browser and in-memory adapters match the SQL TIME format on reads.
 export function toSqlTime(time: string): string {
@@ -363,6 +379,12 @@ export function toSqlTime(time: string): string {
 
 export interface EventTable {
   insert(row: NewEventRow): Promise<EventRow>
+  /** Optional, for editing: attach the SHA-256 hash of an edit key to a row just inserted.
+   *  True when the hash was saved. A table without it offers no editing. */
+  claimEditKey?(id: string, keyHash: string): Promise<boolean>
+  /** Optional, for editing: change a row when keyHash matches its saved hash. Null when the
+   *  row does not exist or the hash does not match. Columns missing from `changes` are kept. */
+  updateWithKey?(id: string, keyHash: string, changes: EditableEventRow): Promise<EventRow | null>
   // Rows whose event_date is on or after `date`. The catalog sorts them and
   // drops events that already ended earlier today.
   selectFromDate(date: string): Promise<EventRow[]>
@@ -388,6 +410,26 @@ export function toEventRow(draft: EventDraft): NewEventRow {
     // Only a drop-in event writes the column. A set-time event stays NULL, like every older row.
     ...(draft.attend === 'dropin' ? { attend: 'dropin' } : {}),
   }
+}
+
+/** The row an edit writes: the same mapping as a post, with cleared optional fields as null. */
+export function toEditableRow(draft: EventDraft): EditableEventRow {
+  const row = toEventRow(draft)
+  return { ...row, tags: row.tags ?? null, tags_by: row.tags_by ?? null, attend: row.attend ?? null }
+}
+
+/** Edit keys: 32 random bytes, sent to the poster's browser. Only their SHA-256 hash is stored. */
+export function newEditKey(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32))
+  return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')
+}
+export async function hashEditKey(key: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')
+}
+const EDIT_KEY_PATTERN = /^[0-9a-f]{64}$/
+export function isEditKey(value: unknown): value is string {
+  return typeof value === 'string' && EDIT_KEY_PATTERN.test(value)
 }
 
 function rowTags(value: unknown, by: unknown): { tags?: EventTag[]; tagsBy?: TagSource } {
@@ -434,15 +476,44 @@ export function createEventCatalog(table: EventTable, clock: () => Date = () => 
   const unavailable = (action: string, cause: unknown) =>
     new EventCatalogError('unavailable', `Could not ${action} right now. Please check your connection and try again.`, { cause })
 
+  async function create(draft: EventDraft): Promise<CampusEvent> {
+    const postingError = firstFieldError(catalogPostingErrors(draft, clock()))
+    if (postingError !== null) throw new EventCatalogError('invalid', postingError)
+    const result = validateCatalogDraft(draft)
+    if (result.error !== null) throw new EventCatalogError('invalid', result.error)
+    let row: EventRow
+    try { row = await table.insert(toEventRow(result.draft)) }
+    catch (cause) { throw new EventCatalogError('unavailable', 'Could not confirm this post. Check Discover before trying again.', { cause }) }
+    return fromEventRow(row)
+  }
+
   return {
-    async create(draft) {
+    create,
+
+    async createWithEditKey(draft) {
+      const event = await create(draft)
+      // The post is saved either way. A key that could not be attached only means no editing later.
+      if (!table.claimEditKey || !globalThis.crypto?.subtle) return event
+      try {
+        const editKey = newEditKey()
+        return await table.claimEditKey(event.id, await hashEditKey(editKey)) ? { ...event, editKey } : event
+      } catch { return event }
+    },
+
+    async update(id, draft, editKey) {
+      if (!table.updateWithKey) throw new EventCatalogError('unavailable', EDITING_OFF_ERROR)
+      if (!isCatalogId(id) || !isEditKey(editKey)) throw new EventCatalogError('invalid', NOT_YOUR_EVENT_ERROR)
       const postingError = firstFieldError(catalogPostingErrors(draft, clock()))
       if (postingError !== null) throw new EventCatalogError('invalid', postingError)
       const result = validateCatalogDraft(draft)
       if (result.error !== null) throw new EventCatalogError('invalid', result.error)
-      let row: EventRow
-      try { row = await table.insert(toEventRow(result.draft)) }
-      catch (cause) { throw new EventCatalogError('unavailable', 'Could not confirm this post. Check Discover before trying again.', { cause }) }
+      let row: EventRow | null
+      try { row = await table.updateWithKey(id, await hashEditKey(editKey), toEditableRow(result.draft)) }
+      catch (cause) {
+        if (cause instanceof EventCatalogError) throw cause
+        throw new EventCatalogError('unavailable', 'Could not save your changes. Check the event before trying again.', { cause })
+      }
+      if (!row) throw new EventCatalogError('invalid', NOT_YOUR_EVENT_ERROR)
       return fromEventRow(row)
     },
 

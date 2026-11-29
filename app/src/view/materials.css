@@ -565,3 +565,6 @@
 /* Safari has no overflow-clip-margin, so content-visibility cut the 1.2px ticket edge off every row there and the
    tickets sank into the page (Cyn's iPhone, Nov 28). Without the margin, rows are painted whole. */
 @supports not (overflow-clip-margin: 4px) { .sq-stubs > li { content-visibility: visible; } }
+
+/* Edit your event (Nov 29): only on tickets this browser posted. A full-height tap target. */
+.sq-quiet-facts .sq-edit-own a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; }

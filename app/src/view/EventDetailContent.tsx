@@ -5,6 +5,7 @@ import { setGoNote } from '../controller/leaveNotes'
 import type { StubModel } from '../controller/presentScreens'
 import { titleSizeClass } from './titleSize'
 import { OFFICIAL_SCU_CAMPUS_MAP, googleMapsVenueSearchUrl } from '../controller/campusMapLinks'
+import { canEditEvent } from '../controller/postEvent'
 import { DeviceWalkingDirections } from './DeviceWalkingDirections'
 import { useQuiet } from './quietContext'
 import { DateStamp } from './DateStamp'
@@ -137,6 +138,9 @@ function QuietDetails({ event, onPlan, onRemove, planningBlocked }: { event: Stu
           <li><svg viewBox="0 0 24 24" aria-label="Where" role="img"><path d="M12 22s7-7 7-12a7 7 0 1 0-14 0c0 5 7 12 7 12z" /><circle cx="12" cy="10" r="2.5" /></svg>
             {event.location.trim() ? <a href={`#map/${encodeURIComponent(event.location.trim())}`}>{event.location}</a> : 'Place not given'}</li>
           <GoingFact eventId={event.id} />
+          {/* Only the browser that posted this event holds its edit key (Nov 29). */}
+          {canEditEvent(event.id) && <li className="sq-edit-own"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
+            <a href={`#edit/${encodeURIComponent(event.id)}`}>Edit your event</a></li>}
         </ul>
         {/* Why it fits, almost fits or does not (Nov 28), and the part of a near miss you can make. */}
         {!event.planned && event.fitMark && event.fitWhy && <FitWhy why={event.fitWhy} mark={event.fitMark} disabled={planningBlocked}

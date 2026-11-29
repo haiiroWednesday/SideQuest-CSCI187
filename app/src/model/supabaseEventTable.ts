@@ -157,6 +157,8 @@ export function createSupabaseEventTable(client: SupabaseClient, warn: (message:
       if (error) throw error
       return data as unknown as EventRow
     },
+    // Shared editing is deliberately unavailable until an atomic create-and-bind
+    // transaction is approved. Never call a post-hoc key claim RPC, even if present.
     async selectFromDate(date) {
       const data = await read(columns => events().select(columns).gte('event_date', date)
         .order('event_date').order('start_time').order('id'))

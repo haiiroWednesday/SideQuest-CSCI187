@@ -2,6 +2,7 @@ import type { CatalogPublisherPort } from '../src/model/catalogChanged'
 import {
   campusNow, compareEvents, EventCatalogError, isUpcoming, validateCatalogDraft,
   type CampusEvent, type EventCatalogPort,
+  type EventDraft,
 } from '../src/model/eventCatalog'
 import { isValidDate } from '../src/model/events'
 import { isScuCalendarId, parseScuCalendarSource, scuCalendarId, SCU_CALENDAR_SOURCE_LABEL } from '../src/model/scuCalendarId'
@@ -173,6 +174,9 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
 
   const catalog: EventCatalogPort = {
     create: draft => posted.create(draft),
+    ...(posted.createWithEditKey ? { createWithEditKey: (draft: EventDraft) => posted.createWithEditKey!(draft) } : {}),
+    // Only posted events can be edited. SCU calendar events are read-only here.
+    ...(posted.update ? { update: (id: string, draft: EventDraft, editKey: string) => posted.update!(id, draft, editKey) } : {}),
     async listUpcoming() {
       const [postedEvents] = await Promise.all([posted.listUpcoming(), pending && !snapshot ? pending : undefined])
       const now = new Date(clock())

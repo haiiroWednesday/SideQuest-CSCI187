@@ -18,9 +18,20 @@ for (const width of [390, 1280]) {
     // Nothing is cut off sideways, and on a phone the whole first step fits without scrolling.
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
     if (width < 700) expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(1)
-    // The drawing stands under the form and never under the words.
+    // The drawing stands under the form and never under the words: its scene clips it, and starts below the form.
+    const scene = (await page.locator('.sq-login-scene').boundingBox())!
+    expect(scene.y).toBeGreaterThanOrEqual(box.y + box.height)
+    // The church door is on the page's centre line (Nov 29: it drifted left when zoomed out).
     const art = (await page.locator('.sq-login-mission').boundingBox())!
-    expect(art.y).toBeGreaterThanOrEqual(box.y + box.height)
+    expect(Math.abs(art.x + art.width * .513 - width / 2)).toBeLessThan(2)
+    // On a laptop the whole church fits on screen: the drawing's ground line is inside the window.
+    if (width >= 700) expect(art.y + art.height).toBeLessThanOrEqual(await page.evaluate(() => innerHeight) + 1)
+    // On a phone the sky meets the tab bar with no strip of plain paper, and the drawing stands on the bar.
+    if (width < 700) {
+      const bar = (await page.locator('.sq-nav').boundingBox())!
+      expect(scene.y + scene.height).toBeGreaterThanOrEqual(bar.y)
+      expect(Math.abs(art.y + art.height - bar.y)).toBeLessThan(3)
+    }
     await page.screenshot({ path: info.outputPath(`login-email-${width}.png`) })
 
     await page.getByLabel('SCU email address').fill('cjiao@gmail.com')

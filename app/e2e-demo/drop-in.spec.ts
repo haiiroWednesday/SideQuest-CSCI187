@@ -165,11 +165,13 @@ for (const width of [390, 1280]) {
     await main.getByLabel('Location').fill('Benson')
     await pickTime(page, 'Start', '18:00'); await pickTime(page, 'End', '21:00')
     await page.getByRole('button', { name: /Post event/ }).click()
-    await expect(page.getByRole('status').filter({ hasText: 'Zine fair' })).toBeVisible()
+    // Since Nov 29 the new event opens in full on Discover right away.
+    await expect(page).toHaveURL(/#discover\/events$/)
+    await expect(page.locator('.sq-sticker-card').getByRole('heading', { name: 'Zine fair' })).toBeVisible()
     await noSidewaysScroll(page)
 
     // On Discover its ticket says "Drop in", and 45 free minutes inside it are enough.
-    await page.goto('/demo.html#discover/events')
+    await page.reload()
     const fair = ticket(page, 'Zine fair')
     await expect(fair.locator('.sq-stub-time em')).toHaveText(/^drop in any time$/i)
     await onlyFree(page, '19:00', '19:45')
