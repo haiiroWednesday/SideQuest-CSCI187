@@ -1,5 +1,6 @@
 // VIEW: draw the Discover screen the Controller prepared. No storage, matching,
 // clock reads, date or time comparisons, or Model imports belong here.
+import { RoseBird } from './RoseBird'
 import { TagFilters, FoodLeftNote, LeaveNote, StubTags, FoodNowControl } from './TimeAdvice'
 import { discoverStepRoute, type DiscoverStep } from '../controller/discoverSteps'
 import { foodFirst, type FoodNoticeModel } from '../controller/presentAdvice'
@@ -24,6 +25,7 @@ import { FreeWindowForm } from './FreeWindowForm'
 import { Bookmark, NowMark } from './Marks'
 import { shownHost } from './shownHost'
 import { shortDay, useQuiet } from './quietContext'
+import { AccountButton } from './AccountPanel'
 import type { MarkMode, MarkModel, MarkRun, When } from '../controller/freeMarks'
 import { useClashCount } from './clashCount'
 import { Greetings, stampFormatFor } from './Greetings'
@@ -92,6 +94,8 @@ export function SideQuestHeader({
   const current = (key: typeof active) => (active === key ? 'page' : undefined)
   // New open invites and answers since Groups was last open. Zero outside the design review.
   const inbox = useInboxCount()
+  // The designed look keeps signing in and out in the account panel (your picture, top right), not in the tabs.
+  const designed = useQuiet()
   return (
     <header className="sq-masthead">
       <div className="sq-masthead-inner">
@@ -126,12 +130,12 @@ export function SideQuestHeader({
               {inbox > 0 && <><b className="sq-badge sq-badge-inbox" aria-hidden="true">{inbox}</b><span className="sq-visually-hidden">, {inbox} new</span></>}
             </a>
           )}
-          {routes.login && (
+          {!designed && routes.login && (
             <a aria-current={current('login')} className="sq-tab sq-tab-login" href={routes.login}>
               <i className="sq-ic" aria-hidden="true"><Icon name="login" /></i><span>Sign in</span>
             </a>
           )}
-          {routes.onSignOut && (
+          {!designed && routes.onSignOut && (
             <button type="button" className="sq-tab sq-tab-signout" onClick={routes.onSignOut}>
               <i className="sq-ic" aria-hidden="true"><Icon name="login" /></i><span>Sign out</span>
             </button>
@@ -142,6 +146,7 @@ export function SideQuestHeader({
             </a>
           )}
         </nav>
+        {designed && <AccountButton routes={routes} />}
       </div>
     </header>
   )
@@ -528,6 +533,7 @@ export function DiscoverView({
               </div>
             ) : screen.status === 'empty' || (screen.status === 'ready' && screen.count === 0) ? (
               <div className="sq-message sq-message-empty">
+                {designed && <RoseBird act="tilt" />}
                 <h3>{free?.active ? 'No events fit this window.'
                   : screen.categories.chosen.length > 0 ? (screen.categories.chosen.length > 1 ? 'No events in these categories.' : 'No events in this category.')
                   : 'No events to show yet.'}</h3>
@@ -568,7 +574,7 @@ export function DiscoverView({
                   </section>
                 ))}
                 {routes?.post && (
-                  <div className="sq-endcap2"><p>That's everything.</p><a className="sq-plan-button sq-endcap-post" href={routes.post}>Post an event</a></div>
+                  <div className="sq-endcap2">{designed && <RoseBird act="sip" />}<p>That's everything.</p><a className="sq-plan-button sq-endcap-post" href={routes.post}>Post an event</a></div>
                 )}
               </div>
             )}

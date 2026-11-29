@@ -29,6 +29,7 @@ import type { GroupFit } from './view/Social'
 // demo.tsx's dynamic import, so the shipped app never bundles it.
 import type { DesignReviewKit } from './view/DesignReview'
 import { QuietContext } from './view/quietContext'
+import { AccountContext } from './view/accountContext'
 import { trackInputModality } from './view/inputModality'
 import { OnwardContext } from './view/onwardContext'
 import { presentOnward } from './controller/presentOnward'
@@ -125,6 +126,8 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
     ...(account && emailAuth ? { onSignOut: emailAuth.signOut } : {}),
     ...(!account && emailAuth?.enabled ? { login: '#login' } : {}),
   }
+  // What the account panel (your picture in the header) can offer on top of the routes.
+  const accountOffers = useMemo(() => ({ googleConnect }), [googleConnect])
   const groupClient = useMemo(() => groupSession
     ? createAuthenticatedGroupClient(groupSession.getAccessToken) : null,
     [groupSession])
@@ -387,6 +390,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
             foodControlFor={foodControlFor} onShareFood={shareFood} />
       )
   return (
+    <AccountContext.Provider value={accountOffers}>
     <QuietContext.Provider value={look}>
       <ClashCountContext.Provider value={clashCount}>
       <OnwardContext.Provider value={onwardFor}>
@@ -403,5 +407,6 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
       </OnwardContext.Provider>
       </ClashCountContext.Provider>
     </QuietContext.Provider>
+    </AccountContext.Provider>
   )
 }

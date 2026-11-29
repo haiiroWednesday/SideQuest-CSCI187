@@ -1,8 +1,11 @@
 // Content of "SideQuest flow and demo". Edit here when the UI changes, then retake the screenshots.
 // Step: [case id, what happens, state (stays | change | build | cut), note, repeat codes]
 const DECIDED = [
+  'Built Nov 29: the rose hummingbird is SideQuest\'s bird. It is the site icon, and it moves in five places: hovering over Sign in, sipping at the end of Discover, tilting its head when nothing is found, resting on a wire when nothing is planned, and darting off once after you post.',
+  'Built Nov 28 (night): your picture, top right on every page, opens the account panel. It holds your picture (four hummingbirds, eight shape creatures with faces, or your own photo), Sign in or Sign out, Busy times and Groups. Sign in is no longer a tab.',
+  'Decided Nov 28 (night): Someday is put away for now. No link leads to it. The page and its tests are kept, so it can come back as a future feature.',
   'Built Nov 28 (evening): an opened ticket says why it fits, with where the free time comes from. A near miss offers the part you can attend. Setup shows that only the time is saved, and has the Google Calendar answer ready.',
-  'Built Nov 28: sign in is one centred column with the Mission drawing under it. It opens from the Sign in tab only, says "Sign in" once, and "Not now" goes back to events.',
+  'Built Nov 28: sign in is one centred column with the Mission drawing under it. It opens from the account panel only, says "Sign in" once, and "Not now" goes back to events.',
   'Built Nov 28: opening the app shows events. Discover is one page with the kinds and the "Fits my free time" chip on top and the list under them. No steps.',
   'Built Nov 28: the week of busy, free and Google time is on top of My Schedule, with busy-time editing and "Clear busy time".',
   'Built Nov 28: the week picks the day and the timeline under it shows that day, so no plan is listed twice. Plans after this week stay listed. No card opens by itself.',
@@ -14,7 +17,6 @@ const DECIDED = [
   'Next to build: the Google button inside setup (it needs the sign-in work in pull requests 94 and 102), the bolder look with stars. The mic gets a real-phone test.',
   'Built Nov 28: the day is all 24 hours. The week shows 7am to midnight and one tap opens the night. Free time is counted from 7am. Posting and busy time take any hour.',
   'Built Nov 28: posting suggests the 68 campus places from the map, then asks for a room or floor. Any other place can still be typed. Dropping a pin is not built: it needs a new shared event field, so the team is asked first.',
-  'Someday: the "Someday ideas" link and the page itself both need a redesign. Later.',
   'Header clock: the first engraved dial, solid gold diamonds, small round moon. Gears wait until there are settings.',
   'The whole app must be autism and ADHD friendly: one job per screen, little to read, pictures over words.',
 ]
@@ -62,7 +64,7 @@ const FLOWS = [
     ['step-when', 'Your week of busy, free and Google time.', 'stays', 'On top of My Schedule. 7am to midnight, one tap opens the night', ['C1', 'C3']],
     ['schedule-clash', 'Two plans at once: the clash sheet asks which to keep.', 'stays', '', []],
     ['schedule-tickets', 'The same plans as tickets.', 'stays', '', ['C9']],
-    ['someday', 'Someday: ideas with no date yet.', 'stays', '', ['C4']],
+    ['someday', 'Someday: ideas with no date yet.', 'cut', 'Put away for now. No link leads here. Kept for later', ['C4']],
   ]],
   ['E', 'Groups', '0:50', [
     ['groups', 'Who is free now, and your groups.', 'stays', '', ['C6']],
@@ -75,10 +77,13 @@ const FLOWS = [
     ['card-now', 'At your own live event you can share leftover food. The ticket then says "Food left" and leads today\'s list.', 'stays', '', ['C7']],
   ]],
   ['G', 'Sign in, only when you want your plans everywhere', '0:30', [
+    ['account-open', 'Tap your picture, top right. The account panel opens.', 'stays', 'Built Nov 28', []],
+    ['account-pick', 'Change picture: a hummingbird, a shape creature, or your own photo.', 'stays', 'Kept on this device', []],
     ['login-email', 'Tap Sign in. One centred column, with the Mission at dusk under it.', 'stays', 'Built Nov 28', []],
     ['login-code', 'A 6-digit code comes by email. The code box already has the cursor.', 'stays', '', []],
     ['login-wrong-code', 'A wrong code gets one line: "Incorrect or expired code. Try again."', 'stays', '', []],
-    ['login-done', 'Signed in: My Schedule opens and the tab says Sign out.', 'stays', 'Sign-in ends when the tab closes', []],
+    ['login-done', 'Signed in: My Schedule opens.', 'stays', 'Sign-in ends when the tab closes', []],
+    ['account-signed-in', 'Your picture now opens your email and Sign out.', 'stays', '', []],
   ]],
 ]
 // Repeat: [code, title, what, proposal, screenshots, decided (text) or undefined]

@@ -2,6 +2,7 @@ import type React from 'react'
 // VIEW: draw My Schedule from the Controller's ScheduleScreen. The Schedule
 // controller owns reading and changing plans; this file only shows the result
 // and reports which plan the student wants to remove.
+import { RoseBird } from './RoseBird'
 import { readScheduleMode, saveScheduleMode } from '../controller/viewPreferences'
 import { presentSchedule, type PlanStubModel, type ScheduleInput, type ScheduleScreen } from '../controller/presentScreens'
 import { shortDay, useQuiet } from './quietContext'
@@ -131,7 +132,8 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
         <section className="sq-hero sq-hero-schedule" aria-labelledby="sq-schedule-title">
           <div>
             <h1 id="sq-schedule-title">My Schedule</h1>
-            <nav className="sq-look-links" aria-label="Also in My Schedule"><a className="sq-look-link sq-look-link-someday" href="#someday">Someday ideas</a>{routes?.groups && <a className="sq-look-link sq-look-link-groups" href={routes.groups}>Groups</a>}</nav>
+            {/* Someday is put away for now (Cyn, Nov 28): no link here. The page still opens at #someday. */}
+            {routes?.groups && <nav className="sq-look-links" aria-label="Also in My Schedule"><a className="sq-look-link sq-look-link-groups" href={routes.groups}>Groups</a></nav>}
             <p className="sq-device">{accountStorage ? 'Saved to your account' : 'Saved on this device'}</p>
           </div>
           {screen.status === 'ready' && ((screen.overlapCount > 0 && !quiet) || screen.missingCount > 0) && (
@@ -156,6 +158,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
         </section>}
         {screen.status === 'loading' ? <p role="status">Loading planned event details…</p> : screen.status === 'empty' ? (
           <div className="sq-empty-card">
+            {quiet && <RoseBird act="rest" />}
             <b>Nothing planned yet.</b>
             {routes?.discover && <a className="sq-plan-button sq-plan-link" href={routes.discover}>Browse Discover →</a>}
           </div>
