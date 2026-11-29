@@ -1,6 +1,7 @@
 // Content of "SideQuest flow and demo". Edit here when the UI changes, then retake the screenshots.
 // Step: [case id, what happens, state (stays | change | build | cut), note, repeat codes]
 const DECIDED = [
+  'Built Nov 29: the rose hummingbird is SideQuest\'s bird. It is the site icon, and it moves in five places: hovering over Sign in, sipping at the end of Discover, tilting its head when nothing is found, resting on a wire when nothing is planned, and darting off once after you post.',
   'Built Nov 28 (night): your picture, top right on every page, opens the account panel. It holds your picture (four hummingbirds, eight shape creatures with faces, or your own photo), Sign in or Sign out, Busy times and Groups. Sign in is no longer a tab.',
   'Decided Nov 28 (night): Someday is put away for now. No link leads to it. The page and its tests are kept, so it can come back as a future feature.',
   'Built Nov 28 (evening): an opened ticket says why it fits, with where the free time comes from. A near miss offers the part you can attend. Setup shows that only the time is saved, and has the Google Calendar answer ready.',

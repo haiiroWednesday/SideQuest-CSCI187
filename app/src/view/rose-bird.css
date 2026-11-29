@@ -7,8 +7,10 @@
 @keyframes sq-rosebird-gone { to { visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .sq-rosebird-dart { display: none; } }
 
-/* Sign in: hovering just over the heading. */
-.sq-login-form .sq-rosebird-hover { width: 84px; margin: -8px auto -6px; }
+/* Sign in: hovering beside the heading, bill toward the words. Out of the flow, so the screen stays one screen tall on a phone. */
+.sq-login-form { position: relative; }
+.sq-login-form .sq-rosebird-hover { position: absolute; top: -30px; left: calc(50% - 150px); width: 78px; }
+@media (max-width: 760px) { .sq-login-form .sq-rosebird-hover { top: -22px; left: calc(50% - 128px); width: 66px; } }
 /* The end of Discover: sipping beside "That's everything." */
 .sq-endcap2:has(.sq-rosebird) { grid-template-columns: auto 1fr; align-items: center; column-gap: 6px; }
 .sq-endcap2 .sq-rosebird-sip { grid-row: span 2; width: 104px; margin-left: -10px; }

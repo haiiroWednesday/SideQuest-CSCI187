@@ -32,9 +32,18 @@ for (const width of [390, 1280]) {
     await page.screenshot({ path: info.outputPath(`sip-${width}.png`) })
     await page.goto('/demo.html?login#login')
     await moving(page, 'hover')
-    const [h, t] = [await bird(page, 'hover').boundingBox(), await page.getByRole('heading', { name: 'Sign in' }).boundingBox()]
-    expect(h!.y + h!.height).toBeLessThanOrEqual(t!.y + 12)
+    const h = await bird(page, 'hover').boundingBox()
+    // The words of the heading, not its full-width box.
+    const t = await page.getByRole('heading', { name: 'Sign in' }).evaluate(el => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return { x: b.x, y: b.y, height: b.height } })
+    // Beside the heading, never over its words.
+    expect(h!.x + h!.width).toBeLessThanOrEqual(t!.x + 6)
+    expect(h!.y).toBeLessThan(t!.y + t!.height)
     await page.screenshot({ path: info.outputPath(`hover-${width}.png`) })
+    // The code step has a longer heading: the bird has done its job and steps aside.
+    await page.getByLabel('SCU email address').fill('cjiao@scu.edu')
+    await page.getByRole('button', { name: 'Send code' }).click()
+    await expect(page.getByRole('heading', { name: 'Enter verification code' })).toBeVisible()
+    await expect(bird(page, 'hover')).toHaveCount(0)
   })
 
   test(`tilts its head when nothing is found, rests when nothing is planned (${width}px)`, async ({ page }, info) => {
