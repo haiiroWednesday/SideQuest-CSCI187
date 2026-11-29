@@ -141,6 +141,12 @@ describe('free/busy import', () => {
     ])
   })
 
+  it('refuses to drop an interval in the final minute before midnight', () => {
+    expect(() => busyToBlocks([
+      { start: '2026-11-25T07:59:00Z', end: '2026-11-25T08:00:00Z' },
+    ], '2026-11-24', '2026-11-24')).toThrow(/final minute before midnight/)
+  })
+
   it('handles the daylight-saving change in March', () => {
     expect(new Date(campusMidnight('2027-03-14')).toISOString()).toBe('2027-03-14T08:00:00.000Z')
     expect(new Date(campusMidnight('2027-03-15')).toISOString()).toBe('2027-03-15T07:00:00.000Z')

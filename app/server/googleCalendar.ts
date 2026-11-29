@@ -10,7 +10,7 @@ import {
   GoogleHttpError, NOT_ENABLED, bearer, createRateLimiter, pathOf, readJson,
   redirectHome, requireSameOrigin, sendError, sendJson, withDeadline, type FetchLike,
 } from './googleShared'
-import { CAMPUS_TIME_ZONE, addDays, busyToBlocks, campusMidnight, isIsoDate, type BusyBlock } from './googleTime'
+import { CAMPUS_TIME_ZONE, addDays, busyToBlocks, campusMidnight, isIsoDate, UnrepresentableBusyTimeError, type BusyBlock } from './googleTime'
 
 export const SCOPE_FREEBUSY = 'https://www.googleapis.com/auth/calendar.freebusy'
 export const SCOPE_EVENTS = 'https://www.googleapis.com/auth/calendar.events'
@@ -322,7 +322,13 @@ export function createGoogleCalendarService(deps: CalendarDeps) {
             typeof interval.end === 'string' && Date.parse(interval.start) < Date.parse(interval.end))) {
           throw new GoogleHttpError(502, 'Google did not return a complete busy-time list. Try again.')
         }
-        const blocks = busyToBlocks(primary.busy, from, to)
+        let blocks: BusyBlock[]
+        try {
+          blocks = busyToBlocks(primary.busy, from, to)
+        } catch (error) {
+          if (!(error instanceof UnrepresentableBusyTimeError)) throw error
+          throw new GoogleHttpError(422, error.message + ' Your previous import was kept.', 'unrepresentable_busy_time')
+        }
         if (!await active(userId, sessionToken)) throw new GoogleHttpError(401, 'Sign in to SideQuest first.', 'signed_out')
         await deps.busy.replace(sessionToken, from, to, blocks)
         return blocks

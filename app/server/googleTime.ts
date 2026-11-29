@@ -5,6 +5,8 @@ export const CAMPUS_TIME_ZONE = 'America/Los_Angeles'
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const DAY_MS = 86_400_000
 
+export class UnrepresentableBusyTimeError extends Error {}
+
 export type BusyBlock = { date: string; start: string; end: string }
 
 const parts = new Intl.DateTimeFormat('en-US', {
@@ -74,12 +76,13 @@ export function busyToBlocks(busy: { start: string; end: string }[], from: strin
         Date.parse(seen.date + 'T00:00:00Z') + seen.minutes * 60_000 + seen.seconds * 1000 -
         Math.floor(instant / 1000) * 1000
       if (offsetAt(pieceEnd - 1, endLocal) < offsetAt(start, day)) {
-        throw new Error('Calendar busy interval crosses the repeated local hour.')
+        throw new UnrepresentableBusyTimeError('A Google busy time crosses the repeated fall-back hour.')
       }
-      const endMin = pieceEnd >= nextMidnight ? 24 * 60 : endLocal.minutes + 1
-      if (endMin > startMin) {
-        blocks.push({ date: day.date, start: hhmm(startMin), end: hhmm(Math.min(endMin, 23 * 60 + 59)) })
+      const endMin = Math.min(endLocal.minutes + 1, 23 * 60 + 59)
+      if (endMin <= startMin) {
+        throw new UnrepresentableBusyTimeError('A Google busy time falls in the final minute before midnight.')
       }
+      blocks.push({ date: day.date, start: hhmm(startMin), end: hhmm(endMin) })
       start = pieceEnd
     }
   }

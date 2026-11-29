@@ -174,7 +174,7 @@ export function GooglePanel({ client, week, onImported, onDisconnected, importOn
             ? <button type="button" className="sq-google-quiet" onClick={() => setConfirmLeave(true)}>Disconnect</button>
             : (
               <div className="sq-google-row" role="group" aria-label="Disconnect Google">
-                <span>Disconnect and delete the busy time from Google?</span>
+                <span>Disconnect and remove imported busy times from SideQuest?</span>
                 <button type="button" className="sq-google-go" disabled={busy}
                   onClick={disconnect}>
                   Disconnect
