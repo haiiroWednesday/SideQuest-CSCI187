@@ -55,6 +55,12 @@
 /* Inked in from the left, once, when the page opens. */
 @keyframes sq-login-ink { from { clip-path: inset(0 100% 0 0); opacity: .2; } to { clip-path: inset(0 0 0 0); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .sq-login-mission { animation: none; } }
+/* Phone: the sky runs down behind the tab bar, so no strip of plain paper shows between the drawing and the bar,
+   and the drawing stands on the bar's top edge (68px tall plus the home-indicator inset) (Nov 29, Cyn). */
+@media (max-width: 760px) {
+  .sq-discover-page.sq-group-login-page { padding-bottom: 0; }
+  .sq-login-fade > .sq-login-mission { bottom: calc((68px + env(safe-area-inset-bottom)) / var(--lz)); }
+}
 @media (min-width: 761px) {
   .sq-login-form h1 { font-size: 52px; }
   /* On a laptop the whole church stands in the space under the form: the drawing takes the scene's height (a little

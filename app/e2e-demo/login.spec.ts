@@ -26,6 +26,12 @@ for (const width of [390, 1280]) {
     expect(Math.abs(art.x + art.width * .513 - width / 2)).toBeLessThan(2)
     // On a laptop the whole church fits on screen: the drawing's ground line is inside the window.
     if (width >= 700) expect(art.y + art.height).toBeLessThanOrEqual(await page.evaluate(() => innerHeight) + 1)
+    // On a phone the sky meets the tab bar with no strip of plain paper, and the drawing stands on the bar.
+    if (width < 700) {
+      const bar = (await page.locator('.sq-nav').boundingBox())!
+      expect(scene.y + scene.height).toBeGreaterThanOrEqual(bar.y)
+      expect(Math.abs(art.y + art.height - bar.y)).toBeLessThan(3)
+    }
     await page.screenshot({ path: info.outputPath(`login-email-${width}.png`) })
 
     await page.getByLabel('SCU email address').fill('cjiao@gmail.com')
