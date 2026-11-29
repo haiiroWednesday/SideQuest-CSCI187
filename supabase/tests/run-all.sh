@@ -31,6 +31,7 @@ declare -A PROPOSAL_TESTS=(
   [group_plan_rpc_review.sql]="$root/proposals/20261120000000_group_plan_storage_REVIEW_ONLY.sql $root/proposals/20261120010000_group_plan_rpcs_REVIEW_ONLY.sql"
   [open_invites_review.sql]="$root/proposals/20261124010000_private_session_guard_REVIEW_ONLY.sql $OPEN_INVITES_SQL"
   [event_attend_review.sql]="$root/proposals/20261126000000_event_attend_REVIEW_ONLY.sql"
+  [event_publish_edit_key_review.sql]="$root/proposals/20261129000000_event_publish_and_edit_key_REVIEW_ONLY.sql"
 )
 # proposals with no behaviour test yet: applied once so a syntax or dependency error still fails
 APPLY_ONLY=("$root/proposals/20261125000000_google_connections_REVIEW_ONLY.sql")
