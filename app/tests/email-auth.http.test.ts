@@ -11,8 +11,8 @@ afterEach(async () => {
       server.close(error => error ? reject(error) : resolve()))
   }
 })
-async function start(gateway: EmailOtpGateway | null) {
-  const api = createEmailAuthApi(gateway)
+async function start(gateway: EmailOtpGateway | null, configured = true) {
+  let api: ReturnType<typeof createEmailAuthApi>
   const server = createServer((req, res) => {
     void api(req, res).then(handled => {
       if (!handled) { res.statusCode = 404; res.end() }
@@ -20,7 +20,9 @@ async function start(gateway: EmailOtpGateway | null) {
   })
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
   servers.push(server)
-  return 'http://127.0.0.1:' + (server.address() as AddressInfo).port
+  const base = 'http://127.0.0.1:' + (server.address() as AddressInfo).port
+  api = createEmailAuthApi(gateway, Date.now, undefined, undefined, configured ? { publicOrigin: base } : {})
+  return base
 }
 function sample(): EmailOtpGateway {
   return {
@@ -40,6 +42,34 @@ function post(base: string, path: string, body: unknown, origin = base) {
 }
 
 describe('passwordless email-code HTTP contract', () => {
+  it('does not send email when the public redirect origin is missing', async () => {
+    const gateway = sample(), base = await start(gateway, false)
+    expect((await post(base, '/api/auth/request-code', { email: 'person@example.edu' })).status).toBe(503)
+    expect(gateway.requestCode).not.toHaveBeenCalled()
+  })
+  it('reports session revocation only after the provider confirms it', async () => {
+    const gateway = sample()
+    const revoke = vi.fn(async () => undefined)
+    gateway.signOut = revoke
+    const base = await start(gateway)
+    const auth = await post(base, '/api/auth/verify-code', { email: 'person@example.edu', code: '123456' })
+    const session = await auth.json()
+    const endSession = (payload: unknown, authenticated: boolean) => fetch(base + '/api/auth/sign-out', {
+      method: 'POST',
+      headers: { Origin: base, 'Content-Type': 'application/json', ...(authenticated ? { Authorization: 'Bearer ' + session.accessToken } : {}) },
+      body: JSON.stringify(payload),
+    })
+    expect((await endSession({}, false)).status).toBe(401)
+    expect((await endSession({ scope: 'global' }, true)).status).toBe(400)
+    expect(revoke).not.toHaveBeenCalled()
+    const ended = await endSession({}, true)
+    expect(ended.status).toBe(200)
+    expect(await ended.json()).toEqual({ revoked: true })
+    expect(revoke).toHaveBeenCalledWith(session.accessToken)
+    revoke.mockRejectedValueOnce(new Error('Provider unavailable'))
+    expect((await endSession({}, true)).status).toBe(503)
+  })
+
   it('advertises a disabled sign-in when no gateway is configured', async () => {
     const base = await start(null)
     expect(await (await fetch(base + '/api/auth/status')).json()).toEqual({ enabled: false })
