@@ -1,0 +1,11 @@
+/* Hand-drawn stars behind a page (StarField.tsx). Each star keeps its size in pixels and its place in percent. */
+.sq-skystarfield { position: absolute; inset: 0; display: block; pointer-events: none; }
+.sq-skystar { position: absolute; overflow: visible; transform: translate(-50%, -50%) rotate(var(--lean, 0deg)); }
+.sq-skystarfield .sq-skystar-ink { fill: none; stroke: #5a2030; stroke-width: 4.5; stroke-linejoin: round; stroke-linecap: round; }
+.sq-skystarfield .sq-skystar-pen .sq-skystar-ink { stroke: currentColor; }
+.sq-skystarfield .sq-skystar-again { opacity: .55; stroke-width: 3; }
+.sq-skystar-tw1, .sq-skystar-tw2, .sq-skystar-tw3 { animation: sq-skystar-twinkle 4.2s ease-in-out infinite; }
+.sq-skystar-tw2 { animation-duration: 5.4s; animation-delay: -1.7s; }
+.sq-skystar-tw3 { animation-duration: 6.3s; animation-delay: -3.1s; }
+@keyframes sq-skystar-twinkle { 0%, 100% { opacity: 1; scale: 1; } 50% { opacity: .5; scale: .86; } }
+@media (prefers-reduced-motion: reduce) { .sq-skystar-tw1, .sq-skystar-tw2, .sq-skystar-tw3 { animation: none; } }
