@@ -44,6 +44,18 @@ describe('reviewed campus publication preparation', () => {
     }
   })
 
+  it('rejects alternate spellings of reserved source authorities', () => {
+    for (const [sourceUrl, sourceOrigin] of [
+      ['https://events.scu.edu./event/123', 'https://events.scu.edu.'],
+      ['https://www.qlusion.com./events/123', 'https://www.qlusion.com.'],
+      ['https://%65vents.scu.edu/event/123', 'https://events.scu.edu'],
+      ['https://events.scu.edu\\event/123', 'https://events.scu.edu'],
+    ]) {
+      expect(() => prepareReviewedPublication({ ...candidate, sourceUrl, sourceOrigin }, now))
+        .toThrow(/Invalid source URL/)
+    }
+  })
+
   it('requires explicit review of identity, reuse, audience and duplication', () => {
     for (const field of ['identityVerified', 'reuseApproved', 'eligibilityVerified', 'duplicateReviewed'] as const) {
       expect(() => prepareReviewedPublication({ ...candidate, [field]: false }, now)).toThrow(/review/)

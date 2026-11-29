@@ -24,6 +24,10 @@ export function prepareReviewedPublication(candidate: Candidate, now = new Date(
       typeof candidate.occurrenceId !== 'string' || !/^[A-Za-z0-9._:@-]{1,160}$/.test(candidate.occurrenceId)) {
     throw new Error('Invalid reviewed source identity')
   }
+  // Keep the original authority unambiguous for the database writer as well.
+  // URL normalizes escaped host characters and backslashes, but SQL does not.
+  const canonicalAuthority = /^https:\/\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*(?::[0-9]+)?(?:\/|$)/i
+  if (!canonicalAuthority.test(candidate.sourceUrl)) throw new Error('Invalid source URL')
   const url = new URL(candidate.sourceUrl)
   if (url.protocol !== 'https:' || url.origin !== candidate.sourceOrigin || url.username ||
       url.password || url.search || url.hash || url.href.length > 500) {

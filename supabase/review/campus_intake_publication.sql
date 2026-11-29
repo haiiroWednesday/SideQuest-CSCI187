@@ -10,7 +10,7 @@ create table sidequest_intake.source_occurrences (
   provider text not null check (provider ~ '^[a-z][a-z0-9-]{1,63}$'),
   occurrence_id text not null check (occurrence_id ~ '^[A-Za-z0-9._:@-]{1,160}$'),
   event_id uuid not null unique references public.events(id) on delete restrict,
-  source_url text not null check (length(source_url) <= 500 and source_url ~ '^https://[^/?#@[:space:]]+/[^?#[:space:]]*$'),
+  source_url text not null check (length(source_url) <= 500 and source_url ~ '^https://[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*(:[0-9]+)?/[^?#[:space:]]*$'),
   checked_at timestamptz not null,
   revision integer not null default 1 check (revision > 0),
   primary key (provider, occurrence_id)
@@ -34,7 +34,7 @@ begin
   if p_provider is null or p_provider !~ '^[a-z][a-z0-9-]{1,63}$'
     or p_occurrence_id is null or p_occurrence_id !~ '^[A-Za-z0-9._:@-]{1,160}$'
     or p_source_url is null or length(p_source_url) > 500
-    or p_source_url !~ '^https://[^/?#@[:space:]]+/[^?#[:space:]]*$'
+    or p_source_url !~ '^https://[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*(:[0-9]+)?/[^?#[:space:]]*$'
     or p_checked_at is null or not isfinite(p_checked_at) or p_checked_at > statement_timestamp()
     or p_checked_at < statement_timestamp() - interval '7 days'
   then raise exception 'Invalid or stale source evidence' using errcode = '22023'; end if;

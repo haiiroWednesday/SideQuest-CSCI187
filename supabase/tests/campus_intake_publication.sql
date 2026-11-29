@@ -7,6 +7,7 @@ declare
   future_day date := (now() at time zone 'America/Los_Angeles')::date + 7;
   manual_id uuid;
   before_count bigint;
+  alternate_url text;
 begin
   select count(*) into before_count from public.events;
   first_id := sidequest_intake.publish_reviewed_occurrence(
@@ -78,6 +79,19 @@ begin
       'Retired source','Club','Details','Fixture room',future_day,'16:00','17:00');
     raise exception 'Retired source was accepted';
   exception when invalid_parameter_value then null; end;
+  foreach alternate_url in array array[
+    'https://events.scu.edu./event/507179',
+    'https://www.qlusion.com./events/5',
+    'https://%65vents.scu.edu/event/507179',
+    E'https://events.scu.edu\\event/507179'
+  ] loop
+    begin
+      perform sidequest_intake.publish_reviewed_occurrence(
+        'fixture-campus','alternate-authority',alternate_url,now(),
+        'Reserved source alias','Club','Details','Fixture room',future_day,'16:00','17:00');
+      raise exception 'Alternate authority bypassed source guard: %', alternate_url;
+    exception when invalid_parameter_value then null; end;
+  end loop;
   if (select count(*) from public.events) <> before_count + 2 then raise exception 'Invalid requests left orphan records'; end if;
 end $$;
 
