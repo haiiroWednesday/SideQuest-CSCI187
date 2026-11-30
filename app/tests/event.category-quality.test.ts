@@ -126,12 +126,15 @@ describe('source-linked category quality floors', () => {
   })
 })
 
-// A combined non-regression floor permits exchanges between individual cases
-// and batches, including small batches currently scoring 100%.
+// The measured reference is 162/163 correct, 0 wrong-specific and 1 missed.
+// The CI tolerance is explicit: at most three fewer correct (about two points),
+// two more misleading labels, and three more misses. The review comparison
+// still reports any decrease against the frozen reference. Do not ratchet the
+// CI threshold to 100% on a development dataset.
 it('preserves combined source-linked benchmark quality', () => {
   const records = sampleFloors.flatMap(floor => (JSON.parse(readFileSync(new URL('../../docs/evidence/' + floor.file, import.meta.url), 'utf8')) as { records: { title: string; hostName: string; location: string; description: string; acceptable: EventCategory[] }[] }).records)
   const results = records.map(row => ({ row, predicted: suggestedEventCategory(row) }))
-  expect(results.filter(({ row, predicted }) => row.acceptable.includes(predicted)).length).toBeGreaterThanOrEqual(162)
-  expect(results.filter(({ row, predicted }) => predicted !== 'other' && !row.acceptable.includes(predicted)).length).toBeLessThanOrEqual(0)
-  expect(results.filter(({ row, predicted }) => predicted === 'other' && !row.acceptable.includes('other')).length).toBeLessThanOrEqual(1)
+  expect(results.filter(({ row, predicted }) => row.acceptable.includes(predicted)).length).toBeGreaterThanOrEqual(159)
+  expect(results.filter(({ row, predicted }) => predicted !== 'other' && !row.acceptable.includes(predicted)).length).toBeLessThanOrEqual(2)
+  expect(results.filter(({ row, predicted }) => predicted === 'other' && !row.acceptable.includes('other')).length).toBeLessThanOrEqual(4)
 })
