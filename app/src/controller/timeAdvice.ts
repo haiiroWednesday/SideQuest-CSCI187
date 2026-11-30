@@ -136,13 +136,19 @@ export function onePick(fitting: readonly TimedPlace[], window: Window, plans: r
   const { from, next, fromCalendar } = best
   const soonest = Math.min(...inside.map(e => toMin(e.start)))
   const startsFirst = toMin(best.event.start) === soonest
-  let reason: string
-  if (best.walk !== null && from) {
-    // Measured from the plan before this free time, and said so: "closest to you" would sound like location tracking.
-    const walk = best.walk === 0 ? `Same building as ${from.title}` : `${best.walk} min walk from ${from.title}`
-    reason = startsFirst && inside.length > 1 ? `Starts first. ${walk}` : walk
-  } else {
-    reason = inside.length > 1 ? 'Starts first in this free time' : 'The one event that fits this free time'
+  const routes: string[] = []
+  if (from && best.walk !== null) {
+    routes.push(best.walk === 0 ? `Same building as ${from.title}` : `${best.walk} min walk from ${from.title}`)
+  }
+  if (next && best.onward !== null) {
+    routes.push(best.onward === 0 ? `Same building as your next commitment (${next.title})` : `${best.onward} min walk to ${next.title}`)
+  }
+  let reason = routes.join('. ')
+  if (!reason) {
+    if (inside.length === 1) reason = 'The one event that fits this free time'
+    else reason = startsFirst ? 'Starts first in this free time' : 'Fits this free time'
+  } else if (startsFirst && inside.length > 1) {
+    reason = `Starts first. ${reason}`
   }
   if (fromCalendar && !from) reason += '. Walking distance from Google Calendar busy time is unknown.'
   const legs: string[] = []

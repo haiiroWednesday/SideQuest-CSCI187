@@ -76,6 +76,17 @@ describe('stretch advice', () => {
     expect(noWalkFits.every(e => !e.walkingPick)).toBe(true)
   })
 
+  it('explains a later pick in the same building as the next Google busy window', () => {
+    const events = [ev('library', 'Study session', 'Library', '09:00', '10:00'), ev('benson', 'Lunch talk', 'Benson', '10:00', '11:00')]
+    const window = { date: D, start: '09:00', end: '11:00', label: 'Morning' }
+    const importedBusyWindows = [{ date: D, start: '11:00', end: '12:00', location: 'Benson' }]
+    const now = new Date('2026-11-24T16:00:00Z') // 8am on campus
+    const [advice] = presentStretchAdvice({ events, windows: [window], plannedIds: [], importedBusyWindows, now })
+    expect(advice.pick).toMatchObject({ id: 'benson', reason: 'Same building as your next commitment (Google Calendar busy time at Benson)' })
+    const discover = presentDiscover({ events, freeWindows: [window], importedBusyWindows, now })
+    expect(discover.days[0].events.map(event => [event.id, event.fit])).toEqual([['library', 'fits'], ['benson', 'fits']])
+  })
+
   it('says nothing for a stretch nothing fits', () => {
     expect(presentStretchAdvice({ events, windows: [{ date: D, start: '19:00', end: '20:00', label: '7–8pm' }], plannedIds: [], now: NOW })).toEqual([])
   })
