@@ -222,10 +222,11 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
             <div className="sq-trail">
               <div className="sqm-bar">
                 <ModeToggle mode={mode} onChange={setMode} />
-                <CategoryKey stubs={allStubs} />
               </div>
               {mode === 'wisteria' ? <div className="sqm-wisteria"><iframe title="Wisteria week" src="wisteria/phone.html" /></div> :
               <div className={`sqm-days${mode === 'trail' ? ' sqm-days-trail' : ''}`}>
+                {/* The key sits on top of the lines it explains, not at the far end of the tabs (Cyn, Nov 30). */}
+                <CategoryKey stubs={allStubs} />
                 {day && !shownDays.some(d => d.date === day) && <p className="sq-trail-none">Nothing planned this day.{routes?.discover && <> <a href={`${routes.discover}/${day}`}>See what fits</a></>}</p>}
                 {shownDays.map(day => {
                   const open = day.events.find(stub => stub.id === openId)
