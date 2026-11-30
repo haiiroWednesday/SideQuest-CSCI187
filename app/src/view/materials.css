@@ -298,7 +298,7 @@
 @media (max-width: 360px) {
   .sq-tab { font-size: 10.5px !important; letter-spacing: -.1px; padding-left: 0 !important; padding-right: 0 !important; overflow-wrap: normal; word-break: keep-all; hyphens: none; }
   .sq-stubs .sq-stub-faced { --stub-w: 70px; grid-template-columns: 70px minmax(0, 1fr) auto !important; }
-  .sq-stub-faced .sq-stub-stamp { zoom: .62; margin-right: 6px; }
+  .sq-stub-faced .sq-stub-stamp { margin-right: 6px; } /* no zoom: Safari drops the stamp frame under zoom (Nov 29) */
   .sq-stub-faced .sq-stub-time b { font-size: 22px !important; }
 }
 .sq-pic-close { all: unset; cursor: pointer; padding: 8px 12px; font: italic 400 20px var(--font-display) !important; color: #fffaf2 !important; border-bottom: 1.5px solid rgba(255, 250, 242, .6); }
