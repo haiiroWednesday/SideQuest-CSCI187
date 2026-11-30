@@ -191,6 +191,8 @@ export type MarkerProps = {
   onEditBusy?: (run: MarkRun, start: string, end: string) => boolean
   /** Busy time from a sentence, the mic or a calendar file. Returns how many stretches landed. */
   googleImport?: React.ReactNode
+  /** Changes each time Account or setup asks to connect Google: Bring in busy time opens on its Google panel. */
+  googleAsk?: number
   onBringIn?: (blocks: { date: string; start: string; end: string }[]) => number
   /** "Show all events": stop filtering by free time, keep every mark. */
   onClear: (() => void) | null
@@ -532,18 +534,19 @@ export function DiscoverView({
           {/* "Fits everyone who shared in …", with the way back, when Groups sent you here. */}
           {marker?.social && <GroupFitNote />}
         </div>}
-        {onCategoryChange && shows('events') && <div inert={modal || undefined} className={stepped ? 'sq-step-filters' : undefined}>
-          <CategoryFilters categories={screen.categories} onChange={onCategoryChange} />
-          {screen.tagFilters && onTagsChange && <TagFilters model={screen.tagFilters} onChange={onTagsChange} fit={stepped ? marker?.fitFilter ?? null : null} />}
-        </div>}
-
-        {free && onFreeWindowChange && !marker && <FreeWindowForm free={free} ready={ready} onWindowChange={onFreeWindowChange} disabledByDialog={modal} />}
+        {/* Ask SideQuest sits above the filters (Nov 30), so the filters stay right on top of the events they narrow. */}
         {aiSearchEnabled && shows('events') && <div inert={modal || undefined}>
           <AiDiscoverPanel visibleEventIds={stubs.map(item => item.id)} onChoose={id => {
             if (!stubs.some(item => item.id === id)) return
             if (stepped) openListed(id); else openStub(id, null)
           }} />
         </div>}
+        {onCategoryChange && shows('events') && <div inert={modal || undefined} className={stepped ? 'sq-step-filters' : undefined}>
+          <CategoryFilters categories={screen.categories} onChange={onCategoryChange} />
+          {screen.tagFilters && onTagsChange && <TagFilters model={screen.tagFilters} onChange={onTagsChange} fit={stepped ? marker?.fitFilter ?? null : null} />}
+        </div>}
+
+        {free && onFreeWindowChange && !marker && <FreeWindowForm free={free} ready={ready} onWindowChange={onFreeWindowChange} disabledByDialog={modal} />}
         {marker && ready && someFit && routes?.map && shows('events') && (
           <p className="sq-look-links sq-fit-map-links" inert={modal || undefined}>
             <a className="sq-look-link sq-fit-map-link" href={MAP_FITS_ROUTE}>See these on the map</a>

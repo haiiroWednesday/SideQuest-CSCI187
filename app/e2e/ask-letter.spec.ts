@@ -29,6 +29,10 @@ for (const [width, height] of [[390, 844], [1280, 900]] as const) {
       const box = page.getByRole('searchbox', { name: 'I’m in the mood for' })
       await expect(box).toBeVisible()
       await expect(card.getByRole('heading', { name: /Dear SideQuest/ })).toBeVisible()
+      // Nov 30: the card sits above the filters, so the filters stay on top of the events they narrow.
+      const kinds = page.locator('.sq-categories')
+      expect((await card.boundingBox())!.y).toBeLessThan((await kinds.boundingBox())!.y)
+      await page.screenshot({ path: info.outputPath(`ask-order-${width}.png`) })
       await card.scrollIntoViewIfNeeded()
       await page.waitForTimeout(400)
       await card.screenshot({ path: info.outputPath(`ask-letter-${width}-resting.png`) })
