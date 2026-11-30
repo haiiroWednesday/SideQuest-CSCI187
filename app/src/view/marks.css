@@ -65,8 +65,13 @@
 :is(.sq-marks-left, .sq-ft) .sq-dayleaf[aria-pressed="true"]::after { content: ""; position: absolute; left: 18%; right: 18%; bottom: 6px; height: 5px; background: var(--sq-red, #a32035);
   -webkit-mask: url('./assets/mat-brush-short.svg') 0 0 / 100% 100% no-repeat; mask: url('./assets/mat-brush-short.svg') 0 0 / 100% 100% no-repeat; }
 :is(.sq-marks-left, .sq-ft) .sq-dayleaf[data-today][aria-pressed="true"]::after { background: #fff6e2; }
-:is(.sq-marks-left, .sq-ft) .sq-dayleaf:not([aria-pressed="true"]):hover { box-shadow: inset 0 0 0 1.6px var(--sq-red-deep, #751728); }
-:is(.sq-marks-left, .sq-ft) .sq-dayleaf[data-today]:not([aria-pressed="true"]):hover { box-shadow: inset 0 0 0 2px #fff6e2; }
+/* hover in the week: no boxes (Cyn, Nov 30). The number turns maroon and a faint brush shows where the chosen mark will go. */
+:is(.sq-marks-left, .sq-ft) .sq-dayleaf:not([aria-pressed="true"]):hover,
+:is(.sq-marks-left, .sq-ft) .sq-dayleaf:not([aria-pressed="true"]):hover .sq-dayleaf-num { box-shadow: none; }
+:is(.sq-marks-left, .sq-ft) .sq-dayleaf:not([aria-pressed="true"]):not([data-today]):hover .sq-dayleaf-num { color: var(--sq-red-deep, #751728); }
+:is(.sq-marks-left, .sq-ft) .sq-dayleaf:not([aria-pressed="true"]):hover::after { content: ""; position: absolute; left: 18%; right: 18%; bottom: 6px; height: 5px; background: var(--sq-red, #a32035); opacity: .35;
+  -webkit-mask: url('./assets/mat-brush-short.svg') 0 0 / 100% 100% no-repeat; mask: url('./assets/mat-brush-short.svg') 0 0 / 100% 100% no-repeat; }
+:is(.sq-marks-left, .sq-ft) .sq-dayleaf[data-today]:not([aria-pressed="true"]):hover::after { background: #fff6e2; opacity: .7; }
 :is(.sq-marks-left, .sq-ft) .sq-dayleaf-dab { right: 4px; bottom: 5px; }
 :is(.sq-marks-left, .sq-ft) .sq-dayleaf[aria-pressed="true"] .sq-dayleaf-dab { bottom: 11px; }
 @media (min-width: 900px) {
