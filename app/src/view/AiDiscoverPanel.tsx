@@ -7,8 +7,13 @@ import './ai-discovery.css'
 
 /** One short line on what the AI's answer was checked against, in plain words (Nov 30). */
 const shortDate = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
-function aiTimeNote(t: AiDiscoverResult['timeInterpretation']): string {
-  const days = t.date ? (t.dateEnd && t.dateEnd !== t.date ? `${shortDate(t.date)} to ${shortDate(t.dateEnd)}` : shortDate(t.date)) : ''
+type TimeInterpretation = AiDiscoverResult['timeInterpretation']
+/** "Dec 5" or "Dec 5 to Dec 6" for the days the question named, or '' when it named none. */
+const askedDays = (t: TimeInterpretation) =>
+  !t.date ? '' : t.dateEnd && t.dateEnd !== t.date ? `${shortDate(t.date)} to ${shortDate(t.dateEnd)}` : shortDate(t.date)
+
+function aiTimeNote(t: TimeInterpretation): string {
+  const days = askedDays(t)
   if (t.applied === 'full_window') return days ? `${days}, inside the times you asked for.` : 'Inside the days and times you asked for.'
   if (t.applied === 'date_range') return `${days}. Times not checked.`
   if (t.applied === 'date_only') return 'On the day you asked for. Times not checked.'
@@ -16,11 +21,9 @@ function aiTimeNote(t: AiDiscoverResult['timeInterpretation']): string {
 }
 
 /** An empty answer says what was searched and what to try next (Cyn, Nov 30: "gym" and "silly" came back blank). */
-export function aiEmptyNote(t: AiDiscoverResult['timeInterpretation']): string {
-  if (t.date && t.applied !== 'none') {
-    const days = t.dateEnd && t.dateEnd !== t.date ? `${shortDate(t.date)} to ${shortDate(t.dateEnd)}` : shortDate(t.date)
-    return `Nothing on campus fits that on ${days}. Try another day, or leave the day out.`
-  }
+export function aiEmptyNote(t: TimeInterpretation): string {
+  const days = askedDays(t)
+  if (days && t.applied !== 'none') return `Nothing on campus fits that on ${days}. Try another day, or leave the day out.`
   return 'Nothing on campus fits that yet. Try a broader word, like "music" or "free food".'
 }
 
@@ -81,53 +84,53 @@ export function AiDiscoverPanel({ visibleEventIds, onChoose }: {
       <span className="sq-ai-tape" aria-hidden="true" />
       <RoseBird act="rest" className="sq-ai-bird" />
       <div className="sq-ai-paper">
-      <span className="sq-ai-stub" aria-hidden="true"><span>ASK · AI</span></span>
-      <div className="sq-ai-body">
-      <span className="sq-ai-postmark" aria-hidden="true"><span>SIDEQUEST<b>Dec 2</b>SANTA CLARA</span></span>
-      <h2 id="sq-ai-heading">Dear SideQuest,<span className="sq-visually-hidden"> (answers by AI)</span></h2>
-      <form className="sq-ai-form" onSubmit={event => { void submit(event) }} role="search" aria-label="AI event suggestions">
-        <div className="sq-ai-lines">
-          <label htmlFor="sq-ai-query" className="sq-ai-prefix">I’m in the mood for</label>
-          <input id="sq-ai-query" type="search" value={query} maxLength={240}
-            onChange={event => setQuery(event.target.value)}
-            placeholder="an art workshop this weekend" />
+        <span className="sq-ai-stub" aria-hidden="true"><span>ASK · AI</span></span>
+        <div className="sq-ai-body">
+          <span className="sq-ai-postmark" aria-hidden="true"><span>SIDEQUEST<b>Dec 2</b>SANTA CLARA</span></span>
+          <h2 id="sq-ai-heading">Dear SideQuest,<span className="sq-visually-hidden"> (answers by AI)</span></h2>
+          <form className="sq-ai-form" onSubmit={event => { void submit(event) }} role="search" aria-label="AI event suggestions">
+            <div className="sq-ai-lines">
+              <label htmlFor="sq-ai-query" className="sq-ai-prefix">I’m in the mood for</label>
+              <input id="sq-ai-query" type="search" value={query} maxLength={240}
+                onChange={event => setQuery(event.target.value)}
+                placeholder="an art workshop this weekend" />
+            </div>
+            <button type="submit" disabled={running || query.trim().length < 3}>
+              {running ? 'Finding…' : 'Find events'}
+            </button>
+          </form>
+          {error && <p className="sq-ai-error" role="alert">{error}</p>}
+          {running && <p role="status" className="sq-ai-note">Checking the public catalog…</p>}
+          {result && (
+            <div className="sq-ai-results" aria-live="polite">
+              <p className="sq-ai-note">
+                {aiTimeNote(result.timeInterpretation)}
+              </p>
+              {result.matches.length ? (
+                <ul>
+                  {result.matches.map(item => (
+                    <li key={item.id}>
+                      {listed.has(item.id) ? (
+                        <button type="button" onClick={() => onChoose(item.id)}
+                          aria-label={`View AI suggestion for ${item.title}`}>
+                          <strong>{item.title}</strong>
+                          <small>{aiSuggestionDetails(item)}</small>
+                        </button>
+                      ) : (
+                        <span className="sq-ai-hidden-result">
+                          <strong>{item.title}</strong>
+                          <small>Outside the current Discover filter</small>
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="sq-ai-note">{aiEmptyNote(result.timeInterpretation)}</p>}
+              {hidden > 0 && <p className="sq-ai-note">Clear the free-time filter above to view {hidden} hidden suggestion{hidden === 1 ? '' : 's'}.</p>}
+              {result.catalogTruncated && <p className="sq-ai-note">Only the soonest events were checked. Name a day to look further ahead.</p>}
+            </div>
+          )}
         </div>
-        <button type="submit" disabled={running || query.trim().length < 3}>
-          {running ? 'Finding…' : 'Find events'}
-        </button>
-      </form>
-      {error && <p className="sq-ai-error" role="alert">{error}</p>}
-      {running && <p role="status" className="sq-ai-note">Checking the public catalog…</p>}
-      {result && (
-        <div className="sq-ai-results" aria-live="polite">
-          <p className="sq-ai-note">
-            {aiTimeNote(result.timeInterpretation)}
-          </p>
-          {result.matches.length ? (
-            <ul>
-              {result.matches.map(item => (
-                <li key={item.id}>
-                  {listed.has(item.id) ? (
-                    <button type="button" onClick={() => onChoose(item.id)}
-                      aria-label={`View AI suggestion for ${item.title}`}>
-                      <strong>{item.title}</strong>
-                      <small>{aiSuggestionDetails(item)}</small>
-                    </button>
-                  ) : (
-                    <span className="sq-ai-hidden-result">
-                      <strong>{item.title}</strong>
-                      <small>Outside the current Discover filter</small>
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : <p className="sq-ai-note">{aiEmptyNote(result.timeInterpretation)}</p>}
-          {hidden > 0 && <p className="sq-ai-note">Clear the free-time filter above to view {hidden} hidden suggestion{hidden === 1 ? '' : 's'}.</p>}
-          {result.catalogTruncated && <p className="sq-ai-note">Only the soonest events were checked. Name a day to look further ahead.</p>}
-        </div>
-      )}
-      </div>
       </div>
     </section>
   )
