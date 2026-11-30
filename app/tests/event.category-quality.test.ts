@@ -82,16 +82,23 @@ const sampleFloors = [
   {
     "file": "event-category-fresh-sample-2.json",
     "n": 49,
-    "correct": 48,
+    "correct": 49,
     "wrongSpecific": 0,
-    "missedSpecific": 1
+    "missedSpecific": 0
   },
   {
     "file": "event-category-fresh-sample-3.json",
     "n": 22,
-    "correct": 18,
-    "wrongSpecific": 3,
-    "missedSpecific": 1
+    "correct": 22,
+    "wrongSpecific": 0,
+    "missedSpecific": 0
+  },
+  {
+    "file": "event-category-fresh-sample-4.json",
+    "n": 19,
+    "correct": 10,
+    "wrongSpecific": 1,
+    "missedSpecific": 8
   }
 ]
 

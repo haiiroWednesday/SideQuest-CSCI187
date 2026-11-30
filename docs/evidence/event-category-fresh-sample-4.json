@@ -1,0 +1,370 @@
+{
+  "purpose": "Fourth source-linked sample, reviewed against frozen candidate; includes correlated programs and historical events; summaries rather than raw source payloads.",
+  "previousHead": "fec99ebd61ac288cd876b0cfe99fd7c33b934427",
+  "records": [
+    {
+      "source": "https://www.scu.edu/turn/headliners/",
+      "group": "turn",
+      "title": "tUrn Indigenous Keynote: Microclimates, Indigenous Sustainability, and the Way of Life",
+      "hostName": "tUrn",
+      "location": "Zoom",
+      "description": "Talk and moderated questions about Indigenous approaches to climate.",
+      "acceptable": [
+        "learning",
+        "service"
+      ],
+      "predictions": [
+        "service",
+        "service",
+        "service",
+        "service",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/turn/headliners/",
+      "group": "turn",
+      "title": "UWtUrn Keynote on Water Conflicts in SWANA Regions",
+      "hostName": "tUrn",
+      "location": "Zoom",
+      "description": "Talk about regional water conflicts.",
+      "acceptable": [
+        "learning",
+        "service"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/turn/headliners/",
+      "group": "turn",
+      "title": "Planting our Cooler, Cleaner, Calmer Future",
+      "hostName": "tUrn",
+      "location": "Between de Saisset and Daly Science",
+      "description": "Event featuring the founder of 100K Trees for Humanity.",
+      "acceptable": [
+        "service",
+        "learning",
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/turn/headliners/",
+      "group": "turn",
+      "title": "Plant-based SCU: Serving/Eating for a Cooler, Cleaner, Calmer Future",
+      "hostName": "tUrn",
+      "location": "Benson Food Stations",
+      "description": "Plant-based dining event.",
+      "acceptable": [
+        "social",
+        "service",
+        "learning"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/turn/headliners/",
+      "group": "turn",
+      "title": "Whose World Is This? A hip hop leadership experience for climate action",
+      "hostName": "tUrn",
+      "location": "SCU Dance Studio A",
+      "description": "Artist and educator leads climate-focused activity.",
+      "acceptable": [
+        "arts",
+        "learning",
+        "service"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/turn/headliners/",
+      "group": "turn",
+      "title": "Laudato Si' Under a Tree: 4 hours of continuous reading",
+      "hostName": "tUrn",
+      "location": "St Ignatius Lawn",
+      "description": "Community reading of a religious text.",
+      "acceptable": [
+        "other",
+        "learning",
+        "service",
+        "arts"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/turn/headliners/",
+      "group": "turn",
+      "title": "Drowning in Disinformation: How to Stop the Rising Tide",
+      "hostName": "tUrn",
+      "location": "",
+      "description": "Talk by a law professor.",
+      "acceptable": [
+        "learning"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/turn/headliners/",
+      "group": "turn",
+      "title": "Student-led Advocacy Panel",
+      "hostName": "tUrn",
+      "location": "Graham Hall 164",
+      "description": "Panel with student groups on climate advocacy.",
+      "acceptable": [
+        "learning",
+        "service"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/turn/headliners/",
+      "group": "turn",
+      "title": "Driving Climate Commitments",
+      "hostName": "tUrn",
+      "location": "Zoom",
+      "description": "Three expert panels.",
+      "acceptable": [
+        "learning",
+        "service"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/turn/headliners/",
+      "group": "turn",
+      "title": "Eco-Business & Policy: Permitting Reform",
+      "hostName": "tUrn",
+      "location": "Zoom",
+      "description": "Discussion featuring a climate researcher.",
+      "acceptable": [
+        "learning",
+        "service"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/turn/headliners/",
+      "group": "turn",
+      "title": "tUrn en español: Climate Trace",
+      "hostName": "tUrn",
+      "location": "Online",
+      "description": "Moderated climate discussion in Spanish.",
+      "acceptable": [
+        "learning",
+        "service"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/turn/headliners/",
+      "group": "turn",
+      "title": "Bike Hour at 10am and The tUrn Good Market Festival of Climate Action & Eco-Culture from 11am-2pm",
+      "hostName": "tUrn",
+      "location": "Outside the library",
+      "description": "Club tables and activities on climate action.",
+      "acceptable": [
+        "service",
+        "social",
+        "arts",
+        "sports"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/turn/headliners/",
+      "group": "turn",
+      "title": "Film Screening of How to Blow up a Pipeline",
+      "hostName": "tUrn",
+      "location": "Learning Commons",
+      "description": "Film followed by discussion.",
+      "acceptable": [
+        "arts",
+        "learning"
+      ],
+      "predictions": [
+        "arts",
+        "arts",
+        "arts",
+        "arts",
+        "arts"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/turn/headliners/",
+      "group": "turn",
+      "title": "Beach Clean up",
+      "hostName": "tUrn",
+      "location": "",
+      "description": "Outdoor cleanup.",
+      "acceptable": [
+        "service"
+      ],
+      "predictions": [
+        "service",
+        "service",
+        "service",
+        "service",
+        "service"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/turn/headliners/",
+      "group": "turn",
+      "title": "Stargazing with San Jose Astronomy Society",
+      "hostName": "tUrn",
+      "location": "",
+      "description": "Astronomy outing.",
+      "acceptable": [
+        "learning",
+        "sports"
+      ],
+      "predictions": [
+        "learning",
+        "learning",
+        "learning",
+        "learning",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://law.scu.edu/centers/conflict-resolution/events/",
+      "group": "law",
+      "title": "Beyond Litigation: Three Perspectives of Conflict Resolution in Silicon Valley",
+      "hostName": "Daley Center for Conflict Resolution and Datta Center for High Tech Law",
+      "location": "Santa Clara University School of Law",
+      "description": "Panel discussion on resolving disputes, followed by networking.",
+      "acceptable": [
+        "learning"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/belonging/native-symposium-2026/",
+      "group": "native",
+      "title": "4th Annual Native American Symposium",
+      "hostName": "Office for Campus Climate and Belonging",
+      "location": "Recital Hall, Music and Dance Building",
+      "description": "Symposium held during Indigenous Peoples' Day.",
+      "acceptable": [
+        "learning",
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "arts",
+        "arts",
+        "arts",
+        "arts"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/belonging/education-and-training/undocually-workshop/",
+      "group": "undoc",
+      "title": "UndocuAlly: Current Events Workshop",
+      "hostName": "Office for Campus Climate and Belonging",
+      "location": "",
+      "description": "Educational session on current events.",
+      "acceptable": [
+        "learning",
+        "service"
+      ],
+      "predictions": [
+        "learning",
+        "learning",
+        "learning",
+        "learning",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://events.scu.edu/event/517026-ai-teaching-learning-workshop",
+      "group": "ai",
+      "title": "AI Teaching & Learning Workshop",
+      "hostName": "Leavey School of Business",
+      "location": "",
+      "description": "AI teaching workshop.",
+      "acceptable": [
+        "learning"
+      ],
+      "predictions": [
+        "learning",
+        "learning",
+        "learning",
+        "learning",
+        "learning"
+      ]
+    }
+  ]
+}

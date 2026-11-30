@@ -25,11 +25,11 @@ type KnownCategory = Exclude<EventCategory, 'other'>
 // Keep established title precedence and recognize common published activity terms.
 // No network calls, inferred tags or stored category guesses.
 const rules: ReadonlyArray<{ id: Exclude<EventCategory, 'other'>; words: RegExp }> = [
-  { id: 'arts', words: /\b(art|arts|painting|drawing|ceramics|poetry|poem|film|cinema|theater|theatre|music|concert|choir|singing|dance|dancing|exhibition|gallery|photography|orchestra|jazz|performance|recital|comedy|improv|movie|crafts?|crafting|djs?|exhibit|museum|performing arts|one.act)\b/i },
+  { id: 'arts', words: /\b(art|arts|painting|drawing|ceramics|poetry|poem|film|cinema|theater|theatre|music|concert|choir|singing|dance|dancing|exhibition|gallery|photography|orchestra|jazz|performance|recital|comedy|improv|movie|crafts?|crafting|djs?|artist talk|artist lecture|film screening|video screening|exhibit|museum|performing arts|one.act)\b/i },
   { id: 'sports', words: /\b(sport|sports|soccer|basketball|tennis|volleyball|football|baseball|hiking|hike|climbing|running|cycling|outdoors|swimming|yoga outdoors|fitness run|water polo|softball|athletics|zumba|strength training|pump strength|weightlifting|pickleball|badminton|cardio|aerobics|resistance training|strength and conditioning|nba|wnba|golden state warriors|utah jazz)\b/i },
-  { id: 'learning', words: /\b(stem|science|physics|chemistry|biology|engineering|robotics|coding|programming|computer|mathematics|math|lecture|seminar|research|hackathon|workshop|academic|astronomy|ai|artificial intelligence|academic advising|peer advising|group advising|presentation|publishing|lightning talks|guest speaker|scholarly|library resources|teach.in|book discussion)\b/i },
+  { id: 'learning', words: /\b(stem|science|physics|chemistry|biology|engineering|robotics|coding|programming|computer|mathematics|math|lecture|seminar|research|hackathon|workshop|academic|astronomy|ai|artificial intelligence|academic advising|peer advising|group advising|presentation|publishing|lightning talks|guest speaker|scholarly|library resources|teach.in|book discussion|negotiation simulation|panel discussion|keynote)\b/i },
   { id: 'service', words: /\b(volunteer|volunteering|charity|donation|donate|community service|mutual aid|environmental|sustainability|clean.?up|fundraiser|service project|food pantry|pantry|food bank|food drive|glean|gleaning|compost|composting|food insecurity|community support)\b/i },
-  { id: 'social', words: /\b(food|dinner|lunch|breakfast|brunch|pizza|coffee|tea|potluck|mixer|meetup|social|game night|board games|celebration|party|cooking|baking|boba|donuts|doughnuts|snacks|study break|sweet treats|treats|bbq|barbecue|picnic|reception|ice cream|prom)\b/i },
+  { id: 'social', words: /\b(food|dinner|lunch|breakfast|brunch|pizza|coffee|tea|potluck|mixer|meetup|social|game night|board games|celebration|party|cooking|baking|boba|donuts|doughnuts|snacks|study break|sweet treats|treats|bbq|barbecue|picnic|reception|ice cream|prom|harvest festival)\b/i },
   { id: 'wellness', words: /\b(wellness|mindfulness|meditation|mental health|self.care|yoga|stress relief|vinyasa|pilates|zen|mindful breathing|wellbeing|well.being|therapy)\b/i },
 ]
 
@@ -95,6 +95,15 @@ export function suggestedEventCategory(event: CategoryCandidate): EventCategory 
   const worshipTitle = /^\s*(?:the\s+)?(?:mass\s+(?:of|at|for|celebrated)\b|(?:daily|student|noon|red|sunday|wednesday|family)\s+(?:noon\s+)?mass\b|mass\s*$)/i.test(event.title)
   if ((careerHost && recruitingTitle) || worshipTitle) return 'other'
   const title = matchesIn(event.title)
+  // A lunchtime talk is an activity format, not necessarily a meal.
+  if (title.length === 1 && title[0] === 'social'
+      && /\b(?:lunch(?:\s*time|time)?|breakfast)\s+(?:conversation|talk|lecture|seminar|discussion)\b/i.test(event.title)) {
+    const main = descriptionMatches(text).filter(category => category !== 'social')
+    if (main.length === 1) return main[0]
+    const venue = venueCategory(event.location ?? '')
+    if (venue && main.includes(venue)) return venue
+  }
+  if (/\badvising\b/i.test(event.title) && /\b(?:college of arts and sciences|academic advising|academic department)\b/i.test(event.hostName)) return 'learning'
   if (title.length === 1) return title[0]
   // Explicit recruiting context is stronger than an incidental snack or venue,
   // but never overrides an otherwise unambiguous activity title.
