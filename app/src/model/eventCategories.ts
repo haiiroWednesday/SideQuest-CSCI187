@@ -85,19 +85,29 @@ function venueCategory(location: string): KnownCategory | undefined {
   return matches.size === 1 ? [...matches][0] : undefined
 }
 
-export function suggestedEventCategory(event: CategoryCandidate): EventCategory {
-  const text = (event.description ?? '').replace(/https?:\/\/\S+/gi, '')
-  if (unrepresentedPurpose.test(event.title)) return 'other'
+/** Purposes the seven categories do not cover: career fairs, recruiting chats, worship, headshots. */
+function outsideTaxonomy(event: CategoryCandidate): boolean {
+  if (unrepresentedPurpose.test(event.title)) return true
   // Career-center coffee chats are explicitly employer engagement, and a Mass
   // remains a worship service even when an award or music is part of it.
   const careerHost = /\bcareer center\b/i.test(event.hostName)
   const recruitingTitle = /\b(coffee chats?|career(?:s)?|job search|internships?)\b/i.test(event.title)
   const worshipTitle = /^\s*(?:the\s+)?(?:mass\s+(?:of|at|for|celebrated)\b|(?:daily|student|noon|red|reunion|sunday|wednesday|family)\s+(?:noon\s+)?mass\b|mass\s*$)/i.test(event.title)
-  if ((careerHost && recruitingTitle) || worshipTitle) return 'other'
-  // Explicit event formats can be more informative than a department name.
-  if (/\bprofessional headshots?\b/i.test(event.title)) return 'other'
-  if (/\b(?:startup|business|venture)\b/i.test(event.title) && /\bdemo day\b/i.test(event.title)) return 'learning'
-  if (/\balumni reception\b/i.test(event.title)) return 'social'
+  return (careerHost && recruitingTitle) || worshipTitle || /\bprofessional headshots?\b/i.test(event.title)
+}
+
+/** Explicit event formats in the title that are more informative than a department name. */
+function formatCategory(title: string): KnownCategory | undefined {
+  if (/\b(?:startup|business|venture)\b/i.test(title) && /\bdemo day\b/i.test(title)) return 'learning'
+  if (/\balumni reception\b/i.test(title)) return 'social'
+  return undefined
+}
+
+export function suggestedEventCategory(event: CategoryCandidate): EventCategory {
+  const text = (event.description ?? '').replace(/https?:\/\/\S+/gi, '')
+  if (outsideTaxonomy(event)) return 'other'
+  const format = formatCategory(event.title)
+  if (format) return format
   const title = matchesIn(event.title)
   // A lunchtime talk is an activity format, not necessarily a meal.
   if (title.length === 1 && title[0] === 'social'
