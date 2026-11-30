@@ -16,7 +16,7 @@ export function MapView({ routes, plannedCount, events, plannedIds, postedIds = 
   plannedCount: number
   events: CampusEvent[]
   plannedIds: string[]
-  /** A place to walk to: the map draws a route from your location (asks for location first). */
+  /** A destination to prepare: the map asks for explicit location consent before tracking. */
   walk?: string | null
   /** A venue to show, from a "Find it on the map" link. */
   focus: string | null

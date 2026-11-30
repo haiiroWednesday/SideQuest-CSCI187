@@ -275,9 +275,10 @@ body.embed .find{margin-right:0!important}
 .me-edge:focus-visible,#zme:focus-visible{outline:3px solid #751728;outline-offset:2px}
 #zme[aria-pressed="true"]{color:#a32035!important}
 #zme[aria-pressed="true"] svg circle{stroke:#d4901c;filter:drop-shadow(0 0 3px rgba(255,205,110,.9))}
-.me-note{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:5;margin:0;max-width:calc(100% - 140px);padding:10px 14px;background:#fffaf2;font:600 14px var(--font-sans,system-ui);color:#302421;box-shadow:0 2px 8px -3px rgba(48,36,33,.5);text-align:center}
-.me-note a{color:#a32035;font-weight:700}
-@media (max-width:899px){.me-note{bottom:150px;max-width:calc(100% - 32px)}}
+.me-note{position:relative;align-self:flex-start;z-index:5;margin:0;width:max-content;max-width:min(520px,100%);padding:10px 14px;background:#fffaf2;font:500 14px/1.35 var(--font-sans,system-ui);color:#302421;box-shadow:0 2px 8px -3px rgba(48,36,33,.5);text-align:left}
+.me-note[hidden]{display:none}
+.me-note b{font:600 13px/1.35 var(--font-sans,system-ui)}
+.me-note a{color:#a32035;font:500 13px var(--font-sans,system-ui)}
 @media (prefers-reduced-motion:reduce){.me-ring,.me-spark{animation:none}.me-ring{display:none}}
 
 /* No headline on the map (Nov 24): on phones the map fills the screen; the places list opens from its own button. */
@@ -304,15 +305,18 @@ body.embed .pills button{min-height:40px;padding:0 12px;font-size:15px}
 .legend.open{z-index:7}
 
 /* The walking note sits under the search box so it never covers the route or the place. */
-.me-note.walking{top:78px;bottom:auto!important;width:max-content;max-width:min(520px,calc(100% - 32px));text-align:left;font-size:14px;line-height:1.35}
+.me-note.walking{max-width:min(520px,100%)}
 .me-note .linkish{all:unset;cursor:pointer;margin-left:6px;font-weight:700;color:#a32035;text-decoration:none}
 .me-note .linkish:focus-visible{outline:3px solid #751728;outline-offset:2px}
 /* Testing Walk there from anywhere (Nov 24): a pretend spot you place yourself, and a walk played for you.
    Nothing about either is stored or sent; both live in this page's memory only. */
-.me-note .nb{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 14px;margin:6px 6px 0 0;border:1.5px solid #a32035;border-radius:3px;background:#fffaf2;color:#a32035;font:700 14px var(--font-sans,system-ui);cursor:pointer;white-space:nowrap;vertical-align:middle}
+.me-note .nb{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 14px;margin:6px 6px 0 0;border:1.5px solid #a32035;border-radius:3px;background:#fffaf2;color:#a32035;font:650 14px var(--font-sans,system-ui);cursor:pointer;white-space:nowrap;vertical-align:middle}
 .me-note .nb.go{background:#a32035;color:#fffaf2}
 .me-note .nb:focus-visible{outline:3px solid #751728;outline-offset:2px}
 .me-note .nbs{display:block}
+.me-note:not(.walking){max-width:min(360px,100%)}
+.me-note .nb{white-space:normal;text-align:center}
+.me-note:not(.walking) .nb{margin-bottom:2px}
 #map.picking{cursor:crosshair}
 .hits{z-index:8}
 .credit{padding:4px 8px}
@@ -350,6 +354,8 @@ body.embed .pills button{min-height:40px;padding:0 12px;font-size:15px}
         <span class="walk-count" id="walkCount" hidden></span>
         <button class="linkish" id="walkClear">Clear the walk</button>
       </div>
+      <!-- Keep GPS controls in the search stack, clear of the bottom-left key. -->
+      <p class="me-note" id="meNote" role="status" hidden></p>
     </div>
     <button class="lab-btn" id="labBtn" aria-expanded="false" aria-controls="labPop">Try</button>
     <div class="lab-pop" id="labPop" hidden>
@@ -380,7 +386,6 @@ body.embed .pills button{min-height:40px;padding:0 12px;font-size:15px}
       <button id="zout" aria-label="Zoom out">−</button>
       <button id="zfit" class="fit" aria-label="Show the whole campus">ALL</button>
     </div>
-    <p class="me-note" id="meNote" role="status" hidden></p>
     <div class="credit">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</div>
   </div>
   <aside class="side" id="side" aria-label="Campus index">
@@ -1273,11 +1278,11 @@ function renderTicket(){
   panel.innerHTML=`<article class="sticker" aria-live="polite"><button class="x" id="tkClose" aria-label="Close ${esc(p.name)}">×</button>
     <div class="stub-top"><div class="stub-num"><b class="${stub.length>3?'long':''}">${esc(stub)}</b><small>${esc(lab)}</small></div><div class="stub-name"><h2>${esc(p.name)}</h2><p>${byline(p)}</p></div></div>
     <div class="tk-body">${DOO[p.label]?`<svg class="tk-doo" viewBox="0 0 100 100" aria-hidden="true"><path d="${DOO[p.label]}"/></svg>`:''}${p.note?`<p class="note">${esc(p.note)}</p>`:''}${facts.length?`<dl class="facts">${facts.map(f=>`<dt>${f[0]}</dt><dd>${f[1]}</dd>`).join('')}</dl>`:''}
-    ${evHere(p)}<div class="actions">${(ME.pretend||ME.on)&&WALK.place!==p?`<button class="sq-plan-button" id="tkWalk">Walk there</button>`:''}${isStart?`<span class="started"><img src="marks/pen-tick.svg" alt="">Starting here. Tap any place.</span>`:`<button class="${S.start?'sq-quiet':'sq-plan-button'}" id="tkStart">${S.start?'Walk from here instead':'Walk from here'}</button>`}</div></div></article>`;
+    ${evHere(p)}<div class="actions">${WALK.place!==p?`<button class="sq-plan-button" id="tkWalk">Walk there</button>`:''}${isStart?`<span class="started"><img src="marks/pen-tick.svg" alt="">Starting here. Tap any place.</span>`:`<button class="${S.start?'sq-quiet':'sq-plan-button'}" id="tkStart">${S.start?'Walk from here instead':'Walk from here'}</button>`}</div></div></article>`;
   grabHint.textContent='Close';
   document.getElementById('tkClose').onclick=()=>select(null);
   const b=document.getElementById('tkStart');if(b)b.onclick=()=>setStart(p);
-  const w=document.getElementById('tkWalk');if(w)w.onclick=()=>walkToPlace(p);
+  const w=document.getElementById('tkWalk');if(w)w.onclick=()=>walkToPlace(p,true);
 }
 function renderQuest(){const q=S.quest;
   panel.innerHTML=`<article class="sticker"><button class="x" id="tkClose" aria-label="Close ${esc(q.name)}">×</button>
@@ -1463,7 +1468,7 @@ function mkDraw(m,el){const {kind,ax,ay,sz,t,mine,dir}=m,col=toneCol(m),ink=mine
   ctx.translate(-ax,0);if(dir>0)body(ax+1,top,sz.w,sz.h,true);else{ctx.translate(ax,0);ctx.scale(-1,1);ctx.translate(-ax,0);}
   ctx.restore();
   if(dir<0&&fk>0){ctx.save();ctx.translate(ax,0);ctx.scale(fk,1);ctx.translate(-ax,0);body(ax-1-sz.w,top,sz.w,sz.h,true);ctx.restore();}}
-function uiBoxes(){const c=cv.getBoundingClientRect(),out=[];document.querySelectorAll('.tools > *, .legend, #zin, #zout, #zfit, .credit, .north').forEach(e=>{const r=e.getBoundingClientRect();if(r.width&&r.height&&getComputedStyle(e).visibility!=='hidden')out.push({x:r.left-c.left-4,y:r.top-c.top-4,w:r.width+8,h:r.height+8});});return out;}
+function uiBoxes(){const c=cv.getBoundingClientRect(),out=[];document.querySelectorAll('.tools > *, .legend, #zin, #zout, #zfit, .credit, .north, #meNote').forEach(e=>{const r=e.getBoundingClientRect();if(r.width&&r.height&&getComputedStyle(e).visibility!=='hidden')out.push({x:r.left-c.left-4,y:r.top-c.top-4,w:r.width+8,h:r.height+8});});return out;}
 function planPins(){const labels=labelBoxes().concat(uiBoxes()),placed=[],out=[];const roomy=!phone()||cam.s>=1;
   const list=[...EV.at].map(([p,l])=>{const f=[...l].sort((a,b)=>(a.at||'').localeCompare(b.at||''))[0];return {p,l,mine:!!f.posted,tone:f.posted?'gold':f.planned?'red':'ink',first:f.at||''};});
   list.sort((a,b)=>b.l.length-a.l.length);
@@ -1525,7 +1530,7 @@ if(EMBED){const st=new URLSearchParams(location.search).get('mk');if(['flag','ti
 /* ---------- you are here: live location and compass heading (extra credit) ---------- */
 // Same projection the map data was built with (scu/build/geo.py): metres from the SW corner,
 // turned 24 degrees so campus sits square, in tenths of a metre.
-const ME={on:false,follow:false,fix:null,acc:0,heading:null,gpsHeading:null,watch:0,first:true,pretend:false};
+const ME={on:false,follow:false,fix:null,acc:0,heading:null,gpsHeading:null,watch:null,generation:0,first:true,pretend:false};
 const OFF_CAMPUS=1500; // metres: farther than this, a walking route from you would be nonsense
 const RAD=Math.PI/180;
 function ll2d(lon,lat){const ix=(lon+121.946)*1e7,iy=(lat-37.3425)*1e7,x=ix*Math.cos(37.349*RAD)*111320/1e7,y=iy*110574/1e7,t=24*RAD;
@@ -1537,38 +1542,64 @@ const meEdge=document.createElement('button');meEdge.type='button';meEdge.classN
 meEdge.innerHTML='<i aria-hidden="true"></i><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9H15M10 4L15 9L10 14" fill="none" stroke="#a32035" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span></span>';
 stage.appendChild(meEdge);
 const meBtn=document.getElementById('zme'),meNoteEl=document.getElementById('meNote');
-function meNote(html){meNoteEl.innerHTML=html||'';meNoteEl.hidden=!html;meNoteEl.dataset.k='';}
+function meNote(html){meNoteEl.innerHTML=html||'';meNoteEl.hidden=!html;meNoteEl.dataset.k='';
+  // The open key sits over the location buttons on a laptop; a route or location message folds it away.
+  if(html&&legend.classList.contains('open')){legend.classList.remove('open');document.getElementById('legendBtn').setAttribute('aria-expanded','false');}}
 const metres=m=>m<1000?`${Math.round(m/10)*10} m`:`${(m/1000).toFixed(m<10000?1:0)} km`;
 function campusGap(){if(!ME.fix)return 0;const[x,y]=ME.fix,b=campBB;const dx=Math.max(b[0]-x,0,x-b[2]),dy=Math.max(b[1]-y,0,y-b[3]);return Math.hypot(dx,dy)/10;}
-function meSync(){meBtn.setAttribute('aria-pressed',String(ME.on&&ME.follow));meBtn.setAttribute('aria-label',ME.on?(ME.follow?'Following you':'Back to where I am'):'Show where I am');}
+function meSync(){meBtn.setAttribute('aria-pressed',String(ME.on&&!!ME.fix&&ME.follow));meBtn.setAttribute('aria-label',ME.on?(ME.fix?(ME.follow?'Following you':'Back to where I am'):'Finding your location'):'Show where I am');}
 function flyToMe(){if(!ME.fix)return;const[x,y]=ME.fix,gap=campusGap();
   if(gap>0&&ME.first){const r=900,bb=[Math.min(campBB[0],x-r),Math.min(campBB[1],y-r),Math.max(campBB[2],x+r),Math.max(campBB[3],y+r)];fitBox(bb,0,true);}
   else flyTo(x/10,y/10,Math.max(cam.s,phone()?2:2.4));ME.first=false;}
-function onFix(pos){const c=pos.coords;ME.fix=ll2d(c.longitude,c.latitude);ME.acc=Math.max(5,c.accuracy||0);
+function onFix(pos){const c=pos.coords;if(!Number.isFinite(c.latitude)||!Number.isFinite(c.longitude)||Math.abs(c.latitude)>90||Math.abs(c.longitude)>180){onErr({code:2});return;}ME.fix=ll2d(c.longitude,c.latitude);ME.acc=Math.max(5,c.accuracy||0);
   if(ME.heading===null&&typeof c.heading==='number'&&!isNaN(c.heading)&&(c.speed||0)>.6)ME.gpsHeading=c.heading;
   const gap=campusGap();VIEW_MARGIN.m=gap>0?gap+250:0;
   if(WALK.place&&gap>OFF_CAMPUS){WALK.pts=null;ME.follow=false;offNote();}
   else if(WALK.place){const mv=WALK.at?Math.hypot(ME.fix[0]-WALK.at[0],ME.fix[1]-WALK.at[1])/10:1e9;if(mv>15)computeWalk();else walkNote();}
-  else if(gap>OFF_CAMPUS)meNote(`You're ${metres(gap)} from campus. <span class="nbs"><button type="button" class="nb" data-act="pick">Pick a spot to start from</button></span>`);
-  else meNote(gap>0?`You're ${metres(gap)} from campus`:'');
-  if(ME.follow){if(ME.first)flyToMe();else{const[x,y]=ME.fix;cam.x=x/10;cam.y=y/10;}}
+  else liveNote();
+  if(ME.follow){if(ME.first){if(WALK.pts)ME.first=false;else flyToMe();}else{const[x,y]=ME.fix;cam.x=x/10;cam.y=y/10;}}
   meEl.hidden=false;meSync();dirty();}
-function onErr(e){if(ME.pretend)return;const pick=` <span class="nbs"><button type="button" class="nb" data-act="pick">Pick a spot to start from</button></span>`;const alone=EMBED?` <a href="${location.pathname}${WALK.place?'?walk='+encodeURIComponent(WALK.place.label):''}" target="_blank" rel="noopener">Open the map on its own</a>`:'';
-  if(e.code===1){ME.on=false;ME.follow=false;meSync();meNote(WALK.place?'Turn on location to get directions.'+alone+pick:'Location is off here.'+alone+pick);}
-  else if(!ME.fix)meNote("Can't find you yet");}
-function onOrient(e){let h=null;
+function resetLocationFix(){ME.fix=null;ME.acc=0;ME.heading=null;ME.gpsHeading=null;ME.first=true;
+  WALK.pts=null;WALK.at=null;WALK.fitted=false;VIEW_MARGIN.m=0;meEl.hidden=true;meEdge.hidden=true;dirty();}
+function stopLocation(){// Invalidate queued callbacks even if a device delivers them after clearWatch.
+  ME.generation++;ME.on=false;ME.follow=false;
+  if(ME.watch!==null&&navigator.geolocation){try{navigator.geolocation.clearWatch(ME.watch);}catch(_){}}
+  ME.watch=null;removeEventListener('deviceorientationabsolute',onOrient);removeEventListener('deviceorientation',onOrient);
+  if(!ME.pretend)resetLocationFix();meSync();}
+function locationPrompt(message='Location off'){meNoteEl.classList.toggle('walking',!!WALK.place);
+  const dest=WALK.place?' Destination: '+esc(WALK.place.label)+'.':'';
+  noteSet('loc|'+message+'|'+dest,`<b>${message}</b>${dest} Your position stays on this map.<span class="nbs">${nb('live','Use my real location',1)}${WALK.place?nb('pick','Pick a preview spot'):''}${WALK.place?nb('stop','Cancel route'):''}</span>`,()=>{});}
+function waitingNote(){meNoteEl.classList.toggle('walking',!!WALK.place);
+  noteSet('loc-wait',`<b>Finding your location…</b> Allow location access in your browser.<span class="nbs">${nb('stoploc','Stop location')}${WALK.place?nb('pick','Pick a preview spot'):''}</span>`,()=>{});}
+function liveNote(){const gap=campusGap();const detail=()=>gap>0?`You're ${metres(gap)} from campus. `:'';
+  const accuracy=()=>`Accuracy about ${Math.round(ME.acc)} m.`;
+  meNoteEl.classList.remove('walking');
+  noteSet('loc-live|'+(gap>OFF_CAMPUS),`<b>Live location active</b> <span data-loc="detail">${detail()}</span><span data-loc="accuracy">${accuracy()}</span><span class="nbs">${nb('stoploc','Stop location')}${gap>OFF_CAMPUS?nb('pick','Pick a preview spot'):''}</span>`,()=>{meNoteEl.querySelector('[data-loc="detail"]').textContent=detail();meNoteEl.querySelector('[data-loc="accuracy"]').textContent=accuracy();});}
+function onErr(e){if(ME.pretend||!ME.on)return;stopLocation();
+  const alone=EMBED?` <a href="${location.pathname}${WALK.place?'?walk='+encodeURIComponent(WALK.place.label):''}" target="_blank" rel="noopener">Open the map on its own</a>`:'';
+  const message=e.code===1?(WALK.place?'Turn on location to get directions.':'Location is off here.'):"Can't find you yet.";
+  meNoteEl.classList.toggle('walking',!!WALK.place);
+  noteSet('loc-error',`<b>${message}</b> ${e.code===1?'Check your browser location permission.':'Try again somewhere with a clearer signal.'}${alone}<span class="nbs">${nb('live','Use my real location',1)}${nb('pick','Pick a spot to start from')}${WALK.place?nb('stop','Cancel route'):''}</span>`,()=>{});}
+function onOrient(e){if(!ME.on||ME.pretend)return;let h=null;
   if(typeof e.webkitCompassHeading==='number'&&!isNaN(e.webkitCompassHeading))h=e.webkitCompassHeading;
   else if((e.absolute||e.type==='deviceorientationabsolute')&&typeof e.alpha==='number')h=360-e.alpha;
   if(h===null)return;h=(h+((screen.orientation&&screen.orientation.angle)||0)+360)%360;ME.heading=h;placeMe();}
 function startMe(){
-  if(ME.pretend)clearPretend();
+  endPick();if(ME.pretend)clearPretend();
   if(ME.on){ME.follow=true;meSync();flyToMe();return;}
-  // iOS asks for the compass only from a tap, so ask before anything awaits.
+  if(!navigator.geolocation){locationPrompt('No location on this device');return;}
+  ME.on=true;ME.follow=true;ME.first=true;const generation=++ME.generation;meSync();waitingNote();
+  // Ask only during a direct user action; no permission prompts on map load or deep links.
   try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function')DeviceOrientationEvent.requestPermission().catch(()=>{});}catch(_){}
   addEventListener('deviceorientationabsolute',onOrient);addEventListener('deviceorientation',onOrient);
-  if(!navigator.geolocation){meNote('No location on this device');return;}
-  ME.on=true;ME.follow=true;ME.first=true;meSync();if(!ME.fix)meNote('Finding you…');
-  ME.watch=navigator.geolocation.watchPosition(onFix,onErr,{enableHighAccuracy:true,maximumAge:2000,timeout:20000});}
+  try{const id=navigator.geolocation.watchPosition(
+    pos=>{if(ME.on&&ME.generation===generation)onFix(pos);},
+    err=>{if(ME.on&&ME.generation===generation)onErr(err);},
+    {enableHighAccuracy:true,maximumAge:2000,timeout:20000});
+    if(ME.on&&ME.generation===generation)ME.watch=id;
+    else navigator.geolocation.clearWatch(id);
+  }catch(_){onErr({code:2});}
+}
 meBtn.addEventListener('click',startMe);
 meEdge.addEventListener('click',()=>{ME.follow=true;ME.first=false;meSync();flyToMe();});
 const stopFollow=()=>{if(ME.follow){ME.follow=false;meSync();}};
@@ -1593,23 +1624,22 @@ const WALK={place:null,run:null,pts:null,m:0,hop:0,join:null,at:null,fitted:fals
 function walkTo(loc){const p=placeFor(loc);
   if(!p){meNote(`Can't find ${esc(String(loc||''))} on our map`);return;}
   walkToPlace(p);}
-function walkToPlace(p){stopSim();
+function walkToPlace(p,requestLocation=false){stopSim();
   WALK.place=p;WALK.run=dijkstra(p);WALK.pts=null;WALK.at=null;WALK.fitted=false;meNoteEl.dataset.k='';
   S.quest=null;S.route=null;S.sel=p;render();
   if(!ME.fix)fitBox(growBB(p.bb,500),phone()?2.3:2.6,true);
   if(ME.pretend){computeWalk();dirty();return;}
-  if(!ME.on)startMe();else computeWalk();
-  if(!ME.fix)meNote('Finding you…');dirty();}
+  if(!ME.on){if(requestLocation)startMe();else locationPrompt();}else if(ME.fix)computeWalk();else waitingNote();dirty();}
 function computeWalk(){const p=WALK.place,run=WALK.run;if(!p||!run||!ME.fix)return;
   if(!ME.pretend&&campusGap()>OFF_CAMPUS){WALK.pts=null;offNote();dirty();return;}
   const[ux,uy]=ME.fix;let best=-1,bc=1e18,bh=0,near=1e18;
   // Join a path near you: never cut across more than 40 m farther than the nearest path point.
   for(let n=0;n<NN;n++){if(run.dist[n]<1e8)near=Math.min(near,Math.hypot(D.gn[2*n]-ux,D.gn[2*n+1]-uy)/10);}
   for(let n=0;n<NN;n++){const d=run.dist[n];if(d>=1e8)continue;const h=Math.hypot(D.gn[2*n]-ux,D.gn[2*n+1]-uy)/10;if(h>near+40)continue;const c=d+2*h;if(c<bc){bc=c;best=n;bh=h;}}
-  if(best<0){WALK.pts=null;meNote(`No path to ${esc(p.label)} from here.`);return;}
+  if(best<0){WALK.pts=null;meNote(`<b>${ME.pretend?'Route preview (simulation)':'Live location active'}</b> No path to ${esc(p.label)} from here.<span class="nbs">${ME.pretend?nb('live','Use my real location'):nb('stoploc','Stop location')}${nb('stop','Cancel route')}</span>`);dirty();return;}
   const pts=[];for(let n=best;n>=0;n=run.prev[n])pts.push(D.gn[2*n],D.gn[2*n+1]);
   WALK.pts=pts;WALK.join=[D.gn[2*best],D.gn[2*best+1]];WALK.hop=bh;WALK.m=run.dist[best]+bh;WALK.at=[ux,uy];
-  ME.follow=false;meSync();
+  meSync();
   if(!WALK.fitted){WALK.fitted=true;fitBox(growBB(bbox(pts.concat([ux,uy],p.bb)),400),phone()?2.6:3,true);}
   walkNote();dirty();}
 const nb=(act,t,go)=>`<button type="button" class="nb${go?' go':''}" data-act="${act}">${t}</button>`;
@@ -1618,11 +1648,12 @@ const nb=(act,t,go)=>`<button type="button" class="nb${go?' go':''}" data-act="$
 function noteSet(key,html,fill){if(meNoteEl.dataset.k!==key||meNoteEl.hidden){meNote(html);meNoteEl.dataset.k=key;}else fill();}
 function walkNote(){const p=WALK.place;if(!p||!WALK.pts)return;meNoteEl.classList.add('walking');
   const hop=()=>WALK.hop>40?`, ${metres(WALK.hop)} of it before you reach a campus path`:'';
-  const btns=SIM.state==='play'?nb('pause','Pause')+nb('stop','Stop'):SIM.state==='pause'?nb('play','Keep walking',1)+nb('stop','Stop'):ME.pretend?nb('walkit','Walk it for me',1)+nb('pick','Move spot')+nb('stop','Stop'):nb('stop','Stop');
-  noteSet(`w|${p.label}|${SIM.state}|${ME.pretend}`,`<b data-w="m">${metres(WALK.m)}</b> to ${esc(p.label)}<span data-w="hop">${hop()}</span>. ${ME.pretend?'From your pretend spot. ':''}Walking times are estimates.<span class="nbs">${btns}</span>`,
-    ()=>{meNoteEl.querySelector('[data-w="m"]').textContent=metres(WALK.m);meNoteEl.querySelector('[data-w="hop"]').textContent=hop();});}
-function offNote(){meNoteEl.classList.add('walking');noteSet('off',`You're off campus. Pick a spot to start from.<span class="nbs">${nb('pick','Pick a spot',1)}${nb('stop','Stop')}</span>`,()=>{});}
-function stopWalk(){stopSim();WALK.place=null;WALK.run=null;WALK.pts=null;WALK.at=null;meNoteEl.classList.remove('walking');meNoteEl.dataset.k='';meNote('');if(S.sel)render();dirty();}
+  const live=nb('live','Use my real location');
+  const btns=SIM.state==='play'?nb('pause','Pause')+nb('stop','Stop')+live:SIM.state==='pause'?nb('play','Keep walking',1)+nb('stop','Stop')+live:ME.pretend?nb('walkit','Preview walking route',1)+nb('pick','Move spot')+nb('stop','Stop')+live:nb('stoploc','Stop location')+nb('stop','Cancel route');
+  noteSet(`w|${p.label}|${SIM.state}|${ME.pretend}`,`<b>${ME.pretend?'Route preview (simulation)':'Live location active'}</b><br><b data-w="m">${metres(WALK.m)}</b> to ${esc(p.label)}<span data-w="hop">${hop()}</span>. ${ME.pretend?'From your pretend spot. ':'<span data-w="accuracy">Accuracy about '+Math.round(ME.acc)+' m.</span> '}Walking times are estimates.<span class="nbs">${btns}</span>`,
+    ()=>{meNoteEl.querySelector('[data-w="m"]').textContent=metres(WALK.m);meNoteEl.querySelector('[data-w="hop"]').textContent=hop();const accuracy=meNoteEl.querySelector('[data-w="accuracy"]');if(accuracy)accuracy.textContent='Accuracy about '+Math.round(ME.acc)+' m.';});}
+function offNote(){meNoteEl.classList.add('walking');noteSet('off',`<b>Live location active</b><br>You're off campus. Pick a spot to start from for a preview.<span class="nbs">${nb('pick','Pick a spot',1)}${nb('stoploc','Stop location')}${nb('stop','Cancel route')}</span>`,()=>{});}
+function stopWalk(){stopSim();if(ME.on)stopLocation();WALK.place=null;WALK.run=null;WALK.pts=null;WALK.at=null;meNoteEl.classList.remove('walking');meNoteEl.dataset.k='';if(!ME.pretend)locationPrompt();if(S.sel)render();dirty();}
 function drawWalk(){const pts=WALK.pts,n=pts.length/2;
   if(WALK.hop>8&&ME.fix){const[a,b]=w2s(ME.fix[0],ME.fix[1]),[c,d]=w2s(WALK.join[0],WALK.join[1]);ctx.save();ctx.strokeStyle=ROUTE_INK;ctx.globalAlpha=.75;ctx.lineWidth=2.2;ctx.setLineDash([2,7]);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();ctx.restore();}
   trail(pts,1);
@@ -1632,7 +1663,7 @@ function drawWalk(){const pts=WALK.pts,n=pts.length/2;
    Off campus, or where the page may not ask for location, you place a pretend "you" on campus. It is
    drawn with a dashed ring and a label so it is never mistaken for your real position. */
 const PICK={on:false};
-function pickSpot(){stopSim();PICK.on=true;cv.classList.add('picking');meNoteEl.classList.add('walking');
+function pickSpot(){stopSim();if(ME.on)stopLocation();PICK.on=true;cv.classList.add('picking');meNoteEl.classList.add('walking');
   noteSet('pick',`Tap a spot on campus to start from, or search a building.<span class="nbs">${nb('cancelpick','Cancel')}</span>`,()=>{});
   if(phone())openSheet(false);if(legend.classList.contains('open')){legend.classList.remove('open');document.getElementById('legendBtn').setAttribute('aria-expanded','false');}
   VIEW_MARGIN.m=0;fitBox(coreBB,0,true);}
@@ -1643,40 +1674,42 @@ function pickAt(x,y){const[wx,wy]=s2w(x,y),b=growBB(campBB,2000);
   const h=hit(x,y);if(h&&h.acc&&h.acc.length){const n=doorNear(h,wx,wy);setPretend(D.gn[2*n],D.gn[2*n+1]);return;}
   setPretend(wx,wy);}
 function doorNear(p,x,y){let b=p.acc[0][0],bd=1e18;for(const[n]of p.acc){const d=Math.hypot(D.gn[2*n]-x,D.gn[2*n+1]-y);if(d<bd){bd=d;b=n;}}return b;}
-function setPretend(x,y){if(ME.watch&&navigator.geolocation){navigator.geolocation.clearWatch(ME.watch);}ME.watch=0;ME.on=false;ME.follow=false;meSync();
+function setPretend(x,y){stopLocation();
   endPick();stopSim();ME.pretend=true;ME.fix=[x,y];ME.acc=0;ME.heading=null;ME.gpsHeading=null;VIEW_MARGIN.m=0;meEl.classList.add('pretend');
   if(WALK.place){WALK.at=null;WALK.fitted=false;computeWalk();}
-  else{meNoteEl.classList.add('walking');noteSet('set',`Pretend spot set. Tap a place, then Walk there.<span class="nbs">${nb('pick','Move spot')}${nb('clear','Clear')}</span>`,()=>{});}
+  else{meNoteEl.classList.add('walking');noteSet('set',`Route preview: pretend spot set. Tap a place, then Walk there.<span class="nbs">${nb('pick','Move spot')}${nb('clear','Clear')}${nb('live','Use my real location')}</span>`,()=>{});}
   if(S.sel)render();dirty();}
-function clearPretend(){stopSim();ME.pretend=false;ME.fix=null;meEl.classList.remove('pretend');}
+function clearPretend(){stopSim();ME.pretend=false;resetLocationFix();meEl.classList.remove('pretend');meSync();}
 
 /* ---------- walk it for me: the dot follows the route at twelve times an easy pace ----------
    The same code as a real walk runs: the route is redrawn after each 15 m and the metres count down.
    With reduced motion the dot jumps 15 m at a time instead of gliding. */
 const SIM={state:'off',path:null,cum:null,d:0,from:null,raf:0,timer:0,t:0,mps:SPEED/60*12};
-function walkIt(again){if(again&&SIM.from){ME.fix=SIM.from.slice();WALK.at=null;computeWalk();}
+function walkIt(again){if(!ME.pretend)return;if(again&&SIM.from){ME.fix=SIM.from.slice();WALK.at=null;computeWalk();}
   if(!WALK.pts||!ME.fix)return;SIM.from=ME.fix.slice();
   const pts=[ME.fix[0],ME.fix[1]].concat(WALK.pts),cum=[0];
   for(let i=1;i<pts.length/2;i++)cum.push(cum[i-1]+Math.hypot(pts[2*i]-pts[2*i-2],pts[2*i+1]-pts[2*i-1])/10);
   SIM.path=pts;SIM.cum=cum;SIM.d=0;simPlay();}
-function simPlay(){SIM.state='play';SIM.t=performance.now();walkNote();
+function simPlay(){if(!ME.pretend)return;SIM.state='play';SIM.t=performance.now();walkNote();
   if(REDUCE)SIM.timer=setInterval(()=>simMove(SIM.d+15),700);else SIM.raf=requestAnimationFrame(simTick);}
 function simTick(now){if(SIM.state!=='play')return;const dt=Math.min(.1,(now-SIM.t)/1000);SIM.t=now;simMove(SIM.d+dt*SIM.mps);if(SIM.state==='play')SIM.raf=requestAnimationFrame(simTick);}
 function simHalt(){cancelAnimationFrame(SIM.raf);clearInterval(SIM.timer);SIM.raf=0;SIM.timer=0;}
 function simPause(){simHalt();SIM.state='pause';walkNote();}
 function stopSim(){simHalt();SIM.state='off';}
-function simMove(d){const c=SIM.cum,L=c[c.length-1];d=Math.min(d,L);SIM.d=d;
+function simMove(d){if(!ME.pretend||SIM.state!=='play')return;const c=SIM.cum,L=c[c.length-1];d=Math.min(d,L);SIM.d=d;
   let i=1;while(i<c.length-1&&c[i]<d)i++;const k=c[i]>c[i-1]?(d-c[i-1])/(c[i]-c[i-1]):1,P=SIM.path;
   ME.fix=[P[2*i-2]+(P[2*i]-P[2*i-2])*k,P[2*i-1]+(P[2*i+1]-P[2*i-1])*k];
   if(L-d<3){arrive();return;}
   const mv=WALK.at?Math.hypot(ME.fix[0]-WALK.at[0],ME.fix[1]-WALK.at[1])/10:1e9;if(mv>15)computeWalk();dirty();}
 function arrive(){simHalt();SIM.state='done';const p=WALK.place;WALK.pts=null;meNoteEl.classList.add('walking');
-  noteSet('done',`<b>You're here.</b> ${esc(p?p.label:'')}<span class="nbs">${nb('again','Walk it again')}${nb('stop','Stop')}</span>`,()=>{});dirty();}
+  noteSet('done',`<b>Preview complete.</b> ${esc(p?p.label:'')}<span class="nbs">${nb('again','Walk it again')}${nb('stop','Stop')}${nb('live','Use my real location')}</span>`,()=>{});dirty();}
 meNoteEl.addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b)return;const a=b.dataset.act;
-  if(a==='stop'){stopWalk();if(ME.pretend){meNoteEl.classList.add('walking');noteSet('set',`Pretend spot set. Tap a place, then Walk there.<span class="nbs">${nb('pick','Move spot')}${nb('clear','Clear')}</span>`,()=>{});}}
+  if(a==='stop'){stopWalk();if(ME.pretend){meNoteEl.classList.add('walking');noteSet('set',`Route preview: pretend spot set. Tap a place, then Walk there.<span class="nbs">${nb('pick','Move spot')}${nb('clear','Clear')}${nb('live','Use my real location')}</span>`,()=>{});}}
+  else if(a==='live')startMe();
+  else if(a==='stoploc'){stopLocation();locationPrompt();}
   else if(a==='pick')pickSpot();
-  else if(a==='cancelpick'){endPick();if(WALK.place&&WALK.pts)walkNote();else if(WALK.place&&!ME.pretend)offNote();else{meNoteEl.dataset.k='';meNote('');}}
-  else if(a==='clear'){clearPretend();meNoteEl.classList.remove('walking');meNoteEl.dataset.k='';meNote('');if(S.sel)render();dirty();}
+  else if(a==='cancelpick'){endPick();if(WALK.place&&WALK.pts)walkNote();else if(ME.pretend)noteSet('set',`Route preview: pretend spot set. Tap a place, then Walk there.<span class="nbs">${nb('pick','Move spot')}${nb('clear','Clear')}${nb('live','Use my real location')}</span>`,()=>{});else locationPrompt();}
+  else if(a==='clear'){clearPretend();locationPrompt();if(S.sel)render();dirty();}
   else if(a==='walkit')walkIt();
   else if(a==='pause')simPause();
   else if(a==='play')simPlay();
@@ -1684,7 +1717,8 @@ meNoteEl.addEventListener('click',e=>{const b=e.target.closest('button[data-act]
 /* ---------- start ---------- */
 let lastPhone=phone();
 addEventListener('resize',()=>{resize();if(phone()!==lastPhone){lastPhone=phone();buildLabels();}});
-resize();recolor();paintPlaces();buildLabels();labSync();render();fitBox(coreBB,0,false);dirty();fromHash();
+resize();recolor();paintPlaces();buildLabels();labSync();render();fitBox(coreBB,0,false);dirty();fromHash();locationPrompt();
+addEventListener('pagehide',()=>{if(ME.on){stopLocation();locationPrompt();}});
 if(EMBED&&parent!==window)parent.postMessage({type:'sq-map-ready'},location.origin);
 {const w=new URLSearchParams(location.search).get('walk');if(w&&!EMBED)setTimeout(()=>walkTo(w),300);}
 window.__map={hoursAt,openNowAt,EV,FIT,MK,MUTE,ROUTE_INK,routeShown,ME,WALK,SIM,PICK,walkTo,stopWalk,pickSpot,setPretend,walkIt,ll2d,S,cam,PL,select,setStart,setMins,fitBox,LB,D,LAB,setLab,QUESTS,openQuest,applyTheme,THEMES,paintPlaces};
