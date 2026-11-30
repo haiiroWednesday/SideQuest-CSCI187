@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { suggestedEventCategory, type EventCategory } from '../src/model/eventCategories'
 
 type Row = [title: string, hostName: string, location: string, description: string, acceptable: EventCategory[], previous: EventCategory]
@@ -66,5 +67,47 @@ describe('exploratory category quality (aggregate, not exact label per event)', 
     expect(after.correct).toBeGreaterThanOrEqual(before.correct)
     expect(after.wrongSpecific).toBeLessThanOrEqual(before.wrongSpecific)
     expect(after.missedSpecific).toBeLessThanOrEqual(before.missedSpecific)
+  })
+})
+
+// Source-linked development samples: aggregate thresholds, never exact event-label assertions.
+const sampleFloors = [
+  {
+    "file": "event-category-new-sample.json",
+    "n": 52,
+    "correct": 52,
+    "wrongSpecific": 0,
+    "missedSpecific": 0
+  },
+  {
+    "file": "event-category-fresh-sample-2.json",
+    "n": 49,
+    "correct": 48,
+    "wrongSpecific": 0,
+    "missedSpecific": 1
+  },
+  {
+    "file": "event-category-fresh-sample-3.json",
+    "n": 22,
+    "correct": 18,
+    "wrongSpecific": 3,
+    "missedSpecific": 1
+  }
+]
+
+describe('source-linked category quality floors', () => {
+  it.each(sampleFloors)('preserves aggregate quality on $file', floor => {
+    const { records } = JSON.parse(readFileSync(new URL('../../docs/evidence/' + floor.file, import.meta.url), 'utf8')) as {
+      records: { title: string; hostName: string; location: string; description: string; acceptable: EventCategory[] }[]
+    }
+    expect(records).toHaveLength(floor.n)
+    const results = records.map(row => ({ row, predicted: suggestedEventCategory(row) }))
+    const correct = results.filter(({ row, predicted }) => row.acceptable.includes(predicted)).length
+    const wrongSpecific = results.filter(({ row, predicted }) => predicted !== 'other' && !row.acceptable.includes(predicted)).length
+    const missedSpecific = results.filter(({ row, predicted }) => predicted === 'other' && !row.acceptable.includes('other')).length
+    console.info('Category sample', floor.file, { correct, wrongSpecific, missedSpecific, mismatches: results.filter(({ row, predicted }) => !row.acceptable.includes(predicted)).map(({ row, predicted }) => ({ title: row.title, acceptable: row.acceptable, predicted })) })
+    expect(correct).toBeGreaterThanOrEqual(floor.correct)
+    expect(wrongSpecific).toBeLessThanOrEqual(floor.wrongSpecific)
+    expect(missedSpecific).toBeLessThanOrEqual(floor.missedSpecific)
   })
 })
