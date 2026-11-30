@@ -99,7 +99,16 @@ export function SideQuestHeader({
   return (
     <header className="sq-masthead">
       <div className="sq-masthead-inner">
-        <a className="sq-brand" href={routes.discover ?? '/discover-preview.html'}>
+        <a className="sq-brand" href={routes.discover ?? '/discover-preview.html'} onClick={event => {
+          // Cyn (Nov 30): the logo reloads the page and opens Discover. A new tab or window works as a normal link.
+          if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+          event.preventDefault()
+          const target = new URL(event.currentTarget.href, window.location.href)
+          if (target.pathname === window.location.pathname && target.search === window.location.search) {
+            if (window.location.hash !== target.hash) window.history.replaceState(null, '', target.hash || window.location.pathname)
+            window.location.reload()
+          } else window.location.assign(target.href)
+        }}>
           <img src={logoUrl} alt="SideQuest" width={158} height={86} />
         </a>
         <nav aria-label="SideQuest primary" className="sq-nav">
