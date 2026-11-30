@@ -131,9 +131,13 @@ async function fetchSnapshot(fetcher: typeof fetch): Promise<{ events: Map<strin
 
   const first = await read(1)
   const rest = await Promise.all(Array.from({ length: Math.max(0, first.pages - 1) }, (_, index) => read(index + 2)))
-  if (rest.some(page => page.pages !== first.pages || page.total !== first.total || page.perPage !== first.perPage)) {
+  // LiveWhale caches each page on its own for up to ~17 minutes, and the "+45 days" window moves,
+  // so pages read together can disagree on the total by an event or two. Up to one page of drift is
+  // accepted: a row may then sit on two neighbouring pages (kept once) or be missed until the next read.
+  if (rest.some(page => page.perPage !== first.perPage || Math.abs(page.total - first.total) > first.perPage)) {
     throw new Error('SCU calendar changed during pagination')
   }
+  const drifted = rest.some(page => page.total !== first.total)
   const occurrencePages = new Map<string, number>()
   for (const [pageIndex, page] of [first, ...rest].entries()) {
     for (const value of page.rows) {
@@ -142,7 +146,7 @@ async function fetchSnapshot(fetcher: typeof fetch): Promise<{ events: Map<strin
       if (!occurrence || typeof row.date_iso !== 'string') continue
       const key = JSON.stringify([occurrence.id, row.date_iso])
       const earlier = occurrencePages.get(key)
-      if (earlier !== undefined && earlier !== pageIndex) {
+      if (earlier !== undefined && earlier !== pageIndex && !(drifted && Math.abs(earlier - pageIndex) === 1)) {
         throw new Error('SCU calendar repeated an occurrence across pages')
       }
       occurrencePages.set(key, pageIndex)

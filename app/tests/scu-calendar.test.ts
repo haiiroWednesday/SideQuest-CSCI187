@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createScuCalendarCatalog, SCU_CALENDAR_FEED, withScuCalendar } from '../server/scuCalendar'
 import type { CampusEvent, EventCatalogPort } from '../src/model/eventCatalog'
+import { scuCalendarId } from '../src/model/scuCalendarId'
 
 const startClock = Date.parse('2026-11-24T18:00:00Z')
 const postedEvent: CampusEvent = {
@@ -106,7 +107,7 @@ describe('official SCU calendar', () => {
 
   it.each([
     ['a short page', () => page([], 2, { total: 4, perPage: 2 })],
-    ['a changed total across pages', () => page([row(13)], 2, { total: 3, perPage: 2 })],
+    ['a total that moved by more than a page', () => page([row(13)], 2, { total: 7, perPage: 2 })],
     ['a repeated occurrence on two full pages', () => page([row(11), row(13)], 2, { total: 4, perPage: 2 })],
     ['an oversized response', () => new Response(' '.repeat(2_000_001))],
   ])('keeps the last complete snapshot after receiving %s', async (_reason, secondPage) => {
@@ -120,6 +121,17 @@ describe('official SCU calendar', () => {
     await refresh()
     expect(await catalog.listUpcoming()).toEqual(previous)
     expect(publish).toHaveBeenCalledTimes(1)
+  })
+
+  it('accepts pages whose cached totals drifted by an event, keeping a row repeated across the seam once', async () => {
+    const { catalog, fetcher, refresh } = setup()
+    // Page 1 was cached when 4 events were listed; page 2 is fresher after one ended, so row 12 moved onto it.
+    fetcher.mockResolvedValueOnce(page([row(11), row(12)], 1, { total: 4, perPage: 2 }))
+      .mockResolvedValueOnce(page([row(12)], 2, { total: 3, perPage: 2 }))
+    await refresh()
+    const ids = (await catalog.listUpcoming()).map(event => event.id)
+    expect(ids).toHaveLength(3)
+    expect(ids).toEqual(expect.arrayContaining([scuCalendarId(11), scuCalendarId(12), postedEvent.id]))
   })
 
   it('leaves unconfigured catalogs and the local posting mode alone', () => {
