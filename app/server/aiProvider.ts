@@ -33,8 +33,9 @@ export async function noteProviderProblem(where: string, response: Response | nu
       const message = err && typeof err.message === 'string' ? err.message.replace(/sk-[\w-]+|hf_\w+|gsk_\w+/g, '[key]').slice(0, 160) : ''
       console.warn(`AI provider (${where}): HTTP ${response.status} ${code} ${message}`.trim())
     } else if (data && typeof data === 'object') {
-      const d = data as { status?: unknown; incomplete_details?: { reason?: unknown } }
-      console.warn(`AI provider (${where}): response status ${String(d.status)} ${String(d.incomplete_details?.reason ?? '')}`.trim())
+      const d = data as { status?: unknown; incomplete_details?: { reason?: unknown }; error?: { code?: unknown; message?: unknown } | null }
+      const err = d.error && typeof d.error === 'object' ? `${String(d.error.code ?? '')} ${typeof d.error.message === 'string' ? d.error.message.replace(/sk-[\w-]+|hf_\w+|gsk_\w+/g, '[key]').slice(0, 200) : ''}` : ''
+      console.warn(`AI provider (${where}): response status ${String(d.status)} ${String(d.incomplete_details?.reason ?? '')} ${err}`.trim())
     }
   } catch { /* logging never breaks the request */ }
 }
