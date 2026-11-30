@@ -25,11 +25,11 @@ type KnownCategory = Exclude<EventCategory, 'other'>
 // Keep established title precedence and recognize common published activity terms.
 // No network calls, inferred tags or stored category guesses.
 const rules: ReadonlyArray<{ id: Exclude<EventCategory, 'other'>; words: RegExp }> = [
-  { id: 'arts', words: /\b(art|arts|painting|drawing|ceramics|poetry|poem|film|cinema|theater|theatre|music|concert|choir|singing|dance|dancing|exhibition|gallery|photography|orchestra|jazz|performance|recital|exhibit|museum|performing arts|one.act)\b/i },
+  { id: 'arts', words: /\b(art|arts|painting|drawing|ceramics|poetry|poem|film|cinema|theater|theatre|music|concert|choir|singing|dance|dancing|exhibition|gallery|photography|orchestra|jazz|performance|recital|comedy|improv|movie|crafting|exhibit|museum|performing arts|one.act)\b/i },
   { id: 'sports', words: /\b(sport|sports|soccer|basketball|tennis|volleyball|football|baseball|hiking|hike|climbing|running|cycling|outdoors|swimming|yoga outdoors|fitness run|water polo|softball|athletics|zumba|strength training|pump strength|weightlifting|pickleball|badminton|cardio|aerobics|resistance training|strength and conditioning|nba|wnba|golden state warriors|utah jazz)\b/i },
-  { id: 'learning', words: /\b(stem|science|physics|chemistry|biology|engineering|robotics|coding|programming|computer|mathematics|math|lecture|seminar|research|hackathon|workshop|academic|astronomy|ai|artificial intelligence|academic advising|peer advising|group advising|presentation|publishing|lightning talks)\b/i },
+  { id: 'learning', words: /\b(stem|science|physics|chemistry|biology|engineering|robotics|coding|programming|computer|mathematics|math|lecture|seminar|research|hackathon|workshop|academic|astronomy|ai|artificial intelligence|academic advising|peer advising|group advising|presentation|publishing|lightning talks|guest speaker|scholarly|library resources)\b/i },
   { id: 'service', words: /\b(volunteer|volunteering|charity|donation|donate|community service|mutual aid|environmental|sustainability|clean.?up|fundraiser|service project|food pantry|pantry|food bank|food drive|glean|gleaning|compost|composting|food insecurity)\b/i },
-  { id: 'social', words: /\b(food|dinner|lunch|breakfast|brunch|pizza|coffee|tea|potluck|mixer|meetup|social|game night|board games|celebration|party|cooking|baking|boba|donuts|doughnuts|snacks|study break|sweet treats|treats)\b/i },
+  { id: 'social', words: /\b(food|dinner|lunch|breakfast|brunch|pizza|coffee|tea|potluck|mixer|meetup|social|game night|board games|celebration|party|cooking|baking|boba|donuts|doughnuts|snacks|study break|sweet treats|treats|bbq|barbecue|picnic|reception|ice cream)\b/i },
   { id: 'wellness', words: /\b(wellness|mindfulness|meditation|mental health|self.care|yoga|stress relief|vinyasa|pilates|zen|mindful breathing|wellbeing|well.being|therapy)\b/i },
 ]
 
@@ -88,6 +88,12 @@ function venueCategory(location: string): KnownCategory | undefined {
 export function suggestedEventCategory(event: CategoryCandidate): EventCategory {
   const text = (event.description ?? '').replace(/https?:\/\/\S+/gi, '')
   if (unrepresentedPurpose.test(event.title)) return 'other'
+  // Career-center coffee chats are explicitly employer engagement, and a Mass
+  // remains a worship service even when an award or music is part of it.
+  const careerHost = /\bcareer center\b/i.test(event.hostName)
+  const recruitingTitle = /\b(coffee chats?|career(?:s)?|job search|internships?)\b/i.test(event.title)
+  const worshipTitle = /^\s*(?:the\s+)?(?:mass\s+(?:of|at|for|celebrated)\b|(?:daily|student|noon|red|sunday|wednesday|family)\s+(?:noon\s+)?mass\b|mass\s*$)/i.test(event.title)
+  if ((careerHost && recruitingTitle) || worshipTitle) return 'other'
   const title = matchesIn(event.title)
   if (title.length === 1) return title[0]
   // Explicit recruiting context is stronger than an incidental snack or venue,

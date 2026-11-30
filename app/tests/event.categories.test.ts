@@ -91,3 +91,16 @@ describe('category correctness boundaries', () => {
     expect(suggestedEventCategory({ title: 'Food pantry shift', hostName: '', description: 'Lunch provided.' })).toBe('service')
   })
 })
+
+describe('purpose-aware context', () => {
+  it('uses career context for employer coffee chats but preserves ordinary social gatherings', () => {
+    expect(suggestedEventCategory({ title: 'Employer Coffee Chat', hostName: 'Career Center', description: 'Meet company staff.' })).toBe('other')
+    expect(suggestedEventCategory({ title: 'Coffee Chat', hostName: 'Residence Hall Council' })).toBe('social')
+    expect(suggestedEventCategory({ title: 'AI research seminar', hostName: 'Career Center' })).toBe('learning')
+  })
+  it('distinguishes worship from scientific mass and social activities from background music', () => {
+    expect(suggestedEventCategory({ title: 'The Red Mass', hostName: '', description: 'Award presentation.' })).toBe('other')
+    expect(suggestedEventCategory({ title: 'Physics: mass of a particle', hostName: '' })).toBe('learning')
+    expect(suggestedEventCategory({ title: 'Community BBQ', hostName: '', description: 'Live music and games.' })).toBe('social')
+  })
+})
