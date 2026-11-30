@@ -19,7 +19,7 @@ for (const width of [390, 1280]) {
     await btn.click()
     await expect(page.locator('.me-dot')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Following you' })).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.locator('#meNote')).toBeHidden()
+    await expect(page.locator('#meNote')).toContainText('Live location active')
     // The dot sits within 80 m of the church on the map's own projection.
     const d = await page.evaluate(() => { const m = (window as any).__map, p = m.PL.find((x: any) => x.label === 'Mission Church'); return Math.hypot(m.ME.fix[0] - p.xy[0], m.ME.fix[1] - p.xy[1]) / 10 })
     expect(d).toBeLessThan(80)
@@ -47,7 +47,7 @@ test('off campus: the map widens to show both, says how far, and an edge tag poi
   await page.setViewportSize({ width: 390, height: 860 })
   await page.goto('/map/index.html')
   await page.getByRole('button', { name: 'Show where I am' }).click()
-  await expect(page.locator('#meNote')).toHaveText(/^You're (\d+ m|\d\.\d km) from campus$/)
+  await expect(page.locator('#meNote')).toContainText(/You're (\d+ m|\d\.\d km) from campus/)
   await page.waitForTimeout(900)
   await expect(page.locator('.me-dot')).toBeVisible()
   await page.screenshot({ path: info.outputPath('off-campus-fit.png') })
@@ -85,4 +85,45 @@ test('the phone map fills the width, keeps only search and kinds on top, and the
   await fr.getByRole('button', { name: 'Key' }).click()
   await expect(fr.locator('#legend')).toContainText('In My Schedule')
   await expect(fr.getByRole('button', { name: 'Show where I am' })).toBeVisible()
+})
+
+test('location is opt-in; stop invalidates queued fixes even when the watch ID is zero @cross-browser', async ({ page }) => {
+  await page.addInitScript(() => {
+    const fixture = { calls: 0, cleared: [] as number[], fix: null as PositionCallback | null, error: null as PositionErrorCallback | null }
+    Object.assign(window, { geoFixture: fixture })
+    Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
+      watchPosition(ok: PositionCallback, error: PositionErrorCallback) { fixture.calls++; fixture.fix = ok; fixture.error = error; return 0 },
+      clearWatch(id: number) { fixture.cleared.push(id) },
+    } })
+  })
+  await page.goto('/map/index.html?walk=Ricard%20Observatory')
+  await expect(page.locator('#meNote')).toContainText('Destination: Ricard Observatory')
+  expect(await page.evaluate(() => (window as any).geoFixture.calls)).toBe(0)
+  await page.getByRole('button', { name: 'Use my real location' }).click()
+  await expect(page.locator('#meNote')).toContainText('Finding your location')
+  await page.evaluate(p => (window as any).geoFixture.fix({ coords: { ...p, accuracy: 15, heading: null, speed: null } }), MISSION)
+  await expect(page.locator('#meNote')).toContainText('Live location active')
+  await expect.poll(() => page.evaluate(() => (window as any).__map.WALK.pts?.length ?? 0)).toBeGreaterThan(0)
+  const before = await page.evaluate(() => (window as any).__map.WALK.at)
+  await page.evaluate(p => (window as any).geoFixture.fix({ coords: { ...p, accuracy: 15, heading: null, speed: null } }), { latitude: MISSION.latitude + .0003, longitude: MISSION.longitude })
+  await expect.poll(() => page.evaluate(() => (window as any).__map.WALK.at)).not.toEqual(before)
+  expect(await page.evaluate(() => (window as any).__map.ME.follow)).toBe(true)
+  await page.getByRole('button', { name: 'Stop location' }).click()
+  await expect(page.locator('#meNote')).toContainText('Location off')
+  expect(await page.evaluate(() => (window as any).geoFixture.cleared)).toContain(0)
+  await page.evaluate(p => (window as any).geoFixture.fix({ coords: { ...p, accuracy: 15 } }), MISSION)
+  expect(await page.evaluate(() => ({ fix: (window as any).__map.ME.fix, route: (window as any).__map.WALK.pts }))).toEqual({ fix: null, route: null })
+  await expect(page.locator('.me-dot')).toBeHidden()
+  // Selecting a preview does not start GPS; switching back explicitly does.
+  await page.evaluate(() => { const m = (window as any).__map, p = m.PL.find((x: any) => x.label === 'Benson'); m.setPretend(p.xy[0], p.xy[1]) })
+  await expect(page.locator('#meNote')).toContainText('Route preview (simulation)')
+  await page.getByRole('button', { name: 'Preview walking route' }).click()
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
+  await page.getByRole('button', { name: 'Use my real location' }).click()
+  await expect(page.locator('#meNote')).toContainText('Finding your location')
+  expect(await page.evaluate(() => ({ preview: (window as any).__map.ME.pretend, simulation: (window as any).__map.SIM.state, calls: (window as any).geoFixture.calls }))).toEqual({ preview: false, simulation: 'off', calls: 2 })
+  await page.evaluate(() => (window as any).geoFixture.error({ code: 1 }))
+  await expect(page.locator('#meNote')).toContainText('Turn on location to get directions.')
+  expect(await page.evaluate(() => (window as any).__map.ME.on)).toBe(false)
+  await expect(page.locator('.me-dot')).toBeHidden()
 })
