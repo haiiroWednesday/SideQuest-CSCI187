@@ -275,9 +275,10 @@ body.embed .find{margin-right:0!important}
 .me-edge:focus-visible,#zme:focus-visible{outline:3px solid #751728;outline-offset:2px}
 #zme[aria-pressed="true"]{color:#a32035!important}
 #zme[aria-pressed="true"] svg circle{stroke:#d4901c;filter:drop-shadow(0 0 3px rgba(255,205,110,.9))}
-.me-note{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:5;margin:0;max-width:calc(100% - 140px);padding:10px 14px;background:#fffaf2;font:600 14px var(--font-sans,system-ui);color:#302421;box-shadow:0 2px 8px -3px rgba(48,36,33,.5);text-align:center}
-.me-note a{color:#a32035;font-weight:700}
-@media (max-width:899px){.me-note{bottom:150px;max-width:calc(100% - 32px)}}
+.me-note{position:relative;align-self:flex-start;z-index:5;margin:0;width:max-content;max-width:min(520px,100%);padding:10px 14px;background:#fffaf2;font:500 14px/1.35 var(--font-sans,system-ui);color:#302421;box-shadow:0 2px 8px -3px rgba(48,36,33,.5);text-align:left}
+.me-note[hidden]{display:none}
+.me-note b{font:600 13px/1.35 var(--font-sans,system-ui)}
+.me-note a{color:#a32035;font:500 13px var(--font-sans,system-ui)}
 @media (prefers-reduced-motion:reduce){.me-ring,.me-spark{animation:none}.me-ring{display:none}}
 
 /* No headline on the map (Nov 24): on phones the map fills the screen; the places list opens from its own button. */
@@ -304,16 +305,16 @@ body.embed .pills button{min-height:40px;padding:0 12px;font-size:15px}
 .legend.open{z-index:7}
 
 /* The walking note sits under the search box so it never covers the route or the place. */
-.me-note.walking{top:78px;bottom:auto!important;width:max-content;max-width:min(520px,calc(100% - 32px));text-align:left;font-size:14px;line-height:1.35}
+.me-note.walking{max-width:min(520px,100%)}
 .me-note .linkish{all:unset;cursor:pointer;margin-left:6px;font-weight:700;color:#a32035;text-decoration:none}
 .me-note .linkish:focus-visible{outline:3px solid #751728;outline-offset:2px}
 /* Testing Walk there from anywhere (Nov 24): a pretend spot you place yourself, and a walk played for you.
    Nothing about either is stored or sent; both live in this page's memory only. */
-.me-note .nb{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 14px;margin:6px 6px 0 0;border:1.5px solid #a32035;border-radius:3px;background:#fffaf2;color:#a32035;font:700 14px var(--font-sans,system-ui);cursor:pointer;white-space:nowrap;vertical-align:middle}
+.me-note .nb{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 14px;margin:6px 6px 0 0;border:1.5px solid #a32035;border-radius:3px;background:#fffaf2;color:#a32035;font:650 14px var(--font-sans,system-ui);cursor:pointer;white-space:nowrap;vertical-align:middle}
 .me-note .nb.go{background:#a32035;color:#fffaf2}
 .me-note .nb:focus-visible{outline:3px solid #751728;outline-offset:2px}
 .me-note .nbs{display:block}
-.me-note:not(.walking){left:12px;transform:none;max-width:min(360px,calc(100% - 96px));text-align:left}
+.me-note:not(.walking){max-width:min(360px,100%)}
 .me-note .nb{white-space:normal;text-align:center}
 .me-note:not(.walking) .nb{margin-bottom:2px}
 #map.picking{cursor:crosshair}
@@ -353,6 +354,8 @@ body.embed .pills button{min-height:40px;padding:0 12px;font-size:15px}
         <span class="walk-count" id="walkCount" hidden></span>
         <button class="linkish" id="walkClear">Clear the walk</button>
       </div>
+      <!-- Keep GPS controls in the search stack, clear of the bottom-left key. -->
+      <p class="me-note" id="meNote" role="status" hidden></p>
     </div>
     <button class="lab-btn" id="labBtn" aria-expanded="false" aria-controls="labPop">Try</button>
     <div class="lab-pop" id="labPop" hidden>
@@ -383,7 +386,6 @@ body.embed .pills button{min-height:40px;padding:0 12px;font-size:15px}
       <button id="zout" aria-label="Zoom out">−</button>
       <button id="zfit" class="fit" aria-label="Show the whole campus">ALL</button>
     </div>
-    <p class="me-note" id="meNote" role="status" hidden></p>
     <div class="credit">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</div>
   </div>
   <aside class="side" id="side" aria-label="Campus index">
