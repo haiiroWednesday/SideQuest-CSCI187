@@ -86,8 +86,12 @@ export function onePick(fitting: readonly TimedPlace[], window: Window, plans: r
     const w = walkBetween(from.location, e.location)
     return w.status === 'ready' ? w.minutes : null
   }
-  const ranked = inside.map(event => ({ event, walk: walkOf(event) })).sort((a, b) =>
-    (a.walk ?? Infinity) - (b.walk ?? Infinity) || toMin(a.event.start) - toMin(b.event.start) || a.event.title.localeCompare(b.event.title))
+  // Reachable on time first: an event that starts before you can walk there from the plan before
+  // still fits your free time (walks never decide a fit), it just isn't the one to suggest.
+  const late = (e: TimedPlace, walk: number | null) => from !== null && walk !== null && toMin(e.start) < toMin(from.end) + walk
+  const ranked = inside.map(event => { const walk = walkOf(event); return { event, walk, late: late(event, walk) } }).sort((a, b) =>
+    Number(a.late) - Number(b.late) || (a.walk ?? Infinity) - (b.walk ?? Infinity) ||
+    toMin(a.event.start) - toMin(b.event.start) || a.event.title.localeCompare(b.event.title))
   const best = ranked[0]
   const soonest = Math.min(...inside.map(e => toMin(e.start)))
   const startsFirst = toMin(best.event.start) === soonest
@@ -95,7 +99,8 @@ export function onePick(fitting: readonly TimedPlace[], window: Window, plans: r
   if (best.walk !== null && from) {
     // Measured from the plan before this free time, and said so: "closest to you" would sound like location tracking.
     const walk = best.walk === 0 ? `Same building as ${from.title}` : `${best.walk} min walk from ${from.title}`
-    reason = startsFirst && inside.length > 1 ? `Starts first. ${walk}` : walk
+    const lateBy = toMin(from.end) + best.walk - toMin(best.event.start)
+    reason = best.late ? `${walk}. You'd arrive ${lateBy} min late` : startsFirst && inside.length > 1 ? `Starts first. ${walk}` : walk
   } else {
     reason = inside.length > 1 ? 'Starts first in this free time' : 'The one event that fits this free time'
   }

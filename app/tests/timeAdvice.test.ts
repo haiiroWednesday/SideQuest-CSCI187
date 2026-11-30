@@ -78,6 +78,26 @@ describe('one pick per free stretch', () => {
     expect(onePick([ev('x', 'Late', 'Benson', '16:30', '17:30')], window, [])).toBeNull()
     expect(onePick([], window, [])).toBeNull()
   })
+  it('suggests an event you can reach on time before a closer one that starts too soon', () => {
+    // Free from 12:00 right after a class across campus: the noon event fits the time, but you can't be there at noon.
+    const garden = ev('g', 'Garden shift', 'Forge Garden', '11:00', '12:00')
+    const noon = ev('b', 'Noon talk', 'Benson', '12:00', '13:00')
+    const later = ev('l', 'Ethics panel', 'Swig', '14:00', '15:00')
+    const walkTo = (to: string) => { const w = walkBetween('Forge Garden', to); return w.status === 'ready' ? w.minutes : -1 }
+    expect(walkTo('Benson')).toBeGreaterThan(0)
+    expect(walkTo('Swig')).toBeGreaterThan(walkTo('Benson'))
+    const pick = onePick([noon, later], window, [garden])!
+    expect(pick.event.id).toBe('l')
+    expect(pick.reason).toBe(`${walkTo('Swig')} min walk from Garden shift`)
+  })
+  it('says plainly when every event starts before you can get there', () => {
+    const garden = ev('g', 'Garden shift', 'Forge Garden', '11:00', '12:00')
+    const noon = ev('b', 'Noon talk', 'Benson', '12:00', '13:00')
+    const w = walkBetween('Forge Garden', 'Benson'), m = w.status === 'ready' ? w.minutes : 0
+    const pick = onePick([noon], window, [garden])!
+    expect(pick.event.id).toBe('b')
+    expect(pick.reason).toBe(`${m} min walk from Garden shift. You'd arrive ${m} min late`)
+  })
 })
 function pickClosest(list: TimedPlace[], from: string) {
   return list.map(e => ({ e, w: (walkBetween(from, e.location) as { minutes: number }).minutes }))
