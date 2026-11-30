@@ -63,8 +63,11 @@ for t in "$here"/*.sql; do
   [[ "$SKIP_TESTS" == *" $name "* ]] && { echo "-- skip tests/$name (hosted editor only)"; continue; }
   db="${prefix}_t$((n++))"; created+=("$db"); copy_db "$db"
   # Review-only intake SQL must exist in this throwaway copy, never in the live template.
-  if [[ "$name" == "campus_intake_publication.sql" ]]; then
+  if [[ "$name" == "campus_intake_publication.sql" || "$name" == "campus_intake_references.sql" ]]; then
     run "$db" "$root/review/campus_intake_publication.sql"
+  fi
+  if [[ "$name" == "campus_intake_references.sql" ]]; then
+    run "$db" "$root/proposals/20261120000000_group_plan_storage_REVIEW_ONLY.sql"
   fi
   echo "== tests/$name"; run "$db" "$t"; drop_db "$db"
 done
