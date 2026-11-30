@@ -370,11 +370,12 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
           onStatus={someday.setStatus} onRecover={someday.recover}
           onPlan={id => { void plans.add(id) }}
         />
-      ) : page === 'login' && emailAuth && !groupSession && !signedIn ? (
+      ) : (page === 'login' || (page === 'post' && connection.postingRequiresSignIn)) && emailAuth?.enabled && !account ? (
         <GroupEmailLoginView routes={routes} busy={emailAuth.busy} accounts={emailAuth.accounts === true}
           error={emailAuth.error} message={emailAuth.message}
           requestCode={emailAuth.requestCode} verifyCode={emailAuth.verifyCode}
-          onSuccess={() => { window.location.hash = emailAuth.accounts ? '#schedule' : '#groups' }} />
+          posting={page === 'post'}
+          onSuccess={() => { window.location.hash = page === 'post' ? '#post' : emailAuth.accounts ? '#schedule' : '#groups' }} />
       ) : page === 'groups' && designReview && !groupSession ? (
         designKit ? <designKit.GroupsPage events={events.events} routes={routes} plannedCount={plans.schedule.ids.length} plannedIds={plans.schedule.ids} /> : null
       ) : page === 'groups' && groupSession && groupClient ? (
@@ -413,7 +414,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
             <section className="sq-post-panel" aria-labelledby="post-heading">
               <h1 id="post-heading">Post an event</h1>
               <p>Share a campus activity. Dates and times use California time.{!connection.shared && ' Posts are saved in this browser only.'}</p>
-              <EmbeddedPostEventForm connection={connection} now={now}
+              {connection.postingRequiresSignIn && !account ? <p role="status">Sign-in is unavailable right now. Posting requires a verified SCU account.</p> : <EmbeddedPostEventForm connection={connection} now={now}
                 onPosted={posted => {
                   setPostedIds(addPostedId(posted.id))
                   const shown = events.refresh()
@@ -422,7 +423,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
                     setNotice({ key: `posted-${posted.id}`, text: 'Your event is posted.', bird: true })
                     openFromMap(posted.id)
                   })
-                }} openOnPost={look} />
+                }} openOnPost={look} />}
               <a className="sq-text-link sq-post-back" href="#discover">Back to Discover</a>
             </section>
           </main>

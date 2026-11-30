@@ -1,7 +1,7 @@
 // Same-origin port. Database credentials and SDK calls stay in the Node server.
 import { EventCatalogError, isCatalogEvent, isCatalogId, isEditKey, postingDraftErrors, firstFieldError, NOT_YOUR_EVENT_ERROR, type CampusEvent, type EventCatalogPort, type PostedEvent } from './eventCatalog'
 
-export function createHttpEventCatalog(fetcher: typeof fetch = (...args) => fetch(...args)): EventCatalogPort {
+export function createHttpEventCatalog(fetcher: typeof fetch = (...args) => fetch(...args), postingToken?: () => Promise<string | null>): EventCatalogPort {
   async function request(path: string, init?: RequestInit): Promise<unknown> {
     let response: Response
     try { response = await fetcher(path, { ...init, credentials: 'same-origin', signal: AbortSignal.timeout(25_000) }) }
@@ -21,7 +21,9 @@ export function createHttpEventCatalog(fetcher: typeof fetch = (...args) => fetc
   async function post(draft: Parameters<EventCatalogPort['create']>[0]): Promise<PostedEvent> {
     const error = firstFieldError(postingDraftErrors(draft))
     if (error) throw new EventCatalogError('invalid', error)
-    const data = await request('/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft) })
+    const token = postingToken ? await postingToken() : null
+    if (postingToken && !token) throw new EventCatalogError('invalid', 'Sign in with your SCU account to post an event.')
+    const data = await request('/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(token ? { redirect: 'error' as const } : {}), body: JSON.stringify(draft) })
     // The edit key is for this browser only; it is passed on separately and never kept in the event.
     const { editKey, ...event } = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>
     const posted = valid(event)

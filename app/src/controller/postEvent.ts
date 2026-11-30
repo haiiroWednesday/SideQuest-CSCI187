@@ -17,7 +17,13 @@ export type { CampusEvent, CatalogFieldErrors, EventCatalogPort, EventDraft } fr
 // fallback, and the UI must say so on screen.
 export const browserCatalogStorage = browserStorage()
 
-export type ConnectedCatalog = { catalog: EventCatalogPort; shared: boolean }
+export type ConnectedCatalog = { catalog: EventCatalogPort; shared: boolean; postingRequiresSignIn?: boolean }
+
+/** Bind protected posting to the current tab's session provider, not stored identity. */
+export function bindPostingSession(connection: ConnectedCatalog, getToken?: () => Promise<string | null>): ConnectedCatalog {
+  if (!connection.postingRequiresSignIn) return connection
+  return { ...connection, catalog: createHttpEventCatalog(undefined, getToken ?? (async () => null)) }
+}
 
 export function localEventCatalog(storage: CatalogStorage): ConnectedCatalog {
   return { catalog: createEventCatalog(createBrowserEventTable(storage)), shared: false }
@@ -53,6 +59,10 @@ export async function connectServerEventCatalog(): Promise<ConnectedCatalog> {
     if (!response.ok) throw new Error('configuration unavailable')
     const config: unknown = await response.json()
     if (!config || typeof config !== 'object' || !('shared' in config) || typeof config.shared !== 'boolean') throw new Error('invalid configuration')
+    // A configured protected catalog must not fall back to device-only posting.
+    if ('postingRequiresSignIn' in config && config.postingRequiresSignIn === true) {
+      return bindPostingSession({ catalog: createHttpEventCatalog(), shared: true, postingRequiresSignIn: true })
+    }
     return connectBrowserEventCatalog({ shared: config.shared })
   } catch {
     // A network error never silently turns shared data into browser-only data.

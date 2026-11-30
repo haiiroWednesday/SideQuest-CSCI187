@@ -16,13 +16,15 @@ export type GroupEmailLoginProps = {
   /** The server's own note after a request. The screen states the next step itself. */
   /** Accounts on: signing in keeps your plans, ideas and busy time, so the words say that. */
   accounts?: boolean
+  /** The student reached sign-in while trying to post an event. */
+  posting?: boolean
   requestCode: (email: string) => Promise<boolean>
   verifyCode: (email: string, code: string) => Promise<boolean>
   onSuccess: () => void
 }
 
 export function GroupEmailLoginView({
-  routes, busy, error, message, requestCode, verifyCode, onSuccess, accounts = false,
+  routes, busy, error, message, requestCode, verifyCode, onSuccess, accounts = false, posting = false,
 }: GroupEmailLoginProps) {
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
@@ -67,7 +69,7 @@ export function GroupEmailLoginView({
           {step === 'email' && <RoseBird act="hover" />}
           <h1 id="sq-login-heading">{step === 'email' ? 'Sign in' : 'Enter verification code'}</h1>
           {step === 'email'
-            ? <p className="sq-login-why">{accounts ? 'Sync your schedule across devices.' : 'Sign in to plan with your groups.'}</p>
+            ? <p className="sq-login-why">{posting ? 'Sign in with your SCU email to post an event.' : accounts ? 'Sync your schedule across devices.' : 'Sign in to plan with your groups.'}</p>
             : <p className="sq-login-why sq-login-sent">We sent a 6-digit code to <strong>{email}</strong>.</p>}
           {error && <p role="alert" className="sq-login-error">{error}</p>}
           {message && step === 'email' && !error && <p role="status" className="sq-login-sent">{message}</p>}
