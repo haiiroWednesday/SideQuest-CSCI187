@@ -55,7 +55,7 @@ describe('SCU listing pictures', () => {
     expect(feed.photos.list()).toEqual({ [scuCalendarId(1)]: 'Candles' })
     expect(feed.photos.photoFor(scuCalendarId(1).toUpperCase())).toEqual({ url: BIG, alt: 'Candles' })
     expect(feed.photos.photoFor(scuCalendarId(2))).toBeNull()
-    now += 16 * 60_000
+    now += 6 * 60 * 60_000 + 60_000
     expect(feed.photos.list()).toEqual({})
     expect(feed.photos.photoFor(scuCalendarId(1))).toBeNull()
   })

@@ -98,7 +98,9 @@ describe('official SCU calendar', () => {
     const id = (await catalog.listUpcoming())[1].id
     await refresh()
     expect(await catalog.getById(id)).toMatchObject({ id })
-    advance(15 * 60_000)
+    advance(5 * 60 * 60_000)
+    expect((await catalog.listUpcoming()).length).toBeGreaterThan(1)
+    advance(60 * 60_000)
     expect(await catalog.listUpcoming()).toEqual([postedEvent])
     await expect(catalog.getById(id)).rejects.toMatchObject({ kind: 'unavailable' })
     await refresh()

@@ -20,7 +20,8 @@ export const CLUB_CALENDARS: readonly CampusCalendarSource[] = [
 
 const REFRESH_MS = 10 * 60_000
 const RETRY_MS = 60_000
-const MAX_SNAPSHOT_AGE_MS = 45 * 60_000
+// Same reasoning as the SCU feed (scuCalendar.ts): keep the last good read through a short outage.
+const MAX_SNAPSHOT_AGE_MS = 6 * 60 * 60_000
 const MAX_BYTES = 1_000_000
 const HORIZON_DAYS = 45
 const MAX_OCCURRENCES = 400
