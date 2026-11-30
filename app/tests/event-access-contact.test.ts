@@ -186,10 +186,20 @@ describe('live table without the new columns yet', () => {
     const catalog = createEventCatalog(table, clock)
     await expect(catalog.create(draft())).rejects.toMatchObject({ kind: 'unavailable' })
     expect(bodies).toHaveLength(0)
-    const created = await catalog.create(draft({ organizer: undefined, contact: undefined }))
-    expect(created.id).toBe(ID)
-    expect(created).not.toHaveProperty('contact')
-    for (const key of ['organizer', 'contact', 'accessibility', 'host_kind', 'spaceConfirmed']) expect(bodies.at(-1)).not.toHaveProperty(key)
+    const bare = draft({ organizer: undefined, contact: undefined })
+    if (ACCESS_POLICY_ON) {
+      // The isolated policy fixture cannot create a bare post, but older rows
+      // still remain readable when the optional columns are absent.
+      await expect(catalog.create(bare)).rejects.toMatchObject({ kind: 'invalid' })
+      expect(bodies).toHaveLength(0)
+      stored.push({ id: ID, title: 'Photo Walk', host_name: 'Art Club', description: 'Bring a camera.',
+        location: 'Library', event_date: '2030-11-14', start_time: '14:30:00', end_time: '15:30:00' })
+    } else {
+      const created = await catalog.create(bare)
+      expect(created.id).toBe(ID)
+      expect(created).not.toHaveProperty('contact')
+      for (const key of ['organizer', 'contact', 'accessibility', 'host_kind', 'spaceConfirmed']) expect(bodies.at(-1)).not.toHaveProperty(key)
+    }
     expect(await catalog.listUpcoming()).toHaveLength(1)
     expect(await catalog.getById(ID)).toMatchObject({ id: ID, title: 'Photo Walk' })
     // After the first miss, every request uses the original columns only.
