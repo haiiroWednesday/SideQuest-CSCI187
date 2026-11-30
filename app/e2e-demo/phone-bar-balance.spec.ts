@@ -32,3 +32,14 @@ test('phone card: the stamp is full size with its paper frame at 390px', async (
   expect(paper.width - pic.width).toBeGreaterThan(5)
   expect(pic.width).toBeGreaterThan(44)
 })
+
+// Nov 29, teammate's 400% zoom test: a 1280×720 window at 400% is a 320×180 screen. The bar stays usable and small.
+test('short screen: the bar keeps every place in under a third of the height', async ({ page }) => {
+  await open(page, 'discover', 390)
+  await page.setViewportSize({ width: 390, height: 400 })
+  const bar = (await page.locator('.sq-nav').boundingBox())!
+  expect(bar.height).toBeLessThan(400 / 3)
+  for (const sel of ['.sq-tab-discover', '.sq-tab-map', '.sq-post', '.sq-tab-schedule']) await expect(page.locator('.sq-nav > ' + sel)).toBeVisible()
+  const tap = (await page.locator('.sq-nav > .sq-tab-map').boundingBox())!
+  expect(tap.height).toBeGreaterThanOrEqual(44)
+})
