@@ -40,7 +40,7 @@ const TALK = [
 const FLOWS = [
   ['A', 'First visit: tell us when you are busy', '1:00', [
     ['setup-once', 'A new student opens SideQuest and is asked once: when are you busy? It shows that only the time is saved.', 'stays', 'Setup is asked once, then never again', ['C1']],
-    ['setup-google', 'With Google Calendar on offer it is the first answer, with a read-only note.', 'build', 'The button is built. The live connection waits on #94', ['C11']],
+    ['setup-google', 'With Google Calendar on offer it is the first answer, with a read-only note.', 'build', 'Built Nov 30, design M6 with C5+C6 icon. Needs one real connect on staging', ['C11']],
     ['google-today', 'Its busy time comes in, in Google blue.', 'stays', '', ['C11']],
     ['discover-bringin-read', 'Or say it in a sentence: "Class MWF 10 to 11". Tick what it found.', 'change', 'Mic needs a real-phone test', ['C2']],
     ['step-when-edit', 'Or add a busy time by hand.', 'stays', 'In My Schedule, under the week', ['C2', 'C5']],
@@ -77,8 +77,10 @@ const FLOWS = [
     ['post', 'Post an event: name, host, place, time, set time or drop in.', 'stays', 'Pick a campus place, add a room. Any hour. Drop a pin is not built', []],
     ['post-errors', 'Anything missing is said next to its field.', 'stays', '', []],
     ['post-posted', 'Press Post event: your event opens in full, the way students see it.', 'change', 'Built Nov 29. No more line with the event ID', []],
-    ['edit-form', 'Tap "Edit your event" on your own ticket: the same form, filled in.', 'build', 'Built Nov 29. Only the browser that posted can edit', []],
-    ['edit-saved', 'Save changes: the ticket opens again with the new details.', 'build', 'Shared events need Daven\'s database update first', []],
+    ['edit-form', 'Tap "Edit or delete your event" on your own ticket: the same form, filled in.', 'build', 'Built Nov 30. Only the SCU account that posted it can change it', []],
+    ['edit-saved', 'Save changes: the ticket opens again with the new details.', 'build', 'Live once the reviewed database rule is applied', []],
+    ['edit-delete-ask', 'Delete this event asks once, with the title. Keep it goes back.', 'build', 'Built Nov 30, design M1', []],
+    ['edit-deleted', 'Delete event: it leaves the list, a short note says so, Discover opens.', 'build', 'Live once the reviewed database rule is applied', []],
     ['card-now', 'At your own live event you can share leftover food. The ticket then says "Food left" and leads today\'s list.', 'stays', '', ['C7']],
   ]],
   ['G', 'Sign in, only when you want your plans everywhere', '0:30', [
