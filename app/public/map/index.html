@@ -1543,7 +1543,7 @@ const meBtn=document.getElementById('zme'),meNoteEl=document.getElementById('meN
 function meNote(html){meNoteEl.innerHTML=html||'';meNoteEl.hidden=!html;meNoteEl.dataset.k='';}
 const metres=m=>m<1000?`${Math.round(m/10)*10} m`:`${(m/1000).toFixed(m<10000?1:0)} km`;
 function campusGap(){if(!ME.fix)return 0;const[x,y]=ME.fix,b=campBB;const dx=Math.max(b[0]-x,0,x-b[2]),dy=Math.max(b[1]-y,0,y-b[3]);return Math.hypot(dx,dy)/10;}
-function meSync(){meBtn.setAttribute('aria-pressed',String(ME.on&&ME.follow));meBtn.setAttribute('aria-label',ME.on?(ME.fix?(ME.follow?'Following you':'Back to where I am'):'Finding your location'):'Show where I am');}
+function meSync(){meBtn.setAttribute('aria-pressed',String(ME.on&&!!ME.fix&&ME.follow));meBtn.setAttribute('aria-label',ME.on?(ME.fix?(ME.follow?'Following you':'Back to where I am'):'Finding your location'):'Show where I am');}
 function flyToMe(){if(!ME.fix)return;const[x,y]=ME.fix,gap=campusGap();
   if(gap>0&&ME.first){const r=900,bb=[Math.min(campBB[0],x-r),Math.min(campBB[1],y-r),Math.max(campBB[2],x+r),Math.max(campBB[3],y+r)];fitBox(bb,0,true);}
   else flyTo(x/10,y/10,Math.max(cam.s,phone()?2:2.4));ME.first=false;}
@@ -1692,7 +1692,7 @@ function simTick(now){if(SIM.state!=='play')return;const dt=Math.min(.1,(now-SIM
 function simHalt(){cancelAnimationFrame(SIM.raf);clearInterval(SIM.timer);SIM.raf=0;SIM.timer=0;}
 function simPause(){simHalt();SIM.state='pause';walkNote();}
 function stopSim(){simHalt();SIM.state='off';}
-function simMove(d){const c=SIM.cum,L=c[c.length-1];d=Math.min(d,L);SIM.d=d;
+function simMove(d){if(!ME.pretend||SIM.state!=='play')return;const c=SIM.cum,L=c[c.length-1];d=Math.min(d,L);SIM.d=d;
   let i=1;while(i<c.length-1&&c[i]<d)i++;const k=c[i]>c[i-1]?(d-c[i-1])/(c[i]-c[i-1]):1,P=SIM.path;
   ME.fix=[P[2*i-2]+(P[2*i]-P[2*i-2])*k,P[2*i-1]+(P[2*i+1]-P[2*i-1])*k];
   if(L-d<3){arrive();return;}
