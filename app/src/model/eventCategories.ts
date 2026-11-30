@@ -101,7 +101,7 @@ export function suggestedEventCategory(event: CategoryCandidate): EventCategory 
     const main = descriptionMatches(text).filter(category => category !== 'social')
     if (main.length === 1) return main[0]
     const venue = venueCategory(event.location ?? '')
-    if (venue && main.includes(venue)) return venue
+    if (venue && venue !== 'social' && main.includes(venue)) return venue
   }
   if (/\badvising\b/i.test(event.title) && /\b(?:college of arts and sciences|academic advising|academic department)\b/i.test(event.hostName)) return 'learning'
   if (title.length === 1) return title[0]
