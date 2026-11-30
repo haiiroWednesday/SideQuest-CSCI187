@@ -6,6 +6,7 @@ import { MapView } from './view/MapView'
 import { MAP_FITS_ROUTE } from './controller/presentMap'
 import { toggleCategory, type EventCategory } from './controller/presentDiscover'
 import { useOwnedEvents } from './view/useOwnedEvents'
+import { loadLivePhotos } from './controller/eventPhotos'
 import { CATALOG_RECOVERY_CONFIRMATION, NOT_YOUR_EVENT_ERROR, canEditEvent, refreshOwnedEvents, connectBrowserEventCatalog, localCatalogDamaged, recoverLocalCatalog, type ConnectedCatalog } from './controller/postEvent'
 import { DiscoverView, SideQuestHeader, useDiscoverScreen } from './view/DiscoverView'
 import { ScheduleTrailView, useScheduleScreen } from './view/ScheduleTrailView'
@@ -158,6 +159,8 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   // One toast for a change the page made itself (busy time cleared), with Undo.
   const [notice, setNotice] = useState<{ key: string; text: string; undo?: () => void; bird?: boolean } | null>(null)
   const events = useEventCatalog(connection.catalog)
+  // SCU listings carry their host's picture; re-read which ones after every catalog read.
+  useEffect(() => { if (connection.shared) void loadLivePhotos() }, [connection.shared, events.revision])
   const plans = useSharedSchedule(connection.catalog, personalStore)
   const someday = useSomeday(personalStore)
   const details = useBrowseDetail(connection.catalog)

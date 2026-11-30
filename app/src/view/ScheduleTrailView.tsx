@@ -184,7 +184,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
               <aside className="sq-sticker sq-sticker-static" aria-labelledby="sq-next-title">
                 <div className="sq-sticker-card sq-carded">
                   {quiet ? <QuietTop event={next.stub} live={next.stub.live?.kind === 'now' ? <NowMark /> : <span className="sq-soon">Next · {next.when}</span>} /> : <>
-                  <div className="sq-card-face"><EventPicture title={next.stub.title} location={next.stub.location} /></div>
+                  <div className="sq-card-face"><EventPicture id={next.stub.id} title={next.stub.title} location={next.stub.location} /></div>
                   <span className={`sq-nx sq-nx-${next.kind}`}>NEXT UP <i>{next.when}</i></span>
                   <div className="sq-sticker-top">
                     <div className="sq-sticker-time">
