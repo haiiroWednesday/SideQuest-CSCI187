@@ -571,6 +571,18 @@
   .sq-post .sq-ic .sq-icon { width: 30px; height: 30px; stroke-width: 2.3; }
   .sq-tab-discover { order: 1; } .sq-tab-map { order: 2; } .sq-post { order: 3; } .sq-tab-someday { order: 4; } .sq-tab-schedule { order: 5; } .sq-tab-groups { order: 6; } .sq-tab-login, .sq-tab-signout { order: 7; }
 }
+/* Phones: Post an event always sits in the middle of the bar (Nov 29, Cyn on the staging site: with Groups off the
+   bar had four places and Post sat right of centre). Five equal slots, Post in the third; the tabs fill the others in
+   order (designed look: the plain look can show Sign in as a sixth). With three tabs, My Schedule takes the whole right half, so each side still balances. */
+@media (max-width: 760px) {
+  :root[data-quiet] .sq-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; justify-items: center; }
+  :root[data-quiet] .sq-nav > :is(.sq-tab, .sq-post) { width: 100%; }
+  :root[data-quiet] .sq-nav > .sq-post { grid-column: 3; grid-row: 1; }
+  :root[data-quiet] .sq-nav > .sq-tab-schedule { grid-column: 4 / 6; }
+  :root[data-quiet] .sq-nav:has(> .sq-tab-groups) > .sq-tab-schedule { grid-column: 4; }
+  /* The last line of the page clears the bar, the bar's own height includes the home-indicator strip. */
+  .sq-discover-page { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
 /* programmatic focus on a page heading after switching tabs */
 h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; }
 
