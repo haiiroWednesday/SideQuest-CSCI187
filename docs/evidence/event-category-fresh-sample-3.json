@@ -1,0 +1,416 @@
+{
+  "purpose": "Fresh source-linked evaluation of second frozen candidate. Descriptions paraphrased; some unavailable. Multiple acceptable categories assigned by one reviewer; historical listings included solely for evaluation. Two sessions of the water polo championship are separate calendar events but correlated.",
+  "previousHead": "46eff4879dfa595a7d537878ee1019b0ac62b208",
+  "records": [
+    {
+      "source": "https://www.scu.edu/belonging/heritage-month-celebrations/black-joy-month-/",
+      "group": "black",
+      "title": "Black History Celebration: Excellence Through the Senses",
+      "hostName": "Santa Clara University and Jack & Jill of America",
+      "location": "Locatelli Student Activity Center",
+      "description": "Community celebration with activities, food and music.",
+      "acceptable": [
+        "social",
+        "arts",
+        "other"
+      ],
+      "predictions": [
+        "social",
+        "social",
+        "social",
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/belonging/heritage-month-celebrations/black-joy-month-/",
+      "group": "black",
+      "title": "Igwebuike Weekly General Meeting",
+      "hostName": "Igwebuike",
+      "location": "Shapell Lounge",
+      "description": "",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/belonging/heritage-month-celebrations/black-joy-month-/",
+      "group": "black",
+      "title": "Exhibition Reception & Artist Lecture: Jonathan Calm - To Wherever, Forever: Archives of Absence & Sites of Passage",
+      "hostName": "",
+      "location": "Dowd Art and Art History Building Gallery; de Saisset Museum",
+      "description": "Exhibition and artist lecture.",
+      "acceptable": [
+        "arts",
+        "learning"
+      ],
+      "predictions": [
+        "arts",
+        "arts",
+        "arts",
+        "arts",
+        "arts"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/belonging/heritage-month-celebrations/black-joy-month-/",
+      "group": "black",
+      "title": "Kota Ezawa: National Anthem - One-Day Screening & Artist Talk",
+      "hostName": "Center for the Arts & Humanities",
+      "location": "de Saisset Museum",
+      "description": "Video screening, artist discussion and reception.",
+      "acceptable": [
+        "arts",
+        "learning"
+      ],
+      "predictions": [
+        "arts",
+        "arts",
+        "arts",
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/belonging/heritage-month-celebrations/black-joy-month-/",
+      "group": "black",
+      "title": "Winter Quarter Diversity Forum",
+      "hostName": "",
+      "location": "California Mission Room, Benson",
+      "description": "",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/belonging/heritage-month-celebrations/black-joy-month-/",
+      "group": "black",
+      "title": "Black History 101 Mobile Museum Class Sessions",
+      "hostName": "",
+      "location": "",
+      "description": "Class presentations about the museum.",
+      "acceptable": [
+        "learning",
+        "arts"
+      ],
+      "predictions": [
+        "other",
+        "arts",
+        "arts",
+        "arts",
+        "arts"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/belonging/heritage-month-celebrations/black-joy-month-/",
+      "group": "black",
+      "title": "Black History 101 Mobile Museum",
+      "hostName": "Inclusive Excellence",
+      "location": "de Saisset Museum",
+      "description": "Historical artifacts and an educational presentation.",
+      "acceptable": [
+        "learning",
+        "arts"
+      ],
+      "predictions": [
+        "other",
+        "arts",
+        "arts",
+        "arts",
+        "arts"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/belonging/heritage-month-celebrations/black-joy-month-/",
+      "group": "black",
+      "title": "Black Joy Celebration at the SCU Men's Basketball Game",
+      "hostName": "Black/Pan-African ERG, Athletics and Inclusive Excellence",
+      "location": "Leavey Center",
+      "description": "Basketball game against Seattle University.",
+      "acceptable": [
+        "sports"
+      ],
+      "predictions": [
+        "sports",
+        "sports",
+        "sports",
+        "sports",
+        "sports"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/belonging/heritage-month-celebrations/black-joy-month-/",
+      "group": "black",
+      "title": "Diversity Works Expo",
+      "hostName": "Career Center",
+      "location": "Locatelli Student Activity Center",
+      "description": "Employer-sponsored career event.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/belonging/heritage-month-celebrations/black-joy-month-/",
+      "group": "black",
+      "title": "Faculty Lunch Time Conversation: Walk through of Jonathan Calm - To Wherever Forever: Archives of Absence & Sites of Passage",
+      "hostName": "",
+      "location": "de Saisset Museum",
+      "description": "Guided discussion of exhibition.",
+      "acceptable": [
+        "arts",
+        "learning"
+      ],
+      "predictions": [
+        "social",
+        "social",
+        "social",
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/belonging/heritage-month-celebrations/black-joy-month-/",
+      "group": "black",
+      "title": "Black Joy Celebration - Women's Basketball Game",
+      "hostName": "Black/Pan-African ERG, Athletics and Inclusive Excellence",
+      "location": "Leavey Center",
+      "description": "Basketball game against St. Mary's.",
+      "acceptable": [
+        "sports"
+      ],
+      "predictions": [
+        "sports",
+        "sports",
+        "sports",
+        "sports",
+        "sports"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/belonging/heritage-month-celebrations/black-joy-month-/",
+      "group": "black",
+      "title": "Hair Love: Part I",
+      "hostName": "",
+      "location": "Library Taping Room A",
+      "description": "",
+      "acceptable": [
+        "other",
+        "arts",
+        "wellness"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/belonging/heritage-month-celebrations/black-joy-month-/",
+      "group": "black",
+      "title": "Swans of Harlem - Book Discussion",
+      "hostName": "Office for Multicultural Learning",
+      "location": "832 Market Street",
+      "description": "Book discussion.",
+      "acceptable": [
+        "learning",
+        "arts",
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/belonging/heritage-month-celebrations/black-joy-month-/",
+      "group": "black",
+      "title": "GENERATIONS: BLACK LGBTQIA+HISTORY EXPERIENCES – Rooted in Legacy, Rising in Power",
+      "hostName": "",
+      "location": "Fluid 510, Oakland",
+      "description": "",
+      "acceptable": [
+        "other",
+        "learning"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/cas/news--events/family-weekend/",
+      "group": "family",
+      "title": "Advising & Student Support",
+      "hostName": "College of Arts and Sciences",
+      "location": "Zoom",
+      "description": "Panel of peer and faculty advisors.",
+      "acceptable": [
+        "learning",
+        "other"
+      ],
+      "predictions": [
+        "arts",
+        "arts",
+        "arts",
+        "arts",
+        "arts"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/cas/news--events/family-weekend/",
+      "group": "family",
+      "title": "Experiential Learning",
+      "hostName": "College of Arts and Sciences",
+      "location": "Zoom",
+      "description": "Information on academic credit and research.",
+      "acceptable": [
+        "learning"
+      ],
+      "predictions": [
+        "arts",
+        "learning",
+        "learning",
+        "learning",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/cas/news--events/family-weekend/",
+      "group": "family",
+      "title": "The Brave New World of A.I.",
+      "hostName": "College of Arts and Sciences",
+      "location": "Recital Hall, Music and Dance Building",
+      "description": "Expert panel about artificial intelligence and its impact.",
+      "acceptable": [
+        "learning"
+      ],
+      "predictions": [
+        "arts",
+        "arts",
+        "learning",
+        "learning",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/cas/news--events/family-weekend/",
+      "group": "family",
+      "title": "Student Research Showcase",
+      "hostName": "College of Arts and Sciences",
+      "location": "Vari Hall Lobby",
+      "description": "Students present research.",
+      "acceptable": [
+        "learning"
+      ],
+      "predictions": [
+        "learning",
+        "learning",
+        "learning",
+        "learning",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://events.scu.edu/event/517229-2026-asil-midyear-meeting",
+      "group": "law",
+      "title": "2026 ASIL Midyear Meeting",
+      "hostName": "American Society of International Law",
+      "location": "Santa Clara University School of Law",
+      "description": "Professional legal meeting and networking.",
+      "acceptable": [
+        "learning",
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://events.scu.edu/event/372195-transpacific-negotiation-simulation-negotiation",
+      "group": "negotiation",
+      "title": "Transpacific Negotiation Simulation - Negotiation Exercises",
+      "hostName": "Center for Global Law and Policy",
+      "location": "",
+      "description": "Negotiation simulation; lunch provided.",
+      "acceptable": [
+        "learning"
+      ],
+      "predictions": [
+        "other",
+        "social",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://scubroncos.scu.edu/events/2026-wcc-mens-water-polo-championship-championsh-51t4dk",
+      "group": "sport",
+      "title": "2026 WCC Men's Water Polo Championship - Championship",
+      "hostName": "",
+      "location": "Sullivan Aquatic Center",
+      "description": "",
+      "acceptable": [
+        "sports"
+      ],
+      "predictions": [
+        "other",
+        "sports",
+        "sports",
+        "sports",
+        "sports"
+      ]
+    },
+    {
+      "source": "https://scubroncos.scu.edu/events/2026-wcc-mens-water-polo-championship-boww6n",
+      "group": "sport2",
+      "title": "2026 WCC Men's Water Polo Championship - Day 1",
+      "hostName": "",
+      "location": "Sullivan Aquatic Center",
+      "description": "",
+      "acceptable": [
+        "sports"
+      ],
+      "predictions": [
+        "other",
+        "sports",
+        "sports",
+        "sports",
+        "sports"
+      ]
+    }
+  ]
+}

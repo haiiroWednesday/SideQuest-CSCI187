@@ -1,0 +1,878 @@
+{
+  "purpose": "Previously unseen source-linked evaluation of frozen candidate; event descriptions summarized, acceptable categories assigned by one reviewer, historical and recurring listings included, no live ingestion implied. Orientation events are correlated; do not generalize accuracy.",
+  "previousHead": "dc001eacd342641bfb708ae78a5c1af408f917cb",
+  "records": [
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Open House: One Stop Enrollment Services Center",
+      "hostName": "One Stop",
+      "location": "Schott Admission & Enrollment Services Building",
+      "description": "Financial aid and billing questions.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Open House: Career Center",
+      "hostName": "Career Center",
+      "location": "Locatelli Center",
+      "description": "Introduction to career services.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Open House: de Saisset Museum",
+      "hostName": "de Saisset Museum",
+      "location": "de Saisset Museum",
+      "description": "Preview fall exhibitions and meet staff.",
+      "acceptable": [
+        "arts",
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "arts",
+        "arts",
+        "arts"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Open House: Center for Spirituality & Faith",
+      "hostName": "Center for Spirituality & Faith",
+      "location": "Benson Memorial Center",
+      "description": "Introduction to spiritual programs over coffee and donuts.",
+      "acceptable": [
+        "other",
+        "social"
+      ],
+      "predictions": [
+        "other",
+        "social",
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Resource Fair",
+      "hostName": "",
+      "location": "Santa Clara Mall",
+      "description": "Information about vendors and university services.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "IKEA Pop-Up",
+      "hostName": "",
+      "location": "Santa Clara Mall",
+      "description": "Shopping for college essentials.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Target Shuttle",
+      "hostName": "",
+      "location": "Abby Sobrato Mall",
+      "description": "Transportation to a store.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Open House: University Library",
+      "hostName": "University Library",
+      "location": "Learning Commons",
+      "description": "Introduction to library services and tours.",
+      "acceptable": [
+        "learning",
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Lunch in the Dining Hall",
+      "hostName": "",
+      "location": "Benson Memorial Center",
+      "description": "Dining hall meal.",
+      "acceptable": [
+        "social"
+      ],
+      "predictions": [
+        "social",
+        "social",
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Daily Noon Mass",
+      "hostName": "",
+      "location": "Mission Church",
+      "description": "Religious service.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Open House: Markkula Center for Applied Ethics",
+      "hostName": "Markkula Center for Applied Ethics",
+      "location": "Vari Hall",
+      "description": "Introduction to center programs.",
+      "acceptable": [
+        "other",
+        "learning"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Open House: Miler Center for Global Impact",
+      "hostName": "",
+      "location": "SCDI Room 4008",
+      "description": "Meet staff and learn about programs.",
+      "acceptable": [
+        "other",
+        "learning"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Open House: Leavey School of Business",
+      "hostName": "Leavey School of Business",
+      "location": "Lucas Hall",
+      "description": "Building tour and meeting staff.",
+      "acceptable": [
+        "other",
+        "learning"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Open House: Ciocca Center for Innovation & Entrepreneurship",
+      "hostName": "Ciocca Center",
+      "location": "Lucas Hall",
+      "description": "Introduction to programs.",
+      "acceptable": [
+        "other",
+        "learning"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Sutter Health Information Session: Student Health Services",
+      "hostName": "",
+      "location": "Benson Memorial Center",
+      "description": "Introduction to the student health clinic.",
+      "acceptable": [
+        "wellness",
+        "learning",
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Open House: Cowell Center",
+      "hostName": "Cowell Center",
+      "location": "Cowell Center",
+      "description": "Meet counseling and wellness staff.",
+      "acceptable": [
+        "wellness",
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "wellness",
+        "wellness",
+        "wellness"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "New Student Welcome Ceremony & President's Welcome",
+      "hostName": "",
+      "location": "Leavey Center",
+      "description": "New student ceremony and class photo.",
+      "acceptable": [
+        "other",
+        "social"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "RLC Community Meeting for Students",
+      "hostName": "",
+      "location": "Residence Halls",
+      "description": "Required residential orientation meeting.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Broncos After Dark",
+      "hostName": "",
+      "location": "Locatelli Center",
+      "description": "Student evening with DJs, games and a photo booth.",
+      "acceptable": [
+        "social",
+        "arts"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Welcome Weekend Help Desk",
+      "hostName": "",
+      "location": "Benson Memorial Center",
+      "description": "Orientation questions.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Open House: John B. Drahmann Academic Advising & Learning Resources Center",
+      "hostName": "Drahmann Center",
+      "location": "Kenna Hall",
+      "description": "Academic advising.",
+      "acceptable": [
+        "learning",
+        "other"
+      ],
+      "predictions": [
+        "learning",
+        "learning",
+        "learning",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Transfer Student Welcome & Tour",
+      "hostName": "Transfer Student Union",
+      "location": "Benson Memorial Center",
+      "description": "Meet fellow transfer students and visit the lounge.",
+      "acceptable": [
+        "social",
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "\"Find Your Classes\" Tours",
+      "hostName": "",
+      "location": "Mission Church",
+      "description": "Orientation leaders help students locate classrooms.",
+      "acceptable": [
+        "other",
+        "learning"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "School of Engineering: Meet the Dean",
+      "hostName": "School of Engineering",
+      "location": "SCDI Courtyard",
+      "description": "Meet the dean, faculty and staff.",
+      "acceptable": [
+        "other",
+        "social",
+        "learning"
+      ],
+      "predictions": [
+        "learning",
+        "learning",
+        "learning",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Leavey School of Business: Welcome Weekend Reception",
+      "hostName": "Leavey School of Business",
+      "location": "Lucas Hall",
+      "description": "Meet professors, staff and fellow students.",
+      "acceptable": [
+        "social",
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Dr. Shauna Shapiro: \"Rewire Your Mind: The Power of Mindfulness\"",
+      "hostName": "",
+      "location": "Mayer Theatre",
+      "description": "Talk about mindfulness.",
+      "acceptable": [
+        "wellness",
+        "learning"
+      ],
+      "predictions": [
+        "wellness",
+        "wellness",
+        "wellness",
+        "wellness"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Jewish Welcome Social",
+      "hostName": "",
+      "location": "Benson Memorial Center",
+      "description": "Community gathering.",
+      "acceptable": [
+        "social",
+        "other"
+      ],
+      "predictions": [
+        "social",
+        "social",
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Muslim Welcome Social",
+      "hostName": "",
+      "location": "Benson Memorial Center",
+      "description": "Community gathering.",
+      "acceptable": [
+        "social",
+        "other"
+      ],
+      "predictions": [
+        "social",
+        "social",
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "A Night Through the Theater",
+      "hostName": "",
+      "location": "Fess Parker Theatre, Mayer Theatre & Recital Hall",
+      "description": "Tour of performing arts facilities.",
+      "acceptable": [
+        "arts",
+        "other"
+      ],
+      "predictions": [
+        "arts",
+        "arts",
+        "arts",
+        "arts"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Student Improv Comedy Show",
+      "hostName": "Speak Easy Improv Student Club",
+      "location": "Benson Memorial Center",
+      "description": "Student comedy performance.",
+      "acceptable": [
+        "arts"
+      ],
+      "predictions": [
+        "other",
+        "arts",
+        "arts",
+        "arts"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Movie Bingo featuring \"Pitch Perfect\"",
+      "hostName": "",
+      "location": "Benson Memorial Center",
+      "description": "Interactive movie game.",
+      "acceptable": [
+        "social",
+        "arts"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "arts"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Bronco Welcome",
+      "hostName": "",
+      "location": "Various Locations",
+      "description": "Required orientation on campus safety and well-being.",
+      "acceptable": [
+        "other",
+        "wellness"
+      ],
+      "predictions": [
+        "other",
+        "wellness",
+        "wellness",
+        "wellness"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Design Your Bronco Home Activity",
+      "hostName": "Activities Programming Board",
+      "location": "Benson Memorial Center",
+      "description": "Craft stations to decorate student rooms.",
+      "acceptable": [
+        "arts",
+        "social"
+      ],
+      "predictions": [
+        "learning",
+        "learning",
+        "learning",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "RLC Community Social",
+      "hostName": "",
+      "location": "Residence Halls",
+      "description": "Meet residents and residential leaders.",
+      "acceptable": [
+        "social"
+      ],
+      "predictions": [
+        "social",
+        "social",
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Ice Cream Social",
+      "hostName": "Activities Programming Board and Associated Student Government",
+      "location": "Santa Clara Mall",
+      "description": "Meet other students over ice cream.",
+      "acceptable": [
+        "social"
+      ],
+      "predictions": [
+        "social",
+        "social",
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csi/new-students/welcome-weekend/schedule/",
+      "group": "welcome",
+      "title": "Men's Soccer vs San Diego State University",
+      "hostName": "",
+      "location": "Stevens Stadium",
+      "description": "Soccer match.",
+      "acceptable": [
+        "sports"
+      ],
+      "predictions": [
+        "sports",
+        "sports",
+        "sports",
+        "sports"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/sustainability/events/",
+      "group": "sustainability",
+      "title": "Harvest Festival",
+      "hostName": "Center for Sustainability",
+      "location": "Forge Garden",
+      "description": "Seasonal gathering with crafts and snacks.",
+      "acceptable": [
+        "social",
+        "arts",
+        "service"
+      ],
+      "predictions": [
+        "service",
+        "social",
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/sustainability/events/",
+      "group": "sustainability",
+      "title": "Sustainability & Environmental Justice Research Symposium",
+      "hostName": "Center for Sustainability",
+      "location": "",
+      "description": "Research showcase on environmental justice.",
+      "acceptable": [
+        "learning",
+        "service"
+      ],
+      "predictions": [
+        "learning",
+        "learning",
+        "learning",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/sustainability/events/",
+      "group": "sustainability",
+      "title": "EcoFashion Show",
+      "hostName": "Center for Sustainability",
+      "location": "",
+      "description": "Runway showcase of upcycled clothing.",
+      "acceptable": [
+        "arts",
+        "service"
+      ],
+      "predictions": [
+        "service",
+        "service",
+        "service",
+        "service"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/sustainability/events/",
+      "group": "sustainability",
+      "title": "Maker Nights",
+      "hostName": "Center for Sustainability",
+      "location": "",
+      "description": "Hands-on workshops for sewing and reuse.",
+      "acceptable": [
+        "arts",
+        "learning",
+        "service"
+      ],
+      "predictions": [
+        "service",
+        "service",
+        "service",
+        "service"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/sustainability/events/",
+      "group": "sustainability",
+      "title": "Arbor Day Tree Planting",
+      "hostName": "Center for Sustainability",
+      "location": "",
+      "description": "Urban tree planting and education.",
+      "acceptable": [
+        "service",
+        "learning"
+      ],
+      "predictions": [
+        "service",
+        "service",
+        "service",
+        "service"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/sustainability/events/",
+      "group": "sustainability",
+      "title": "Sustainability Celebration",
+      "hostName": "Center for Sustainability",
+      "location": "",
+      "description": "Recognition of sustainability leadership.",
+      "acceptable": [
+        "service",
+        "social",
+        "other"
+      ],
+      "predictions": [
+        "service",
+        "service",
+        "service",
+        "service"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/sustainability/events/",
+      "group": "sustainability",
+      "title": "Garden Prom",
+      "hostName": "Center for Sustainability",
+      "location": "Forge Garden",
+      "description": "Student celebration with music and crafts.",
+      "acceptable": [
+        "social",
+        "arts"
+      ],
+      "predictions": [
+        "service",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/sustainability/events/",
+      "group": "sustainability",
+      "title": "Curriculum Development Workshops",
+      "hostName": "Center for Sustainability",
+      "location": "",
+      "description": "Faculty professional development in environmental justice.",
+      "acceptable": [
+        "learning",
+        "service"
+      ],
+      "predictions": [
+        "service",
+        "service",
+        "service",
+        "service"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/sustainability/events/",
+      "group": "sustainability",
+      "title": "Zero Waste Move Out",
+      "hostName": "Center for Sustainability",
+      "location": "",
+      "description": "Donation and waste diversion during move-out.",
+      "acceptable": [
+        "service"
+      ],
+      "predictions": [
+        "service",
+        "service",
+        "service",
+        "service"
+      ]
+    },
+    {
+      "source": "https://news.scu.edu/students-find-community-and-some-fame-through-a-love-of-k-pop/",
+      "group": "kpop",
+      "title": "Love Jones",
+      "hostName": "Igwebuike",
+      "location": "",
+      "description": "Student group event featuring dance performances.",
+      "acceptable": [
+        "arts",
+        "social"
+      ],
+      "predictions": [
+        "other",
+        "arts",
+        "arts",
+        "arts"
+      ]
+    },
+    {
+      "source": "https://news.scu.edu/students-find-community-and-some-fame-through-a-love-of-k-pop/",
+      "group": "kpop",
+      "title": "Phantom Dreamscape",
+      "hostName": "DayBreak",
+      "location": "Locatelli Center",
+      "description": "K-pop dance showcase.",
+      "acceptable": [
+        "arts"
+      ],
+      "predictions": [
+        "other",
+        "arts",
+        "arts",
+        "arts"
+      ]
+    },
+    {
+      "source": "https://www.thesantaclara.org/blog/multicultural-center-hosts-global-village",
+      "group": "global",
+      "title": "Global Village",
+      "hostName": "Multicultural Center",
+      "location": "",
+      "description": "Student organizations present cultural activities, food and performances.",
+      "acceptable": [
+        "arts",
+        "social",
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "social",
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/theatre/productions/production-history-2025-2026/images-2026/",
+      "group": "images",
+      "title": "Images 2026",
+      "hostName": "Department of Theatre and Dance",
+      "location": "",
+      "description": "Student and faculty dance showcase.",
+      "acceptable": [
+        "arts"
+      ],
+      "predictions": [
+        "arts",
+        "arts",
+        "arts",
+        "arts"
+      ]
+    }
+  ]
+}

@@ -17,7 +17,7 @@ export const CATEGORY_KEY: { id: EventCategory; label: string }[] = [
   { id: 'arts', label: 'Arts' }, { id: 'learning', label: 'Learning' }, { id: 'social', label: 'Food' },
   { id: 'sports', label: 'Sports' }, { id: 'service', label: 'Service' }, { id: 'wellness', label: 'Wellness' }, { id: 'other', label: 'Other' },
 ]
-export const colorsFor = (stub: Pick<PlanStubModel, 'title' | 'host'>) =>
+export const colorsFor = (stub: Pick<PlanStubModel, 'title' | 'host'> & Partial<Pick<PlanStubModel, 'description' | 'location'>>) =>
   PALETTE[categoryOfPlan(stub)]
 
 type Item = TimelineEntry & { stub: PlanStubModel }
