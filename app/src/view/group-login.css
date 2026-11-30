@@ -46,17 +46,28 @@
 /* A gradual fade: the tower and the palm crowns come out of the paper, and the trees thin out at the edges. */
 .sq-login-fade { -webkit-mask-image: linear-gradient(to bottom, #0000 2%, rgba(0, 0, 0, .55) 22%, #000 44%), linear-gradient(to right, #0000 0, #000 14%, #000 86%, #0000 100%); -webkit-mask-composite: source-in;
   mask-image: linear-gradient(to bottom, #0000 2%, rgba(0, 0, 0, .55) 22%, #000 44%), linear-gradient(to right, #0000 0, #000 14%, #000 86%, #0000 100%); mask-composite: intersect; }
-.sq-login-mission { background: linear-gradient(to bottom, #7a4a34 0, #5a2030 55%, #4a1420 100%);
-  -webkit-mask: url('./assets/mission-ink.webp') 58% 100% / 150% auto no-repeat; mask: url('./assets/mission-ink.webp') 58% 100% / 150% auto no-repeat;
+/* The drawing is its own 2:1 box standing on the bottom edge. The church door is at 51.3% across the drawing, so
+   shifting the box left by 51.3% of its own width puts the door on the page's centre line at any width or zoom (Nov 29). */
+.sq-login-fade > .sq-login-mission { inset: auto auto 0 50%; width: 150%; height: auto; aspect-ratio: 2 / 1; transform: translateX(-51.3%);
+  background: linear-gradient(to bottom, #7a4a34 0, #5a2030 55%, #4a1420 100%);
+  -webkit-mask: url('./assets/mission-ink.webp') 0 0 / 100% 100% no-repeat; mask: url('./assets/mission-ink.webp') 0 0 / 100% 100% no-repeat;
   animation: sq-login-ink 1.2s cubic-bezier(.22, 1, .36, 1) .15s both; }
 /* Inked in from the left, once, when the page opens. */
 @keyframes sq-login-ink { from { clip-path: inset(0 100% 0 0); opacity: .2; } to { clip-path: inset(0 0 0 0); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .sq-login-mission { animation: none; } }
+/* Phone: the sky runs down behind the tab bar, so no strip of plain paper shows between the drawing and the bar,
+   and the drawing stands on the bar's top edge (68px tall plus the home-indicator inset) (Nov 29, Cyn). */
+@media (max-width: 760px) {
+  .sq-discover-page.sq-group-login-page { padding-bottom: 0; }
+  .sq-login-fade > .sq-login-mission { bottom: calc((68px + env(safe-area-inset-bottom)) / var(--lz)); }
+}
 @media (min-width: 761px) {
   .sq-login-form h1 { font-size: 52px; }
-  /* On a laptop the drawing rises from the bottom edge like a skyline and is cut at the fold. */
+  /* On a laptop the whole church stands in the space under the form: the drawing takes the scene's height (a little
+     more, so only the palm tips and the tower cross run into the fade), up to 1200px wide (Nov 29, Cyn: show more). */
+  .sq-login-form { margin-top: clamp(12px, 3vh, 40px); }
   .sq-login-scene { width: 100vw; margin-inline: calc(50% - 50vw); min-height: 230px; }
-  .sq-login-mission { -webkit-mask: url('./assets/mission-ink.webp') calc(50% - 32px) 0 / min(1200px, 100%) auto no-repeat; mask: url('./assets/mission-ink.webp') calc(50% - 32px) 0 / min(1200px, 100%) auto no-repeat; }
+  .sq-login-fade > .sq-login-mission { width: auto; height: clamp(300px, 118%, 600px); }
   .sq-login-sky { background:
       radial-gradient(ellipse 46% 80% at 50% 100%, rgba(240, 190, 96, .5), rgba(240, 190, 96, 0) 70%),
       linear-gradient(to bottom, rgba(248, 242, 233, 0) 0, rgba(236, 196, 120, .2) 40%, rgba(214, 138, 96, .26) 100%); }

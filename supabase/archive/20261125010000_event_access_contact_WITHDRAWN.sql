@@ -1,3 +1,4 @@
+-- WITHDRAWN: historical proposal only. Do not apply. Posting-policy requirement retired.
 -- REVIEW ONLY. Moved out of supabase/migrations on 25 Nov 2026 so `supabase db push` cannot apply it.
 -- Why: once applied, the INSERT policy below refuses every post that lacks organizer, contact and
 -- the exact Access Policy Statement. The app ships with ACCESS_POLICY_ON=false and the owner dropped

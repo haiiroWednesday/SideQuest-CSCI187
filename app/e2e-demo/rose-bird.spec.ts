@@ -68,6 +68,8 @@ for (const width of [390, 1280]) {
 
   test(`darts off once when an event is posted (${width}px)`, async ({ page }, info) => {
     await open(page, 'post', width)
+    // open() hides toasts for steady screenshots; this test is about the toast the bird darts from.
+    await page.addStyleTag({ content: '[class*=toast]{visibility:visible!important}' })
     const main = page.locator('main')
     await main.getByLabel('Event name').fill('Moonlight Sketch Walk')
     await main.getByLabel('Host name').fill('Art Club')
@@ -77,9 +79,15 @@ for (const width of [390, 1280]) {
     await pickTime(page, 'Start', '19:00', main)
     await pickTime(page, 'End', '20:30', main)
     await page.getByRole('button', { name: /Post event/ }).click()
-    await expect(page.getByRole('status').filter({ hasText: 'Posted' })).toBeVisible()
+    // The new event opens in full on Discover, and the toast carries the dart.
+    await expect(page.getByRole('status').filter({ hasText: 'Your event is posted.' })).toBeVisible()
+    // The toast leaves after a few seconds of real time, so its bird is checked first.
     await moving(page, 'dart')
+    await expect(page).toHaveURL(/#discover\/events$/)
+    await expect(page.getByRole('heading', { name: 'Moonlight Sketch Walk' }).first()).toBeInViewport()
+    await expect(page.getByText('Event ID')).toHaveCount(0)
     await page.screenshot({ path: info.outputPath(`dart-${width}.png`) })
+    await page.screenshot({ path: `/tmp/posted-${width}.png` })
     await page.clock.runFor(1500)
     await expect(bird(page, 'dart')).toHaveAttribute('data-stage', 'gone')
     await expect(bird(page, 'dart')).toBeHidden()

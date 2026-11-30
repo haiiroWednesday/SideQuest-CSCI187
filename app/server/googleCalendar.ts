@@ -10,7 +10,7 @@ import {
   GoogleHttpError, NOT_ENABLED, bearer, createRateLimiter, pathOf, readJson,
   redirectHome, requireSameOrigin, sendError, sendJson, withDeadline, type FetchLike,
 } from './googleShared'
-import { CAMPUS_TIME_ZONE, addDays, busyToBlocks, campusMidnight, isIsoDate, type BusyBlock } from './googleTime'
+import { CAMPUS_TIME_ZONE, addDays, busyToBlocks, campusMidnight, isIsoDate, UnrepresentableBusyTimeError, type BusyBlock } from './googleTime'
 
 export const SCOPE_FREEBUSY = 'https://www.googleapis.com/auth/calendar.freebusy'
 export const SCOPE_EVENTS = 'https://www.googleapis.com/auth/calendar.events'
@@ -116,7 +116,7 @@ export function calendarConfigFromEnv(env: Readonly<Record<string, unknown>>): C
   return { clientId, clientSecret, redirectUri, sealKey }
 }
 
-type Pending = { userId: string; verifier: string; scopes: string[]; exportEnabled: boolean; until: number }
+type Pending = { userId: string; sealedSession: string; verifier: string; scopes: string[]; exportEnabled: boolean; until: number }
 
 export type CalendarDeps = {
   config: CalendarConfig | null
@@ -133,6 +133,23 @@ export function createGoogleCalendarService(deps: CalendarDeps) {
   const http = withDeadline(deps.fetch ?? ((input, init) => fetch(input, init)))
   const pending = new Map<string, Pending>()
   const config = deps.config
+  // Serialize connection mutations by account. Provider responses may arrive
+  // after another request starts, but never after a later queued disconnect.
+  const tails = new Map<string, Promise<void>>()
+  function serial<T>(userId: string, work: () => Promise<T>): Promise<T> {
+    const run = (tails.get(userId) ?? Promise.resolve()).then(work)
+    const tail = run.then(() => undefined, () => undefined)
+    tails.set(userId, tail)
+    void tail.then(() => { if (tails.get(userId) === tail) tails.delete(userId) })
+    return run
+  }
+  function invalidatePending(userId: string) {
+    for (const [state, row] of pending) if (row.userId === userId) pending.delete(state)
+  }
+  async function active(userId: string, session: string): Promise<boolean> {
+    try { return (await deps.identity?.verify(session))?.userId === userId }
+    catch { return false }
+  }
 
   function need(): CalendarConfig {
     if (!config) throw new GoogleHttpError(503, 'Google Calendar is not enabled.', NOT_ENABLED)
@@ -210,7 +227,7 @@ export function createGoogleCalendarService(deps: CalendarDeps) {
     },
 
     /** Starts consent. Returns Google's consent address; the person comes back to /#google/... */
-    begin(userId: string, wantExport: boolean): string {
+    begin(userId: string, wantExport: boolean, sessionToken: string): string {
       const cfg = need()
       const now = clock()
       for (const [key, row] of pending) if (row.until <= now) pending.delete(key)
@@ -219,7 +236,7 @@ export function createGoogleCalendarService(deps: CalendarDeps) {
       const verifier = b64url(randomBytes(48))
       const challenge = b64url(createHash('sha256').update(verifier).digest())
       const scopes = wantExport ? [SCOPE_FREEBUSY, SCOPE_EVENTS] : [SCOPE_FREEBUSY]
-      pending.set(state, { userId, verifier, scopes, exportEnabled: wantExport, until: now + PENDING_MS })
+      pending.set(state, { userId, sealedSession: seal(cfg.sealKey, sessionToken), verifier, scopes, exportEnabled: wantExport, until: now + PENDING_MS })
       const url = new URL(AUTHORIZE)
       url.search = new URLSearchParams({
         client_id: cfg.clientId,
@@ -246,125 +263,162 @@ export function createGoogleCalendarService(deps: CalendarDeps) {
       if (query.get('error')) return 'google/declined'
       const code = query.get('code')
       if (!code || code.length > 2048) return 'google/failed'
-      let data: Record<string, unknown>
-      try {
-        data = await tokenRequest({
-          grant_type: 'authorization_code',
-          code,
-          code_verifier: row.verifier,
-          client_id: cfg.clientId,
-          client_secret: cfg.clientSecret,
-          redirect_uri: cfg.redirectUri,
+      return serial(row.userId, async () => {
+        if (row.until <= clock()) return 'google/failed'
+        const session = unseal(cfg.sealKey, row.sealedSession)
+        if (!await active(row.userId, session)) return 'google/failed'
+        let data: Record<string, unknown>
+        try {
+          data = await tokenRequest({
+            grant_type: 'authorization_code',
+            code,
+            code_verifier: row.verifier,
+            client_id: cfg.clientId,
+            client_secret: cfg.clientSecret,
+            redirect_uri: cfg.redirectUri,
+          })
+        } catch { return 'google/failed' }
+        const granted = String(data.scope ?? '').split(/\s+/).filter(Boolean)
+        const access = String(data.access_token ?? '')
+        if (!access || !granted.includes(SCOPE_FREEBUSY)) return 'google/declined'
+        if (!await active(row.userId, session)) return 'google/failed'
+        const before = await deps.connections.get(row.userId)
+        const refresh = typeof data.refresh_token === 'string' ? data.refresh_token : null
+        await deps.connections.put({
+          userId: row.userId,
+          sealedAccess: seal(cfg.sealKey, access),
+          sealedRefresh: refresh ? seal(cfg.sealKey, refresh) : before?.sealedRefresh ?? null,
+          accessExpiresAt: clock() + Number(data.expires_in ?? 3600) * 1000,
+          scopes: granted,
+          exportEnabled: row.exportEnabled && granted.includes(SCOPE_EVENTS),
+          connectedAt: before?.connectedAt ?? clock(),
         })
-      } catch { return 'google/failed' }
-      const granted = String(data.scope ?? '').split(/\s+/).filter(Boolean)
-      const access = String(data.access_token ?? '')
-      if (!access || !granted.includes(SCOPE_FREEBUSY)) return 'google/declined'
-      const before = await deps.connections.get(row.userId)
-      const refresh = typeof data.refresh_token === 'string' ? data.refresh_token : null
-      await deps.connections.put({
-        userId: row.userId,
-        sealedAccess: seal(cfg.sealKey, access),
-        sealedRefresh: refresh ? seal(cfg.sealKey, refresh) : before?.sealedRefresh ?? null,
-        accessExpiresAt: clock() + Number(data.expires_in ?? 3600) * 1000,
-        scopes: granted,
-        exportEnabled: row.exportEnabled && granted.includes(SCOPE_EVENTS),
-        connectedAt: before?.connectedAt ?? clock(),
+        return 'google/connected'
       })
-      return 'google/connected'
     },
 
     /** Reads free/busy for [from, to] and stores it as busy_times source 'calendar'. */
     async importBusy(userId: string, sessionToken: string, from: string, to: string): Promise<BusyBlock[]> {
-      need()
-      if (!isIsoDate(from) || !isIsoDate(to) || to < from || to > addDays(from, MAX_IMPORT_DAYS - 1)) {
-        throw new GoogleHttpError(400, 'Pick up to two weeks to bring in.')
-      }
-      if (!deps.busy) throw new GoogleHttpError(503, 'Saved busy time is not enabled.', NOT_ENABLED)
-      const { token } = await accessToken(userId)
-      const response = await google(token, 'POST', '/freeBusy', {
-        timeMin: new Date(campusMidnight(from)).toISOString(),
-        timeMax: new Date(campusMidnight(addDays(to, 1))).toISOString(),
-        timeZone: CAMPUS_TIME_ZONE,
-        items: [{ id: 'primary' }],
+      return serial(userId, async () => {
+        need()
+        if (!await active(userId, sessionToken)) throw new GoogleHttpError(401, 'Sign in to SideQuest first.', 'signed_out')
+        if (!isIsoDate(from) || !isIsoDate(to) || to < from || to > addDays(from, MAX_IMPORT_DAYS - 1)) {
+          throw new GoogleHttpError(400, 'Pick up to two weeks to bring in.')
+        }
+        if (!deps.busy) throw new GoogleHttpError(503, 'Saved busy time is not enabled.', NOT_ENABLED)
+        const { token } = await accessToken(userId)
+        const response = await google(token, 'POST', '/freeBusy', {
+          timeMin: new Date(campusMidnight(from)).toISOString(),
+          timeMax: new Date(campusMidnight(addDays(to, 1))).toISOString(),
+          timeZone: CAMPUS_TIME_ZONE,
+          items: [{ id: 'primary' }],
+        })
+        if (response.status === 401) throw new GoogleHttpError(409, 'Reconnect Google to keep going.', 'reconnect')
+        if (!response.ok) throw new GoogleHttpError(502, 'Google did not answer. Try again.')
+        const data = await response.json() as { calendars?: Record<string, { busy?: { start: string; end: string }[]; errors?: unknown[] }> }
+        const primary = data.calendars?.primary
+        if (primary?.errors?.length || !Array.isArray(primary?.busy) || primary.busy.length > 500 ||
+          !primary.busy.every(interval => interval && typeof interval.start === 'string' &&
+            typeof interval.end === 'string' && Date.parse(interval.start) < Date.parse(interval.end))) {
+          throw new GoogleHttpError(502, 'Google did not return a complete busy-time list. Try again.')
+        }
+        let blocks: BusyBlock[]
+        try {
+          blocks = busyToBlocks(primary.busy, from, to)
+        } catch (error) {
+          if (!(error instanceof UnrepresentableBusyTimeError)) throw error
+          throw new GoogleHttpError(422, error.message + ' Your previous import was kept.', 'unrepresentable_busy_time')
+        }
+        if (!await active(userId, sessionToken)) throw new GoogleHttpError(401, 'Sign in to SideQuest first.', 'signed_out')
+        await deps.busy.replace(sessionToken, from, to, blocks)
+        return blocks
       })
-      if (response.status === 401) throw new GoogleHttpError(409, 'Reconnect Google to keep going.', 'reconnect')
-      if (!response.ok) throw new GoogleHttpError(502, 'Google did not answer. Try again.')
-      const data = await response.json() as { calendars?: Record<string, { busy?: { start: string; end: string }[]; errors?: unknown[] }> }
-      const primary = data.calendars?.primary
-      if (!primary || primary.errors?.length) throw new GoogleHttpError(502, 'Google could not read that calendar.')
-      const blocks = busyToBlocks((primary.busy ?? []).slice(0, 500), from, to)
-      await deps.busy.replace(sessionToken, from, to, blocks)
-      return blocks
     },
 
-    async setExport(userId: string, enabled: boolean): Promise<{ exportEnabled: boolean; needsConsent: boolean }> {
-      need()
-      const connection = await deps.connections.get(userId)
-      if (!connection) throw new GoogleHttpError(409, 'Connect Google first.', 'not_connected')
-      if (enabled && !connection.scopes.includes(SCOPE_EVENTS)) return { exportEnabled: false, needsConsent: true }
-      await deps.connections.put({ ...connection, exportEnabled: enabled })
-      return { exportEnabled: enabled, needsConsent: false }
+    async setExport(userId: string, enabled: boolean, sessionToken: string): Promise<{ exportEnabled: boolean; needsConsent: boolean }> {
+      return serial(userId, async () => {
+        need()
+        if (!await active(userId, sessionToken)) throw new GoogleHttpError(401, 'Sign in to SideQuest first.', 'signed_out')
+        const connection = await deps.connections.get(userId)
+        if (!connection) throw new GoogleHttpError(409, 'Connect Google first.', 'not_connected')
+        if (enabled && !connection.scopes.includes(SCOPE_EVENTS)) return { exportEnabled: false, needsConsent: true }
+        if (!await active(userId, sessionToken)) throw new GoogleHttpError(401, 'Sign in to SideQuest first.', 'signed_out')
+        await deps.connections.put({ ...connection, exportEnabled: enabled })
+        return { exportEnabled: enabled, needsConsent: false }
+      })
     },
 
     /** Mirrors one plan change into the person's Google Calendar, if export is on. */
-    async syncPlan(userId: string, change: PlanChange): Promise<{ synced: boolean; googleEventId: string | null }> {
-      need()
-      const connection = await deps.connections.get(userId)
-      if (!connection?.exportEnabled || !connection.scopes.includes(SCOPE_EVENTS)) {
-        return { synced: false, googleEventId: null }
-      }
-      const { token } = await accessToken(userId)
-      const existing = await deps.links.get(userId, change.planId)
-      if (change.action === 'remove') {
-        if (existing) {
-          const response = await google(token, 'DELETE', `/calendars/primary/events/${encodeURIComponent(existing)}`)
-          if (!response.ok && response.status !== 404 && response.status !== 410) {
-            throw new GoogleHttpError(502, 'Google did not answer. Try again.')
-          }
-          await deps.links.delete(userId, change.planId)
+    async syncPlan(userId: string, change: PlanChange, sessionToken: string): Promise<{ synced: boolean; googleEventId: string | null }> {
+      return serial(userId, async () => {
+        need()
+        if (!await active(userId, sessionToken)) throw new GoogleHttpError(401, 'Sign in to SideQuest first.', 'signed_out')
+        const connection = await deps.connections.get(userId)
+        if (!connection?.exportEnabled || !connection.scopes.includes(SCOPE_EVENTS)) {
+          return { synced: false, googleEventId: null }
         }
-        return { synced: true, googleEventId: null }
-      }
-      const e = change.event
-      const body = {
-        summary: e.title,
-        ...(e.location ? { location: e.location } : {}),
-        description: 'Planned in SideQuest.',
-        start: { dateTime: `${e.date}T${e.start}:00`, timeZone: CAMPUS_TIME_ZONE },
-        end: { dateTime: `${e.date}T${e.end}:00`, timeZone: CAMPUS_TIME_ZONE },
-        extendedProperties: { private: { sidequestPlanId: change.planId } },
-      }
-      let response = existing
-        ? await google(token, 'PATCH', `/calendars/primary/events/${encodeURIComponent(existing)}`, body)
-        : await google(token, 'POST', '/calendars/primary/events', body)
-      if (existing && (response.status === 404 || response.status === 410)) {
-        response = await google(token, 'POST', '/calendars/primary/events', body) // deleted in Google: add it again
-      }
-      if (!response.ok) throw new GoogleHttpError(502, 'Google did not answer. Try again.')
-      const id = String((await response.json() as { id?: unknown }).id ?? '')
-      if (!id) throw new GoogleHttpError(502, 'Google did not answer. Try again.')
-      await deps.links.put(userId, change.planId, id)
-      return { synced: true, googleEventId: id }
+        const { token } = await accessToken(userId)
+        const existing = await deps.links.get(userId, change.planId)
+        if (!await active(userId, sessionToken)) throw new GoogleHttpError(401, 'Sign in to SideQuest first.', 'signed_out')
+        if (change.action === 'remove') {
+          if (existing) {
+            const response = await google(token, 'DELETE', `/calendars/primary/events/${encodeURIComponent(existing)}`)
+            if (!response.ok && response.status !== 404 && response.status !== 410) {
+              throw new GoogleHttpError(502, 'Google did not answer. Try again.')
+            }
+            await deps.links.delete(userId, change.planId)
+          }
+          return { synced: true, googleEventId: null }
+        }
+        const e = change.event
+        const body = {
+          summary: e.title,
+          ...(e.location ? { location: e.location } : {}),
+          description: 'Planned in SideQuest.',
+          start: { dateTime: `${e.date}T${e.start}:00`, timeZone: CAMPUS_TIME_ZONE },
+          end: { dateTime: `${e.date}T${e.end}:00`, timeZone: CAMPUS_TIME_ZONE },
+          extendedProperties: { private: { sidequestPlanId: change.planId } },
+        }
+        let response = existing
+          ? await google(token, 'PATCH', `/calendars/primary/events/${encodeURIComponent(existing)}`, body)
+          : await google(token, 'POST', '/calendars/primary/events', body)
+        if (existing && (response.status === 404 || response.status === 410)) {
+          if (!await active(userId, sessionToken)) throw new GoogleHttpError(401, 'Sign in to SideQuest first.', 'signed_out')
+          response = await google(token, 'POST', '/calendars/primary/events', body) // deleted in Google: add it again
+        }
+        if (!response.ok) throw new GoogleHttpError(502, 'Google did not answer. Try again.')
+        const id = String((await response.json() as { id?: unknown }).id ?? '')
+        if (!id) throw new GoogleHttpError(502, 'Google did not answer. Try again.')
+        await deps.links.put(userId, change.planId, id)
+        return { synced: true, googleEventId: id }
+      })
     },
 
     /** Revokes Google's access, then deletes tokens, plan links and imported busy time. */
-    async disconnect(userId: string, sessionToken: string): Promise<void> {
-      const cfg = need()
-      const connection = await deps.connections.get(userId)
-      if (connection) {
-        const token = connection.sealedRefresh ?? connection.sealedAccess
-        try {
-          await http(REVOKE, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: new URLSearchParams({ token: unseal(cfg.sealKey, token) }).toString(),
-          })
-        } catch { /* Delete our copy even if Google is unreachable. */ }
-      }
-      await deps.connections.delete(userId)
-      await deps.links.deleteAll(userId)
-      if (deps.busy) await deps.busy.removeAll(sessionToken)
+    async disconnect(userId: string, sessionToken: string): Promise<{ revocationConfirmed: boolean | null }> {
+      invalidatePending(userId)
+      return serial(userId, async () => {
+        invalidatePending(userId)
+        const cfg = need()
+        const connection = await deps.connections.get(userId)
+        let revocationConfirmed: boolean | null = null
+        if (connection) {
+          revocationConfirmed = false
+          const token = connection.sealedRefresh ?? connection.sealedAccess
+          try {
+            const revoked = await http(REVOKE, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+              body: new URLSearchParams({ token: unseal(cfg.sealKey, token) }).toString(),
+            })
+            revocationConfirmed = revoked.ok
+          } catch { /* Delete our copy even if Google is unreachable, but report uncertainty. */ }
+        }
+        await deps.connections.delete(userId)
+        await deps.links.deleteAll(userId)
+        if (deps.busy) await deps.busy.removeAll(sessionToken)
+        return { revocationConfirmed }
+      })
     },
   }
 }
@@ -423,21 +477,21 @@ export function createGoogleCalendarApi(
       limit(me.userId)
       const data = await readJson(req)
       if (path === '/api/google/calendar/connect') {
-        sendJson(res, 200, { authorizeUrl: service.begin(me.userId, data.export === true) })
+        sendJson(res, 200, { authorizeUrl: service.begin(me.userId, data.export === true, me.session) })
       } else if (path === '/api/google/calendar/import') {
         const blocks = await service.importBusy(me.userId, me.session, String(data.from), String(data.to))
         sendJson(res, 200, { blocks })
       } else if (path === '/api/google/calendar/export') {
         if (typeof data.enabled !== 'boolean') throw new GoogleHttpError(400, 'Invalid request.')
-        const result = await service.setExport(me.userId, data.enabled)
+        const result = await service.setExport(me.userId, data.enabled, me.session)
         sendJson(res, 200, result.needsConsent
-          ? { ...result, authorizeUrl: service.begin(me.userId, true) }
+          ? { ...result, authorizeUrl: service.begin(me.userId, true, me.session) }
           : result)
       } else if (path === '/api/google/calendar/plans') {
-        sendJson(res, 200, await service.syncPlan(me.userId, planChangeFrom(data)))
+        sendJson(res, 200, await service.syncPlan(me.userId, planChangeFrom(data), me.session))
       } else if (path === '/api/google/calendar/disconnect') {
-        await service.disconnect(me.userId, me.session)
-        sendJson(res, 200, { connected: false })
+        const result = await service.disconnect(me.userId, me.session)
+        sendJson(res, 200, { connected: false, ...result })
       } else {
         throw new GoogleHttpError(404, 'Not found.')
       }

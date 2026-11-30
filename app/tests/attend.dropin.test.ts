@@ -240,20 +240,23 @@ describe('attend in storage', () => {
     })
     const warn = vi.fn()
     const catalog = supabase(fetcher, warn)
-    const created = await catalog.create(draft)
+    await expect(catalog.create(draft)).rejects.toMatchObject({ kind: 'unavailable' })
+    expect(bodies).toHaveLength(0)
+    const created = await catalog.create({ ...draft, attend: 'set' })
     expect(created.id).toBe(ID)
-    // The post is saved as a set-time event: the strict reading, never a guess.
+    // Only an explicitly compatible set-time post may be saved.
     expect(created).not.toHaveProperty('attend')
     expect(bodies.at(-1)).not.toHaveProperty('attend')
     expect(selects.at(-1)).not.toMatch(/attend/)
     expect(selects.at(-1)).toMatch(/,tags,tags_by$/)
     expect(await catalog.listUpcoming()).toEqual([])
-    await catalog.create(draft)
+    await expect(catalog.create(draft)).rejects.toMatchObject({ kind: 'unavailable' })
+    expect(bodies).toHaveLength(1)
     expect(warn).toHaveBeenCalledTimes(1)
     expect(warn).toHaveBeenCalledWith(ATTEND_COLUMN_MISSING)
     expect(ATTEND_COLUMN_MISSING).toMatch(/^Schema check: public\.events has no attend column\. Apply supabase\/proposals\/20261126000000_event_attend_REVIEW_ONLY\.sql\./)
-    // Only the first request was refused and retried.
-    expect(selects.filter(select => /attend/.test(select))).toHaveLength(1)
+    // Every post rechecks the live schema, rather than caching a permanent absence.
+    expect(selects.filter(select => /attend/.test(select))).toHaveLength(3)
   })
   it('drops all three optional column groups when none exists yet', async () => {
     const fetcher = vi.fn<typeof fetch>(async (input, init) => {
@@ -276,6 +279,7 @@ describe('attend in storage', () => {
     const fetcher = vi.fn<typeof fetch>(async (input, init) => {
       const request = new Request(input, init)
       selects.push(new URL(request.url).searchParams.get('select') ?? '')
+      if (request.method === 'GET') return response([])
       const body = await request.json() as Record<string, unknown>
       bodies.push(body)
       return response({ ...body, id: ID, start_time: '18:30:00', end_time: '20:00:00' }, 201)

@@ -1,9 +1,5 @@
-// SCU posting policy (scu.edu/csi/organizations/resources/advertising): every new event names
-// its primary student organizer and their email or phone, carries the Access Policy Statement
-// word for word, and has its room or space confirmed. Older events without them still load.
-// The server keeps posting while the live table has not had the migration yet.
+// Legacy optional metadata is preserved without enforcing the retired posting policy.
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ACCESS_POLICY_ON } from '../src/model/eventCatalog'
 import { createServer, type Server } from 'node:http'
 import { createClient } from '@supabase/supabase-js'
 import {
@@ -24,65 +20,22 @@ const draft = (extra: Partial<EventDraft> = {}): EventDraft => ({
   date: '2030-11-14', start: '14:30', end: '15:30', organizer: 'Ana Ruiz', contact: 'ana@scu.edu', spaceConfirmed: true, ...extra,
 })
 
-// The SCU ADA/504 rule is switched off (ACCESS_POLICY_ON, Cyn Nov 24). These run again if it is switched on.
-describe.runIf(ACCESS_POLICY_ON)('posting rule (model)', () => {
-  it('builds SCU\'s statement word for word from the organizer and contact', () => {
+describe('posting without the retired policy', () => {
+  it('accepts student organization and department posts without contact or room confirmation', async () => {
+    const catalog = createEventCatalog(createInMemoryEventTable(), clock)
+    for (const hostKind of ['student-org', 'department', undefined] as const) {
+      const bare = draft({ organizer: undefined, contact: undefined, hostKind, spaceConfirmed: false })
+      expect(catalogPostingErrors(bare, NOW)).toEqual({})
+      const event = await catalog.create(bare)
+      expect(event).not.toHaveProperty('accessibility')
+      expect(event).not.toHaveProperty('spaceConfirmed')
+    }
+  })
+  it('still validates supplied legacy metadata', () => {
+    expect(catalogPostingErrors(draft({ contact: 'not an email' }), NOW).contact).toMatch(/email address or a phone number/)
+    expect(catalogPostingErrors(draft({ organizer: 'A'.repeat(ACCESS_LIMITS.organizer + 1) }), NOW).organizer).toMatch(/60 characters or fewer/)
     expect(accessStatement(' Ana Ruiz ', ' ana@scu.edu ')).toBe(STATEMENT)
     expect(toEventRow(draft()).accessibility).toBe(STATEMENT)
-    // Wording supplied by a caller is never kept: it is rebuilt from organizer and contact.
-    expect(toEventRow(draft({ accessibility: 'Email Ana.' })).accessibility).toBe(STATEMENT)
-  })
-  it('accepts an email or a phone number as the contact', () => {
-    expect(catalogPostingErrors(draft(), NOW)).toEqual({})
-    expect(catalogPostingErrors(draft({ contact: '(408) 554-4000' }), NOW)).toEqual({})
-    expect(catalogPostingErrors(draft({ contact: '+1 408 554 4000' }), NOW)).toEqual({})
-  })
-  it('requires the organizer, the contact and the space confirmation on every new post', () => {
-    const { organizer: _o, contact: _c, spaceConfirmed: _s, ...bare } = draft()
-    const errors = catalogPostingErrors(bare as EventDraft, NOW)
-    expect(errors.organizer).toMatch(/primary student organizer/)
-    expect(errors.contact).toMatch(/email or phone/)
-    expect(errors.spaceConfirmed).toMatch(/room or space/)
-    expect(catalogPostingErrors(draft({ organizer: '  ', contact: '' }), NOW)).toMatchObject({
-      organizer: expect.stringMatching(/organizer/), contact: expect.stringMatching(/email or phone/),
-    })
-    expect(catalogPostingErrors(draft({ spaceConfirmed: false }), NOW).spaceConfirmed).toMatch(/room or space/)
-  })
-  it('refuses a name as the contact, a broken email, a short phone, symbols only and text over the limits', () => {
-    expect(catalogPostingErrors(draft({ contact: 'Ana' }), NOW).contact).toMatch(/email address or a phone number/)
-    expect(catalogPostingErrors(draft({ contact: 'ana@scu' }), NOW).contact).toMatch(/email address or a phone number/)
-    expect(catalogPostingErrors(draft({ contact: '554-40' }), NOW).contact).toMatch(/email address or a phone number/)
-    expect(catalogPostingErrors(draft({ organizer: '!!!' }), NOW).organizer).toMatch(/letter or number/)
-    expect(catalogPostingErrors(draft({ organizer: 'A'.repeat(ACCESS_LIMITS.organizer + 1) }), NOW).organizer).toMatch(/60 characters or fewer/)
-    expect(catalogPostingErrors(draft({ contact: `${'a'.repeat(120)}@scu.edu` }), NOW).contact).toMatch(/120 characters or fewer/)
-  })
-  it('lets university department events skip the statement, but not student organizations', () => {
-    const { organizer: _o, contact: _c, ...bare } = draft()
-    expect(catalogPostingErrors({ ...bare, hostKind: 'department' }, NOW)).toEqual({})
-    expect(toEventRow({ ...bare, hostKind: 'department' })).not.toHaveProperty('accessibility')
-    expect(toEventRow({ ...bare, hostKind: 'department' }).host_kind).toBe('department')
-    expect(catalogPostingErrors({ ...bare, hostKind: 'student-org' }, NOW).organizer).toMatch(/primary student organizer/)
-    // No host kind means the stricter student organization rule.
-    expect(catalogPostingErrors(bare as EventDraft, NOW).organizer).toMatch(/primary student organizer/)
-    // A department that starts a statement must finish it, and it is built word for word.
-    expect(catalogPostingErrors({ ...bare, hostKind: 'department', organizer: 'Ana Ruiz' }, NOW).contact).toMatch(/or leave both empty/)
-    expect(toEventRow(draft({ hostKind: 'department' })).accessibility).toBe(STATEMENT)
-    expect(catalogPostingErrors(draft({ hostKind: 'club' as never }), NOW).hostKind).toMatch(/who hosts/)
-    // The space must be confirmed for every host.
-    expect(catalogPostingErrors({ ...bare, hostKind: 'department', spaceConfirmed: false }, NOW).spaceConfirmed).toMatch(/room or space/)
-  })
-  it('create() enforces it for every caller and stores the statement', async () => {
-    const rows = new Map<string, EventRow>()
-    const catalog = createEventCatalog(createInMemoryEventTable(rows), clock)
-    await expect(catalog.create(draft({ contact: '' }))).rejects.toMatchObject({ kind: 'invalid' })
-    await expect(catalog.create(draft({ spaceConfirmed: false }))).rejects.toMatchObject({ kind: 'invalid', message: expect.stringMatching(/room or space/) })
-    expect(rows.size).toBe(0)
-    const created = await catalog.create(draft({ organizer: '  Ana Ruiz  ' }))
-    expect(created).toMatchObject({ organizer: 'Ana Ruiz', contact: 'ana@scu.edu', accessibility: STATEMENT })
-    expect(created).not.toHaveProperty('spaceConfirmed')
-    const [row] = [...rows.values()]
-    expect(row).toMatchObject({ organizer: 'Ana Ruiz', contact: 'ana@scu.edu', accessibility: STATEMENT })
-    expect(row).not.toHaveProperty('spaceConfirmed')
   })
 })
 
@@ -103,7 +56,7 @@ describe('events posted before the rule', () => {
   })
 })
 
-describe.runIf(ACCESS_POLICY_ON)('server POST /api/events', () => {
+describe('server POST /api/events', () => {
   const servers: Server[] = []
   afterEach(async () => { await Promise.all(servers.splice(0).map(s => new Promise<void>(r => s.close(() => r())))) })
   async function setup() {
@@ -124,23 +77,13 @@ describe.runIf(ACCESS_POLICY_ON)('server POST /api/events', () => {
     expect(await response.json()).toMatchObject({ organizer: 'Ana Ruiz', contact: 'ana@scu.edu', accessibility: STATEMENT })
     expect([...rows.values()][0]).toMatchObject({ accessibility: STATEMENT })
   })
-  it('refuses a post without them, with the readable reason, and writes nothing', async () => {
+  it('accepts a plain post with no policy fields', async () => {
     const { rows, post } = await setup()
-    const { organizer: _o, ...noOrganizer } = live()
-    const missing = await post(noOrganizer)
-    expect(missing.status).toBe(400)
-    expect((await missing.json()).error).toMatch(/primary student organizer/)
-    expect((await post(live({ spaceConfirmed: false }))).status).toBe(400)
-    expect(rows.size).toBe(0)
-  })
-  it('accepts a department post without the statement', async () => {
-    const { rows, post } = await setup()
-    const { organizer: _o, contact: _c, ...bare } = live()
-    const response = await post({ ...bare, hostKind: 'department' })
+    const { organizer: _o, contact: _c, spaceConfirmed: _s, ...bare } = live()
+    const response = await post(bare)
     expect(response.status).toBe(201)
-    expect(await response.json()).toMatchObject({ hostKind: 'department' })
     expect([...rows.values()][0]).not.toHaveProperty('accessibility')
-    expect((await post({ ...bare, hostKind: 'student-org' })).status).toBe(400)
+    expect([...rows.values()][0]).not.toHaveProperty('host_kind')
   })
   it('never takes the statement or wrong types from a client', async () => {
     const { rows, post } = await setup()
@@ -184,7 +127,9 @@ describe('live table without the new columns yet', () => {
       auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: fetcher },
     }), warn)
     const catalog = createEventCatalog(table, clock)
-    const created = await catalog.create(draft())
+    await expect(catalog.create(draft())).rejects.toMatchObject({ kind: 'unavailable' })
+    expect(bodies).toHaveLength(0)
+    const created = await catalog.create(draft({ organizer: undefined, contact: undefined }))
     expect(created.id).toBe(ID)
     expect(created).not.toHaveProperty('contact')
     for (const key of ['organizer', 'contact', 'accessibility', 'host_kind', 'spaceConfirmed']) expect(bodies.at(-1)).not.toHaveProperty(key)
@@ -200,6 +145,7 @@ describe('live table without the new columns yet', () => {
     const fetcher = vi.fn<typeof fetch>(async (input, init) => {
       const request = new Request(input, init)
       selects.push(new URL(request.url).searchParams.get('select') ?? '')
+      if (request.method === 'GET') return response([])
       const body = await request.json() as Omit<EventRow, 'id'>
       return response({ ...body, id: ID, start_time: '14:30:00', end_time: '15:30:00' }, 201)
     })

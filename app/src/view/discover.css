@@ -571,6 +571,23 @@
   .sq-post .sq-ic .sq-icon { width: 30px; height: 30px; stroke-width: 2.3; }
   .sq-tab-discover { order: 1; } .sq-tab-map { order: 2; } .sq-post { order: 3; } .sq-tab-someday { order: 4; } .sq-tab-schedule { order: 5; } .sq-tab-groups { order: 6; } .sq-tab-login, .sq-tab-signout { order: 7; }
 }
+/* Phones: Post an event always sits in the middle of the bar (Nov 29, Cyn on the staging site: with Groups off the
+   bar had four places and Post sat right of centre). Five equal slots, Post in the third; the tabs fill the others in
+   order (designed look: the plain look can show Sign in as a sixth). With three tabs, My Schedule takes the whole right half, so each side still balances. */
+@media (max-width: 760px) {
+  :root[data-quiet] .sq-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; justify-items: center; }
+  :root[data-quiet] .sq-nav > :is(.sq-tab, .sq-post) { width: 100%; }
+  :root[data-quiet] .sq-nav > .sq-post { grid-column: 3; grid-row: 1; }
+  :root[data-quiet] .sq-nav > .sq-tab-schedule { grid-column: 4 / 6; }
+  :root[data-quiet] .sq-nav:has(> .sq-tab-groups, > .sq-tab-you) > .sq-tab-schedule { grid-column: 4; }
+  /* Without Groups the account is the fifth place, so the round button leaves the top bar. */
+  .sq-tab-you { order: 8; }
+  .sq-tab-you .sq-ic { width: 30px; height: 30px; }
+  .sq-nav > .sq-tab-you { appearance: none; background: none; border: 0; margin: 0; color: var(--sq-on-red); cursor: pointer; }
+  .sq-masthead-inner:has(.sq-tab-you) > .sq-acct-btn { display: none; }
+  /* The last line of the page clears the bar, the bar's own height includes the home-indicator strip. */
+  .sq-discover-page { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
 /* programmatic focus on a page heading after switching tabs */
 h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; }
 
@@ -606,3 +623,17 @@ h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; }
 .sq-message-empty h3 { flex-basis: 100%; }
 /* The free-time hint and error always take a full row of their own */
 .sq-free .sq-free-hint, .sq-free .sq-free-error { grid-column: 1 / -1; flex-basis: 100%; }
+
+/* Laptops keep the account as the round button at the top right, never as a tab. */
+@media (min-width: 761px) { .sq-nav > .sq-tab-you { display: none; } }
+/* Short screens (400% zoom, a phone on its side): the bar keeps every place but takes less height, so the page
+   still has room (Nov 29, teammate's 400% zoom test: the bar took a large share of the screen). */
+@media (max-width: 760px) and (max-height: 520px) {
+  .sq-nav { padding-top: 2px; padding-bottom: calc(3px + env(safe-area-inset-bottom)); }
+  .sq-nav > .sq-tab { gap: 2px; padding-top: 4px; padding-bottom: 2px; min-height: 50px; justify-content: center; }
+  .sq-nav > .sq-tab .sq-ic { width: 22px; height: 22px; }
+  .sq-nav > .sq-tab-you .sq-ic > * { width: 22px !important; height: 22px !important; }
+  .sq-discover-page .sq-nav > .sq-post { margin-top: -14px; gap: 2px; }
+  .sq-discover-page .sq-nav > .sq-post .sq-ic { width: 44px; height: 44px; }
+  .sq-discover-page { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
+}

@@ -59,11 +59,17 @@
   :root[data-quiet] .sq-stub-faced .sq-stamp-paper { padding: 4px; }
   :root[data-quiet] .sq-stub-faced .sq-stub-body { padding-left: 14px; padding-right: 10px; }
 }
-/* Narrowest cards (a 320px phone): a smaller stamp, so the words keep their column. */
-@container (max-width: 340px) {
+/* Narrowest cards (a 320px phone): a smaller stamp, so the words keep their column. Sizes, not zoom: Safari
+   measures the card after the phone's page zoom, so a 340px line caught ordinary iPhones, and zooming the stamp
+   there left its perforated paper frame behind (Nov 29, Cyn's iPhone on staging: a tiny stamp with no frame). */
+@container (max-width: 300px) {
   :root[data-quiet] .sq-stub-faced { --stub-w: 66px; grid-template-columns: 66px minmax(0, 1fr) auto !important; }
   :root[data-quiet] .sq-stub-faced .sq-stub-time b { font-size: 22px !important; }
-  :root[data-quiet] .sq-stub-faced .sq-stub-stamp { zoom: .6; margin: 22px 20px 22px 0; }
+  :root[data-quiet] .sq-stub-faced .sq-stub-stamp { margin: 13px 11px 13px 0; }
+  :root[data-quiet] .sq-stub-faced .sq-stamp-square .sq-greet { width: 36px; height: 36px; }
+  :root[data-quiet] .sq-stub-faced .sq-stamp-flyer .sq-greet { width: 32px; height: 43px; }
+  :root[data-quiet] .sq-stub-faced .sq-stamp-wide .sq-greet { width: 46px; height: 32px; }
+  :root[data-quiet] .sq-stub-faced .sq-stamp-paper { padding: 3px; }
   :root[data-quiet] .sq-stub-faced .sq-stub-body { padding-left: 10px; padding-right: 6px; }
 }
 /* The opened card's contact: an email never breaks, so it takes its own line, a size smaller on phones. */

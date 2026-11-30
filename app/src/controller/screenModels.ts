@@ -8,6 +8,7 @@ import type { EventCategory, EventCategorySelection } from '../model/eventCatego
 import { campusNow } from '../model/eventCatalog'
 import { calendarDay, eventDuration, eventPhase, minutesUntilStart } from '../model/eventTiming'
 import { isScuCalendarId, parseScuCalendarSource, scuCalendarId, SCU_CALENDAR_SOURCE_LABEL } from '../model/scuCalendarId'
+import { CAMPUS_CALENDAR_SOURCE_LABEL, isCampusCalendarId, parseCampusCalendarSource } from '../model/campusCalendarId'
 import { displayDate, displayTime } from './findEvents'
 import { googleCalendarDraftUrl } from './calendarExport'
 import type { FitMarkModel } from './presentFitMark'
@@ -41,6 +42,8 @@ export type StubModel = {
   /** Where the event came from, for the opened card: "Posted by the host", "From SCU's events calendar, checked". */
   sourceText?: string
   sourceUrl?: string
+  /** How the source link reads: the SCU listing, or the club's public calendar. */
+  sourceName?: string
   date: string
   dateText: string
   /** The day said on a ticket that sits off the day list (Groups, Someday, the map): "Today", "Tomorrow", "Thu 26". */
@@ -190,16 +193,19 @@ export function toStub(event: ScreenEvent, now: Date, planned: ReadonlySet<strin
   const day = describeDay(event.date, now)
   const host = event.hostName?.trim() || null
   const description = event.description?.trim() ?? ''
-  const sourceIndex = isScuCalendarId(event.id) ? description.lastIndexOf(SCU_CALENDAR_SOURCE_LABEL) : -1
-  const source = sourceIndex < 0 ? null : parseScuCalendarSource(description.slice(sourceIndex + SCU_CALENDAR_SOURCE_LABEL.length))
-  const sourceUrl = source && scuCalendarId(source.occurrenceId) === event.id ? source.href : null
+  const club = isCampusCalendarId(event.id)
+  const label = club ? CAMPUS_CALENDAR_SOURCE_LABEL : SCU_CALENDAR_SOURCE_LABEL
+  const sourceIndex = isScuCalendarId(event.id) || club ? description.lastIndexOf(label) : -1
+  const rest = sourceIndex < 0 ? '' : description.slice(sourceIndex + label.length)
+  const source = sourceIndex < 0 || club ? null : parseScuCalendarSource(rest)
+  const sourceUrl = club ? (sourceIndex < 0 ? null : parseCampusCalendarSource(rest)) : source && scuCalendarId(source.occurrenceId) === event.id ? source.href : null
   return {
     id: event.id,
     title: event.title,
     host,
     location: event.location,
     description: (sourceUrl ? description.slice(0, sourceIndex).trim() : description) || null,
-    ...(sourceUrl ? { sourceUrl } : {}),
+    ...(sourceUrl ? { sourceUrl, sourceName: club ? 'Club calendar' : 'Official SCU event listing' } : {}),
     organizer: event.organizer?.trim() || null,
     contact: event.contact?.trim() || null,
     accessibility: event.accessibility?.trim() || null,

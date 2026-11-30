@@ -2,6 +2,7 @@ import type { CatalogPublisherPort } from '../src/model/catalogChanged'
 import {
   campusNow, compareEvents, EventCatalogError, isUpcoming, validateCatalogDraft,
   type CampusEvent, type EventCatalogPort,
+  type EventDraft,
 } from '../src/model/eventCatalog'
 import { isValidDate } from '../src/model/events'
 import { isScuCalendarId, parseScuCalendarSource, scuCalendarId, SCU_CALENDAR_SOURCE_LABEL } from '../src/model/scuCalendarId'
@@ -87,7 +88,8 @@ async function readFeedBody(response: Response): Promise<Fields> {
 }
 
 async function fetchSnapshot(fetcher: typeof fetch): Promise<Map<string, CampusEvent>> {
-  const signal = AbortSignal.timeout(8_000)
+  // A cold Render instance can take several seconds for its first outside request.
+  const signal = AbortSignal.timeout(20_000)
   async function read(page: number): Promise<FeedPage> {
     const response = await fetcher(`${SCU_CALENDAR_FEED}?page=${page}`, {
       redirect: 'error', headers: { Accept: 'application/json' }, signal,
@@ -173,6 +175,9 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
 
   const catalog: EventCatalogPort = {
     create: draft => posted.create(draft),
+    ...(posted.createWithEditKey ? { createWithEditKey: (draft: EventDraft) => posted.createWithEditKey!(draft) } : {}),
+    // Only posted events can be edited. SCU calendar events are read-only here.
+    ...(posted.update ? { update: (id: string, draft: EventDraft, editKey: string) => posted.update!(id, draft, editKey) } : {}),
     async listUpcoming() {
       const [postedEvents] = await Promise.all([posted.listUpcoming(), pending && !snapshot ? pending : undefined])
       const now = new Date(clock())
@@ -195,7 +200,10 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
       void refresh()
       const interval = setInterval(() => { void refresh() }, REFRESH_MS)
       interval.unref()
-      return () => clearInterval(interval)
+      // If the first read fails (a cold start), try again after 30 seconds rather than waiting 5 minutes.
+      const retry = setTimeout(() => { if (!snapshot) void refresh() }, 30_000)
+      retry.unref()
+      return () => { clearInterval(interval); clearTimeout(retry) }
     },
   }
 }

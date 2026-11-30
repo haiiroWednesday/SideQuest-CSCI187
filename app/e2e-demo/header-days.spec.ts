@@ -129,3 +129,38 @@ for (const width of [390, 1280]) {
     await expect(page.locator('.sq-trail-day').nth(2).locator('.sq-day .sq-quiet-day')).toHaveClass(/sq-visually-hidden/)
   })
 }
+
+test('desktop navigation stays reachable at the compact breakpoint and with wider font metrics', async ({ page }) => {
+  await open(page, 'discover', 1280)
+  const nav = page.getByRole('navigation', { name: 'SideQuest primary' })
+  await expect(nav).toBeVisible()
+  // Exercise the full-size side of the breakpoint as well as the failing viewport.
+  for (const width of [1259, 1260, 1280, 1281]) {
+    await page.setViewportSize({ width, height: 900 })
+    await noSidewaysScroll(page)
+  }
+
+  // Simulate wider fallback-font metrics without depending on the network or font-loading timing.
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.addStyleTag({ content: '.sq-masthead .sq-nav > :is(.sq-tab, .sq-post) { font-family: Arial, sans-serif !important; font-size: 30px !important; }' })
+  await noSidewaysScroll(page)
+  // Someday is intentionally inside My Schedule in the approved design.
+  await expect(nav.locator('.sq-tab-someday')).toBeHidden()
+  for (const name of [/^Discover$/, /^Map$/, /^My Schedule(?:,.*)?$/, /^Groups(?:\s*,.*)?$/, /^Post an event$/]) {
+    await expect(nav.getByRole('link', { name })).toBeVisible()
+  }
+  const controls = await nav.locator('a:not(.sq-tab-someday), button').all()
+  expect(controls.length).toBeGreaterThanOrEqual(5)
+  for (const control of controls) {
+    await expect(control).toBeVisible()
+    const box = (await control.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(1280)
+    const reachable = await control.evaluate(el => {
+      const r = el.getBoundingClientRect()
+      const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+      return el.contains(hit)
+    })
+    expect(reachable).toBe(true)
+  }
+})

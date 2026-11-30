@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client'
 import type { BusyRange } from './controller/personalClient'
 import App from './App'
 import { LOCAL_CATALOG_KEY, createBrowserEventTable } from './model/browserEventTable'
-import { accessStatement, createEventCatalog } from './model/eventCatalog'
+import { createEventCatalog } from './model/eventCatalog'
 import { PLANNED_IDS_KEY } from './model/schedule'
 import { todayLocalISO } from './model/events'
 import { DISCOVER_LAYOUT_KEY } from './controller/viewPreferences'
@@ -36,12 +36,6 @@ registerEventPhotos({
 })
 
 const SEED_KEY = 'sidequest.demo-seed.v7'
-const ORGANIZERS = ['Maya Chen', 'Jun Park', 'Priya Nair', 'Theo Alvarez', 'Elena Rossi', 'Sam Okafor', 'Nora Kim', 'Diego Ramos']
-const samplePolicy = (i: number) => {
-  const organizer = ORGANIZERS[i % ORGANIZERS.length]
-  const contact = `${organizer.toLowerCase().replace(' ', '.')}@example.edu`
-  return { organizer, contact, accessibility: accessStatement(organizer, contact) }
-}
 const uid = (i: number) => `00000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`
 const day = (offset: number) => { const d = new Date(); d.setDate(d.getDate() + offset); return todayLocalISO(d) }
 type Row = [number, string, string, string, string, string, boolean]
@@ -114,8 +108,7 @@ try {
       id: uid(i), title, host_name: host, description: `${title}, hosted by ${host}. Sample data for the design review.`,
       location, event_date: day(d), start_time: `${start}:00`, end_time: `${end}:00`,
       // SCU posting policy: the primary student organizer, their contact and the Access Policy
-      // Statement. Sample people with example.edu addresses (a reserved domain that reaches no one).
-      ...samplePolicy(i),
+      // Statement. Sample people with example.edu addresses (a reserved domain that reaches no one).,
     }))
     localStorage.setItem(LOCAL_CATALOG_KEY, JSON.stringify(rows))
     localStorage.setItem(PLANNED_IDS_KEY, JSON.stringify(ROWS.flatMap((r, i) => r[6] ? [uid(i)] : [])))
@@ -130,7 +123,7 @@ try {
   if (localStorage.getItem(EXTRAS_KEY) !== day(0) && catalogRows[0]?.id === uid(0) && catalogRows[0]?.title === ROWS[0][3]) {
     const extra = EXTRA_ROWS.map(([d, start, end, title, host, location], i) => ({
       id: uid(100 + i), title, host_name: host, description: `${title}, hosted by ${host}. Sample data for the design review.`,
-      location, event_date: day(d), start_time: `${start}:00`, end_time: `${end}:00`, ...samplePolicy(100 + i),
+      location, event_date: day(d), start_time: `${start}:00`, end_time: `${end}:00`,
     }))
     const next = [...catalogRows.filter(row => !extra.some(e => e.id === row.id)), ...extra].map(row => {
       const title = String(row.title), tagged = SAMPLE_TAGS[title]

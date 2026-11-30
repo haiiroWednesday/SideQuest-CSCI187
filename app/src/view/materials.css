@@ -298,7 +298,7 @@
 @media (max-width: 360px) {
   .sq-tab { font-size: 10.5px !important; letter-spacing: -.1px; padding-left: 0 !important; padding-right: 0 !important; overflow-wrap: normal; word-break: keep-all; hyphens: none; }
   .sq-stubs .sq-stub-faced { --stub-w: 70px; grid-template-columns: 70px minmax(0, 1fr) auto !important; }
-  .sq-stub-faced .sq-stub-stamp { zoom: .62; margin-right: 6px; }
+  .sq-stub-faced .sq-stub-stamp { margin-right: 6px; } /* no zoom: Safari drops the stamp frame under zoom (Nov 29) */
   .sq-stub-faced .sq-stub-time b { font-size: 22px !important; }
 }
 .sq-pic-close { all: unset; cursor: pointer; padding: 8px 12px; font: italic 400 20px var(--font-display) !important; color: #fffaf2 !important; border-bottom: 1.5px solid rgba(255, 250, 242, .6); }
@@ -535,8 +535,14 @@
   .sq-tab .sq-ic { width: 18px !important; height: 18px !important; }
   .sq-masthead .sq-post { margin-left: 6px !important; padding: 10px 14px 10px 11px !important; font-size: 14px !important; white-space: nowrap; }
 }
-/* 1101-1259px: the full-size tabs are 25px and ran Post off the right edge. */
-@media (min-width: 1101px) and (max-width: 1259px) {
+/* Desktop navigation may need a second row when the font or badges are wider.
+   Keep every control reachable instead of forcing the page wider than the viewport. */
+@media (min-width: 761px) {
+  .sq-masthead .sq-nav { min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+  .sq-masthead .sq-nav > :is(.sq-tab, .sq-post) { flex: none; }
+}
+/* Keep the compact header at 1280px too, where the full-size tabs can overflow. */
+@media (min-width: 1101px) and (max-width: 1280px) {
   .sq-masthead-inner { gap: 10px; }
   .sq-nav { gap: 2px; }
   .sq-tab { font-size: 21px !important; padding: 10px 9px 8px !important; gap: 6px; }
@@ -559,3 +565,6 @@
 /* Safari has no overflow-clip-margin, so content-visibility cut the 1.2px ticket edge off every row there and the
    tickets sank into the page (Cyn's iPhone, Nov 28). Without the margin, rows are painted whole. */
 @supports not (overflow-clip-margin: 4px) { .sq-stubs > li { content-visibility: visible; } }
+
+/* Edit your event (Nov 29): only on tickets this browser posted. A full-height tap target. */
+.sq-quiet-facts .sq-edit-own a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; }

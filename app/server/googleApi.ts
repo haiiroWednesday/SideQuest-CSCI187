@@ -40,7 +40,9 @@ export function supabaseIdentityFromEnv(env: Env): SessionIdentity | null {
         const { data, error } = await auth.auth.getUser(token)
         if (error || !data.user?.id) return null
         // Same account rule as sign-in: a token for an address outside the policy is no session here.
-        return policy.allows(data.user.email) ? { userId: data.user.id } : null
+        if (!policy.allows(data.user.email) || data.user.is_anonymous === true) return null
+        const live = await client(token).rpc('sidequest_private_active_actor')
+        return !live.error && live.data === data.user.id ? { userId: data.user.id } : null
       } catch { return null }
     },
   }
@@ -52,15 +54,10 @@ export function supabaseCalendarBusyFromEnv(env: Env): CalendarBusyStore | null 
   if (!client) return null
   return {
     async replace(token, from, to, blocks) {
-      const db = client(token)
-      const removed = await db.from('busy_times').delete()
-        .eq('source', 'calendar').gte('busy_date', from).lte('busy_date', to)
-      if (removed.error) throw new Error('busy_times delete failed')
-      if (!blocks.length) return
-      const added = await db.from('busy_times').insert(blocks.map(b => ({
-        busy_date: b.date, start_time: b.start, end_time: b.end, source: 'calendar',
-      })))
-      if (added.error) throw new Error('busy_times insert failed')
+      const { error } = await client(token).rpc('sidequest_refresh_calendar_busy', {
+        p_from: from, p_to: to, p_blocks: blocks,
+      })
+      if (error) throw new Error('Could not refresh calendar busy time.')
     },
     async removeAll(token) {
       const removed = await client(token).from('busy_times').delete().eq('source', 'calendar')
@@ -71,8 +68,8 @@ export function supabaseCalendarBusyFromEnv(env: Env): CalendarBusyStore | null 
 
 export function createGoogleApi(calendar: GoogleCalendarService, routes: GoogleRoutesService, identity: SessionIdentity | null, clock: () => number = Date.now) {
   const calendarApi = createGoogleCalendarApi(calendar, identity)
-  // Supabase Auth is asked at most once per token per 30 s, within a per-IP budget.
-  const sessions = createVerifiedTokenGuard(clock)
+  // Private authorization must be fresh, including status.
+  const sessions = createVerifiedTokenGuard(clock, { ttlMs: 0 })
   const sessionOf = async (req: IncomingMessage) => {
     const token = bearer(req)
     if (!token || !identity) return null
@@ -91,6 +88,10 @@ export function createGoogleApi(calendar: GoogleCalendarService, routes: GoogleR
       let who: { userId: string } | null
       try { who = await sessionOf(req) }
       catch (error) { sendError(res, error, 'Google is unavailable right now.'); return true }
+      if (url.searchParams.get('session') === 'required' && !who) {
+        sendJson(res, 401, { error: 'Sign in to SideQuest first.', code: 'signed_out' })
+        return true
+      }
       sendJson(res, 200, {
         calendar: await calendar.status(who?.userId ?? null),
         routes: { enabled: routes.enabled },

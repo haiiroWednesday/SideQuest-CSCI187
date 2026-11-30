@@ -44,7 +44,7 @@ export default defineConfig({
     url: 'http://127.0.0.1:5175',
     reuseExistingServer: false,
     timeout: 60_000,
-    env: { SUPABASE_URL: 'http://127.0.0.1:5176', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_server_fixture' },
+    env: { SIDEQUEST_PUBLIC_GROUP_LOGIN: 'true', SUPABASE_URL: 'http://127.0.0.1:5176', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_server_fixture' },
   }, {
     command: 'npm start',
     url: 'http://127.0.0.1:5177',

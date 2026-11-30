@@ -24,7 +24,7 @@ const shownHours = () => (rows() * CELL) / 60
 const pct = (i: number) => ((i - view.first) / rows()) * 100
 const hourLabel = (h: number) => (h % 24 === 0 ? '12am' : h === 12 ? '12pm' : h < 12 ? `${h}am` : `${h - 12}pm`)
 const duration = (cells: number) => {
-  const m = cells * CELL, h = Math.floor(m / 60), r = m % 60
+  const m = Math.round(cells * CELL), h = Math.floor(m / 60), r = m % 60
   return `${h ? `${h} hr` : ''}${h && r ? ' ' : ''}${r ? `${r} min` : ''}`
 }
 

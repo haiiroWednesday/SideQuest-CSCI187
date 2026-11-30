@@ -20,8 +20,7 @@ export type CampusEvent = {
   organizer?: string     // primary student organizer
   contact?: string       // their email address or phone number
   accessibility?: string // the Access Policy Statement, always accessStatement(organizer, contact)
-  // Who hosts it. Student organization events must carry the statement; university
-  // department events may skip it (team decision, Nov 24). Absent on older events.
+  // Optional legacy host metadata. It does not affect posting eligibility.
   hostKind?: HostKind
   // Optional host-set attributes students can filter on (free food, guest speaker, ...).
   tags?: EventTag[]
@@ -37,27 +36,38 @@ export type CampusEvent = {
 export const HOST_KINDS = ['student-org', 'department'] as const
 export type HostKind = typeof HOST_KINDS[number]
 export const isHostKind = (value: unknown): value is HostKind => (HOST_KINDS as readonly unknown[]).includes(value)
-/** SCU's ADA/504 statement, organizer contact and space check on Post. Off (Cyn, Nov 24): it adds
- *  friction for hosts without giving students anything they use, and it is not an extra-credit item.
- *  The fields stay optional, so imported events that carry them keep them. */
-export const ACCESS_POLICY_ON = false
-// A post with no host kind is held to the student organization rule, the stricter one.
-const needsStatement = (draft: Pick<EventDraft, 'hostKind'>) => draft.hostKind !== 'department'
 // The statement exists only when both of its blanks are filled.
 function builtStatement(organizer: unknown, contact: unknown): string | undefined {
   const name = String(organizer ?? '').trim(), reach = String(contact ?? '').trim()
   return name && reach ? accessStatement(name, reach) : undefined
 }
 
-// A post also confirms its room or space is booked (SCU: advertise only after confirmation).
-// The confirmation gates posting and is not stored.
+// Compatibility for old clients: spaceConfirmed is accepted but never required or stored.
 export type EventDraft = Omit<CampusEvent, 'id'> & { spaceConfirmed?: boolean }
+
+/** A new post. `editKey` is present when the catalog can change this event later: only the
+ *  browser that posted gets it, and only that key can edit the event. It is never stored in the event. */
+export type PostedEvent = CampusEvent & { editKey?: string }
 
 export interface EventCatalogPort {
   create(draft: EventDraft): Promise<CampusEvent>
+  /** Post and, when this catalog can edit, also return the new event's edit key. Optional. */
+  createWithEditKey?(draft: EventDraft): Promise<PostedEvent>
   listUpcoming(): Promise<CampusEvent[]>
   getById(id: string): Promise<CampusEvent | null>
+  /** Change an event with the key it was posted with. Optional: a catalog without it cannot edit. */
+  update?(id: string, draft: EventDraft, editKey: string): Promise<CampusEvent>
+  /** Change an event the signed-in SCU account posted. The database decides ownership (RLS). Optional. */
+  updateOwn?(id: string, draft: EventDraft): Promise<CampusEvent>
+  /** Remove an event the signed-in SCU account posted. Optional. */
+  deleteOwn?(id: string): Promise<void>
+  /** IDs of upcoming events the signed-in SCU account posted. Optional. */
+  ownIds?(): Promise<string[]>
 }
+
+export const EDITING_OFF_ERROR = 'Editing isn\'t available yet. Your event is unchanged.'
+export const NOT_YOUR_EVENT_ERROR = 'This event can only be edited from the browser that posted it.'
+export const NOT_OWNED_ERROR = 'Only the SCU account that posted this event can change it.'
 
 // ---------------------------------------------------------------------------
 // Errors. Every port method returns a Promise, so a failure is a REJECTED
@@ -86,8 +96,7 @@ export const CATALOG_LIMITS = {
   location: 200,
 } as const
 
-// The posting-policy fields. Optional in storage (older events have none), required
-// for every new post. Mirrored by supabase/proposals/20261125010000_event_access_contact_REVIEW_ONLY.sql (review only).
+// Optional legacy metadata limits; no posting-policy requirement.
 export const ACCESS_LIMITS = {
   organizer: 60,
   contact: 120,
@@ -144,7 +153,7 @@ const FIELD_LABELS: Record<keyof typeof CATALOG_LIMITS, string> = {
 export type CatalogFieldErrors = Partial<Record<keyof EventDraft, string>>
 
 // The order in which fields are checked. It is also the order of the form.
-// The seven fields every stored event has. Organizer, contact and the space check follow them in the form.
+// The seven required event fields; legacy optional metadata remains accepted.
 export const BASE_FIELD_ORDER = ['title', 'hostName', 'description', 'location', 'date', 'start', 'end'] as const
 export const DRAFT_FIELD_ORDER: readonly (keyof EventDraft)[] = [...BASE_FIELD_ORDER, 'attend', 'hostKind', 'organizer', 'contact', 'spaceConfirmed', 'tags']
 
@@ -211,7 +220,6 @@ const ACCESS_MESSAGES: Record<AccessField, { label: string; missing: string }> =
   contact: { label: 'contact', missing: 'Add the organizer\'s email or phone number.' },
   accessibility: { label: 'access statement', missing: 'Add the organizer\'s name and contact for the access statement.' },
 }
-export const SPACE_CONFIRM_ERROR = 'Confirm the room or space is booked. SCU asks hosts to advertise only after that.'
 
 export const postingDraftErrors = catalogPostingErrors
 
@@ -296,16 +304,12 @@ export function catalogPostingErrors(draft: EventDraft, now: Date = new Date()):
       errors[field] = `The ${FIELD_LABELS[field]} must include at least one letter or number.`
     }
   }
-  // SCU's posting policy: a student organization post names its organizer and contact and
-  // carries the Access Policy Statement built from them. A department post may skip all three,
-  // but a statement it does give must be complete. Every post has its room or space confirmed.
-  const statementRequired = ACCESS_POLICY_ON && (needsStatement(value) || Boolean(value.organizer || value.contact))
+  // Legacy optional organizer/contact metadata remains validated when supplied.
   for (const field of ['organizer', 'contact'] as const) {
     if (errors[field]) continue
     const text = value[field] ?? ''
-    if (!text && !statementRequired) continue
-    if (!text) errors[field] = ACCESS_POLICY_ON && needsStatement(value) ? ACCESS_MESSAGES[field].missing : `${ACCESS_MESSAGES[field].missing.replace(/\.$/, '')}, or leave both empty.`
-    else if (!hasLetterOrDigit(text)) errors[field] = `The ${ACCESS_MESSAGES[field].label} must include at least one letter or number.`
+    if (!text) continue
+    if (!hasLetterOrDigit(text)) errors[field] = `The ${ACCESS_MESSAGES[field].label} must include at least one letter or number.`
   }
   if (!errors.contact && value.contact && !isContactEmailOrPhone(value.contact)) {
     errors.contact = 'Use an email address or a phone number.'
@@ -313,7 +317,6 @@ export function catalogPostingErrors(draft: EventDraft, now: Date = new Date()):
   if (!errors.organizer && !errors.contact && value.accessibility && value.accessibility.length > ACCESS_LIMITS.accessibility) {
     errors.contact = ACCESS_MESSAGES.accessibility.missing
   }
-  if (ACCESS_POLICY_ON && value.spaceConfirmed !== true) errors.spaceConfirmed = SPACE_CONFIRM_ERROR
   if (!errors.date && value.date < campus.date) {
     errors.date = 'Events cannot be posted in the past. Choose today or a future date.'
   } else if (!errors.date && !isWithinPostingHorizon(value.date, now)) {
@@ -370,6 +373,11 @@ export type EventRow = {
 }
 
 export type NewEventRow = Omit<EventRow, 'id'>
+/** An edit writes every field the form owns. Optional ones are null when cleared, so a removed
+ *  tag or a switch back to a set time is saved too. */
+export type EditableEventRow = Omit<NewEventRow, 'tags' | 'tags_by' | 'attend'> & {
+  tags: EventRow['tags'] | null; tags_by: EventRow['tags_by'] | null; attend: EventRow['attend'] | null
+}
 
 // Browser and in-memory adapters match the SQL TIME format on reads.
 export function toSqlTime(time: string): string {
@@ -378,6 +386,19 @@ export function toSqlTime(time: string): string {
 
 export interface EventTable {
   insert(row: NewEventRow): Promise<EventRow>
+  /** Optional, for editing: attach the SHA-256 hash of an edit key to a row just inserted.
+   *  True when the hash was saved. A table without it offers no editing. */
+  claimEditKey?(id: string, keyHash: string): Promise<boolean>
+  /** Optional, for editing: change a row when keyHash matches its saved hash. Null when the
+   *  row does not exist or the hash does not match. Columns missing from `changes` are kept. */
+  updateWithKey?(id: string, keyHash: string, changes: EditableEventRow): Promise<EventRow | null>
+  /** Optional, owner editing: change a row the caller owns. The store decides ownership (RLS for
+   *  Supabase). Null when no row changed: unknown event, or not the caller's. */
+  updateOwned?(id: string, changes: EditableEventRow): Promise<EventRow | null>
+  /** Optional, owner deleting: true when exactly the caller's row was removed. */
+  deleteOwned?(id: string): Promise<boolean>
+  /** Optional: IDs of rows the caller owns. */
+  selectOwnedIds?(): Promise<string[]>
   // Rows whose event_date is on or after `date`. The catalog sorts them and
   // drops events that already ended earlier today.
   selectFromDate(date: string): Promise<EventRow[]>
@@ -403,6 +424,26 @@ export function toEventRow(draft: EventDraft): NewEventRow {
     // Only a drop-in event writes the column. A set-time event stays NULL, like every older row.
     ...(draft.attend === 'dropin' ? { attend: 'dropin' } : {}),
   }
+}
+
+/** The row an edit writes: the same mapping as a post, with cleared optional fields as null. */
+export function toEditableRow(draft: EventDraft): EditableEventRow {
+  const row = toEventRow(draft)
+  return { ...row, tags: row.tags ?? null, tags_by: row.tags_by ?? null, attend: row.attend ?? null }
+}
+
+/** Edit keys: 32 random bytes, sent to the poster's browser. Only their SHA-256 hash is stored. */
+export function newEditKey(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32))
+  return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')
+}
+export async function hashEditKey(key: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')
+}
+const EDIT_KEY_PATTERN = /^[0-9a-f]{64}$/
+export function isEditKey(value: unknown): value is string {
+  return typeof value === 'string' && EDIT_KEY_PATTERN.test(value)
 }
 
 function rowTags(value: unknown, by: unknown): { tags?: EventTag[]; tagsBy?: TagSource } {
@@ -449,17 +490,78 @@ export function createEventCatalog(table: EventTable, clock: () => Date = () => 
   const unavailable = (action: string, cause: unknown) =>
     new EventCatalogError('unavailable', `Could not ${action} right now. Please check your connection and try again.`, { cause })
 
+  async function create(draft: EventDraft): Promise<CampusEvent> {
+    const postingError = firstFieldError(catalogPostingErrors(draft, clock()))
+    if (postingError !== null) throw new EventCatalogError('invalid', postingError)
+    const result = validateCatalogDraft(draft)
+    if (result.error !== null) throw new EventCatalogError('invalid', result.error)
+    let row: EventRow
+    try { row = await table.insert(toEventRow(result.draft)) }
+    catch (cause) { throw new EventCatalogError('unavailable', 'Could not confirm this post. Check Discover before trying again.', { cause }) }
+    return fromEventRow(row)
+  }
+
   return {
-    async create(draft) {
+    create,
+
+    async createWithEditKey(draft) {
+      const event = await create(draft)
+      // The post is saved either way. A key that could not be attached only means no editing later.
+      if (!table.claimEditKey || !globalThis.crypto?.subtle) return event
+      try {
+        const editKey = newEditKey()
+        return await table.claimEditKey(event.id, await hashEditKey(editKey)) ? { ...event, editKey } : event
+      } catch { return event }
+    },
+
+    async update(id, draft, editKey) {
+      if (!table.updateWithKey) throw new EventCatalogError('unavailable', EDITING_OFF_ERROR)
+      if (!isCatalogId(id) || !isEditKey(editKey)) throw new EventCatalogError('invalid', NOT_YOUR_EVENT_ERROR)
       const postingError = firstFieldError(catalogPostingErrors(draft, clock()))
       if (postingError !== null) throw new EventCatalogError('invalid', postingError)
       const result = validateCatalogDraft(draft)
       if (result.error !== null) throw new EventCatalogError('invalid', result.error)
-      let row: EventRow
-      try { row = await table.insert(toEventRow(result.draft)) }
-      catch (cause) { throw new EventCatalogError('unavailable', 'Could not confirm this post. Check Discover before trying again.', { cause }) }
+      let row: EventRow | null
+      try { row = await table.updateWithKey(id, await hashEditKey(editKey), toEditableRow(result.draft)) }
+      catch (cause) {
+        if (cause instanceof EventCatalogError) throw cause
+        throw new EventCatalogError('unavailable', 'Could not save your changes. Check the event before trying again.', { cause })
+      }
+      if (!row) throw new EventCatalogError('invalid', NOT_YOUR_EVENT_ERROR)
       return fromEventRow(row)
     },
+
+    ...(table.updateOwned ? {
+      async updateOwn(id: string, draft: EventDraft) {
+        if (!isCatalogId(id)) throw new EventCatalogError('invalid', NOT_OWNED_ERROR)
+        const postingError = firstFieldError(catalogPostingErrors(draft, clock()))
+        if (postingError !== null) throw new EventCatalogError('invalid', postingError)
+        const result = validateCatalogDraft(draft)
+        if (result.error !== null) throw new EventCatalogError('invalid', result.error)
+        let row: EventRow | null
+        try { row = await table.updateOwned!(id, toEditableRow(result.draft)) }
+        catch (cause) { throw new EventCatalogError('unavailable', 'Could not save your changes. Check the event before trying again.', { cause }) }
+        if (!row) throw new EventCatalogError('invalid', NOT_OWNED_ERROR)
+        return fromEventRow(row)
+      },
+    } : {}),
+
+    ...(table.deleteOwned ? {
+      async deleteOwn(id: string) {
+        if (!isCatalogId(id)) throw new EventCatalogError('invalid', NOT_OWNED_ERROR)
+        let removed: boolean
+        try { removed = await table.deleteOwned!(id) }
+        catch (cause) { throw new EventCatalogError('unavailable', 'Could not delete this event right now. It is still posted.', { cause }) }
+        if (!removed) throw new EventCatalogError('invalid', NOT_OWNED_ERROR)
+      },
+    } : {}),
+
+    ...(table.selectOwnedIds ? {
+      async ownIds() {
+        try { return (await table.selectOwnedIds!()).filter(isCatalogId) }
+        catch (cause) { throw unavailable('load your events', cause) }
+      },
+    } : {}),
 
     async listUpcoming() {
       const now = clock()

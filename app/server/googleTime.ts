@@ -5,6 +5,8 @@ export const CAMPUS_TIME_ZONE = 'America/Los_Angeles'
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const DAY_MS = 86_400_000
 
+export class UnrepresentableBusyTimeError extends Error {}
+
 export type BusyBlock = { date: string; start: string; end: string }
 
 const parts = new Intl.DateTimeFormat('en-US', {
@@ -67,13 +69,27 @@ export function busyToBlocks(busy: { start: string; end: string }[], from: strin
       const pieceEnd = Math.min(end, nextMidnight)
       const startMin = day.minutes
       const endLocal = local(pieceEnd - 1)
-      const endMin = pieceEnd >= nextMidnight ? 24 * 60 : endLocal.minutes + 1
-      if (endMin > startMin) {
-        blocks.push({ date: day.date, start: hhmm(startMin), end: hhmm(Math.min(endMin, 23 * 60 + 59)) })
+      // A backwards offset change creates an ambiguous repeated local hour.
+      // The date/HH:mm schema cannot encode that interval faithfully. Reject
+      // the whole import before replacing previously saved busy rows.
+      const offsetAt = (instant: number, seen: ReturnType<typeof local>) =>
+        Date.parse(seen.date + 'T00:00:00Z') + seen.minutes * 60_000 + seen.seconds * 1000 -
+        Math.floor(instant / 1000) * 1000
+      if (offsetAt(pieceEnd - 1, endLocal) < offsetAt(start, day)) {
+        throw new UnrepresentableBusyTimeError('A Google busy time crosses the repeated fall-back hour.')
       }
+      const endMin = Math.min(endLocal.minutes + 1, 23 * 60 + 59)
+      if (endMin <= startMin) {
+        throw new UnrepresentableBusyTimeError('A Google busy time falls in the final minute before midnight.')
+      }
+      blocks.push({ date: day.date, start: hhmm(startMin), end: hhmm(endMin) })
       start = pieceEnd
     }
   }
-  blocks.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))
-  return blocks.filter(b => b.start < b.end)
+  blocks.sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start) || a.end.localeCompare(b.end))
+  return blocks.filter((block, index) => {
+    const previous = blocks[index - 1]
+    return block.start < block.end && (!previous || block.date !== previous.date ||
+      block.start !== previous.start || block.end !== previous.end)
+  })
 }

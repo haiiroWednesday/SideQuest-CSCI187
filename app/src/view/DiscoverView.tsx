@@ -99,7 +99,16 @@ export function SideQuestHeader({
   return (
     <header className="sq-masthead">
       <div className="sq-masthead-inner">
-        <a className="sq-brand" href={routes.discover ?? '/discover-preview.html'}>
+        <a className="sq-brand" href={routes.discover ?? '/discover-preview.html'} onClick={event => {
+          // Cyn (Nov 30): the logo reloads the page and opens Discover. A new tab or window works as a normal link.
+          if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+          event.preventDefault()
+          const target = new URL(event.currentTarget.href, window.location.href)
+          if (target.pathname === window.location.pathname && target.search === window.location.search) {
+            if (window.location.hash !== target.hash) window.history.replaceState(null, '', target.hash || window.location.pathname)
+            window.location.reload()
+          } else window.location.assign(target.href)
+        }}>
           <img src={logoUrl} alt="SideQuest" width={158} height={86} />
         </a>
         <nav aria-label="SideQuest primary" className="sq-nav">
@@ -140,6 +149,8 @@ export function SideQuestHeader({
               <i className="sq-ic" aria-hidden="true"><Icon name="login" /></i><span>Sign out</span>
             </button>
           )}
+          {/* Phones without Groups: the account takes the fifth place in the bar (hidden on laptops by CSS). */}
+          {designed && !routes.groups && <AccountButton routes={routes} tab />}
           {routes.post && (
             <a aria-current={current('post')} className="sq-post" href={routes.post}>
               <i className="sq-ic" aria-hidden="true"><Icon name="plus" /></i><span>Post an event</span>
@@ -178,6 +189,7 @@ export type MarkerProps = {
   /** Typed new times for one busy time. */
   onEditBusy?: (run: MarkRun, start: string, end: string) => boolean
   /** Busy time from a sentence, the mic or a calendar file. Returns how many stretches landed. */
+  googleImport?: React.ReactNode
   onBringIn?: (blocks: { date: string; start: string; end: string }[]) => number
   /** "Show all events": stop filtering by free time, keep every mark. */
   onClear: (() => void) | null
@@ -360,6 +372,10 @@ export function DiscoverView({
   const opened = selected && !selected.fitMark && listedFit?.fitMark ? { ...selected, fitMark: listedFit.fitMark, fitWhy: listedFit.fitWhy } : selected
   useEffect(() => {
     if (!sheetOpen) return
+    // While the list is still loading, a ticket asked for by ID (a new post, a pick on the map) is not
+    // listed yet. Wait for the list instead of closing it: on the live catalog the list reloads right
+    // after a post, and the ticket used to close before it arrived (Nov 29, found on the shared database).
+    if (screen.status === 'loading') return
     if (!showSheet) {
       closeSheet()
       setClosing(false)
@@ -391,7 +407,9 @@ export function DiscoverView({
     before.current = null
   }, [openFlipId, closing])
   const requestClose = useCallback(() => { if (flip) setClosing(true); else setSheetOpen(false) }, [flip])
-  const finishClose = useCallback(() => {
+  const finishClose = useCallback((expectedId: string) => {
+    // An old close animation must not dismiss a newly selected event.
+    if (openIdRef.current !== expectedId) return
     before.current = snapCards(list.current)
     const id = openIdRef.current
     setClosing(false)
@@ -472,7 +490,25 @@ export function DiscoverView({
   }, [step, pendingOpen])
   // Arriving with a pick (from the map): bring its card into view on wide screens.
   useEffect(() => {
-    if (!openId || phone) return
+    if (!openId) return
+    // The designed look opens the ticket in place, on phones too: bring its top into view
+    // (a pick from the map, or an event just posted).
+    if (flip) {
+      // Rows above render at their real height only once they are near the screen, so the ticket's
+      // top moves while the page scrolls to it. Line it up again a few times, until the student scrolls.
+      const align = () => {
+        const id = CSS.escape(openId)
+        // The open ticket, not the hidden stub that keeps its place in the list.
+        const card = document.querySelector<HTMLElement>(`[data-flip-id="${id}"] .sq-sticker-card`) ?? document.querySelector<HTMLElement>(`[data-flip-id="${id}"]:not(.sq-flip-hidden)`)
+        if (card) window.scrollTo({ top: Math.max(0, card.getBoundingClientRect().top + window.scrollY - 16), behavior: 'auto' })
+      }
+      const timers = [60, 200, 450, 800, 1200].map(ms => window.setTimeout(align, ms))
+      const stop = () => timers.forEach(t => window.clearTimeout(t))
+      const events = ['wheel', 'touchstart', 'keydown'] as const
+      events.forEach(e => window.addEventListener(e, stop, { once: true, passive: true }))
+      return () => { stop(); events.forEach(e => window.removeEventListener(e, stop)) }
+    }
+    if (phone) return
     document.querySelector('.sq-stub-selected')?.scrollIntoView({ block: 'center' })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openId])
@@ -557,7 +593,7 @@ export function DiscoverView({
                         const isOpen = openFlipId === stub.id
                         if (isOpen && layout !== 'lift') return (
                           <li key={stub.id} data-flip-id={stub.id} className={`sq-flip-open-${layout}`}>
-                            <FlipCard mode={layout as Exclude<DiscoverLayout, 'panel'>} from={flipFrom} phone={phone} closing={closing} onClosed={finishClose}
+                            <FlipCard mode={layout as Exclude<DiscoverLayout, 'panel'>} from={flipFrom} phone={phone} closing={closing} onClosed={() => finishClose(stub.id)}
                               front={<EventStub face stub={stub} dim={stub.fit === 'outside'}>{pills(stub)}</EventStub>}>
                               {detailFor(stub)}
                             </FlipCard>
@@ -601,7 +637,7 @@ export function DiscoverView({
         </>}
         {!flip && <div className={`sq-scrim${showSheet && selected && ready ? ' sq-open' : ''}`} aria-hidden="true" onClick={closeSheet} />}
         {layout === 'lift' && openFlipId && selected && (
-          <FlipCard key={openFlipId} mode="lift" from={flipFrom} phone={phone} closing={closing} onClosed={finishClose}
+          <FlipCard key={openFlipId} mode="lift" from={flipFrom} phone={phone} closing={closing} onClosed={() => finishClose(selected.id)}
             front={<EventStub stub={selected}>{pills(selected)}</EventStub>}>
             {detailFor(selected)}
           </FlipCard>

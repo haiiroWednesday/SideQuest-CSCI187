@@ -35,6 +35,7 @@ describe('Supabase EventTable over the actual SDK HTTP boundary', () => {
         return response(stored[0], 201)
       }
       expect(request.method).toBe('GET')
+      if (url.searchParams.get('limit') === '1') return response(stored.slice(0, 1))
       if (url.searchParams.has('id')) {
         expect(url.searchParams.get('id')).toBe(`eq.${ID}`)
       } else {
@@ -47,17 +48,18 @@ describe('Supabase EventTable over the actual SDK HTTP boundary', () => {
     expect(await poster.create(draft)).toEqual({ id: ID, ...returned })
     expect(await reader.getById(ID)).toEqual({ id: ID, ...returned })
     expect(await reader.listUpcoming()).toEqual([{ id: ID, ...returned }])
-    expect(requests.map(r => r.method)).toEqual(['POST', 'GET', 'GET'])
+    expect(requests.map(r => r.method)).toEqual(['GET', 'POST', 'GET', 'GET'])
   })
   it('does not automatically repeat an insert when its response is lost after storage', async () => {
     let inserted = 0
-    const fetcher = vi.fn<typeof fetch>(async () => {
+    const fetcher = vi.fn<typeof fetch>(async (input, init) => {
+      if (new Request(input, init).method === 'GET') return response([])
       inserted++ // server accepted the write, but the client never received it
       throw Error('response lost after insert')
     })
     await expect(catalog(fetcher).create(draft)).rejects.toMatchObject({ kind: 'unavailable', message: expect.stringContaining('Check Discover') })
     expect(inserted).toBe(1)
-    expect(fetcher).toHaveBeenCalledTimes(1)
+    expect(fetcher).toHaveBeenCalledTimes(2)
   })
   it('an empty successful lookup is null, while malformed IDs never issue a request', async () => {
     const fetcher = vi.fn<typeof fetch>(async () => response([]))

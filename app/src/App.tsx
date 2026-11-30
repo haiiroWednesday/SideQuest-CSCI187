@@ -5,16 +5,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MapView } from './view/MapView'
 import { MAP_FITS_ROUTE } from './controller/presentMap'
 import { toggleCategory, type EventCategory } from './controller/presentDiscover'
-import { CATALOG_RECOVERY_CONFIRMATION, connectBrowserEventCatalog, localCatalogDamaged, recoverLocalCatalog, type ConnectedCatalog } from './controller/postEvent'
+import { useOwnedEvents } from './view/useOwnedEvents'
+import { CATALOG_RECOVERY_CONFIRMATION, NOT_YOUR_EVENT_ERROR, canEditEvent, refreshOwnedEvents, connectBrowserEventCatalog, localCatalogDamaged, recoverLocalCatalog, type ConnectedCatalog } from './controller/postEvent'
 import { DiscoverView, SideQuestHeader, useDiscoverScreen } from './view/DiscoverView'
 import { ScheduleTrailView, useScheduleScreen } from './view/ScheduleTrailView'
-import { EmbeddedPostEventForm } from './view/PostEventForm'
+import { EditEventForm, EmbeddedPostEventForm } from './view/PostEventForm'
 import { ToastStack, type ToastItem } from './view/Toasts'
 import { useEventCatalog } from './view/useEventCatalog'
 import { useCatalogLiveUpdates } from './view/useCatalogLiveUpdates'
 import { useBrowseDetail } from './view/useBrowseDetail'
 import { useSharedSchedule } from './view/useSharedSchedule'
 import { useSomeday } from './view/useSomeday'
+import { GooglePanel } from './view/GooglePanel'
+import type { GoogleClient } from './controller/googleClient'
 import type { BusyRange } from './controller/personalClient'
 import { useBusyMarks } from './view/useBusyMarks'
 import type { PersonalStorePort } from './controller/personalClient'
@@ -79,7 +82,13 @@ const discoverDayFromHash = () => {
   const m = /^#discover\/(\d{4}-\d{2}-\d{2})$/.exec(window.location.hash)
   return m ? m[1] : null
 }
+/** "#edit/<event id>": change an event this browser posted. */
+const editIdFromHash = () => {
+  if (!window.location.hash.startsWith('#edit/')) return null
+  try { return decodeURIComponent(window.location.hash.slice(6)) || null } catch { return null }
+}
 const pageFromHash = () => {
+  if (window.location.hash.startsWith('#edit/')) return 'edit'
   if (window.location.hash === '#map' || window.location.hash === MAP_FITS_ROUTE || window.location.hash.startsWith('#map/') || window.location.hash.startsWith('#walk/')) return 'map'
   if (window.location.hash === '#schedule' || window.location.hash.startsWith('#day/')) return 'schedule'
   if (window.location.hash === '#someday') return 'someday'
@@ -88,7 +97,7 @@ const pageFromHash = () => {
   return ['#post', '#create-heading'].includes(window.location.hash) ? 'post' : 'discover'
 }
 
-export default function App({ catalog, now, groupSession, emailAuth, realtimeEnabled = false, designReview = false, designKit, quiet = false, signedIn = false, personalStore = null, initialFoodNotices = [], seedBusy, googleConnect }: {
+export default function App({ catalog, now, groupSession, emailAuth, realtimeEnabled = false, designReview = false, designKit, quiet = false, signedIn = false, personalStore = null, googleClient = null, initialFoodNotices = [], seedBusy, googleConnect }: {
   catalog?: ConnectedCatalog
   /** Design review: "food left, come now" notices already shared by hosts. */
   initialFoodNotices?: FoodNotice[]
@@ -97,6 +106,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   /** A verified email-code session exists in this tab. */
   signedIn?: boolean
   /** Signed in with accounts on: where My Schedule, Someday and busy time are kept. Never built from storage. */
+  googleClient?: GoogleClient | null
   personalStore?: PersonalStorePort | null
   /** Design review only: sample busy time, some of it from Google Calendar, for a signed-out page. Never saved. */
   seedBusy?: readonly BusyRange[]
@@ -120,13 +130,17 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const look = designReview || quiet
   // Sign out shows only to someone signed in. The review build has Groups without an account, so it still offers Sign in.
   const account = Boolean(groupSession) || signedIn
+  // Edit and Delete show on the events this SCU account posted. The database decides which those are.
+  useOwnedEvents()
+  useEffect(() => { void refreshOwnedEvents(connection.catalog, signedIn && Boolean(connection.postingRequiresSignIn)) }, [connection, signedIn])
   const routes = {
     ...baseRoutes,
-    ...(groupSession || designReview ? { groups: '#groups' } : {}),
+    // ?nogroups in the review build shows the live site's bar while Groups is off (Nov 29).
+    ...(groupSession || (designReview && !(typeof location !== 'undefined' && new URLSearchParams(location.search).has('nogroups'))) ? { groups: '#groups' } : {}),
     ...(account && emailAuth ? { onSignOut: emailAuth.signOut } : {}),
     ...(!account && emailAuth?.enabled ? { login: '#login' } : {}),
   }
-  // What the account panel (your picture in the header) can offer on top of the routes.
+  // What the account panel can offer on top of the routes.
   const accountOffers = useMemo(() => ({ googleConnect }), [googleConnect])
   const groupClient = useMemo(() => groupSession
     ? createAuthenticatedGroupClient(groupSession.getAccessToken) : null,
@@ -142,7 +156,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const [showAll, setShowAll] = useState(false)
   const [setupDone, setSetupDone] = useState(setupSeen)
   // One toast for a change the page made itself (busy time cleared), with Undo.
-  const [notice, setNotice] = useState<{ key: string; text: string; undo: () => void } | null>(null)
+  const [notice, setNotice] = useState<{ key: string; text: string; undo?: () => void; bird?: boolean } | null>(null)
   const events = useEventCatalog(connection.catalog)
   const plans = useSharedSchedule(connection.catalog, personalStore)
   const someday = useSomeday(personalStore)
@@ -158,7 +172,8 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   useEffect(() => {
     if (page === 'schedule') void plans.refresh()
   }, [page, plans.refresh])
-  const markInput = { events: events.events, plannedIds: plans.schedule.ids, now: now?.() ?? new Date(), marks, calendar: busyMarks.calendar, open: busyMarks.open, mode: busyMarks.mode, when: markWhen }
+  const timeEnabled = look || Boolean(googleClient)
+  const markInput = { events: events.events, plannedIds: plans.schedule.ids, now: now?.() ?? new Date(), marks, importedBusyWindows: busyMarks.importedBusyWindows, calendar: busyMarks.calendar, open: busyMarks.open, mode: busyMarks.mode, when: markWhen }
   // The bar draws busy time in Busy mode and free time in Free mode; each keeps its own marks.
   const freeMode = busyMarks.mode === 'free'
   const drawn = freeMode ? busyMarks.open : marks
@@ -171,6 +186,10 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const myFree = designReview ? freeWindows({ ...markInput, when: 'week' }) : []
   const marker: MarkerProps = {
     model: markModel,
+    googleImport: googleClient && <GooglePanel client={googleClient} importOnly hasImportedBusy={busyMarks.importedBusyWindows.length > 0}
+      week={{ from: markModel.days[0].date, to: markModel.days[markModel.days.length - 1].date }}
+      onImported={async () => { await busyMarks.refreshCalendar(); setShowAll(false) }}
+      onDisconnected={busyMarks.clearCalendar} />,
     onDate: setMarkDate,
     onWhen: key => { if (key !== 'week') setMarkDate(''); setShowAll(false); setMarkWhen(key) },
     onAddBusy: (start, end) => { const next = addBusy({ ...drawInput, date: markModel.date }, start, end); if (next) setDrawn(next); return next !== null },
@@ -207,7 +226,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
     events: events.events, loading: events.loading, error: events.error,
     plannedIds: plans.schedule.ids, freeWindow, categories, tags: eventTags,
     // While Discover shows what fits a whole group, the group's common free time replaces your own.
-    ...(designReview && groupFit ? { freeWindows: groupFit.windows } : look && told ? { freeWindows: freeWindows(markInput) } : {}),
+    ...(designReview && groupFit ? { freeWindows: groupFit.windows } : timeEnabled && told ? { freeWindows: freeWindows(markInput) } : {}),
     planningBlocked: plans.schedule.blocked || plans.loading,
     ...(now ? { now: now() } : {}),
   })
@@ -225,11 +244,11 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const onwardFor = useCallback((id: string) => presentOnward(id, events.events, plans.schedule.ids), [events.events, plans.schedule.ids])
   const previewEvent = dayFocus && !plans.schedule.ids.includes(dayFocus) ? events.events.find(e => e.id === dayFocus) ?? null : null
   // My Schedule reads the same busy and free time as Discover, once the student has marked any.
-  const ownTime = look && hasTold({ ...markInput, when: 'week' })
+  const ownTime = timeEnabled && hasTold({ ...markInput, when: 'week' })
     ? (date: string) => ({ ...dayTime(markInput, date), freeBetween: (from: number, to: number) => freeMinutesBetween(markInput, date, from, to) })
     : null
   const schedule = useScheduleScreen(withPreview({
-    ...plans.schedule, loading: plans.loading, unresolvedIds: plans.unresolvedIds, ownTime,
+    ...plans.schedule, loading: plans.loading, unresolvedIds: plans.unresolvedIds, ownTime, importedBusyWindows: busyMarks.importedBusyWindows,
   }, previewEvent), now?.())
   // "My day" opens My Schedule on one plan: the week opens that plan's day, so the timeline under it shows it.
   const focusDay = dayFocus ? schedule.days.find(d => d.events.some(e => e.id === dayFocus))?.date ?? null : null
@@ -311,7 +330,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const undo = change ? () => { void (change.kind === 'added' ? plans.removeMany(change.ids) : plans.addMany(change.ids)) } : undefined
   if (plans.message && !showWarning) toasts.push({ key: `message-${feedbackRevision}`, tone: 'success', text: look ? plans.message.replace(/^(Removed from My Schedule)\. The original event has not been deleted\.$/, '$1') : plans.message, action: added ? toSchedule : undefined, undo })
   if (showWarning && plans.warning) toasts.push({ key: `warning-${feedbackRevision}`, tone: 'warning', text: plans.warning, action: { label: 'Check My Schedule', href: routes.schedule }, undo })
-  if (notice) toasts.push({ key: notice.key, tone: 'success', text: notice.text, undo: notice.undo })
+  if (notice) toasts.push({ key: notice.key, tone: 'success', text: notice.text, undo: notice.undo, bird: notice.bird })
   if (plans.error && !(page === 'schedule' && plans.schedule.blocked)) toasts.push({ key: `error-${feedbackRevision}`, tone: 'error', text: plans.error,
     action: plans.schedule.blocked ? { label: 'Recover valid plans', onClick: plans.recover } : undefined })
   else if (page !== 'schedule' && plans.lookupError) toasts.push({ key: `lookup-${feedbackRevision}`, tone: 'error', text: plans.lookupError,
@@ -338,7 +357,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
             openFromMap(id)
           }} />
       ) : page === 'schedule' ? (
-        <ScheduleTrailView screen={schedule} routes={routes} week={look ? <FreeMarker {...marker} onClear={null} fitText={null} /> : null} day={look ? marker.model.week.find(d => d.selected)?.date ?? null : null} weekDates={look ? marker.model.week.map(d => d.date) : undefined} accountStorage={Boolean(personalStore)} now={now?.() ?? new Date()} focusId={dayFocus}
+        <ScheduleTrailView screen={schedule} routes={routes} week={timeEnabled ? <FreeMarker {...marker} onClear={null} fitText={null} /> : null} day={timeEnabled ? marker.model.week.find(d => d.selected)?.date ?? null : null} weekDates={timeEnabled ? marker.model.week.map(d => d.date) : undefined} accountStorage={Boolean(personalStore)} now={now?.() ?? new Date()} focusId={dayFocus}
           onPlan={id => { void plans.add(id) }}
           onRemove={id => { void plans.remove(id) }} onRemoveMany={ids => { void plans.removeMany(ids) }} onRecover={plans.recover}
           onRetry={() => { void plans.refresh() }} />
@@ -356,16 +375,49 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
           onStatus={someday.setStatus} onRecover={someday.recover}
           onPlan={id => { void plans.add(id) }}
         />
-      ) : page === 'login' && emailAuth && !groupSession && !signedIn ? (
+      ) : (page === 'login' || (page === 'post' && connection.postingRequiresSignIn)) && emailAuth?.enabled && !account ? (
         <GroupEmailLoginView routes={routes} busy={emailAuth.busy} accounts={emailAuth.accounts === true}
           error={emailAuth.error} message={emailAuth.message}
           requestCode={emailAuth.requestCode} verifyCode={emailAuth.verifyCode}
-          onSuccess={() => { window.location.hash = emailAuth.accounts ? '#schedule' : '#groups' }} />
+          posting={page === 'post'}
+          onSuccess={() => { window.location.hash = page === 'post' ? '#post' : emailAuth.accounts ? '#schedule' : '#groups' }} />
       ) : page === 'groups' && designReview && !groupSession ? (
         designKit ? <designKit.GroupsPage events={events.events} routes={routes} plannedCount={plans.schedule.ids.length} plannedIds={plans.schedule.ids} /> : null
       ) : page === 'groups' && groupSession && groupClient ? (
-        <GroupPlanningView actorId={groupSession.actorId} client={groupClient}
+        <GroupPlanningView key={groupSession.actorId} actorId={groupSession.actorId} client={groupClient}
           events={events.events} routes={routes} />
+      ) : page === 'edit' ? (
+        <div className="sq-discover-page sq-post-page">
+          <SideQuestHeader routes={routes} plannedCount={plans.schedule.ids.length} />
+          <main className="sq-main" id="content">
+            <section className="sq-post-panel" aria-labelledby="post-heading">
+              <h1 id="post-heading">Edit your event</h1>
+              {(() => {
+                const id = editIdFromHash()
+                const editing = id ? events.events.find(event => event.id === id) : undefined
+                if (events.loading && !editing) return <div className="sq-edit-msg" role="status"><p>Loading your event…</p></div>
+                if (!id || !editing) return <div className="sq-edit-msg"><p>This event isn't in the list anymore. It may have already ended.</p></div>
+                if (!canEditEvent(id)) return <div className="sq-edit-msg"><p>{NOT_YOUR_EVENT_ERROR}</p></div>
+                return <>
+                  <EditEventForm key={id} connection={connection} now={now} event={editing}
+                    onDeleted={gone => {
+                      void Promise.resolve(events.refresh()).then(() => {
+                        setNotice({ key: `deleted-${gone.id}-${Date.now()}`, text: `Deleted “${gone.title}”.` })
+                        window.location.hash = '#discover'
+                      })
+                    }}
+                    onSaved={saved => {
+                      void Promise.resolve(events.refresh()).then(() => {
+                        setNotice({ key: `edited-${saved.id}-${Date.now()}`, text: 'Changes saved.' })
+                        openFromMap(saved.id)
+                      })
+                    }} />
+                </>
+              })()}
+              <a className="sq-text-link sq-post-back" href="#discover">Cancel</a>
+            </section>
+          </main>
+        </div>
       ) : page === 'post' ? (
         <div className="sq-discover-page sq-post-page">
           <SideQuestHeader routes={routes} active="post" plannedCount={plans.schedule.ids.length} />
@@ -373,8 +425,16 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
             <section className="sq-post-panel" aria-labelledby="post-heading">
               <h1 id="post-heading">Post an event</h1>
               <p>Share a campus activity. Dates and times use California time.{!connection.shared && ' Posts are saved in this browser only.'}</p>
-              <EmbeddedPostEventForm connection={connection} now={now}
-                onPosted={posted => { setPostedIds(addPostedId(posted.id)); void events.refresh() }} />
+              {connection.postingRequiresSignIn && !account ? <p role="status">Sign-in is unavailable right now. Posting requires a verified SCU account.</p> : <EmbeddedPostEventForm connection={connection} now={now}
+                onPosted={posted => {
+                  setPostedIds(addPostedId(posted.id))
+                  const shown = events.refresh()
+                  // The designed look shows the new event right away, opened in full, the way students see it (Cyn, Nov 29).
+                  if (look) void Promise.resolve(shown).then(() => {
+                    setNotice({ key: `posted-${posted.id}`, text: 'Your event is posted.', bird: true })
+                    openFromMap(posted.id)
+                  })
+                }} openOnPost={look} />}
               <a className="sq-text-link sq-post-back" href="#discover">Back to Discover</a>
             </section>
           </main>
@@ -384,7 +444,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
             detail={selectedDetail} onSelectEvent={details.open} onRetryDetail={details.retry}
             onRetry={() => { void events.refresh() }}
             onPlan={id => { void plans.add(id) }} onRemove={id => { void plans.remove(id) }} onFreeWindowChange={setFreeWindow}
-            onCategoryChange={id => setCategories(c => toggleCategory(c, id))} marker={look ? marker : undefined} openId={mapPick} key={mapPick ?? 'list'} layoutSwitcher={false}
+            onCategoryChange={id => setCategories(c => toggleCategory(c, id))} marker={timeEnabled ? marker : undefined} openId={mapPick} key={mapPick ?? 'list'} layoutSwitcher={false}
             onTagsChange={tags => setEventTags(tags.filter(isEventTag))} foodNotices={foodModels}
             leaveNotes={leaveNotes}
             foodControlFor={foodControlFor} onShareFood={shareFood} />
@@ -394,8 +454,9 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
     <QuietContext.Provider value={look}>
       <ClashCountContext.Provider value={clashCount}>
       <OnwardContext.Provider value={onwardFor}>
-      {/* Setup, once: the first open with no busy time and no Google Calendar. Any answer ends it for good. */}
-      {look && !setupDone && page === 'discover' && !events.loading && busyMarks.ready && !hasTold({ ...markInput, when: 'week' }) && !Object.keys(busyMarks.calendar ?? {}).length && (
+      {/* Setup, once: the first open with no busy time and no Google Calendar. Any answer ends it for good.
+          Not over a ticket that was just opened for you (a new post, a saved edit, a pick on the map). */}
+      {look && !setupDone && page === 'discover' && !mapPick && !events.loading && busyMarks.ready && !hasTold({ ...markInput, when: 'week' }) && !Object.keys(busyMarks.calendar ?? {}).length && (
         <SetupOnce onSkip={() => { markSetupSeen(); setSetupDone(true) }}
           google={googleConnect ? <GoogleSetupButton onConnect={() => { markSetupSeen(); setSetupDone(true); googleConnect() }} /> : null}
           onAddBusy={() => { markSetupSeen(); setSetupDone(true); window.location.hash = '#schedule' }} />

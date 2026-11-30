@@ -5,7 +5,8 @@ import { setGoNote } from '../controller/leaveNotes'
 import type { StubModel } from '../controller/presentScreens'
 import { titleSizeClass } from './titleSize'
 import { OFFICIAL_SCU_CAMPUS_MAP, googleMapsVenueSearchUrl } from '../controller/campusMapLinks'
-import { ACCESS_POLICY_ON } from '../controller/postEvent'
+import { canEditEvent, ownsEvent } from '../controller/postEvent'
+import { useOwnedEvents } from './useOwnedEvents'
 import { DeviceWalkingDirections } from './DeviceWalkingDirections'
 import { useQuiet } from './quietContext'
 import { DateStamp } from './DateStamp'
@@ -66,15 +67,12 @@ function VerifiedEventDetails({ event, onPlan, onRemove, planningBlocked }: {
           <dd className={event.host ? undefined : 'sq-unset'}>{event.host ?? 'Host not provided'}</dd>
           <dt>Where</dt><dd>{event.location}</dd>
           <dt>Date</dt><dd>{event.dateText}</dd>
-          {/* Nov 26 (Cyn): the organizer and contact belong to the paused access policy. With it off, no person is shown. */}
-          {ACCESS_POLICY_ON && (event.organizer || event.contact) && <><dt>Contact</dt><dd>{[event.organizer, event.contact].filter(Boolean).join(', ')}</dd></>}
-          {ACCESS_POLICY_ON && event.accessibility && <><dt>Access</dt><dd>{event.accessibility}</dd></>}
         </dl>
         {event.dropIn && <p className="sq-dropin-line">{event.dropIn.line}</p>}
         <p className="sq-sticker-desc">{event.description ?? 'No description was provided.'}</p>
         <div className="sq-venue-map-links">
           {event.location.trim() && <a className="sq-map-link" href={`#map/${encodeURIComponent(event.location.trim())}`}>Find it on the SideQuest map</a>}
-          {event.sourceUrl && <a href={event.sourceUrl} target="_blank" rel="noopener noreferrer">Official SCU event listing</a>}
+          {event.sourceUrl && <a href={event.sourceUrl} target="_blank" rel="noopener noreferrer">{event.sourceName ?? 'Official SCU event listing'}</a>}
           <a href={OFFICIAL_SCU_CAMPUS_MAP} target="_blank" rel="noopener noreferrer">Browse official SCU campus map</a>
           {googleMapsVenueSearchUrl(event.location) && (
             <a href={googleMapsVenueSearchUrl(event.location)!} target="_blank" rel="noopener noreferrer">
@@ -130,6 +128,7 @@ function RemovePlan({ event, onRemove, disabled }: { event: StubModel; onRemove:
 }
 
 function QuietDetails({ event, onPlan, onRemove, planningBlocked }: { event: StubModel; onPlan?: (eventId: string) => void; onRemove?: (eventId: string) => void; planningBlocked: boolean }) {
+  useOwnedEvents()
   const now = event.live?.kind === 'now'
   return (
     <>
@@ -141,13 +140,10 @@ function QuietDetails({ event, onPlan, onRemove, planningBlocked }: { event: Stu
           <li><svg viewBox="0 0 24 24" aria-label="Where" role="img"><path d="M12 22s7-7 7-12a7 7 0 1 0-14 0c0 5 7 12 7 12z" /><circle cx="12" cy="10" r="2.5" /></svg>
             {event.location.trim() ? <a href={`#map/${encodeURIComponent(event.location.trim())}`}>{event.location}</a> : 'Place not given'}</li>
           <GoingFact eventId={event.id} />
+          {/* Only the browser that posted this event holds its edit key (Nov 29). */}
+          {canEditEvent(event.id) && <li className="sq-edit-own"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
+            <a href={`#edit/${encodeURIComponent(event.id)}`}>{ownsEvent(event.id) ? 'Edit or delete your event' : 'Edit your event'}</a></li>}
         </ul>
-        {/* Nov 26 (Cyn): with the access policy off, the card names no person and shows no email. */}
-        {ACCESS_POLICY_ON && (event.organizer || event.contact || event.accessibility) && <ul className="sq-quiet-facts sq-quiet-access">
-          {(event.organizer || event.contact) && <li><svg viewBox="0 0 24 24" aria-label="Contact" role="img"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3.5 6.5 8.5 6 8.5-6" /></svg>
-            <span>{event.organizer}{event.organizer && event.contact && <span className="sq-access-sep">{' · '}</span>}{event.contact && <span className="sq-access-contact">{event.contact.split('@').map((part, i) => i ? <span key={i}>@<wbr />{part}</span> : part)}</span>}</span></li>}
-          {ACCESS_POLICY_ON && event.accessibility && <li><svg viewBox="0 0 24 24" aria-label="Accessibility" role="img"><circle cx="12" cy="4.5" r="2" /><path d="M5 8.5c2.3.7 4.6 1 7 1s4.7-.3 7-1M12 9.5v5m0 0-3 6.5m3-6.5 3 6.5" /></svg><span>{event.accessibility}</span></li>}
-        </ul>}
         {/* Why it fits, almost fits or does not (Nov 28), and the part of a near miss you can make. */}
         {!event.planned && event.fitMark && event.fitWhy && <FitWhy why={event.fitWhy} mark={event.fitMark} disabled={planningBlocked}
           onGo={onPlan ? go => { setGoNote(event.id, { kind: go.kind, at: go.at }); onPlan(event.id) } : undefined} />}

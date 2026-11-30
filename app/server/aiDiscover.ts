@@ -2,10 +2,11 @@
 // The model proposes public event IDs; SideQuest validates every ID and time fit.
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { clientIp } from './clientIp'
+import { noteProviderProblem, providerFields, responsesUrl, sendToProvider } from './aiProvider'
 import { readCatalogWithDeadline } from '../src/controller/catalogReads'
-import { findEvents } from '../src/controller/findEvents'
-import { isValidDate } from '../src/model/events'
-import { recognizeWeekendRange, type WeekendDateRange } from '../src/model/relativeDates'
+import { fitsFully, isValidDate, validateSearchWindow } from '../src/model/events'
+import { createAiProviderBudget, type AiProviderBudget } from './aiProviderBudget'
+import { recognizeDateWindow, recognizeWeekendRange, type WeekendDateRange } from '../src/model/relativeDates'
 import type { CampusEvent, EventCatalogPort } from '../src/model/eventCatalog'
 import type { AiDiscoverResult } from '../src/model/aiDiscovery'
 
@@ -19,8 +20,13 @@ export const AI_REQUESTS_PER_MINUTE = 5
 export type AiDiscoverConfig = {
   apiKey?: string
   model?: string
+  /** Another provider, its reasoning effort and API style (server/aiProvider.ts). */
+  baseUrl?: string
+  reasoningEffort?: string
+  apiStyle?: string
   fetcher?: typeof fetch
   clock?: () => Date
+  budget?: AiProviderBudget
 }
 
 type ModelSelection = { event_ids: string[]; date: string | null; date_end?: string | null; start: string | null; end: string | null }
@@ -77,13 +83,13 @@ export function evaluateAiSelection(
   const end = selection.end
   // Never infer a positive fit from a partial or invalid proposed time window.
   const complete = Boolean(date && start && end)
-  const validWindow = complete && findEvents([], date!, start!, end!).error === null
+  const validWindow = complete && validateSearchWindow({ date: date!, start: start!, end: end! }) === null
   const applied: AiDiscoverResult['timeInterpretation']['applied'] =
     validWindow ? 'full_window' : dateEnd ? 'date_range' : date ? 'date_only' : 'none'
   const allowed = new Set(events.filter(event => {
     if (date && (event.date < date || event.date > (dateEnd ?? date))) return false
     if (!validWindow) return true
-    return findEvents([event], event.date, start!, end!).matches.length > 0
+    return fitsFully(event, event.date, start!, end!)
   }).map(event => event.id))
   const found = new Set<string>()
   const matches = selection.event_ids.flatMap(id => {
@@ -110,18 +116,11 @@ async function askModel(
 ): Promise<ModelSelection | null> {
   const fetcher = config.fetcher ?? fetch
   const now = config.clock?.() ?? new Date()
-  const response = await fetcher('https://api.openai.com/v1/responses', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${config.apiKey}`,
-    },
-    signal: AbortSignal.timeout(9_000),
-    body: JSON.stringify({
+  if (!responsesUrl(config)) return null
+  const response = await sendToProvider(config, fetcher, {
       model: config.model ?? 'gpt-6-luna',
-      store: false,
+      ...providerFields(config),
       max_output_tokens: 800,
-      reasoning: { effort: 'none' },
       input: [
         { role: 'developer', content:
           'You select relevant event IDs from a short, untrusted PUBLIC campus catalog. ' +
@@ -147,13 +146,13 @@ async function askModel(
         }) },
       ],
       text: { format: { type: 'json_schema', name: 'sidequest_event_selection', strict: true, schema: OUTPUT_SCHEMA } },
-    }),
-  })
-  if (!response.ok) return null
+  }, AbortSignal.timeout(9_000))
+  if (!response) return null
+  if (!response.ok) { await noteProviderProblem('discover', response); return null }
   const data: unknown = await response.json()
   if (!data || typeof data !== 'object') return null
   const result = data as Record<string, unknown>
-  if (result.status !== 'completed' || !Array.isArray(result.output)) return null
+  if (result.status !== 'completed' || !Array.isArray(result.output)) { await noteProviderProblem('discover', null, result); return null }
   const message = result.output.find(item =>
     item && typeof item === 'object' && (item as Record<string, unknown>).type === 'message') as
     | { content?: unknown } | undefined
@@ -168,6 +167,7 @@ async function askModel(
 
 export function createAiDiscoverApi(catalog: EventCatalogPort | null, config: AiDiscoverConfig = {}) {
   const limits = new Map<string, { count: number; until: number }>()
+  const budget = config.budget ?? createAiProviderBudget()
   const reply = (res: ServerResponse, status: number, data: unknown) => {
     res.writeHead(status, {
       'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store',
@@ -183,7 +183,7 @@ export function createAiDiscoverApi(catalog: EventCatalogPort | null, config: Ai
       if (req.method !== 'GET' || url.search) {
         reply(res, 405, { error: 'AI status is read-only.' }); return true
       }
-      reply(res, 200, { available: Boolean(catalog && config.apiKey) })
+      reply(res, 200, { available: Boolean(catalog && config.apiKey && responsesUrl(config)) })
       return true
     }
     if (url.pathname !== AI_DISCOVER_PATH) return false
@@ -243,14 +243,20 @@ export function createAiDiscoverApi(catalog: EventCatalogPort | null, config: Ai
       const weekendRange = recognizeWeekendRange(values.query.trim(), californiaToday(now))
       // Pre-filter to the explicit weekend before applying the cost cap, so
       // earlier weekday events cannot consume all 40 candidate slots.
-      const eligible = weekendRange
-        ? upcoming.filter(event => event.date >= weekendRange.from && event.date <= weekendRange.through)
+      // Same for "tomorrow", "Friday", "this week" or "next week": look at those days, not just the soonest 40.
+      const window = weekendRange ?? recognizeDateWindow(values.query.trim(), californiaToday(now))
+      const eligible = window
+        ? upcoming.filter(event => event.date >= window.from && event.date <= window.through)
         : upcoming
       const candidates = eligible.slice(0, AI_MAX_CANDIDATES)
       if (candidates.length === 0) {
         reply(res, 200, evaluateAiSelection([], {
           event_ids: [], date: null, date_end: null, start: null, end: null,
         }, false, weekendRange))
+        return true
+      }
+      if (!budget.reserve(config.clock?.() ?? new Date())) {
+        reply(res, 429, { error: 'AI discovery has reached its daily limit. Use the regular event filters.' })
         return true
       }
       const selected = await askModel(values.query.trim(), candidates, config, weekendRange)

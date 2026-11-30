@@ -7,6 +7,8 @@
 // Without OPENAI_API_KEY these routes answer 503 and the browser uses its own sentence reader.
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { clientIp } from './clientIp'
+import { noteProviderProblem, providerFields, responsesUrl, sendToProvider } from './aiProvider'
+import { createAiProviderBudget, type AiProviderBudget } from './aiProviderBudget'
 import { readCatalogWithDeadline } from '../src/controller/catalogReads'
 import { checkProposals, rangeOfDays, type BusyProposal, type BusyRange } from '../src/model/busyImport'
 import { MAX_IDEA_NOTE, MAX_IDEA_TITLE } from '../src/model/someday'
@@ -18,13 +20,17 @@ export const AI_TEXT_MAX = 400
 export const AI_SOMEDAY_CANDIDATES = 40
 export const AI_SOMEDAY_MATCHES = 5
 const PER_MINUTE = 5
-const DEFAULT_DAILY = 100
 
 export type AiAssistConfig = {
   apiKey?: string
   model?: string
-  /** Provider calls allowed per server day, shared by both routes. SIDEQUEST_AI_DAILY_LIMIT, default 100. */
+  /** Another provider, its reasoning effort and API style (server/aiProvider.ts). */
+  baseUrl?: string
+  reasoningEffort?: string
+  apiStyle?: string
+  /** Standalone/test limit; production supplies a shared budget for every AI route. */
   dailyLimit?: number
+  budget?: AiProviderBudget
   fetcher?: typeof fetch
   clock?: () => Date
 }
@@ -63,19 +69,16 @@ const SOMEDAY_SCHEMA = {
 async function ask(config: AiAssistConfig, name: string, schema: object, instructions: string, input: unknown): Promise<unknown | null> {
   const fetcher = config.fetcher ?? fetch
   try {
-    const response = await fetcher('https://api.openai.com/v1/responses', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.apiKey}` },
-      signal: AbortSignal.timeout(9_000),
-      body: JSON.stringify({
-        model: config.model ?? 'gpt-6-luna', store: false, max_output_tokens: 800, reasoning: { effort: 'none' },
-        input: [{ role: 'developer', content: instructions }, { role: 'user', content: JSON.stringify(input) }],
-        text: { format: { type: 'json_schema', name, strict: true, schema } },
-      }),
-    })
-    if (!response.ok) return null
+    if (!responsesUrl(config)) return null
+    const response = await sendToProvider(config, fetcher, {
+      model: config.model ?? 'gpt-6-luna', ...providerFields(config), max_output_tokens: 800,
+      input: [{ role: 'developer', content: instructions }, { role: 'user', content: JSON.stringify(input) }],
+      text: { format: { type: 'json_schema', name, strict: true, schema } },
+    }, AbortSignal.timeout(9_000))
+    if (!response) return null
+    if (!response.ok) { await noteProviderProblem(name, response); return null }
     const data = await response.json() as Record<string, unknown>
-    if (data?.status !== 'completed' || !Array.isArray(data.output)) return null
+    if (data?.status !== 'completed' || !Array.isArray(data.output)) { await noteProviderProblem(name, null, data); return null }
     const message = data.output.find(i => i && typeof i === 'object' && (i as Record<string, unknown>).type === 'message') as { content?: unknown } | undefined
     const text = (Array.isArray(message?.content) ? message.content : [])
       .find(i => i && typeof i === 'object' && (i as Record<string, unknown>).type === 'output_text') as { text?: unknown } | undefined
@@ -112,8 +115,7 @@ export function checkSomedayAnswer(value: unknown, candidates: readonly CampusEv
 
 export function createAiAssistApi(catalog: EventCatalogPort | null, config: AiAssistConfig = {}) {
   const perIp = new Map<string, { count: number; until: number }>()
-  const daily = { day: '', used: 0 }
-  const limit = Number.isFinite(config.dailyLimit) && (config.dailyLimit as number) >= 0 ? config.dailyLimit as number : DEFAULT_DAILY
+  const budget = config.budget ?? createAiProviderBudget(config.dailyLimit)
   const reply = (res: ServerResponse, status: number, data: unknown) => {
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' })
     res.end(JSON.stringify(data))
@@ -146,14 +148,17 @@ export function createAiAssistApi(catalog: EventCatalogPort | null, config: AiAs
     const mine = perIp.get(ip) ?? { count: 0, until: now.getTime() + 60_000 }
     if (mine.count >= PER_MINUTE) { reply(res, 429, { error: 'Too many tries. Wait a minute.' }); return true }
     const today = campusToday(now)
-    if (daily.day !== today) { daily.day = today; daily.used = 0 }
-    if (daily.used >= limit) { reply(res, 429, { error: 'AI help is used up for today. SideQuest reads it on this device instead.', code: 'ai_daily' }); return true }
+    const reserve = () => {
+      if (budget.reserve(config.clock?.() ?? new Date())) return true
+      reply(res, 429, { error: 'AI help is used up for today. SideQuest reads it on this device instead.', code: 'ai_daily' })
+      return false
+    }
     mine.count++; perIp.set(ip, mine)
     const words = text.trim()
     try {
       if (route === 'busy') {
         const range = rangeOfDays(today, 7)
-        daily.used++   // failed provider calls count too, so a broken provider cannot run up the bill
+        if (!reserve()) return true
         const answer = await ask(config, 'sidequest_busy_times', BUSY_SCHEMA,
           'Turn a student\'s description of when they are busy into busy stretches on the listed dates only. ' +
           'Use 24-hour HH:mm. Campus hours are 08:00 to 23:00; without am/pm, 8 to 11 are morning and 1 to 7 are afternoon or evening. ' +
@@ -167,7 +172,7 @@ export function createAiAssistApi(catalog: EventCatalogPort | null, config: AiAs
       }
       const upcoming = await readCatalogWithDeadline(() => catalog!.listUpcoming())
       const candidates = upcoming.slice(0, AI_SOMEDAY_CANDIDATES)
-      daily.used++
+      if (!reserve()) return true
       const answer = await ask(config, 'sidequest_someday_card', SOMEDAY_SCHEMA,
         'A student describes something they would like to do some day. Write a short title for it (under 60 characters, ' +
         'their words where possible) and a one-sentence note keeping any detail they gave (who with, when-ish, cost). ' +

@@ -122,6 +122,19 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
     }, 60)
     return () => window.clearTimeout(t)
   }, [focusId, focusDate])
+  // A ticket opened from the list shows under its day. On a short window that was below the fold, so the
+  // student had to scroll to find it (Nov 29, found on real data): bring the whole panel into view.
+  const openPanel = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    if (!openId || mode !== 'tickets') return
+    const frame = requestAnimationFrame(() => {
+      const panel = openPanel.current
+      if (!panel) return
+      const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      panel.scrollIntoView?.({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [openId, mode])
   const remove = (id: string, label: string) => onRemove && (
     <button type="button" className="sq-remove" aria-label={`Remove ${label} from plans`} onClick={() => onRemove(id)}>Remove</button>
   )
@@ -247,7 +260,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
                         </ol>
                       )}
                       {mode === 'tickets' && open && (
-                        <div className={`sqm-open${open.preview ? ' sqm-open-preview' : ''}`}>
+                        <div ref={openPanel} className={`sqm-open${open.preview ? ' sqm-open-preview' : ''}`}>
                           <div className="sqm-openhead"><span>{open.preview ? 'NOT PLANNED YET' : 'PICKED'}</span><button type="button" onClick={() => setOpenId(null)}>Close</button></div>
                           {/* The shared ticket, inside the list shape every ticket sits in, so the picture stays in its own
                               column on the right here too (Cyn, Nov 26: it had dropped under the time stub). */}

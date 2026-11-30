@@ -25,11 +25,14 @@ SKIP_TESTS=" accounts_personal_tables_live_check.sql "
 
 # proposal test -> proposals it needs, in order (applied on top of the live template)
 declare -A PROPOSAL_TESTS=(
+  [calendar_busy_refresh.sql]="$root/proposals/20261127000000_calendar_busy_refresh_REVIEW_ONLY.sql"
+  [private_session_guard_review.sql]="$root/proposals/20261124010000_private_session_guard_REVIEW_ONLY.sql"
   [group_plan_storage_review.sql]="$root/proposals/20261120000000_group_plan_storage_REVIEW_ONLY.sql"
   [group_plan_rpc_review.sql]="$root/proposals/20261120000000_group_plan_storage_REVIEW_ONLY.sql $root/proposals/20261120010000_group_plan_rpcs_REVIEW_ONLY.sql"
-  [open_invites_review.sql]="$OPEN_INVITES_SQL"
-  [event_access_contact_review.sql]="$root/proposals/20261125010000_event_access_contact_REVIEW_ONLY.sql"
+  [open_invites_review.sql]="$root/proposals/20261124010000_private_session_guard_REVIEW_ONLY.sql $OPEN_INVITES_SQL"
   [event_attend_review.sql]="$root/proposals/20261126000000_event_attend_REVIEW_ONLY.sql"
+  [event_edit_key_review.sql]="$root/proposals/20261129000000_event_edit_key_REVIEW_ONLY.sql"
+  [event_owner_edit_delete_review.sql]="$root/proposals/20261124010000_private_session_guard_REVIEW_ONLY.sql $root/proposals/20261130000000_event_owner_edit_delete_REVIEW_ONLY.sql"
 )
 # proposals with no behaviour test yet: applied once so a syntax or dependency error still fails
 APPLY_ONLY=("$root/proposals/20261125000000_google_connections_REVIEW_ONLY.sql")
@@ -59,6 +62,10 @@ for t in "$here"/*.sql; do
   name="$(basename "$t")"
   [[ "$SKIP_TESTS" == *" $name "* ]] && { echo "-- skip tests/$name (hosted editor only)"; continue; }
   db="${prefix}_t$((n++))"; created+=("$db"); copy_db "$db"
+  # Review-only intake SQL must exist in this throwaway copy, never in the live template.
+  if [[ "$name" == "campus_intake_publication.sql" ]]; then
+    run "$db" "$root/review/campus_intake_publication.sql"
+  fi
   echo "== tests/$name"; run "$db" "$t"; drop_db "$db"
 done
 
