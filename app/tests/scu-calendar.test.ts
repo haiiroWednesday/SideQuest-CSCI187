@@ -128,3 +128,18 @@ describe('official SCU calendar', () => {
     expect(withScuCalendar(null, 'true', { publish: vi.fn() }).catalog).toBeNull()
   })
 })
+
+describe('official SCU calendar: online meetings typed as places', () => {
+  it('skips a listing whose place is a meeting link, so no passcode is shown as a room', async () => {
+    const { catalog, fetcher, refresh } = setup()
+    fetcher.mockResolvedValueOnce(page([
+      { ...row(21), location: 'https://scu.zoom.us/j/95500000000?pwd=abc123' },
+      { ...row(22), location: 'Join on Microsoft Teams: teams.microsoft.com/l/meetup-join/1' },
+      { ...row(23), location: 'www.example.org/stream' },
+      { ...row(24), location: 'Benson Center, Williman Room' },
+    ]))
+    await refresh()
+    const places = (await catalog.listUpcoming()).map(event => event.location)
+    expect(places).toEqual(['Library', 'Benson Center, Williman Room'])
+  })
+})

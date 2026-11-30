@@ -50,8 +50,12 @@ function officialOccurrence(row: Fields): { id: string; source: string } | null 
   return { id: scuCalendarId(source.occurrenceId), source: source.href }
 }
 
+/** A meeting link typed into the place field (a Zoom or Teams URL, sometimes with its passcode) is an online event. */
+const LINK_AS_PLACE = /https?:\/\/|www\.|zoom\.us|teams\.microsoft|meet\.google/i
+
 function eventFrom(row: Fields, id: string, source: string): CampusEvent | null {
   if (row.status !== 1 || row.is_all_day || row.is_canceled || row.is_online) return null
+  if (LINK_AS_PLACE.test(plainText(row.location))) return null
   // A null raw timestamp means the organizer did not publish that time.
   if (row.date_ts === null || row.date2_ts === null) return null
   if (typeof row.date_iso !== 'string' || typeof row.date2_iso !== 'string' ||
