@@ -2,6 +2,8 @@
 
 **Updated November 26, 2026.** Implements [REQUIREMENTS.md](REQUIREMENTS.md). Sections S1 to S5 started as the M2 contract and are updated where the final project changed them. Features agreed but not built are listed in [REQUIREMENTS.md, Deferred](REQUIREMENTS.md#deferred-agreed-not-built-yet) and in S12 below. Historic walking-skeleton specifications are retained at [docs/M1_HISTORICAL_SPECIFICATIONS.md](docs/M1_HISTORICAL_SPECIFICATIONS.md).
 
+**November 30 release decision:** Verified SCU sign-in is approved for shared event posting; guest browsing remains public. The RC121 fallback still uses anonymous posting. The opt-in application and review-only database changes in #124, #126 and #127 require independent review and a coordinated, owner-approved rollout before they become the deployed behavior. References below to anonymous INSERT describe the fallback, not the newly approved target. This decision does not establish event ownership or retry idempotency.
+
 ## Technology and runtime
 - React + TypeScript + Vite UI, Node.js **22.12+** (24 recommended).
 - Vitest tests, React Testing Library, and Playwright Chromium browser tests.

@@ -2,8 +2,11 @@
 
 **Updated November 26, 2026.** This replaces the M2 MVP contract of November 4. The M2 version is kept in Git history, and the M1 requirements stay in [docs/M1_HISTORICAL_REQUIREMENTS.md](docs/M1_HISTORICAL_REQUIREMENTS.md). Anything the team agreed on but has not built is listed under **Deferred**, with the reason. Nothing agreed has been dropped without a note there.
 
+**Release decision, November 30:** The team approved requiring a verified SCU sign-in to post to the shared catalog. Guests can still browse public events. The implementation and database policy are under review in #124, #126 and #127; this decision does not itself activate their flags or approve applying their SQL. The previous anonymous-posting contract remains the behavior of the RC121 fallback until an approved coordinated rollout.
+
 ## R1: Post a campus event
 - A student can post an event with a title, host name, description, location, day, start and end time.
+- Posting to the shared catalog requires a verified SCU session; a guest is offered sign-in before posting. Browsing remains public.
 - A student can say whether people must come for the whole event (set time) or can drop in.
 - A student gets clear feedback on each invalid or missing field, and what they typed is kept when a post fails.
 - Events can be dated from today through one year ahead in Santa Clara time. An event posted for today must not have started yet.
