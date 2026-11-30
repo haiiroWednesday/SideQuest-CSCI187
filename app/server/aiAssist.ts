@@ -7,7 +7,7 @@
 // Without OPENAI_API_KEY these routes answer 503 and the browser uses its own sentence reader.
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { clientIp } from './clientIp'
-import { noteProviderProblem, providerFields, responsesUrl } from './aiProvider'
+import { noteProviderProblem, providerFields, responsesUrl, sendToProvider } from './aiProvider'
 import { createAiProviderBudget, type AiProviderBudget } from './aiProviderBudget'
 import { readCatalogWithDeadline } from '../src/controller/catalogReads'
 import { checkProposals, rangeOfDays, type BusyProposal, type BusyRange } from '../src/model/busyImport'
@@ -24,9 +24,10 @@ const PER_MINUTE = 5
 export type AiAssistConfig = {
   apiKey?: string
   model?: string
-  /** Another Responses-API provider and its reasoning effort (server/aiProvider.ts). */
+  /** Another provider, its reasoning effort and API style (server/aiProvider.ts). */
   baseUrl?: string
   reasoningEffort?: string
+  apiStyle?: string
   /** Standalone/test limit; production supplies a shared budget for every AI route. */
   dailyLimit?: number
   budget?: AiProviderBudget
@@ -68,18 +69,13 @@ const SOMEDAY_SCHEMA = {
 async function ask(config: AiAssistConfig, name: string, schema: object, instructions: string, input: unknown): Promise<unknown | null> {
   const fetcher = config.fetcher ?? fetch
   try {
-    const url = responsesUrl(config)
-    if (!url) return null
-    const response = await fetcher(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.apiKey}` },
-      signal: AbortSignal.timeout(9_000),
-      body: JSON.stringify({
-        model: config.model ?? 'gpt-6-luna', ...providerFields(config), max_output_tokens: 800,
-        input: [{ role: 'developer', content: instructions }, { role: 'user', content: JSON.stringify(input) }],
-        text: { format: { type: 'json_schema', name, strict: true, schema } },
-      }),
-    })
+    if (!responsesUrl(config)) return null
+    const response = await sendToProvider(config, fetcher, {
+      model: config.model ?? 'gpt-6-luna', ...providerFields(config), max_output_tokens: 800,
+      input: [{ role: 'developer', content: instructions }, { role: 'user', content: JSON.stringify(input) }],
+      text: { format: { type: 'json_schema', name, strict: true, schema } },
+    }, AbortSignal.timeout(9_000))
+    if (!response) return null
     if (!response.ok) { await noteProviderProblem(name, response); return null }
     const data = await response.json() as Record<string, unknown>
     if (data?.status !== 'completed' || !Array.isArray(data.output)) { await noteProviderProblem(name, null, data); return null }

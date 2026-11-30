@@ -39,3 +39,43 @@ export async function noteProviderProblem(where: string, response: Response | nu
     }
   } catch { /* logging never breaks the request */ }
 }
+
+/** Providers without the Responses API (Gemini's free tier) take OpenAI's Chat Completions instead. */
+export type AiApiStyle = 'responses' | 'chat'
+export const apiStyleOf = (style?: string): AiApiStyle => style?.trim().toLowerCase() === 'chat' ? 'chat' : 'responses'
+
+type ResponsesBody = { model: string; max_output_tokens?: number; input: { role: string; content: string }[]; text?: { format?: { type: string; name: string; strict?: boolean; schema: object } }; [key: string]: unknown }
+
+/**
+ * Sends one Responses-API request body. With style "chat" it is sent as Chat Completions and the answer is turned
+ * back into the Responses shape the callers already read, so both AI features stay unchanged.
+ */
+export async function sendToProvider(settings: AiProviderSettings & { apiStyle?: string; apiKey?: string }, fetcher: typeof fetch,
+  body: ResponsesBody, signal: AbortSignal): Promise<Response | null> {
+  const url = responsesUrl(settings)
+  if (!url) return null
+  const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${settings.apiKey}` }
+  if (apiStyleOf(settings.apiStyle) === 'responses') return fetcher(url, { method: 'POST', headers, signal, body: JSON.stringify(body) })
+  const format = body.text?.format
+  const effort = settings.reasoningEffort?.trim()
+  const response = await fetcher(url.replace(/\/responses$/, '/chat/completions'), {
+    method: 'POST', headers, signal,
+    body: JSON.stringify({
+      model: body.model,
+      messages: body.input.map(m => ({ role: m.role === 'developer' ? 'system' : m.role, content: m.content })),
+      ...(body.max_output_tokens ? { max_tokens: body.max_output_tokens } : {}),
+      ...(format ? { response_format: { type: 'json_schema', json_schema: { name: format.name, strict: format.strict ?? true, schema: format.schema } } } : {}),
+      ...(effort ? { reasoning_effort: effort } : {}),
+    }),
+  })
+  if (!response.ok) return response
+  const data = await response.json().catch(() => null) as { choices?: { message?: { content?: unknown }; finish_reason?: unknown }[] } | null
+  const choice = data?.choices?.[0]
+  const text = choice?.message?.content
+  const done = typeof text === 'string' && choice?.finish_reason !== 'length'
+  return new Response(JSON.stringify({
+    status: done ? 'completed' : 'incomplete',
+    ...(done ? {} : { incomplete_details: { reason: String(choice?.finish_reason ?? 'no text') } }),
+    output: [{ type: 'message', content: [{ type: 'output_text', text: typeof text === 'string' ? text : '' }] }],
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+}

@@ -2,7 +2,7 @@
 // The model proposes public event IDs; SideQuest validates every ID and time fit.
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { clientIp } from './clientIp'
-import { noteProviderProblem, providerFields, responsesUrl } from './aiProvider'
+import { noteProviderProblem, providerFields, responsesUrl, sendToProvider } from './aiProvider'
 import { readCatalogWithDeadline } from '../src/controller/catalogReads'
 import { fitsFully, isValidDate, validateSearchWindow } from '../src/model/events'
 import { createAiProviderBudget, type AiProviderBudget } from './aiProviderBudget'
@@ -20,9 +20,10 @@ export const AI_REQUESTS_PER_MINUTE = 5
 export type AiDiscoverConfig = {
   apiKey?: string
   model?: string
-  /** Another Responses-API provider and its reasoning effort (server/aiProvider.ts). */
+  /** Another provider, its reasoning effort and API style (server/aiProvider.ts). */
   baseUrl?: string
   reasoningEffort?: string
+  apiStyle?: string
   fetcher?: typeof fetch
   clock?: () => Date
   budget?: AiProviderBudget
@@ -115,16 +116,8 @@ async function askModel(
 ): Promise<ModelSelection | null> {
   const fetcher = config.fetcher ?? fetch
   const now = config.clock?.() ?? new Date()
-  const url = responsesUrl(config)
-  if (!url) return null
-  const response = await fetcher(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${config.apiKey}`,
-    },
-    signal: AbortSignal.timeout(9_000),
-    body: JSON.stringify({
+  if (!responsesUrl(config)) return null
+  const response = await sendToProvider(config, fetcher, {
       model: config.model ?? 'gpt-6-luna',
       ...providerFields(config),
       max_output_tokens: 800,
@@ -153,8 +146,8 @@ async function askModel(
         }) },
       ],
       text: { format: { type: 'json_schema', name: 'sidequest_event_selection', strict: true, schema: OUTPUT_SCHEMA } },
-    }),
-  })
+  }, AbortSignal.timeout(9_000))
+  if (!response) return null
   if (!response.ok) { await noteProviderProblem('discover', response); return null }
   const data: unknown = await response.json()
   if (!data || typeof data !== 'object') return null
