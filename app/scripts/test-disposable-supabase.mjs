@@ -44,7 +44,7 @@ const server = spawn(process.execPath, ['dist-server/index.js'], {
     SIDEQUEST_AUTH_ALLOW_SIGNUP: 'false', SIDEQUEST_PUBLIC_GROUP_LOGIN: 'true',
     SIDEQUEST_AUTH_ALLOWED_DOMAINS: 'scu.edu', SIDEQUEST_PUBLIC_ORIGIN: base,
     SIDEQUEST_ACCOUNTS_ENABLED: 'true',
-    SIDEQUEST_POST_AUTH_REQUIRED: process.argv.includes('--verified-posting-only') ? 'true' : 'false',
+    SIDEQUEST_POST_AUTH_REQUIRED: process.argv.includes('--verified-posting-only') || process.argv.includes('--diagnose-authenticated-retry') ? 'true' : 'false',
   },
   stdio: ['ignore', 'pipe', 'ignore'],
 })
@@ -431,7 +431,7 @@ async function verifyPersonalPersistence(owner, outsider, event) {
 
 // Diagnostic, not a passing idempotency guarantee. The proxy drains the first
 // successful response, then breaks the client connection before forwarding it.
-async function diagnoseLostPostResponse() {
+async function diagnoseLostPostResponse(token) {
   const date = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10)
   const title = 'Retry diagnostic ' + runId
   const draft = { title, hostName: 'Disposable tester', description: 'Isolated retry diagnostic', location: 'Fixture campus', date, start: '14:00', end: '15:00' }
@@ -440,7 +440,7 @@ async function diagnoseLostPostResponse() {
     try {
       const parts = []
       for await (const part of req) parts.push(part)
-      const response = await fetch(base + '/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: base }, body: Buffer.concat(parts) })
+      const response = await fetch(base + '/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: base, ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: Buffer.concat(parts) })
       upstreamStatus = response.status
       await response.arrayBuffer()
       res.destroy()
@@ -454,10 +454,10 @@ async function diagnoseLostPostResponse() {
     check(lost && upstreamStatus === 201, 'Did not reproduce a lost response after a successful upstream insertion.')
     const before = await admin.from('events').select('id').eq('title', title)
     check(!before.error && before.data.length === 1, 'First committed record was not independently verified.')
-    const retry = await json(await app('/api/events', undefined, draft), 201, 'Retry uncertain event post')
+    const retry = await json(await app('/api/events', token, draft), 201, 'Retry uncertain event post')
     const after = await admin.from('events').select('id').eq('title', title)
     check(!after.error && after.data.length === 2 && after.data.some(row => row.id === retry.id) && before.data[0].id !== retry.id, 'Expected duplicate was not observed; revisit the diagnostic.')
-    console.log('DEFECT: retry after a lost successful response created two distinct event records')
+    console.log('DEFECT: ' + (token ? 'verified-account ' : '') + 'retry after a lost successful response created two distinct event records')
   } finally { await new Promise(resolve => proxy.close(resolve)) }
 }
 
@@ -537,6 +537,8 @@ async function verifyAuthenticatedPosting() {
     check(!await page.evaluate(token=>[...Object.values(localStorage),...Object.values(sessionStorage)].some(v=>v.includes(token)),session.accessToken),'Token persisted to browser storage.')
     pass('Guest Post opens real OTP; verified phone form writes one row visible in independent public browser')
 
+    if (process.argv.includes('--diagnose-authenticated-retry')) await diagnoseLostPostResponse(session.accessToken)
+
     const email='sq-verified-post-outside-'+runId+'@example.test',password=randomUUID()+'aA1!'
     const outside=await admin.auth.admin.createUser({email,password,email_confirm:true})
     check(!outside.error && outside.data.user?.id,'Could not create outside-domain fixture.')
@@ -560,7 +562,7 @@ try {
   await waitForServer()
   check((await json(await app('/api/auth/status'), 200, 'Auth status')).enabled === true, 'Auth feature disabled in isolated test.')
   browser = await chromium.launch({ headless: true })
-  if (process.argv.includes('--verified-posting-only')) {
+  if (process.argv.includes('--verified-posting-only') || process.argv.includes('--diagnose-authenticated-retry')) {
     await verifyAuthenticatedPosting()
     console.log('Completed '+passed+' protected-posting acceptance checkpoints.')
   } else if (process.argv.includes('--diagnose-lost-post')) {
