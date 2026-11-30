@@ -150,6 +150,36 @@ jobs:
         env:
           SQ_DISPOSABLE_SUPABASE: 'true'
         run: node scripts/test-disposable-supabase.mjs --expect-quiet --ui-only
+      - name: Verify combined SCU posting policy against real Auth, browser and PostgREST
+        if: ${{ !cancelled() && steps.quiet_build.outcome == 'success' }}
+        working-directory: app
+        env:
+          SQ_DISPOSABLE_SUPABASE: 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Apply review-only SQL solely to this runner's already-provisioned loopback fixture.
+          # Never link or reset a hosted project. Validate the connection before psql.
+          command -v psql >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y postgresql-client)
+          python - <<'PY'
+          import os, pathlib, shlex, subprocess, urllib.parse
+          fixture = pathlib.Path(os.environ['SQ_LOCAL_PROJECT'])
+          if not fixture.is_dir() or not fixture.name.startswith('sidequest-supabase.'):
+              raise SystemExit('Refusing non-disposable project')
+          data = {}
+          for line in pathlib.Path(os.environ['RUNNER_TEMP'], 'sq-supabase.env').read_text().splitlines():
+              if '=' not in line: continue
+              key, raw = line.split('=',1)
+              value = shlex.split(raw)
+              if len(value) == 1: data[key.strip()] = value[0]
+          db = data['DB_URL']
+          parsed = urllib.parse.urlsplit(db)
+          if parsed.scheme not in ('postgres','postgresql') or parsed.hostname not in ('localhost','127.0.0.1','::1') or parsed.path != '/postgres' or parsed.port != 54322 or parsed.query or parsed.fragment:
+              raise SystemExit('Refusing non-fixture database URL')
+          proposal = pathlib.Path(os.environ['GITHUB_WORKSPACE'],'supabase/proposals/20261129010000_events_require_scu_signin_REVIEW_ONLY.sql')
+          subprocess.run(['psql','-X',db,'-v','ON_ERROR_STOP=1','-f',str(proposal)],check=True)
+          PY
+          node scripts/test-disposable-supabase.mjs --verified-posting-only
       - name: Destroy local Supabase volumes
         if: always()
         shell: bash

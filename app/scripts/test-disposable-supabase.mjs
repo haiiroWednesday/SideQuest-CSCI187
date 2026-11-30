@@ -44,6 +44,7 @@ const server = spawn(process.execPath, ['dist-server/index.js'], {
     SIDEQUEST_AUTH_ALLOW_SIGNUP: 'false', SIDEQUEST_PUBLIC_GROUP_LOGIN: 'true',
     SIDEQUEST_AUTH_ALLOWED_DOMAINS: 'scu.edu', SIDEQUEST_PUBLIC_ORIGIN: base,
     SIDEQUEST_ACCOUNTS_ENABLED: 'true',
+    SIDEQUEST_POST_AUTH_REQUIRED: process.argv.includes('--verified-posting-only') ? 'true' : 'false',
   },
   stdio: ['ignore', 'pipe', 'ignore'],
 })
@@ -477,11 +478,92 @@ async function verifyConcurrentGroupWrites(owner, first, second, event) {
   pass('Concurrent authenticated group changes produce one committed revision and one conflict')
 }
 
+// Only after the approved-for-fixture posting policy has been applied to the same disposable DB.
+// The actual built app, OTP email, JWT, PostgREST and SQL policy all participate.
+async function verifyAuthenticatedPosting() {
+  const config = await json(await app('/api/catalog'), 200, 'Protected catalog configuration')
+  check(config.shared === true && config.postingRequiresSignIn === true, 'Verified posting not enabled.')
+  const initial = await json(await app('/api/events'), 200, 'Guest catalog read')
+  check(Array.isArray(initial), 'Guest cannot read the catalog.')
+  const date = new Date(Date.now()+3*86400000).toISOString().slice(0,10)
+  const draft = { title:'Denied posting '+runId, hostName:'Disposable club', description:'Policy acceptance', location:'Library', date, start:'10:00', end:'11:00' }
+  const row = { title:draft.title, host_name:draft.hostName, description:draft.description, location:draft.location, event_date:date, start_time:draft.start, end_time:draft.end }
+  const direct = token => request(supabase+'/rest/v1/events',{key:anon,token:token??anon,body:row})
+  await expectStatus(await app('/api/events',undefined,draft),401,'Guest Node post')
+  await denied(await direct(undefined),'Guest direct insert')
+  const guestRead = await request(supabase+'/rest/v1/events?select=id&limit=1',{key:anon,token:anon})
+  await expectStatus(guestRead,200,'Guest direct read')
+  pass('Guest reads succeed but both Node and direct PostgREST writes are refused')
+
+  const actor = await provision('verified-poster')
+  const context = await browser.newContext({viewport:{width:390,height:900},reducedMotion:'reduce'})
+  try {
+    const page = await context.newPage()
+    await page.goto(base+'/#post')
+    await page.getByRole('heading',{name:'Sign in',exact:true}).waitFor()
+    check(await page.locator('.event-form').count()===0,'Guest can access event form.')
+    await page.getByLabel('SCU email address',{exact:true}).fill(actor.email)
+    await page.getByRole('button',{name:'Send code',exact:true}).click()
+    await page.getByLabel('Verification code',{exact:true}).fill(await readCode(actor.email))
+    const verified=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/auth/verify-code')
+    await page.getByRole('button',{name:'Verify',exact:true}).click()
+    const sessionResponse=await verified
+    check(sessionResponse.status()===200,'OTP verification failed.')
+    const session=await sessionResponse.json()
+    check(session.userId===actor.id && typeof session.accessToken==='string','Wrong verified actor.')
+    await page.getByRole('heading',{name:'Post an event',exact:true}).waitFor()
+    const title='Verified browser workshop '+runId
+    const main=page.locator('main')
+    for(const [label,value] of Object.entries({'Event name':title,'Host name':'Disposable club','Description':'Real OTP and authenticated posting acceptance.','Location':'Library'})) {
+      await main.getByLabel(new RegExp('^'+label+'$','i')).fill(value)
+    }
+    const pending=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/events' && r.request().method()==='POST')
+    await main.getByRole('button',{name:/Post event/i}).click()
+    const response=await pending
+    check(response.status()===201,'Verified browser post failed: '+response.status())
+    check((await response.request().allHeaders()).authorization==='Bearer '+session.accessToken,'Browser failed to forward its active token.')
+    const event=await response.json()
+    check(event.title===title && !('editKey' in event),'Unexpected posting response.')
+    const saved=await admin.from('events').select('id,title').eq('title',title)
+    check(!saved.error && saved.data?.length===1 && saved.data[0].id===event.id,'Expected exactly one persisted row.')
+    const catalog=await json(await app('/api/events'),200,'Guest reads verified post')
+    check(catalog.some(e=>e.id===event.id),'Guest cannot retrieve verified post.')
+    const independent=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:'reduce'})
+    try {
+      const observer=await independent.newPage()
+      await observer.goto(base+'/#discover/events')
+      await observer.getByRole('button',{name:'View details for '+title,exact:true}).waitFor({timeout:20000})
+    } finally { await independent.close() }
+    check(!await page.evaluate(token=>[...Object.values(localStorage),...Object.values(sessionStorage)].some(v=>v.includes(token)),session.accessToken),'Token persisted to browser storage.')
+    pass('Guest Post opens real OTP; verified phone form writes one row visible in independent public browser')
+
+    const email='sq-verified-post-outside-'+runId+'@example.test',password=randomUUID()+'aA1!'
+    const outside=await admin.auth.admin.createUser({email,password,email_confirm:true})
+    check(!outside.error && outside.data.user?.id,'Could not create outside-domain fixture.')
+    const outsideClient=createClient(supabase,anon,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}})
+    const outsideLogin=await outsideClient.auth.signInWithPassword({email,password})
+    check(!outsideLogin.error && outsideLogin.data.session?.access_token,'Outside-domain JWT unavailable.')
+    const outsider=outsideLogin.data.session.access_token
+    await expectStatus(await app('/api/events',outsider,draft),401,'Outside-domain Node post')
+    await denied(await direct(outsider),'Outside-domain direct post')
+    const revoked=await json(await app('/api/auth/sign-out',session.accessToken,{}),200,'Verified poster sign-out')
+    check(revoked.revoked===true,'Revocation not confirmed.')
+    await expectStatus(await app('/api/events',session.accessToken,draft),401,'Revoked Node post')
+    await denied(await direct(session.accessToken),'Revoked direct post')
+    const rejected=await admin.from('events').select('id').eq('title',draft.title)
+    check(!rejected.error && rejected.data?.length===0,'Rejected attempts created a row.')
+    pass('Real outside-domain and revoked SCU JWTs cannot post through Node or direct database API')
+  } finally { await context.close() }
+}
+
 try {
   await waitForServer()
   check((await json(await app('/api/auth/status'), 200, 'Auth status')).enabled === true, 'Auth feature disabled in isolated test.')
   browser = await chromium.launch({ headless: true })
-  if (process.argv.includes('--diagnose-lost-post')) {
+  if (process.argv.includes('--verified-posting-only')) {
+    await verifyAuthenticatedPosting()
+    console.log('Completed '+passed+' protected-posting acceptance checkpoints.')
+  } else if (process.argv.includes('--diagnose-lost-post')) {
     await diagnoseLostPostResponse()
   } else {
     const expectQuiet = process.argv.includes('--expect-quiet')
