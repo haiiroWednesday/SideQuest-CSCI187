@@ -9,6 +9,7 @@ import { readCatalogWithDeadline, CatalogReadTimeoutError } from './catalogReads
 import { createHttpEventCatalog } from '../model/httpEventCatalog'
 import { deviceStorage } from '../model/deviceStorage'
 import { editKeyFor, saveEditKey } from './editKeys'
+import { addOwnedEvent, forgetOwnedEvent, ownsEvent } from './ownEvents'
 
 export type { CampusEvent, CatalogFieldErrors, EventCatalogPort, EventDraft } from '../model/eventCatalog'
 
@@ -92,6 +93,8 @@ export async function postEvent(
     const { editKey, ...event } = posted
     // Kept on this device so the poster can edit later; never kept in the event itself.
     if (editKey) saveEditKey(event.id, editKey)
+    // A signed-in post belongs to this account: Edit and Delete appear right away.
+    if (catalog.updateOwn || catalog.deleteOwn) addOwnedEvent(event.id)
     const where = options.shared === false ? 'in this browser only (shared catalog not connected)' : 'to the shared catalog'
     return { status: 'posted', event, message: `Posted “${event.title}” ${where}. Event ID: ${event.id}` }
   } catch (error) {
@@ -113,6 +116,13 @@ export async function editEvent(
 ): Promise<EditResult> {
   const fieldErrors = postingDraftErrors(draft, options.now)
   if (firstFieldError(fieldErrors) !== null) return { status: 'invalid', fieldErrors, error: 'Please fix the highlighted fields.' }
+  if (catalog.updateOwn && ownsEvent(id)) {
+    try { return { status: 'saved', event: await catalog.updateOwn(id, draft) } }
+    catch (error) {
+      if (error instanceof EventCatalogError) return { status: 'failed', error: error.message }
+      return { status: 'failed', error: 'Could not save your changes. Check the event before trying again.' }
+    }
+  }
   const key = editKeyFor(id)
   if (!catalog.update) return { status: 'failed', error: EDITING_OFF_ERROR }
   if (!key) return { status: 'failed', error: NOT_YOUR_EVENT_ERROR }
@@ -124,6 +134,21 @@ export async function editEvent(
   }
 }
 
+export type DeleteResult = { status: 'deleted' } | { status: 'failed'; error: string }
+
+/** Remove an event the signed-in account posted. The event stays posted on any failure. */
+export async function deleteEvent(catalog: EventCatalogPort, id: string): Promise<DeleteResult> {
+  if (!catalog.deleteOwn) return { status: 'failed', error: 'Deleting needs a signed-in SCU account. Your event is unchanged.' }
+  try {
+    await catalog.deleteOwn(id)
+    forgetOwnedEvent(id)
+    return { status: 'deleted' }
+  } catch (error) {
+    if (error instanceof EventCatalogError) return { status: 'failed', error: error.message }
+    return { status: 'failed', error: 'Could not delete this event right now. It is still posted.' }
+  }
+}
+
 /** The form's starting values for an event being edited. */
 export function draftFromEvent(event: CampusEvent): EventDraft {
   // Only the fields the form owns: the server refuses anything else (source, tagsBy, the access statement).
@@ -132,7 +157,7 @@ export function draftFromEvent(event: CampusEvent): EventDraft {
   return { ...picked, tags: event.tags ?? [], spaceConfirmed: false }
 }
 
-export { canEditEvent } from './editKeys'
+export { canChangeEvent as canEditEvent, ownsEvent, refreshOwnedEvents } from './ownEvents'
 export { NOT_YOUR_EVENT_ERROR, EDITING_OFF_ERROR } from '../model/eventCatalog'
 
 // The "Posted events" list next to the form. Errors become a message,

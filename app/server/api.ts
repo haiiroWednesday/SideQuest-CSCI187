@@ -2,7 +2,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { clientIp } from './clientIp'
 import { AuthCheckLimitError, createVerifiedTokenGuard } from './verifiedTokens'
-import { EventCatalogError, BASE_FIELD_ORDER, DRAFT_FIELD_ORDER, EDITING_OFF_ERROR, NOT_YOUR_EVENT_ERROR, isCatalogId, isEditKey, type EventCatalogPort, type EventDraft } from '../src/model/eventCatalog'
+import { EventCatalogError, BASE_FIELD_ORDER, DRAFT_FIELD_ORDER, EDITING_OFF_ERROR, NOT_OWNED_ERROR, NOT_YOUR_EVENT_ERROR, isCatalogId, isEditKey, type EventCatalogPort, type EventDraft } from '../src/model/eventCatalog'
 import { readCatalogWithDeadline, CatalogReadTimeoutError } from '../src/controller/catalogReads'
 import type { CatalogPublisherPort } from '../src/model/catalogChanged'
 
@@ -50,14 +50,41 @@ export function createCatalogApi(catalog: EventCatalogPort | null, clock: () => 
     }
     return Object.fromEntries(DRAFT_FIELD_ORDER.filter(key => data[key] !== undefined).map(key => [key, data[key]])) as EventDraft
   }
+  /** The caller's verified SCU session token, checked against Supabase Auth. Throws an HttpError otherwise. */
+  async function verifiedToken(req: IncomingMessage, action: string): Promise<string> {
+    if (!posting?.gateway) throw new HttpError(503, 'Verified posting is not configured on this server.')
+    const header = req.headers.authorization
+    const token = typeof header === 'string' ? /^Bearer ([A-Za-z0-9._~-]{20,8192})$/.exec(header)?.[1] : undefined
+    if (!token) throw new HttpError(401, `Sign in with your SCU account to ${action}.`)
+    const gateway = posting.gateway
+    let actor: string | null
+    try { actor = await sessions.check(req, token, value => gateway.userFor(value)) }
+    catch (error) {
+      if (error instanceof AuthCheckLimitError) throw new HttpError(429, error.message)
+      throw new HttpError(503, 'The sign-in service is unavailable. Try again.')
+    }
+    if (!actor) throw new HttpError(401, `Your session ended. Sign in again to ${action}.`)
+    return token
+  }
   return async function handle(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
     let url: URL
     try { url = new URL(req.url ?? '/', 'http://sidequest.local') } catch { reply(res, 400, { error: 'Invalid request URL.' }); return true }
     if (!url.pathname.startsWith('/api/')) return false
     try {
       if (url.pathname === '/api/catalog' && req.method === 'GET') { reply(res, 200, { shared: catalog !== null, ...(posting ? { postingRequiresSignIn: true } : {}) }); return true }
+      if (url.pathname === '/api/events/mine') {
+        // Which upcoming events the signed-in account posted, so the app can offer Edit and Delete.
+        if (req.method !== 'GET') throw new HttpError(405, 'Only reading your events is supported here.')
+        if (!catalog || !posting) throw new HttpError(404, 'Your events are not available on this server.')
+        if ([...url.searchParams.keys()].length) throw new HttpError(400, 'Unsupported catalog query.')
+        const own = posting.gateway?.catalogFor(await verifiedToken(req, 'see your events'))
+        if (!own?.ownIds) throw new HttpError(501, EDITING_OFF_ERROR)
+        reply(res, 200, { ids: await readCatalogWithDeadline(() => own.ownIds!()) })
+        return true
+      }
       if (url.pathname !== '/api/events') throw new HttpError(404, 'Unknown catalog endpoint.')
-      if (!['GET', 'POST', 'PATCH'].includes(req.method ?? '')) throw new HttpError(405, 'Only reading, posting and editing events are supported.')
+      // DELETE exists only with verified posting: a server without sign-in never forwards one.
+      if (!['GET', 'POST', 'PATCH', ...(posting ? ['DELETE'] : [])].includes(req.method ?? '')) throw new HttpError(405, posting ? 'Only reading, posting, editing and deleting events are supported.' : 'Only reading, posting and editing events are supported.')
       if (!catalog) throw new HttpError(503, 'The shared catalog is not configured on this server.')
       if (req.method === 'GET') {
         if ([...url.searchParams.keys()].some(key => key !== 'id')) throw new HttpError(400, 'Unsupported catalog query.')
@@ -66,18 +93,37 @@ export function createCatalogApi(catalog: EventCatalogPort | null, clock: () => 
         reply(res, 200, data)
       } else {
         const origin = req.headers.origin
-        if (origin && new URL(origin).host !== req.headers.host) throw new HttpError(403, req.method === 'PATCH' ? 'Edit events from the SideQuest site.' : 'Post events from the SideQuest site.')
+        if (origin && new URL(origin).host !== req.headers.host) throw new HttpError(403, req.method === 'PATCH' ? 'Edit events from the SideQuest site.' : req.method === 'DELETE' ? 'Delete events from the SideQuest site.' : 'Post events from the SideQuest site.')
         const now = clock(), ip = clientIp(req)
         for (const [key, value] of limits) if (value.until <= now) limits.delete(key)
         if (limits.size >= 10_000 && !limits.has(ip)) throw new HttpError(429, 'The catalog is busy. Please try again later.')
         const limit = limits.get(ip) ?? { count: 0, until: now + 60_000 }
         if (limit.count >= POSTS_PER_MINUTE) throw new HttpError(429, 'Too many event submissions. Wait a minute before trying again.')
         limit.count++; limits.set(ip, limit)
-        if (req.method === 'PATCH') {
+        if (req.method === 'PATCH' || req.method === 'DELETE') {
           if ([...url.searchParams.keys()].some(key => key !== 'id')) throw new HttpError(400, 'Unsupported catalog query.')
           const id = url.searchParams.get('id') ?? ''
+          if (posting) {
+            // Signed-in owners only. The request runs with the caller's own token, so Postgres
+            // row security decides whose event it is; the server never trusts a client claim.
+            const token = await verifiedToken(req, req.method === 'DELETE' ? 'delete your event' : 'edit your event')
+            if (!isCatalogId(id)) throw new HttpError(403, NOT_OWNED_ERROR)
+            const own = posting.gateway!.catalogFor(token)
+            if (req.method === 'DELETE') {
+              if (!own.deleteOwn) throw new HttpError(501, EDITING_OFF_ERROR)
+              await own.deleteOwn(id)
+              reply(res, 200, { deleted: id })
+              try { publisher?.publish(id) } catch { /* A manual refresh remains available. */ }
+              return true
+            }
+            if (!own.updateOwn) throw new HttpError(501, EDITING_OFF_ERROR)
+            const updated = await own.updateOwn(id, await draftFrom(req))
+            reply(res, 200, updated)
+            try { publisher?.publish(updated.id) } catch { /* A manual refresh remains available. */ }
+            return true
+          }
           const key = req.headers[EDIT_KEY_HEADER]
-          if (posting || !catalog.update) throw new HttpError(501, EDITING_OFF_ERROR)
+          if (!catalog.update) throw new HttpError(501, EDITING_OFF_ERROR)
           if (!isCatalogId(id) || !isEditKey(key)) throw new HttpError(403, NOT_YOUR_EVENT_ERROR)
           const updated = await catalog.update(id, await draftFrom(req), key)
           reply(res, 200, updated)
@@ -86,21 +132,11 @@ export function createCatalogApi(catalog: EventCatalogPort | null, clock: () => 
         }
         let created
         if (posting) {
-          if (!posting.gateway) throw new HttpError(503, 'Verified posting is not configured on this server.')
-          const header = req.headers.authorization
-          const token = typeof header === 'string' ? /^Bearer ([A-Za-z0-9._~-]{20,8192})$/.exec(header)?.[1] : undefined
-          if (!token) throw new HttpError(401, 'Sign in with your SCU account to post an event.')
-          const gateway = posting.gateway
-          let actor: string | null
-          try { actor = await sessions.check(req, token, value => gateway.userFor(value)) }
-          catch (error) {
-            if (error instanceof AuthCheckLimitError) throw new HttpError(429, error.message)
-            throw new HttpError(503, 'The sign-in service is unavailable. Try again.')
-          }
-          if (!actor) throw new HttpError(401, 'Your session ended. Sign in again to post.')
-          // Forward the original verified session; the database must independently enforce RLS.
-          // Never fall back to an anonymous insert and never issue a post-hoc edit key.
-          created = await gateway.catalogFor(token).create(await draftFrom(req))
+          const token = await verifiedToken(req, 'post an event')
+          // Forward the original verified session; the database must independently enforce RLS
+          // and records this account as the event's owner. Never fall back to an anonymous insert
+          // and never issue a post-hoc edit key.
+          created = await posting.gateway!.catalogFor(token).create(await draftFrom(req))
         } else {
           created = catalog.createWithEditKey ? await catalog.createWithEditKey(await draftFrom(req)) : await catalog.create(await draftFrom(req))
         }
@@ -111,7 +147,7 @@ export function createCatalogApi(catalog: EventCatalogPort | null, clock: () => 
     } catch (error) {
       if (error instanceof HttpError) reply(res, error.status, { error: error.message })
       else if (error instanceof CatalogReadTimeoutError) reply(res, 504, { error: error.message })
-      else if (error instanceof EventCatalogError) reply(res, error.message === NOT_YOUR_EVENT_ERROR ? 403 : error.kind === 'invalid' ? 400 : 503, { error: error.message })
+      else if (error instanceof EventCatalogError) reply(res, error.message === NOT_YOUR_EVENT_ERROR || error.message === NOT_OWNED_ERROR ? 403 : error.kind === 'invalid' ? 400 : 503, { error: error.message })
       else reply(res, 503, { error: 'The catalog is unavailable. Please try again.' })
     }
     return true

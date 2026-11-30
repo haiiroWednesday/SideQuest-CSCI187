@@ -5,7 +5,8 @@ import { setGoNote } from '../controller/leaveNotes'
 import type { StubModel } from '../controller/presentScreens'
 import { titleSizeClass } from './titleSize'
 import { OFFICIAL_SCU_CAMPUS_MAP, googleMapsVenueSearchUrl } from '../controller/campusMapLinks'
-import { canEditEvent } from '../controller/postEvent'
+import { canEditEvent, ownsEvent } from '../controller/postEvent'
+import { useOwnedEvents } from './useOwnedEvents'
 import { DeviceWalkingDirections } from './DeviceWalkingDirections'
 import { useQuiet } from './quietContext'
 import { DateStamp } from './DateStamp'
@@ -127,6 +128,7 @@ function RemovePlan({ event, onRemove, disabled }: { event: StubModel; onRemove:
 }
 
 function QuietDetails({ event, onPlan, onRemove, planningBlocked }: { event: StubModel; onPlan?: (eventId: string) => void; onRemove?: (eventId: string) => void; planningBlocked: boolean }) {
+  useOwnedEvents()
   const now = event.live?.kind === 'now'
   return (
     <>
@@ -140,7 +142,7 @@ function QuietDetails({ event, onPlan, onRemove, planningBlocked }: { event: Stu
           <GoingFact eventId={event.id} />
           {/* Only the browser that posted this event holds its edit key (Nov 29). */}
           {canEditEvent(event.id) && <li className="sq-edit-own"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
-            <a href={`#edit/${encodeURIComponent(event.id)}`}>Edit your event</a></li>}
+            <a href={`#edit/${encodeURIComponent(event.id)}`}>{ownsEvent(event.id) ? 'Edit or delete your event' : 'Edit your event'}</a></li>}
         </ul>
         {/* Why it fits, almost fits or does not (Nov 28), and the part of a near miss you can make. */}
         {!event.planned && event.fitMark && event.fitWhy && <FitWhy why={event.fitWhy} mark={event.fitMark} disabled={planningBlocked}

@@ -5,7 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MapView } from './view/MapView'
 import { MAP_FITS_ROUTE } from './controller/presentMap'
 import { toggleCategory, type EventCategory } from './controller/presentDiscover'
-import { CATALOG_RECOVERY_CONFIRMATION, NOT_YOUR_EVENT_ERROR, canEditEvent, connectBrowserEventCatalog, localCatalogDamaged, recoverLocalCatalog, type ConnectedCatalog } from './controller/postEvent'
+import { useOwnedEvents } from './view/useOwnedEvents'
+import { CATALOG_RECOVERY_CONFIRMATION, NOT_YOUR_EVENT_ERROR, canEditEvent, refreshOwnedEvents, connectBrowserEventCatalog, localCatalogDamaged, recoverLocalCatalog, type ConnectedCatalog } from './controller/postEvent'
 import { DiscoverView, SideQuestHeader, useDiscoverScreen } from './view/DiscoverView'
 import { ScheduleTrailView, useScheduleScreen } from './view/ScheduleTrailView'
 import { EditEventForm, EmbeddedPostEventForm } from './view/PostEventForm'
@@ -129,6 +130,9 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const look = designReview || quiet
   // Sign out shows only to someone signed in. The review build has Groups without an account, so it still offers Sign in.
   const account = Boolean(groupSession) || signedIn
+  // Edit and Delete show on the events this SCU account posted. The database decides which those are.
+  useOwnedEvents()
+  useEffect(() => { void refreshOwnedEvents(connection.catalog, signedIn && Boolean(connection.postingRequiresSignIn)) }, [connection, signedIn])
   const routes = {
     ...baseRoutes,
     // ?nogroups in the review build shows the live site's bar while Groups is off (Nov 29).
@@ -396,6 +400,12 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
                 if (!canEditEvent(id)) return <div className="sq-edit-msg"><p>{NOT_YOUR_EVENT_ERROR}</p></div>
                 return <>
                   <EditEventForm key={id} connection={connection} now={now} event={editing}
+                    onDeleted={gone => {
+                      void Promise.resolve(events.refresh()).then(() => {
+                        setNotice({ key: `deleted-${gone.id}-${Date.now()}`, text: `Deleted “${gone.title}”.` })
+                        window.location.hash = '#discover'
+                      })
+                    }}
                     onSaved={saved => {
                       void Promise.resolve(events.refresh()).then(() => {
                         setNotice({ key: `edited-${saved.id}-${Date.now()}`, text: 'Changes saved.' })

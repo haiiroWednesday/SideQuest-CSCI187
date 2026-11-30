@@ -157,8 +157,26 @@ export function createSupabaseEventTable(client: SupabaseClient, warn: (message:
       if (error) throw error
       return data as unknown as EventRow
     },
-    // Shared editing is deliberately unavailable until an atomic create-and-bind
-    // transaction is approved. Never call a post-hoc key claim RPC, even if present.
+    // Shared key editing stays unavailable: never call a post-hoc key claim RPC, even if present.
+    // Owner editing below runs with the signed-in user's token. Postgres decides ownership:
+    // supabase/proposals/20261130000000_event_owner_edit_delete_REVIEW_ONLY.sql.
+    async updateOwned(id, changes) {
+      const schema = await freshSchema()
+      if (!schema) throw new Error('Could not verify the event database schema.')
+      const { data, error } = await events().update(changes).eq('id', id).select(eventColumns(schema)).maybeSingle()
+      if (error) throw error
+      return ((data as unknown) as EventRow | null) ?? null
+    },
+    async deleteOwned(id) {
+      const { data, error } = await events().delete().eq('id', id).select('id')
+      if (error) throw error
+      return Array.isArray(data) && data.length === 1
+    },
+    async selectOwnedIds() {
+      const { data, error } = await client.rpc('sidequest_my_event_ids')
+      if (error) throw error
+      return Array.isArray(data) ? data.filter((value): value is string => typeof value === 'string') : []
+    },
     async selectFromDate(date) {
       const data = await read(columns => events().select(columns).gte('event_date', date)
         .order('event_date').order('start_time').order('id'))

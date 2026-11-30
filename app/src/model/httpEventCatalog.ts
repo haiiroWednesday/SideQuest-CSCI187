@@ -1,11 +1,11 @@
 // Same-origin port. Database credentials and SDK calls stay in the Node server.
-import { EventCatalogError, isCatalogEvent, isCatalogId, isEditKey, postingDraftErrors, firstFieldError, NOT_YOUR_EVENT_ERROR, type CampusEvent, type EventCatalogPort, type PostedEvent } from './eventCatalog'
+import { EventCatalogError, isCatalogEvent, isCatalogId, isEditKey, postingDraftErrors, firstFieldError, NOT_OWNED_ERROR, NOT_YOUR_EVENT_ERROR, type CampusEvent, type EventCatalogPort, type PostedEvent } from './eventCatalog'
 
 export function createHttpEventCatalog(fetcher: typeof fetch = (...args) => fetch(...args), postingToken?: () => Promise<string | null>): EventCatalogPort {
   async function request(path: string, init?: RequestInit): Promise<unknown> {
     let response: Response
     try { response = await fetcher(path, { ...init, credentials: 'same-origin', signal: AbortSignal.timeout(25_000) }) }
-    catch { throw new EventCatalogError('unavailable', init?.method === 'POST' ? 'Could not confirm this post. Check Discover before trying again.' : init?.method === 'PATCH' ? 'Could not save your changes. Check the event before trying again.' : 'Could not load events. Please try again.') }
+    catch { throw new EventCatalogError('unavailable', init?.method === 'POST' ? 'Could not confirm this post. Check Discover before trying again.' : init?.method === 'PATCH' ? 'Could not save your changes. Check the event before trying again.' : init?.method === 'DELETE' ? 'Could not delete this event right now. It is still posted.' : 'Could not load events. Please try again.') }
     let data: unknown
     try { data = await response.json() } catch { throw new EventCatalogError('unavailable', 'The catalog returned an unreadable response. Please try again.') }
     if (!response.ok) {
@@ -29,7 +29,39 @@ export function createHttpEventCatalog(fetcher: typeof fetch = (...args) => fetc
     const posted = valid(event)
     return isEditKey(editKey) ? { ...posted, editKey } : posted
   }
+  /** The signed-in session for owner requests. Throws when the student is signed out. */
+  async function ownerHeaders(action: string): Promise<Record<string, string>> {
+    const token = postingToken ? await postingToken() : null
+    if (!token) throw new EventCatalogError('invalid', `Sign in with your SCU account to ${action}.`)
+    return { Authorization: `Bearer ${token}` }
+  }
+  const owner = postingToken ? {
+    async updateOwn(id: string, draft: Parameters<EventCatalogPort['create']>[0]) {
+      const error = firstFieldError(postingDraftErrors(draft))
+      if (error) throw new EventCatalogError('invalid', error)
+      if (!isCatalogId(id)) throw new EventCatalogError('invalid', NOT_OWNED_ERROR)
+      const event = valid(await request(`/api/events?id=${encodeURIComponent(id)}`, {
+        method: 'PATCH', redirect: 'error', headers: { 'Content-Type': 'application/json', ...await ownerHeaders('edit your event') }, body: JSON.stringify(draft),
+      }))
+      if (event.id !== id) throw new EventCatalogError('unavailable', 'The catalog returned the wrong event. Please try again.')
+      return event
+    },
+    async deleteOwn(id: string) {
+      if (!isCatalogId(id)) throw new EventCatalogError('invalid', NOT_OWNED_ERROR)
+      const data = await request(`/api/events?id=${encodeURIComponent(id)}`, { method: 'DELETE', redirect: 'error', headers: await ownerHeaders('delete your event') })
+      if (!data || typeof data !== 'object' || !('deleted' in data) || data.deleted !== id) {
+        throw new EventCatalogError('unavailable', 'Could not confirm the delete. Check Discover before trying again.')
+      }
+    },
+    async ownIds() {
+      const data = await request('/api/events/mine', { redirect: 'error', headers: await ownerHeaders('see your events') })
+      const ids = data && typeof data === 'object' && 'ids' in data && Array.isArray(data.ids) ? data.ids : null
+      if (!ids) throw new EventCatalogError('unavailable', 'Could not load your events. Please try again.')
+      return ids.filter((id): id is string => typeof id === 'string' && isCatalogId(id))
+    },
+  } : {}
   return {
+    ...owner,
     async create(draft) {
       const { editKey: _key, ...event } = await post(draft)
       return event

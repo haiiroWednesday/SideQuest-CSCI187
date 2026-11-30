@@ -65,6 +65,17 @@ export function createBrowserEventTable(
       storage.setItem(LOCAL_CATALOG_KEY, JSON.stringify(rows.map((row, i) => i === at ? stored : row)))
       return stored
     },
+    // Browser-only catalog: an event posted in this browser (it holds the edit key) may be deleted here.
+    // Sample events and other tabs' damaged data are never removed.
+    async deleteOwned(id: string) {
+      const rows = readRows(storage)
+      const hashes = readHashes(storage)
+      if (!hashes[id] || !rows.some(row => row.id === id)) return false
+      storage.setItem(LOCAL_CATALOG_KEY, JSON.stringify(rows.filter(row => row.id !== id)))
+      const { [id]: _gone, ...rest } = hashes
+      storage.setItem(LOCAL_EDIT_HASHES_KEY, JSON.stringify(rest))
+      return true
+    },
     async selectFromDate(date: string) {
       return readRows(storage).filter(row => row.event_date >= date)
     },

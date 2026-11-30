@@ -3,7 +3,7 @@
 import { RoseBird } from './RoseBird'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
-  postEvent, editEvent, draftFromEvent, postingDraftErrors, initialCampusWindow,
+  postEvent, editEvent, deleteEvent, draftFromEvent, postingDraftErrors, initialCampusWindow,
   type CampusEvent, type CatalogFieldErrors, type ConnectedCatalog, type EventDraft,
 } from '../controller/postEvent'
 import { keepPostDraft, readPostDraft } from '../controller/postDrafts'
@@ -14,7 +14,7 @@ type Props = { connection: ConnectedCatalog; now?: () => Date; onPosted?: (event
   /** The page opens the posted event itself, so the form shows no success line. */
   openOnPost?: boolean
   /** Edit mode: the form starts from this event and saves changes to it instead of posting. */
-  editing?: { event: CampusEvent; onSaved: (event: CampusEvent) => void } }
+  editing?: { event: CampusEvent; onSaved: (event: CampusEvent) => void; onDeleted?: (event: CampusEvent) => void } }
 
 // Full posting view: compose an editor, a connection notice, and the catalog list.
 export function PostEventForm({ connection, now, onPosted }: Props) {
@@ -40,8 +40,53 @@ export function EmbeddedPostEventForm(props: Props) {
 }
 
 /** The same form, filled in with an event this browser posted, saving changes to it. */
-export function EditEventForm({ connection, now, event, onSaved }: { connection: ConnectedCatalog; now?: () => Date; event: CampusEvent; onSaved: (event: CampusEvent) => void }) {
-  return <PostEventEditor connection={connection} now={now} editing={{ event, onSaved }} />
+export function EditEventForm({ connection, now, event, onSaved, onDeleted }: { connection: ConnectedCatalog; now?: () => Date; event: CampusEvent; onSaved: (event: CampusEvent) => void; onDeleted?: (event: CampusEvent) => void }) {
+  const [asking, setAsking] = useState(false)
+  const canDelete = Boolean(onDeleted && connection.catalog.deleteOwn)
+  // M1 (Nov 30): while asking, the question and two brushes take Save's place, so only one choice is on screen.
+  return <div className={asking ? 'sq-edit-asking' : undefined}>
+    <PostEventEditor connection={connection} now={now} editing={{ event, onSaved, onDeleted }} />
+    {canDelete && <DeleteOwnEvent connection={connection} event={event} onDeleted={onDeleted!} asking={asking} setAsking={setAsking} />}
+  </div>
+}
+
+/** Delete: a red pen-line link at rest; asking names the event once, with Delete event and Keep it as brushes. */
+function DeleteOwnEvent({ connection, event, onDeleted, asking, setAsking }: { connection: ConnectedCatalog; event: CampusEvent; onDeleted: (event: CampusEvent) => void; asking: boolean; setAsking: (asking: boolean) => void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const confirmRef = useRef<HTMLButtonElement>(null)
+  const askRef = useRef<HTMLButtonElement>(null)
+  const wasAsking = useRef(false)
+  useEffect(() => {
+    if (asking) { confirmRef.current?.focus(); confirmRef.current?.scrollIntoView?.({ block: 'center' }) }
+    else if (wasAsking.current) askRef.current?.focus()
+    wasAsking.current = asking
+  }, [asking])
+  async function remove() {
+    if (busy) return
+    setBusy(true); setError(null)
+    const result = await deleteEvent(connection.catalog, event.id)
+    setBusy(false)
+    if (result.status === 'deleted') { onDeleted(event); return }
+    setError(result.error)
+  }
+  return (
+    <div className="sq-delete-own">
+      {!asking ? (
+        <button ref={askRef} type="button" className="sq-delete-ask" onClick={() => { setAsking(true); setError(null) }}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></svg>
+          <span>Delete this event</span>
+        </button>
+      ) : (
+        <div className="sq-delete-confirm" role="group" aria-labelledby="sq-delete-q">
+          <p id="sq-delete-q">Delete <strong>{event.title}</strong>? Students won't see it anymore.</p>
+          <button ref={confirmRef} type="button" className="sq-delete-yes" disabled={busy} onClick={() => { void remove() }}>{busy ? 'Deleting…' : 'Delete event'}</button>
+          <button type="button" className="sq-delete-no" disabled={busy} onClick={() => setAsking(false)}>Keep it</button>
+        </div>
+      )}
+      {error && <p className="error" role="alert">{error}</p>}
+    </div>
+  )
 }
 
 function PostEventEditor({ connection, now = () => new Date(), onPosted, openOnPost = false, editing }: Props) {
