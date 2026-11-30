@@ -112,6 +112,20 @@ describe('map router on the real campus data', () => {
     expect(metres('Adobe Lodge', 'Mission Church')).toBe(27)
   })
 
+  // Nov 29, team testing: the walkway between SCDI and the Library was drawn but missing from the router,
+  // so a walk from Bergin to the Solar House went round the Library's south side (343 m).
+  it('walks the path between SCDI and the Library instead of going round the Library', () => {
+    expect(metres('Bergin', 'Solar House')).toBeLessThan(200)
+    expect(metres('Heafey', 'Malley')).toBeLessThan(250)
+  })
+
+  // Nov 29, team testing: Fresh Bytes is inside SCDI, so Food and student life highlights it.
+  it('lists SCDI under Food and student life, and finds it by Fresh Bytes', () => {
+    const scdi = (D.places ?? []).find(p => p.label === 'SCDI') as Place & { th: string[]; alias: string[] }
+    expect(scdi.th).toContain('life')
+    expect(scdi.alias).toContain('fresh bytes')
+  })
+
   it('agrees with the walk table built by the separate generator, for every pair of places', () => {
     expect(places.map(p => p.label)).toEqual(WALK_PLACES.map(p => p.label))
     // The generator keeps edge lengths in 64-bit floats and the map in 32-bit ones, so a distance
