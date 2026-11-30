@@ -15,6 +15,15 @@ function aiTimeNote(t: AiDiscoverResult['timeInterpretation']): string {
   return 'Ideas only. Check the time before you plan.'
 }
 
+/** An empty answer says what was searched and what to try next (Cyn, Nov 30: "gym" and "silly" came back blank). */
+export function aiEmptyNote(t: AiDiscoverResult['timeInterpretation']): string {
+  if (t.date && t.applied !== 'none') {
+    const days = t.dateEnd && t.dateEnd !== t.date ? `${shortDate(t.date)} to ${shortDate(t.dateEnd)}` : shortDate(t.date)
+    return `Nothing on campus fits that on ${days}. Try another day, or leave the day out.`
+  }
+  return 'Nothing on campus fits that yet. Try a broader word, like "music" or "free food".'
+}
+
 export function AiDiscoverPanel({ visibleEventIds, onChoose }: {
   visibleEventIds: readonly string[]
   onChoose: (id: string) => void
@@ -113,9 +122,9 @@ export function AiDiscoverPanel({ visibleEventIds, onChoose }: {
                 </li>
               ))}
             </ul>
-          ) : <p className="sq-ai-note">No suggested events matched the currently checked catalog.</p>}
+          ) : <p className="sq-ai-note">{aiEmptyNote(result.timeInterpretation)}</p>}
           {hidden > 0 && <p className="sq-ai-note">Clear the free-time filter above to view {hidden} hidden suggestion{hidden === 1 ? '' : 's'}.</p>}
-          {result.catalogTruncated && <p className="sq-ai-note">Only the first 40 upcoming catalog events were considered.</p>}
+          {result.catalogTruncated && <p className="sq-ai-note">Only the soonest events were checked. Name a day to look further ahead.</p>}
         </div>
       )}
       </div>
