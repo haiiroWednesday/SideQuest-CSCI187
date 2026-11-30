@@ -104,3 +104,9 @@ describe('purpose-aware context', () => {
     expect(suggestedEventCategory({ title: 'Community BBQ', hostName: '', description: 'Live music and games.' })).toBe('social')
   })
 })
+
+it('recognizes explicit event formats despite organizer or venue context', () => {
+  expect(suggestedEventCategory({ title: 'Engineering Alumni Reception', hostName: 'Engineering Department', location: 'SCDI' })).toBe('social')
+  expect(suggestedEventCategory({ title: 'Reunion Mass', hostName: '', description: 'Religious service with music.' })).toBe('other')
+  expect(suggestedEventCategory({ title: 'Professional Headshots', hostName: 'Engineering Department' })).toBe('other')
+})

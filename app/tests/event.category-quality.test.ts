@@ -106,7 +106,8 @@ const sampleFloors = [
     "correct": 19,
     "wrongSpecific": 1,
     "missedSpecific": 1
-  }
+  },
+  {"file":"event-category-fresh-sample-6.json","n":56,"correct":51,"wrongSpecific":2,"missedSpecific":4}
 ]
 
 describe('source-linked category quality floors', () => {
@@ -126,15 +127,12 @@ describe('source-linked category quality floors', () => {
   })
 })
 
-// The measured reference is 162/163 correct, 0 wrong-specific and 1 missed.
-// The CI tolerance is explicit: at most three fewer correct (about two points),
-// two more misleading labels, and three more misses. The review comparison
-// still reports any decrease against the frozen reference. Do not ratchet the
-// CI threshold to 100% on a development dataset.
+// Reference: 214/219 acceptable, 1 misleading, 4 missed.
+// Keep bounded aggregate CI tolerances; report all regressions during review.
 it('preserves combined source-linked benchmark quality', () => {
   const records = sampleFloors.flatMap(floor => (JSON.parse(readFileSync(new URL('../../docs/evidence/' + floor.file, import.meta.url), 'utf8')) as { records: { title: string; hostName: string; location: string; description: string; acceptable: EventCategory[] }[] }).records)
   const results = records.map(row => ({ row, predicted: suggestedEventCategory(row) }))
-  expect(results.filter(({ row, predicted }) => row.acceptable.includes(predicted)).length).toBeGreaterThanOrEqual(159)
-  expect(results.filter(({ row, predicted }) => predicted !== 'other' && !row.acceptable.includes(predicted)).length).toBeLessThanOrEqual(2)
-  expect(results.filter(({ row, predicted }) => predicted === 'other' && !row.acceptable.includes('other')).length).toBeLessThanOrEqual(4)
+  expect(results.filter(({ row, predicted }) => row.acceptable.includes(predicted)).length).toBeGreaterThanOrEqual(211)
+  expect(results.filter(({ row, predicted }) => predicted !== 'other' && !row.acceptable.includes(predicted)).length).toBeLessThanOrEqual(3)
+  expect(results.filter(({ row, predicted }) => predicted === 'other' && !row.acceptable.includes('other')).length).toBeLessThanOrEqual(7)
 })

@@ -26,10 +26,10 @@ type KnownCategory = Exclude<EventCategory, 'other'>
 // No network calls, inferred tags or stored category guesses.
 const rules: ReadonlyArray<{ id: Exclude<EventCategory, 'other'>; words: RegExp }> = [
   { id: 'arts', words: /\b(art|arts|painting|drawing|ceramics|poetry|poem|film|cinema|theater|theatre|music|concert|choir|singing|dance|dancing|exhibition|gallery|photography|orchestra|jazz|performance|recital|comedy|improv|movie|crafts?|crafting|djs?|hip.hop|artist talk|artist lecture|film screening|video screening|exhibit|museum|performing arts|one.act)\b/i },
-  { id: 'sports', words: /\b(sport|sports|soccer|basketball|tennis|volleyball|football|baseball|hiking|hike|climbing|running|cycling|outdoors|swimming|yoga outdoors|fitness run|water polo|softball|athletics|zumba|strength training|pump strength|weightlifting|pickleball|badminton|rugby|dodgeball|ultimate frisbee|kickball|spikeball|bike hour|cardio|aerobics|resistance training|strength and conditioning|nba|wnba|golden state warriors|utah jazz)\b/i },
-  { id: 'learning', words: /\b(stem|science|physics|chemistry|biology|engineering|robotics|coding|programming|computer|mathematics|math|lecture|seminar|research|hackathon|workshop|academic|astronomy|ai|artificial intelligence|academic advising|peer advising|group advising|presentation|publishing|lightning talks|guest speaker|scholarly|library resources|teach.in|book discussion|negotiation simulation|panel discussion|expert panels?|advocacy panel|moderated (?:climate )?discussion|talk (?:by|about|on)|discussion featuring|climate discussion|symposium|keynote)\b/i },
+  { id: 'sports', words: /\b(sport|sports|soccer|basketball|tennis|volleyball|football|baseball|hiking|hike|climbing|running|cycling|outdoors|swimming|yoga outdoors|fitness run|water polo|softball|athletics|zumba|strength training|pump strength|weightlifting|pickleball|golf(?:ing)?|lacrosse|badminton|rugby|dodgeball|ultimate frisbee|kickball|spikeball|bike hour|cardio|aerobics|resistance training|strength and conditioning|nba|wnba|golden state warriors|utah jazz)\b/i },
+  { id: 'learning', words: /\b(stem|science|physics|chemistry|biology|engineering|robotics|coding|programming|computer|mathematics|math|lecture|seminar|research|hackathon|workshop|academic|astronomy|ai|artificial intelligence|academic advising|peer advising|group advising|presentation|publishing|lightning talks|guest speaker|scholarly|library resources|teach.in|book discussion|negotiation simulation|panel discussion|expert panels?|advocacy panel|moderated (?:climate )?discussion|talk (?:by|about|on)|discussion featuring|climate discussion|symposium|certificate training|ethical decision.making training|book signing|estate planning|keynote)\b/i },
   { id: 'service', words: /\b(volunteer|volunteering|charity|donation|donate|community service|mutual aid|environmental|sustainability|clean.?up|fundraiser|service project|food pantry|pantry|food bank|food drive|glean|gleaning|compost|composting|food insecurity|community support|climate action|climate advocacy)\b/i },
-  { id: 'social', words: /\b(food|dinner|lunch|breakfast|brunch|pizza|coffee|tea|potluck|mixer|meetup|social|game night|board games|celebration|party|cooking|baking|boba|donuts|doughnuts|snacks|study break|sweet treats|treats|bbq|barbecue|picnic|reception|ice cream|prom|harvest festival|plant.based dining|luncheon|cookie decorating)\b/i },
+  { id: 'social', words: /\b(food|dinner|lunch|breakfast|brunch|pizza|coffee|tea|potluck|mixer|meetup|social|game night|board games|celebration|party|cooking|baking|boba|donuts|doughnuts|snacks|study break|sweet treats|treats|bbq|barbecue|picnic|reception|ice cream|prom|harvest festival|cocktail hour|happy hour|bonfire|alumni hangout|plant.based dining|luncheon|cookie decorating)\b/i },
   { id: 'wellness', words: /\b(wellness|mindfulness|meditation|mental health|self.care|yoga|stress relief|vinyasa|pilates|zen|mindful breathing|wellbeing|well.being|therapy)\b/i },
 ]
 
@@ -92,8 +92,12 @@ export function suggestedEventCategory(event: CategoryCandidate): EventCategory 
   // remains a worship service even when an award or music is part of it.
   const careerHost = /\bcareer center\b/i.test(event.hostName)
   const recruitingTitle = /\b(coffee chats?|career(?:s)?|job search|internships?)\b/i.test(event.title)
-  const worshipTitle = /^\s*(?:the\s+)?(?:mass\s+(?:of|at|for|celebrated)\b|(?:daily|student|noon|red|sunday|wednesday|family)\s+(?:noon\s+)?mass\b|mass\s*$)/i.test(event.title)
+  const worshipTitle = /^\s*(?:the\s+)?(?:mass\s+(?:of|at|for|celebrated)\b|(?:daily|student|noon|red|reunion|sunday|wednesday|family)\s+(?:noon\s+)?mass\b|mass\s*$)/i.test(event.title)
   if ((careerHost && recruitingTitle) || worshipTitle) return 'other'
+  // Explicit event formats can be more informative than a department name.
+  if (/\bprofessional headshots?\b/i.test(event.title)) return 'other'
+  if (/\b(?:startup|business|venture)\b/i.test(event.title) && /\bdemo day\b/i.test(event.title)) return 'learning'
+  if (/\balumni reception\b/i.test(event.title)) return 'social'
   const title = matchesIn(event.title)
   // A lunchtime talk is an activity format, not necessarily a meal.
   if (title.length === 1 && title[0] === 'social'

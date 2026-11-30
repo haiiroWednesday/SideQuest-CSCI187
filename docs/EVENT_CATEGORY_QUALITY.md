@@ -26,3 +26,7 @@ The fifth sample adds 21 recreation, club sport and alumni records. Individual b
 ### Quality gate vs. release judgment
 
 The frozen reference for the five source-linked batches is 162/163 acceptable, zero misleading specific labels, one missed specific label. Because these records have been used to guide development, requiring the identical score as a hard CI floor would overfit. The combined CI floor permits up to three fewer correct records (159/163), two wrong-specific labels and four missed-specific labels, while the separate batch floors limit concentrated degradation. These are explicit provisional tolerances, not release targets. Every candidate comparison must still report all changes against the actual frozen reference and a new unseen sample; a passing quality gate alone is insufficient evidence for merging. Preserve the remaining Malley Bash miss as a diagnostic rather than hard-coding it.
+
+### Sixth sample and compile fix
+
+The sixth archived sample contains 56 previously unseen titles (deduplicated against the five archived JSON datasets). The frozen pre-tuning classifier achieved 43/56; this candidate achieves 52/56 after tuning, so the latter is a development score. SCU's reunion schedule supplies publisher categories for 42 records, manually mapped to acceptable SideQuest labels. The sample is heavily reunion-weighted, not representative. The TypeScript narrowing fix guards against a social venue in a non-social list; it has no runtime effect. New combined CI floors retain bounded tolerances and do not replace independent evaluation.
