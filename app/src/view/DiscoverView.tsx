@@ -190,6 +190,7 @@ export type MarkerProps = {
   /** Typed new times for one busy time. */
   onEditBusy?: (run: MarkRun, start: string, end: string) => boolean
   /** Busy time from a sentence, the mic or a calendar file. Returns how many stretches landed. */
+  onWalkingPlace?: (id: string, location: string) => void
   googleImport?: React.ReactNode
   /** Changes each time Account or setup asks to connect Google: Bring in busy time opens on its Google panel. */
   googleAsk?: number
@@ -255,6 +256,7 @@ export function EventStub({ stub, selected = false, dim = false, onSelect, child
           // Happening now: a painted NOW mark, with the end time beside it.
           ? <NowMark until={stub.endText} />
           : <span className={`sq-live sq-live-${stub.live.kind}`}>{stub.live.text}</span>)}
+        {stub.walkingPick && <span className="sq-leave">{stub.walkingPick}</span>}
         {stub.fitMark && <FitMark mark={stub.fitMark} id={fitId} />}
         <StubTags labels={stub.tagLabels} source={stub.tagSourceText} />
         {children}

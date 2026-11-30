@@ -1,4 +1,5 @@
 // CONTROLLER: prepare a device-local Schedule screen from resolved plan entries.
+import { walkingNote } from './presentAdvice'
 import type { BusyRange } from './personalClient'
 import { eventPhase, minutesUntilStart, overlapMinutes, overlapSpan } from '../model/eventTiming'
 import { layoutDayTimeline, type DayTimeline } from './scheduleTimeline'
@@ -33,6 +34,7 @@ export type OwnTime = {
 
 export type PlanStubModel = StubModel & {
   overlap: { title: string; text: string } | null
+  walkNote?: { text: string; warn: boolean }
   done: boolean
   /** Shown to see where it would fall; not in My Schedule. */
   preview?: boolean
@@ -88,6 +90,7 @@ function presentNextUp(first: PlanStubModel, event: ScreenEvent | undefined, now
 export function presentSchedule(input: ScheduleInput, now: Date = new Date()): ScheduleScreen {
   const ids = new Set(input.entries.map(entry => entry.event.id).filter(id => id !== input.previewId))
   const sorted = [...input.entries].sort((a, b) => byTime(a.event, b.event))
+  const saved = sorted.filter(entry => ids.has(entry.event.id)).map(entry => entry.event)
   const stubs: PlanStubModel[] = sorted.map(({ event, conflict }) => {
     const span = conflict ? overlapSpan(event, conflict) : null
     // Every plan this one overlaps, and the minutes it overlaps any of them: the clash sheet's number.
@@ -98,6 +101,7 @@ export function presentSchedule(input: ScheduleInput, now: Date = new Date()): S
     return {
       ...toStub(event, now, ids, null),
       overlap: conflict && span ? { title: conflict.title, text: `Overlaps ${conflict.title}${extra} by ${spanText(overlapMinutes(event, others))}` } : calendarConflict ? { title: 'Google Calendar', text: 'Overlaps Google Calendar busy time' } : null,
+      walkNote: calendarConflict || conflict ? undefined : walkingNote(event, saved, input.importedBusyWindows),
       done: eventPhase(event, now) === 'ended',
       ...(event.id === input.previewId ? { preview: true } : {}),
     }

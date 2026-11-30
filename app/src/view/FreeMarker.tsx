@@ -3,6 +3,7 @@
 // moved, or stretched by its ends (WeekBusy). My Schedule plans are walls and say where to change them.
 // Typing a time, the list of busy times and Bring in a week sit under "Edit busy times" for keyboards.
 // The controller owns the five-minute math; this view reports cells.
+import { walkingPlaces } from '../controller/postPlaces'
 import { BringInBusy } from './BringInBusy'
 import { useState } from 'react'
 import type { MarkMode, MarkModel, MarkRun, MarkWindow, When } from '../controller/freeMarks'
@@ -11,7 +12,7 @@ import { TimePick } from './Pickers'
 import './gaps.css'
 import './marks.css'
 
-export function FreeMarker({ model, fitText, onDate, onAddBusy, onUnbusy, onReshape, onEditBusy, googleImport, googleAsk = 0, onBringIn, onClear, onClearBusy = null, onMode, social = false }: {
+export function FreeMarker({ model, fitText, onDate, onAddBusy, onUnbusy, onReshape, onEditBusy, onWalkingPlace, googleImport, googleAsk = 0, onBringIn, onClear, onClearBusy = null, onMode, social = false }: {
   model: MarkModel
   fitText: string | null
   onDate: (date: string) => void
@@ -24,6 +25,7 @@ export function FreeMarker({ model, fitText, onDate, onAddBusy, onUnbusy, onResh
   /** New typed times for a busy time you already have. Returns false when they make no sense. */
   onEditBusy?: (run: MarkRun, start: string, end: string) => boolean
   /** Busy time brought in from a sentence, the mic or a calendar file, after the student ticks it. */
+  onWalkingPlace?: (id: string, location: string) => void
   googleImport?: React.ReactNode
   /** Changes each time Account or setup asks to connect Google. */
   googleAsk?: number
@@ -99,8 +101,16 @@ export function FreeMarker({ model, fitText, onDate, onAddBusy, onUnbusy, onResh
         </ul>
       )}
       {!!model.importedBusyWindows?.length && <ul className="sq-busy-list" aria-label="Imported Google busy times">
-        {model.importedBusyWindows.map(row => <li className="sq-busy-time sq-busy-time-google" key={row.start + row.end}>
+        {model.importedBusyWindows.map(row => <li className="sq-busy-time sq-busy-time-google" key={row.id ?? row.start + row.end}>
           <span className="sq-busy-tag sq-google-tag">Google</span> {row.start}–{row.end}
+          {row.id && onWalkingPlace && <label>Walking location
+            <select aria-label={`Walking location for Google busy time ${row.start}–${row.end}`}
+              value={row.location ?? ''} onChange={event => onWalkingPlace(row.id!, event.target.value)}>
+              <option value="">Unknown</option>
+              {walkingPlaces.map(place => <option key={place.id} value={place.text}>{place.label}</option>)}
+            </select>
+            <small>Optional. Clears on refresh.</small>
+          </label>}
         </li>)}
       </ul>}
       {!freeMode && onBringIn && model.days[0] && <BringInBusy today={model.days[0].date} onAdd={onBringIn} openAsk={googleImport ? googleAsk : 0}>{googleImport}</BringInBusy>}

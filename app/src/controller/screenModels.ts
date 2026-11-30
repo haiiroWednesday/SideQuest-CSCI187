@@ -68,6 +68,7 @@ export type StubModel = {
   clock?: { start: string; end: string }
   /** The fit mark: the free stretch around the event and where the event sits in it.
    *  Left out when nothing is known about the student's time that day. */
+  walkingPick?: string
   fitMark?: FitMarkModel
   /** Why it fits, almost fits or does not, for the opened ticket. Set together with fitMark. */
   fitWhy?: FitWhy

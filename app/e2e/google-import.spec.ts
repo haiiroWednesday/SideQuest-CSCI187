@@ -54,9 +54,13 @@ test('Google consent preserves the signed-in tab and refreshes its busy times', 
   expect(await callback.evaluate(() => window.opener === null)).toBe(true)
   await callback.close()
   await page.getByRole('button', { name: 'Check Google connection' }).click()
+  const building = page.getByRole('combobox', { name: /Walking location for Google busy time/ })
   for (let n = 0; n < 2; n++) {
     await page.getByRole('button', { name: 'Bring in this week' }).click()
     await expect(page.getByText('Brought in 1 busy time.')).toBeVisible()
+    await expect(building).toHaveValue('')
+    await building.selectOption({ label: 'SCDI' })
+    await expect(building).toHaveValue('SCDI')
   }
   expect(imports).toBe(2)
   await expect(page.getByRole('list', { name: 'Imported Google busy times' }).getByRole('listitem')).toHaveCount(1)

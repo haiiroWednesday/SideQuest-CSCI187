@@ -1,3 +1,4 @@
+import { presentSchedule } from '../src/controller/presentSchedule'
 import { describe, expect, it } from 'vitest'
 import { presentDiscover } from '../src/controller/presentDiscover'
 import { foodFirst, presentFoodNotices, presentLeaveNotes, presentStretchAdvice } from '../src/controller/presentAdvice'
@@ -43,6 +44,49 @@ describe('stretch advice', () => {
     expect(advice.plan?.ids).toEqual(['a', 'b'])
     expect(advice.plan?.stops[1].walk).toMatch(/min walk/)
   })
+  it('uses the selected SCU building and exact imported minute in Discover and My Schedule', () => {
+    const ticket = ev('t', 'Lab', 'SCDI', '10:52', '11:30')
+    const busy = { id: 'g', source: 'calendar' as const, date: D, start: '09:47', end: '10:52', location: 'Benson' }
+    const notes = presentLeaveNotes({ events: [ticket], fittingIds: ['t'], plannedIds: [], importedBusyWindows: [busy] })
+    expect(notes.get('t')).toMatchObject({ warn: true, text: expect.stringMatching(/late from Google Calendar busy time at Benson/) })
+    const schedule = presentSchedule({ ids: ['t'], entries: [{ event: ticket, conflict: null }], missingIds: [], importedBusyWindows: [busy] }, NOW)
+    expect(schedule.nextUp?.stub.walkNote).toEqual(notes.get('t'))
+    expect(schedule.overlapCount).toBe(0)
+  })
+
+  it('uses the closest preceding commitment when recommending a fitting event', () => {
+    const input = { events, windows: [{ date: D, start: '12:00', end: '17:00', label: 'Afternoon' }], plannedIds: ['p'], now: NOW }
+    const busy = { date: D, start: '11:47', end: '12:00' }
+    expect(presentStretchAdvice({ ...input, importedBusyWindows: [busy] })[0].pick.reason).toContain('unknown')
+    const [advice] = presentStretchAdvice({ ...input, importedBusyWindows: [{ ...busy, location: 'Forge Garden' }] })
+    expect(advice.pick).toMatchObject({ id: 'a', reason: expect.stringContaining('Same building') })
+    expect(advice.count).toBe(2)
+  })
+
+  it('suggests the reachable ticket while keeping both time fits visible and in order', () => {
+    const tickets = [ev('early', 'Lab', 'Library', '12:00', '12:30'), ev('later', 'Talk', 'Lucas Hall', '12:15', '12:45')]
+    const input = { events: tickets, now: NOW, freeWindows: [{ date: D, start: '12:00', end: '13:00' }] }
+    const busy = { date: D, start: '11:47', end: '12:00', location: 'Benson' }
+    const results = presentDiscover({ ...input, importedBusyWindows: [busy] }).days[0].events
+    expect(results.map(e => e.id)).toEqual(['early', 'later'])
+    expect(results[0].walkingPick).toBeUndefined()
+    expect(results[1].walkingPick).toContain('from Google Calendar busy time at Benson')
+    const onward = { date: D, start: '12:45', end: '13:30', location: 'SCDI' }
+    const noWalkFits = presentDiscover({ ...input, importedBusyWindows: [busy, onward] }).days[0].events
+    expect(noWalkFits.every(e => !e.walkingPick)).toBe(true)
+  })
+
+  it('explains a later pick in the same building as the next Google busy window', () => {
+    const events = [ev('library', 'Study session', 'Library', '09:00', '10:00'), ev('benson', 'Lunch talk', 'Benson', '10:00', '11:00')]
+    const window = { date: D, start: '09:00', end: '11:00', label: 'Morning' }
+    const importedBusyWindows = [{ date: D, start: '11:00', end: '12:00', location: 'Benson' }]
+    const now = new Date('2026-11-24T16:00:00Z') // 8am on campus
+    const [advice] = presentStretchAdvice({ events, windows: [window], plannedIds: [], importedBusyWindows, now })
+    expect(advice.pick).toMatchObject({ id: 'benson', reason: 'Same building as your next commitment (Google Calendar busy time at Benson)' })
+    const discover = presentDiscover({ events, freeWindows: [window], importedBusyWindows, now })
+    expect(discover.days[0].events.map(event => [event.id, event.fit])).toEqual([['library', 'fits'], ['benson', 'fits']])
+  })
+
   it('says nothing for a stretch nothing fits', () => {
     expect(presentStretchAdvice({ events, windows: [{ date: D, start: '19:00', end: '20:00', label: '7–8pm' }], plannedIds: [], now: NOW })).toEqual([])
   })

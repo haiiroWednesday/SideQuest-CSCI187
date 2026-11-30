@@ -10,6 +10,7 @@ const fold = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').tr
 const OPTIONS: readonly PlaceOption[] = WALK_PLACES.map((place, id) => ({
   id, label: place.label, name: place.name, text: placeIndexFor(place.label) === id ? place.label : place.name,
 }))
+export const walkingPlaces = [...OPTIONS].sort((a, b) => a.label.localeCompare(b.label))
 const SEARCH = WALK_PLACES.map(place => [place.label, place.name, ...place.keys].map(fold))
 const COMMON = ['Benson', 'Library', 'SCDI', 'Locatelli', 'Mission Gardens', 'Dowd']
 
