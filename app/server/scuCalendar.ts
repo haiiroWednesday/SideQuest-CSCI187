@@ -7,7 +7,7 @@ import {
 import { isValidDate } from '../src/model/events'
 import { isScuCalendarId, parseScuCalendarSource, scuCalendarId, SCU_CALENDAR_SOURCE_LABEL } from '../src/model/scuCalendarId'
 
-export const SCU_CALENDAR_FEED = 'https://events.scu.edu/live/json/v2/events/end_date/%2B45%20days/response_fields/location,group_title,status'
+export const SCU_CALENDAR_FEED = 'https://events.scu.edu/live/json/v2/events/end_date/%2B45%20days/response_fields/location,group_title,status,thumbnail'
 const REFRESH_MS = 5 * 60_000
 const MAX_SNAPSHOT_AGE_MS = 15 * 60_000
 const MAX_PAGES = 12
@@ -16,6 +16,12 @@ const MAX_ROWS_PER_PAGE = 1000
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:00(?:Z|[+-]\d{2}:\d{2})$/
 
 type Fields = Record<string, unknown>
+/** The host's picture for one listing: where SCU serves it, and its alt text (empty when the host gave none). */
+export type ScuPhoto = { url: string; alt: string }
+/** Read side for the photo routes (server/eventPhotos.ts). Only listings in the current snapshot have one. */
+export type EventPhotoSource = { list(): Record<string, string>; photoFor(id: string): ScuPhoto | null }
+const PHOTO_SIZE = 480
+const SCU_IMAGE = /^\/live\/image\/(?:[^/?#]+\/)*width\/\d+\/height\/\d+\//
 type FeedPage = { pages: number; total: number; perPage: number; rows: unknown[] }
 
 function fields(value: unknown): Fields {
@@ -63,6 +69,17 @@ function eventFrom(row: Fields, id: string, source: string): CampusEvent | null 
   return result.draft ? { id, ...result.draft } : null
 }
 
+/** The listing's picture at PHOTO_SIZE square, only from SCU's own image service. */
+export function scuPhotoFrom(row: Fields): ScuPhoto | null {
+  if (typeof row.thumbnail !== 'string') return null
+  let url: URL
+  try { url = new URL(row.thumbnail) } catch { return null }
+  if (url.protocol !== 'https:' || url.hostname !== 'events.scu.edu' || url.username || url.password || url.port || url.search || url.hash) return null
+  if (!SCU_IMAGE.test(url.pathname)) return null
+  url.pathname = url.pathname.replace(/\/width\/\d+\/height\/\d+\//, `/width/${PHOTO_SIZE}/height/${PHOTO_SIZE}/`)
+  return { url: url.href, alt: plainText(row.thumbnail_alt).slice(0, 200) }
+}
+
 async function readFeedBody(response: Response): Promise<Fields> {
   if (!response.body || Number(response.headers.get('content-length')) > MAX_PAGE_BYTES) {
     await response.body?.cancel().catch(() => {})
@@ -87,7 +104,7 @@ async function readFeedBody(response: Response): Promise<Fields> {
   }
 }
 
-async function fetchSnapshot(fetcher: typeof fetch): Promise<Map<string, CampusEvent>> {
+async function fetchSnapshot(fetcher: typeof fetch): Promise<{ events: Map<string, CampusEvent>; photos: Map<string, ScuPhoto> }> {
   // A cold Render instance can take several seconds for its first outside request.
   const signal = AbortSignal.timeout(20_000)
   async function read(page: number): Promise<FeedPage> {
@@ -128,6 +145,7 @@ async function fetchSnapshot(fetcher: typeof fetch): Promise<Map<string, CampusE
     }
   }
   const events = new Map<string, CampusEvent>()
+  const photos = new Map<string, ScuPhoto>()
   const ambiguous = new Set<string>()
   for (const value of [first, ...rest].flatMap(page => page.rows)) {
     const row = fields(value), occurrence = officialOccurrence(row)
@@ -138,15 +156,20 @@ async function fetchSnapshot(fetcher: typeof fetch): Promise<Map<string, CampusE
       // A cancellation or reused ID wins over a competing eligible row.
       events.delete(id)
       ambiguous.add(id)
-    } else if (!ambiguous.has(id)) events.set(id, event)
+    } else if (!ambiguous.has(id)) {
+      events.set(id, event)
+      const photo = scuPhotoFrom(row)
+      if (photo) photos.set(id, photo)
+    }
   }
-  return events
+  for (const id of ambiguous) photos.delete(id)
+  return { events, photos }
 }
 
 export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: CatalogPublisherPort, {
   fetcher = fetch, clock = Date.now,
 }: { fetcher?: typeof fetch; clock?: () => number } = {}) {
-  let snapshot: { events: Map<string, CampusEvent>; at: number } | undefined
+  let snapshot: { events: Map<string, CampusEvent>; photos: Map<string, ScuPhoto>; at: number } | undefined
   let published = new Map<string, CampusEvent>()
   let pending: Promise<void> | undefined
 
@@ -156,8 +179,8 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
     if (pending) return pending
     pending = (async () => {
       try {
-        const events = await fetchSnapshot(fetcher)
-        snapshot = { events, at: clock() }
+        const { events, photos } = await fetchSnapshot(fetcher)
+        snapshot = { events, photos, at: clock() }
       } catch (error) {
         console.warn('Could not refresh the SCU calendar:', error instanceof Error ? error.message : 'unknown error')
       }
@@ -193,8 +216,24 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
     },
   }
 
+  const fresh = () => snapshot && clock() - snapshot.at < MAX_SNAPSHOT_AGE_MS ? snapshot : undefined
+  const photos: EventPhotoSource = {
+    list() {
+      const now = new Date(clock()), live = fresh()
+      if (!live) return {}
+      return Object.fromEntries([...live.photos].filter(([id]) => {
+        const event = live.events.get(id)
+        return event !== undefined && isUpcoming(event, now)
+      }).map(([id, photo]) => [id, photo.alt]))
+    },
+    photoFor(id) {
+      return fresh()?.photos.get(id.toLowerCase()) ?? null
+    },
+  }
+
   return {
     catalog,
+    photos,
     refresh,
     start() {
       void refresh()
@@ -209,7 +248,7 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
 }
 
 export function withScuCalendar(posted: EventCatalogPort | null, enabled: unknown, publisher: CatalogPublisherPort) {
-  if (!posted || enabled !== 'true') return { catalog: posted, stop: undefined }
+  if (!posted || enabled !== 'true') return { catalog: posted, stop: undefined, photos: undefined }
   const live = createScuCalendarCatalog(posted, publisher)
-  return { catalog: live.catalog, stop: live.start() }
+  return { catalog: live.catalog, stop: live.start(), photos: live.photos }
 }

@@ -113,7 +113,7 @@ export function QuietTop({ event, live }: { event: StubModel; live: React.ReactN
         <span className="sq-quiet-length">{event.durationText}</span>
       </div>
       <div className="sq-quiet-pic">
-        <EventPicture title={event.title} location={event.location} plate />
+        <EventPicture id={event.id} title={event.title} location={event.location} plate />
         {/* Below the plate, on the plain sand, so it needs no cream glow (Cyn, Nov 25). */}
         <span className="sq-quiet-stamp" aria-hidden="true"><DateStamp dow={event.dow} day={event.dayNumber} month={event.month} year={year} /></span>
       </div>
@@ -177,7 +177,7 @@ export function EventDetailContent({ selected, verified, onRetryDetail, onPlan, 
   return (
     <div className="sq-sticker-card sq-ticket-scroll sq-carded" key={selected.id}>
       <button type="button" className="sq-sheet-close" aria-label="Close details" onClick={onClose}>×</button>
-      {!quiet && <div className="sq-card-face"><EventPicture title={selected.title} location={selected.location} /></div>}
+      {!quiet && <div className="sq-card-face"><EventPicture id={selected.id} title={selected.title} location={selected.location} /></div>}
       {verified?.status === 'loading' ? (
         <div className="sq-detail-verification" role="status">
           <h2 id="sq-detail-title">{selected.title}</h2>

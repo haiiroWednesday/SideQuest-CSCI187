@@ -19,7 +19,8 @@ import { createSignInPolicy } from './signInPolicy'
 import { createSocialApiFromEnv } from './socialApi'
 import { createSupabaseEmailOtpGatewayFromEnv } from './supabaseEmailAuth'
 import { createSupabaseGroupGatewayFromEnv } from './supabaseGroupAccess'
-import { withScuCalendar } from './scuCalendar'
+import { withScuCalendar, type EventPhotoSource } from './scuCalendar'
+import { createEventPhotoApi } from './eventPhotos'
 import { withCampusCalendars } from './campusCalendars'
 
 export type RequestHandler = (req: IncomingMessage, res: ServerResponse) => Promise<boolean>
@@ -31,6 +32,8 @@ export type ServerHandlerOptions = {
   publisher?: CatalogPublisherPort
   /** Tests pass their own catalog; the servers build the Supabase one from env. */
   catalog?: EventCatalogPort | null
+  /** Host pictures for SCU listings, when the SCU feed is on. */
+  photos?: EventPhotoSource
 }
 
 /** Shared catalog composition and lifecycle for production and development. */
@@ -39,7 +42,7 @@ export function createServerCatalog(env: Env, publisher: CatalogPublisherPort) {
   const scu = withScuCalendar(createCheckedSupabaseEventCatalogFromEnv(env), env.SIDEQUEST_SCU_FEED_ENABLED, publisher)
   const clubs = withCampusCalendars(scu.catalog, env.SIDEQUEST_CLUB_CALENDARS_ENABLED, publisher)
   const stops = [scu.stop, clubs.stop].filter((stop): stop is () => void => typeof stop === 'function')
-  return { catalog: clubs.catalog, stop: stops.length ? () => { for (const stop of stops) stop() } : undefined }
+  return { catalog: clubs.catalog, photos: scu.photos, stop: stops.length ? () => { for (const stop of stops) stop() } : undefined }
 }
 
 /** Every API handler, in the order both servers try them. Static files are not here. */
@@ -83,6 +86,8 @@ export function createServerHandlers(env: Env, options: ServerHandlerOptions = {
     { name: 'groups', handle: groupApi },
     { name: 'ai', handle: ai },
     { name: 'ai-assist', handle: aiAssist },
+    // Before the catalog: /api/events/photo(s) would otherwise be an unknown catalog endpoint.
+    { name: 'photos', handle: createEventPhotoApi(options.photos) },
     { name: 'catalog', handle: api },
   ]
 }

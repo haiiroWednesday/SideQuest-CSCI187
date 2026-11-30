@@ -29,6 +29,7 @@ import { AccountButton } from './AccountPanel'
 import type { MarkMode, MarkModel, MarkRun, When } from '../controller/freeMarks'
 import { useClashCount } from './clashCount'
 import { Greetings, stampFormatFor } from './Greetings'
+import { useEventPhotos } from './useEventPhotos'
 import { eventPhoto } from '../controller/eventPhotos'
 import './materials.css'
 import './headfuse.css'
@@ -229,7 +230,8 @@ export function EventStub({ stub, selected = false, dim = false, onSelect, child
   const BodyTag = onSelect ? 'span' : 'div'
   // The ticket's name stays its title. The fit mark is read after it, as its description.
   const fitId = useId()
-  const photo = eventPhoto(stub.title)
+  useEventPhotos()
+  const photo = eventPhoto(stub.title, stub.id)
   const body = (
     <>
       <span className="sq-stub-time">
