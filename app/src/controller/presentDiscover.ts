@@ -1,4 +1,6 @@
 // CONTROLLER: prepare upcoming-event groups and free-window feedback for Discover.
+import { onePick, type Window } from './timeAdvice'
+import { attendOf } from '../model/attend'
 import { eventPhase } from '../model/eventTiming'
 import { assessEventFit } from '../model/fitAssessment'
 import { EVENT_CATEGORIES, suggestedEventCategory, type EventCategory, type EventCategorySelection } from '../model/eventCategories'
@@ -20,6 +22,7 @@ export function presentDiscover(input: {
   categories?: readonly EventCategory[]
   /** Host-set tags the student picked (free food, guest speaker, ...). An event shows when it has all of them. */
   tags?: readonly EventTag[]
+  importedBusyWindows?: readonly Window[]
   plannedIds?: readonly string[]
   planningBlocked?: boolean
   /** pass a window to show the "When are you free?" row; omit to hide it */
@@ -118,8 +121,18 @@ export function presentDiscover(input: {
   // The stretches the list was filtered by also draw each kept ticket's fit mark, so the mark
   // never disagrees with the list.
   const fitWindows = freeActive && input.freeWindow ? [input.freeWindow] : input.freeWindows ?? []
+  const walkingPicks = new Map<string, string>()
+  const plans = input.events.filter(event => planned.has(event.id))
+  if (plans.length || input.importedBusyWindows?.length) {
+    const candidates = visible.filter(event => !planned.has(event.id) && attendOf(event) === 'set' && eventPhase(event, now) === 'future')
+    for (const window of fitWindows) {
+      const pick = onePick(candidates, window, plans, input.importedBusyWindows)
+      if (pick?.walkingReason) walkingPicks.set(pick.event.id, pick.walkingReason)
+    }
+  }
   const stubs = visible.map(event => {
     const stub = toStub(event, now, planned, fitting)
+    stub.walkingPick = walkingPicks.get(event.id)
     const fitMark = fitting?.has(event.id) ? presentFitMark(event, fitWindows) : null
     return fitMark ? { ...stub, fitMark } : stub
   })

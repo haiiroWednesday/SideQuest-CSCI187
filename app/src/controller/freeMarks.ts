@@ -54,7 +54,7 @@ export type MarkModel = {
   /** The stretches the student drew in the current mode: busy blocks, or free blocks in Free mode. */
   mine: MarkRun[]
   /** Exact Google times shown under the selected day. */
-  importedBusyWindows?: { start: string; end: string }[]
+  importedBusyWindows?: { id?: string; location?: string; start: string; end: string }[]
   /** The busy stretches that came from Google Calendar (Busy mode only). */
   google: MarkRun[]
   /** All seven days for the week view, the selected one included. */
@@ -71,7 +71,7 @@ export type MarkModel = {
   fitDays: { date: string; known: boolean; windows: { date: string; start: string; end: string; before?: FitEdge; after?: FitEdge }[] }[]
 }
 export type MarkInput = {
-  importedBusyWindows?: readonly { date: string; start: string; end: string }[]
+  importedBusyWindows?: readonly { id?: string; location?: string; date: string; start: string; end: string }[]
   events: readonly LegacyCampusEvent[]
   plannedIds: readonly string[]
   now: Date

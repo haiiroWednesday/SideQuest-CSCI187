@@ -181,6 +181,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const myFree = designReview ? freeWindows({ ...markInput, when: 'week' }) : []
   const marker: MarkerProps = {
     model: markModel,
+    onWalkingPlace: busyMarks.setWalkingPlace,
     googleImport: googleClient && <GooglePanel client={googleClient} importOnly hasImportedBusy={busyMarks.importedBusyWindows.length > 0}
       week={{ from: markModel.days[0].date, to: markModel.days[markModel.days.length - 1].date }}
       onImported={async () => { await busyMarks.refreshCalendar(); setShowAll(false) }}
@@ -219,6 +220,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const told = hasTold(markInput) && !showAll
   const discover = useDiscoverScreen({
     events: events.events, loading: events.loading, error: events.error,
+    importedBusyWindows: busyMarks.importedBusyWindows,
     plannedIds: plans.schedule.ids, freeWindow, categories, tags: eventTags,
     // While Discover shows what fits a whole group, the group's common free time replaces your own.
     ...(designReview && groupFit ? { freeWindows: groupFit.windows } : timeEnabled && told ? { freeWindows: freeWindows(markInput) } : {}),
@@ -253,7 +255,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const [postedIds, setPostedIds] = useState(() => readPostedIds())
   const nowDate = now?.() ?? new Date()
   const fittingIds = discover.days.flatMap(day => day.events.filter(stub => stub.fit === 'fits').map(stub => stub.id))
-  const leaveNotes = look ? presentLeaveNotes({ events: events.events, fittingIds, plannedIds: plans.schedule.ids }) : undefined
+  const leaveNotes = timeEnabled ? presentLeaveNotes({ importedBusyWindows: busyMarks.importedBusyWindows, events: events.events, fittingIds, plannedIds: plans.schedule.ids }) : undefined
   const foodModels = presentFoodNotices({ notices: foodNotices, events: events.events, now: nowDate })
   const foodControlFor = (id: string) => {
     if (!designReview || !postedIds.includes(id)) return null

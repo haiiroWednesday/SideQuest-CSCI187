@@ -8,7 +8,7 @@ import { walkBetween, WALK_ESTIMATE_LABEL } from '../model/walkEstimate'
 import { clockText, toMinutes } from '../model/events'
 
 export type TimedPlace = { id: string; title: string; location: string; date: string; start: string; end: string }
-export type Window = { date: string; start: string; end: string }
+export type Window = { date: string; start: string; end: string; location?: string }
 
 const toMin = (t: string) => toMinutes(t) ?? NaN
 /** The model's one 12-hour clock ("5pm", "4:52pm"), for minutes that may run past midnight. */
@@ -23,9 +23,27 @@ export type LeaveNote =
   | { kind: 'leave-by'; text: string; at: string; to: string; walkMinutes: number }
   | { kind: 'late-next'; text: string; lateMinutes: number; to: string; walkMinutes: number }
   | { kind: 'late-start'; text: string; lateMinutes: number; from: string; walkMinutes: number }
+  | { kind: 'calendar-gap' | 'walk'; text: string }
+
+/** FreeBusy supplies exact times but no venue. A nearer busy window supersedes a plan
+ * as a walking endpoint, including ties where the student's location is ambiguous. */
+function calendarEdge(windows: readonly Window[], date: string, at: string, side: 'before' | 'after') {
+  const eligible = windows.filter(w => w.date === date && (side === 'before' ? w.end <= at : w.start >= at))
+  return eligible.sort((a, b) => side === 'before' ? b.end.localeCompare(a.end) : a.start.localeCompare(b.start))[0]
+}
+
+function calendarPlan(window: Window): TimedPlace | null {
+  return window.location ? { ...window, id: '', title: `Google Calendar busy time at ${window.location}`, location: window.location } : null
+}
+
+function calendarGap(notes: LeaveNote[], gap: number, side: 'before' | 'after') {
+  if (gap > LEAVE_BY_WITHIN) return
+  const interval = gap === 0 ? 'No time' : `${gap} min`
+  notes.push({ kind: 'calendar-gap', text: `${interval} ${side} Google Calendar busy time. Choose an SCU location for this busy time to estimate the walk.` })
+}
 
 /** The plans on the event's day just before and just after it (other events only). */
-export function neighbours(event: TimedPlace, plans: readonly TimedPlace[]) {
+export function neighbours(event: TimedPlace, plans: readonly TimedPlace[]): { before: TimedPlace | null; after: TimedPlace | null } {
   const sameDay = plans.filter(plan => plan.id !== event.id && plan.date === event.date)
   const before = sameDay.filter(plan => toMin(plan.end) <= toMin(event.start))
     .sort((a, b) => toMin(b.end) - toMin(a.end))[0] ?? null
@@ -38,16 +56,29 @@ export function neighbours(event: TimedPlace, plans: readonly TimedPlace[]) {
  * Walking notes for one event against My Schedule. Only places on the map count:
  * an unknown place gives no note, never a guess.
  */
-export function leaveNotes(event: TimedPlace, plans: readonly TimedPlace[]): { notes: LeaveNote[]; label: string } {
-  const { before, after } = neighbours(event, plans)
+export function leaveNotes(event: TimedPlace, plans: readonly TimedPlace[], imported: readonly Window[] = []): { notes: LeaveNote[]; label: string } {
+  let { before, after } = neighbours(event, plans)
   const notes: LeaveNote[] = []
+  const previousBusy = calendarEdge(imported, event.date, event.start, 'before')
+  const nextBusy = calendarEdge(imported, event.date, event.end, 'after')
+  if (previousBusy && (!before || previousBusy.end >= before.end)) {
+    before = calendarPlan(previousBusy)
+    if (!before) calendarGap(notes, toMin(event.start) - toMin(previousBusy.end), 'after')
+  }
   if (before) {
     const walk = walkBetween(before.location, event.location)
     if (walk.status === 'ready' && walk.minutes > 0) {
       const late = toMin(before.end) + walk.minutes - toMin(event.start)
       if (late > 0) notes.push({ kind: 'late-start', lateMinutes: late, from: before.title, walkMinutes: walk.minutes,
         text: `${late} min late from ${before.title}` })
+      else if (previousBusy?.location && before.end === previousBusy.end && -late <= LEAVE_BY_WITHIN) {
+        notes.push({ kind: 'walk', text: `Estimated ${walk.minutes} min walk from ${walk.from}, with ${-late} min to spare` })
+      }
     }
+  }
+  if (nextBusy && (!after || nextBusy.start <= after.start)) {
+    after = calendarPlan(nextBusy)
+    if (!after) calendarGap(notes, toMin(nextBusy.start) - toMin(event.end), 'before')
   }
   if (after) {
     const walk = walkBetween(event.location, after.location)
@@ -69,26 +100,40 @@ export function leaveNotes(event: TimedPlace, plans: readonly TimedPlace[]): { n
   return { notes, label: WALK_ESTIMATE_LABEL }
 }
 
-export type Pick = { event: TimedPlace; reason: string }
+export type Pick = { event: TimedPlace; reason: string; walkingReason?: string }
 
 /**
  * One recommended event for a free stretch (Conventus: one good suggestion beats a flood).
  * Only events that already fit the stretch are passed in. Ranked by the walk from where you'll be
  * (the plan just before the stretch, when it is on the map), then by the earliest start.
  */
-export function onePick(fitting: readonly TimedPlace[], window: Window, plans: readonly TimedPlace[]): Pick | null {
+export function onePick(fitting: readonly TimedPlace[], window: Window, plans: readonly TimedPlace[], imported: readonly Window[] = []): Pick | null {
   const inside = fitting.filter(e => e.date === window.date && toMin(e.start) >= toMin(window.start) && toMin(e.end) <= toMin(window.end))
   if (!inside.length) return null
-  const from = plans.filter(p => p.date === window.date && toMin(p.end) <= toMin(window.start))
-    .sort((a, b) => toMin(b.end) - toMin(a.end))[0] ?? null
-  const walkOf = (e: TimedPlace) => {
-    if (!from) return null
-    const w = walkBetween(from.location, e.location)
-    return w.status === 'ready' ? w.minutes : null
+  const minutesBetween = (a: string, b: string) => {
+    const route = walkBetween(a, b)
+    return route.status === 'ready' ? route.minutes : null
   }
-  const ranked = inside.map(event => ({ event, walk: walkOf(event) })).sort((a, b) =>
-    (a.walk ?? Infinity) - (b.walk ?? Infinity) || toMin(a.event.start) - toMin(b.event.start) || a.event.title.localeCompare(b.event.title))
+  const ranked = inside.map(event => {
+    const adjacent = neighbours(event, plans)
+    const previousBusy = calendarEdge(imported, event.date, event.start, 'before')
+    const nextBusy = calendarEdge(imported, event.date, event.end, 'after')
+    const fromCalendar = previousBusy && (!adjacent.before || previousBusy.end >= adjacent.before.end)
+    const toCalendar = nextBusy && (!adjacent.after || nextBusy.start <= adjacent.after.start)
+    const from = fromCalendar ? calendarPlan(previousBusy) : adjacent.before
+    const next = toCalendar ? calendarPlan(nextBusy) : adjacent.after
+    const walk = from ? minutesBetween(from.location, event.location) : null
+    const onward = next ? minutesBetween(event.location, next.location) : null
+    const late = (from && walk !== null && toMin(from.end) + walk > toMin(event.start))
+      || (next && onward !== null && toMin(event.end) + onward > toMin(next.start))
+    const unknown = ((from || fromCalendar) && walk === null) || ((next || toCalendar) && onward === null)
+    const conflict = [...plans, ...imported].some(p => p.date === event.date && p.start < event.end && event.start < p.end)
+    const priority = conflict || late ? 2 : unknown ? 1 : 0
+    return { event, from, next, fromCalendar, walk, onward, priority, total: (walk ?? 0) + (onward ?? 0) }
+  }).sort((a, b) => a.priority - b.priority || a.total - b.total ||
+    a.event.start.localeCompare(b.event.start) || a.event.title.localeCompare(b.event.title))
   const best = ranked[0]
+  const { from, next, fromCalendar } = best
   const soonest = Math.min(...inside.map(e => toMin(e.start)))
   const startsFirst = toMin(best.event.start) === soonest
   let reason: string
@@ -99,7 +144,12 @@ export function onePick(fitting: readonly TimedPlace[], window: Window, plans: r
   } else {
     reason = inside.length > 1 ? 'Starts first in this free time' : 'The one event that fits this free time'
   }
-  return { event: best.event, reason }
+  if (fromCalendar && !from) reason += '. Walking distance from Google Calendar busy time is unknown.'
+  const legs: string[] = []
+  if (from && best.walk !== null) legs.push(`${best.walk} min from ${from.title}`)
+  if (next && best.onward !== null) legs.push(`${best.onward} min to ${next.title}`)
+  const walkingReason = best.priority === 0 && legs.length ? `Suggested with walking time: ${legs.join(', ')} (estimated).` : undefined
+  return { event: best.event, reason, walkingReason }
 }
 
 export type Stop = { event: TimedPlace; walkBefore: number | null }

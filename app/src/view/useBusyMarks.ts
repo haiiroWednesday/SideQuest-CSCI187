@@ -10,7 +10,7 @@ import type { BusyRange, PersonalStorePort } from '../controller/personalClient'
 export function useBusyMarks(store?: PersonalStorePort | null, seed?: readonly BusyRange[]) {
   const account = useMemo(() => store ? createAccountBusyController(store) : null, [store])
   const [marks, setLocal] = useState<FreeMarks>(() => !store && seed ? rangesToMarks(seed) : {})
-  const [importedBusyWindows, setImportedBusyWindows] = useState<BusyRange[]>([])
+  const [importedBusyWindows, setImportedBusyWindows] = useState<(BusyRange & { location?: string })[]>([])
   const [ready, setReady] = useState(!store)
   const calendar = useMemo(() => account ? calendarMarksOf(importedBusyWindows)
     : calendarWithin(calendarMarksOf(seed ?? []), marks), [account, importedBusyWindows, seed, marks])
@@ -57,5 +57,8 @@ export function useBusyMarks(store?: PersonalStorePort | null, seed?: readonly B
     ++revision.current
     setImportedBusyWindows([])
   }, [account])
-  return { ready, calendar, importedBusyWindows, refreshCalendar, clearCalendar, marks, setMarks, open, setOpen, mode, setMode, error }
+  // A place helps with this import only. Reloading or disconnecting replaces the rows.
+  const setWalkingPlace = (id: string, location: string) => setImportedBusyWindows(rows =>
+    rows.map(row => row.id === id ? { ...row, location } : row))
+  return { ready, calendar, importedBusyWindows, setWalkingPlace, refreshCalendar, clearCalendar, marks, setMarks, open, setOpen, mode, setMode, error }
 }

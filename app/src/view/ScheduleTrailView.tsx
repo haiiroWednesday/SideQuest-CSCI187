@@ -2,6 +2,7 @@ import type React from 'react'
 // VIEW: draw My Schedule from the Controller's ScheduleScreen. The Schedule
 // controller owns reading and changing plans; this file only shows the result
 // and reports which plan the student wants to remove.
+import { LeaveNote } from './TimeAdvice'
 import { RoseBird } from './RoseBird'
 import { readScheduleMode, saveScheduleMode } from '../controller/viewPreferences'
 import { presentSchedule, type PlanStubModel, type ScheduleInput, type ScheduleScreen } from '../controller/presentScreens'
@@ -204,6 +205,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
                     {next.stub.host && <><dt>Host</dt><dd>{next.stub.host}</dd></>}
                     <dt>Where</dt><dd>{next.stub.location}</dd>
                   </dl>}
+                  <LeaveNote note={next.stub.walkNote} />
                   {next.stub.overlap && (() => {
                     const c = onRemove ? screen.days.flatMap(d => d.clashes).find(x => x.plans.some(p => p.id === next.stub.id)) : undefined
                     return c
@@ -255,7 +257,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
                       ) : (
                         <ol className="sq-stubs">
                           {day.events.map(stub => (
-                            <li key={stub.id}><EventStub face stub={stub}>{stub.overlap && <span className="sq-pill sq-pill-overlap">{stub.overlap.text}</span>}<ScheduleEventDetails event={stub} />{remove(stub.id, stub.title)}</EventStub></li>
+                            <li key={stub.id}><EventStub face stub={stub}><LeaveNote note={stub.walkNote} />{stub.overlap && <span className="sq-pill sq-pill-overlap">{stub.overlap.text}</span>}<ScheduleEventDetails event={stub} />{remove(stub.id, stub.title)}</EventStub></li>
                           ))}
                         </ol>
                       )}
@@ -266,6 +268,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
                               column on the right here too (Cyn, Nov 26: it had dropped under the time stub). */}
                           <ul className="sq-stubs sq-stubs-one sqm-open-ticket" role="presentation"><li role="presentation">
                             <EventStub face stub={open}>
+                              <LeaveNote note={open.walkNote} />
                               {open.overlap && <span className="sq-pill sq-pill-overlap">{open.overlap.text}</span>}
                               {!open.preview && <ScheduleEventDetails event={open} />}
                               {open.preview
