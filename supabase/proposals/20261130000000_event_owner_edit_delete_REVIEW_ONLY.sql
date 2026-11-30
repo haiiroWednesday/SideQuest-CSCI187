@@ -1,4 +1,5 @@
--- REVIEW ONLY: signed-in SCU posters can edit and delete their own events. Guests still read and post.
+-- REVIEW ONLY: posting needs a signed-in SCU account, and posters can edit and delete their own events.
+-- Guests still read. Apply this file first and 20261129010000_events_require_scu_signin (#124) after it.
 -- Do not apply until Daven approves. Requires 20261124010000_private_session_guard_REVIEW_ONLY.sql
 -- (sidequest_private_active_actor), which is already applied on sidequest-staging.
 -- Behaviour test: supabase/proposals/tests/event_owner_edit_delete_review.sql.
@@ -9,9 +10,13 @@
 --
 -- What changes:
 --   * events.posted_by: the posting account, set by the database. Clients have no grant to set,
---     change or read it. Guest posts have no owner and cannot be edited or deleted by anyone.
---   * Signed-in SCU accounts may post (the existing rules, plus an active-session check, plus
---     posted_by must be the caller). anon posting is unchanged.
+--     change or read it. Older guest posts and imported events have no owner and cannot be
+--     edited or deleted by anyone.
+--   * Only signed-in SCU accounts may post (the existing rules, plus an active-session check, plus
+--     posted_by must be the caller). The posting policy no longer applies to anon, so a guest
+--     insert is refused here. #124 then also revokes anon's insert grant; either order is safe.
+--   * Every column readers could see stays readable. A column added later (attend, for example)
+--     needs its own SELECT grant, because table-wide SELECT is replaced by column grants.
 --   * The owner may UPDATE the event's text and time fields under the same posting rules.
 --   * The owner may DELETE the event.
 --   * sidequest_my_event_ids(): the caller's own event IDs, so the app knows where to show Edit.
@@ -45,19 +50,24 @@ begin
 end
 $$;
 
--- Signed-in posting. The base rules stay in one policy, now shared by both roles.
-alter policy "Anyone may submit a valid event" on public.events to anon, authenticated;
+-- Signed-in posting only. The base rules stay in one policy, now for authenticated alone.
+alter policy "Anyone may submit a valid event" on public.events to authenticated;
 grant insert (title, host_name, description, location, event_date, start_time, end_time) on public.events to authenticated;
 create policy events_insert_active_owner on public.events as restrictive for insert to authenticated
   with check (posted_by is not null and posted_by = (select public.sidequest_private_active_actor()));
 
--- Owner edits: same text and date rules as posting.
+-- Owner edits: same text and date rules as posting. These repeat the posting policy's checks;
+-- the review test runs the same bad inputs through both, so the two cannot drift apart unnoticed.
 grant update (title, host_name, description, location, event_date, start_time, end_time) on public.events to authenticated;
 do $$
 begin
   if exists (select 1 from information_schema.columns
               where table_schema = 'public' and table_name = 'events' and column_name = 'tags') then
     execute 'grant update (tags, tags_by) on public.events to authenticated';
+  end if;
+  if exists (select 1 from information_schema.columns
+              where table_schema = 'public' and table_name = 'events' and column_name = 'attend') then
+    execute 'grant update (attend) on public.events to authenticated';
   end if;
 end
 $$;
