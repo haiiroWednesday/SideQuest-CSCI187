@@ -39,7 +39,8 @@ const server = spawn(process.execPath, ['dist-server/index.js'], {
     SUPABASE_URL: supabase, SUPABASE_PUBLISHABLE_KEY: anon,
     SIDEQUEST_GROUPS_ENABLED: 'true', SIDEQUEST_AUTH_EMAIL_ENABLED: 'true',
     SIDEQUEST_AUTH_ALLOW_SIGNUP: 'false', SIDEQUEST_PUBLIC_GROUP_LOGIN: 'true',
-    SIDEQUEST_AUTH_ALLOWED_DOMAINS: 'example.test',
+    SIDEQUEST_AUTH_ALLOWED_DOMAINS: 'scu.edu', SIDEQUEST_PUBLIC_ORIGIN: base,
+    SIDEQUEST_ACCOUNTS_ENABLED: 'true',
   },
   stdio: 'ignore',
 })
@@ -86,7 +87,7 @@ async function waitForServer() {
   throw Error('Built SideQuest server did not start.')
 }
 async function provision(role) {
-  const email = 'sq-' + role + '-' + runId + '@example.test'
+  const email = 'sq-' + role + '-' + runId + '@scu.edu'
   const { data, error } = await admin.auth.admin.createUser({
     email, password: randomUUID() + 'aA1!', email_confirm: true,
   })
@@ -118,13 +119,18 @@ async function signIn(identity) {
   await page.getByLabel('Verification code', { exact: true }).fill(await readCode(identity.email))
   // This response is intercepted only in the test harness; never log its body.
   const verified = page.waitForResponse(r => new URL(r.url()).pathname === '/api/auth/verify-code')
-  const groupRequest = page.waitForRequest(r => new URL(r.url()).pathname === '/api/groups' && r.method() === 'GET')
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   const response = await verified
   check(response.status() === 200, 'Real OTP verification failed.')
   const session = await response.json()
   check(session.userId === identity.id && typeof session.accessToken === 'string', 'Auth returned the wrong identity.')
-  const req = await groupRequest
+  // Accounts-enabled login lands on My Schedule, not Groups.
+  // Exercise the real navigation before asserting the browser's authenticated group request.
+  await page.waitForURL(/#schedule$/)
+  const [req] = await Promise.all([
+    page.waitForRequest(r => new URL(r.url()).pathname === '/api/groups' && r.method() === 'GET'),
+    page.getByRole('navigation', { name: 'SideQuest primary' }).getByRole('link', { name: 'Groups', exact: true }).click(),
+  ])
   check((await req.allHeaders()).authorization === 'Bearer ' + session.accessToken, 'Browser failed to forward its own issued JWT.')
   await page.getByRole('heading', { name: 'Your group outings' }).waitFor()
   const persisted = await page.evaluate(token => [...Object.values(localStorage), ...Object.values(sessionStorage)].some(v => v.includes(token)), session.accessToken)
@@ -150,6 +156,19 @@ try {
   const catalog = await json(await app('/api/events'), 200, 'Public catalog read')
   check(catalog.some(e => e.id === event.id), 'Real catalog did not persist the event.')
   pass('Public anonymous catalog still works against real Supabase')
+  // All account creation and password sign-in use only the disposable loopback stack.
+  const outsideEmail = 'sq-outside-' + runId + '@example.test'
+  const outsidePassword = randomUUID() + 'aA1!'
+  const outside = await admin.auth.admin.createUser({ email: outsideEmail, password: outsidePassword, email_confirm: true })
+  check(!outside.error && outside.data.user?.id, 'Could not provision outside-domain fixture.')
+  const outsideClient = createClient(supabase, anon, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } })
+  const outsideLogin = await outsideClient.auth.signInWithPassword({ email: outsideEmail, password: outsidePassword })
+  check(!outsideLogin.error && outsideLogin.data.session?.access_token, 'Outside-domain fixture did not get a real JWT.')
+  const outsideToken = outsideLogin.data.session.access_token
+  await denied(await rpc('sidequest_group_create', outsideToken, { p_event_id: event.id }), 'Outside-domain direct RPC create')
+  await denied(await rpc('sidequest_group_list', outsideToken, {}), 'Outside-domain direct RPC list')
+  await denied(await app('/api/groups', outsideToken), 'Outside-domain Node gateway')
+  pass('Real verified outside-domain JWT cannot bypass the group allowlist')
   const plan = await json(await app('/api/groups', a.token, { eventId: event.id }), 201, 'Create group')
   const path = '/api/groups/' + plan.id
   const act = (user, revision, action, extra = {}) => app(path + '/actions', user.token, {
@@ -231,6 +250,9 @@ try {
   pass('Twelve-person limit including organizer and cancellation enforced by real SQL')
   // Supabase logout revokes session/refresh credentials, but the old signed
   // access token can still be within its expiry. RPC session guard must deny.
+  // Warm the personal API and create a private row before logging out.
+  await expectStatus(await app('/api/me', b.token), 200, 'Active personal API before logout')
+  await expectStatus(await app('/api/me/busy', b.token, { date, start: '10:00', end: '11:00', source: 'typed' }), 201, 'Create personal busy fixture')
   const revoked = b.page.waitForResponse(r =>
     new URL(r.url()).pathname === '/api/auth/sign-out' && r.request().method() === 'POST')
   await b.page.getByRole('button', { name: 'Sign out', exact: true }).click()
@@ -247,6 +269,15 @@ try {
   await denied(await app(path, b.token), 'Logged-out token app gateway')
   await denied(await rpc('sidequest_group_list', b.token, {}), 'Logged-out token direct list')
   pass('UI sign-out revokes the actual provider session and blocks its still-unexpired signed token')
+  await denied(await app('/api/me', b.token), 'Revoked personal API read')
+  await denied(await app('/api/me/busy', b.token, { date, start: '12:00', end: '13:00', source: 'typed' }), 'Revoked personal API write')
+  for (const table of ['profiles', 'my_plans', 'someday_ideas', 'busy_times']) {
+    const rows = await json(await request(supabase + '/rest/v1/' + table, { key: anon, token: b.token }), 200, 'Revoked direct personal table read')
+    check(Array.isArray(rows) && rows.length === 0, 'Revoked token exposed personal rows.')
+  }
+  await denied(await request(supabase + '/rest/v1/busy_times', { key: anon, token: b.token, body: { busy_date: date, start_time: '12:00', end_time: '13:00', source: 'typed' } }), 'Revoked direct busy insert')
+  await expectStatus(await app('/api/me', c.token), 200, 'Unrelated personal session still works')
+  pass('Still-valid revoked JWT cannot read or write personal data via Node or PostgREST')
   const deletion = await admin.auth.admin.deleteUser(b.id)
   check(!deletion.error, 'Disposable account deletion failed.')
   const after = await json(await app(path, a.token), 200, 'Plan after member deletion')
