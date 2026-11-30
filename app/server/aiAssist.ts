@@ -7,7 +7,7 @@
 // Without OPENAI_API_KEY these routes answer 503 and the browser uses its own sentence reader.
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { clientIp } from './clientIp'
-import { providerFields, responsesUrl } from './aiProvider'
+import { noteProviderProblem, providerFields, responsesUrl } from './aiProvider'
 import { createAiProviderBudget, type AiProviderBudget } from './aiProviderBudget'
 import { readCatalogWithDeadline } from '../src/controller/catalogReads'
 import { checkProposals, rangeOfDays, type BusyProposal, type BusyRange } from '../src/model/busyImport'
@@ -80,9 +80,9 @@ async function ask(config: AiAssistConfig, name: string, schema: object, instruc
         text: { format: { type: 'json_schema', name, strict: true, schema } },
       }),
     })
-    if (!response.ok) return null
+    if (!response.ok) { await noteProviderProblem(name, response); return null }
     const data = await response.json() as Record<string, unknown>
-    if (data?.status !== 'completed' || !Array.isArray(data.output)) return null
+    if (data?.status !== 'completed' || !Array.isArray(data.output)) { await noteProviderProblem(name, null, data); return null }
     const message = data.output.find(i => i && typeof i === 'object' && (i as Record<string, unknown>).type === 'message') as { content?: unknown } | undefined
     const text = (Array.isArray(message?.content) ? message.content : [])
       .find(i => i && typeof i === 'object' && (i as Record<string, unknown>).type === 'output_text') as { text?: unknown } | undefined

@@ -2,7 +2,7 @@
 // The model proposes public event IDs; SideQuest validates every ID and time fit.
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { clientIp } from './clientIp'
-import { providerFields, responsesUrl } from './aiProvider'
+import { noteProviderProblem, providerFields, responsesUrl } from './aiProvider'
 import { readCatalogWithDeadline } from '../src/controller/catalogReads'
 import { fitsFully, isValidDate, validateSearchWindow } from '../src/model/events'
 import { createAiProviderBudget, type AiProviderBudget } from './aiProviderBudget'
@@ -155,11 +155,11 @@ async function askModel(
       text: { format: { type: 'json_schema', name: 'sidequest_event_selection', strict: true, schema: OUTPUT_SCHEMA } },
     }),
   })
-  if (!response.ok) return null
+  if (!response.ok) { await noteProviderProblem('discover', response); return null }
   const data: unknown = await response.json()
   if (!data || typeof data !== 'object') return null
   const result = data as Record<string, unknown>
-  if (result.status !== 'completed' || !Array.isArray(result.output)) return null
+  if (result.status !== 'completed' || !Array.isArray(result.output)) { await noteProviderProblem('discover', null, result); return null }
   const message = result.output.find(item =>
     item && typeof item === 'object' && (item as Record<string, unknown>).type === 'message') as
     | { content?: unknown } | undefined

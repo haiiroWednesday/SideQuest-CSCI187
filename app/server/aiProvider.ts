@@ -21,3 +21,20 @@ export function providerFields(settings: AiProviderSettings): Record<string, unk
   const effort = settings.reasoningEffort?.trim() || (openai ? 'none' : undefined)
   return { ...(openai ? { store: false } : {}), ...(effort ? { reasoning: { effort } } : {}) }
 }
+
+/** One server log line when the provider refuses or stops early: status and the provider's error code only,
+ *  never the key, the student's words or the catalog. Without it a failed call is invisible on the host. */
+export async function noteProviderProblem(where: string, response: Response | null, data?: unknown): Promise<void> {
+  try {
+    if (response && !response.ok) {
+      const body = await response.clone().json().catch(() => null) as { error?: { code?: unknown; type?: unknown; message?: unknown } | string } | null
+      const err = body && typeof body.error === 'object' ? body.error : null
+      const code = err ? String(err.code ?? err.type ?? '').slice(0, 60) : typeof body?.error === 'string' ? body.error.slice(0, 80) : ''
+      const message = err && typeof err.message === 'string' ? err.message.replace(/sk-[\w-]+|hf_\w+|gsk_\w+/g, '[key]').slice(0, 160) : ''
+      console.warn(`AI provider (${where}): HTTP ${response.status} ${code} ${message}`.trim())
+    } else if (data && typeof data === 'object') {
+      const d = data as { status?: unknown; incomplete_details?: { reason?: unknown } }
+      console.warn(`AI provider (${where}): response status ${String(d.status)} ${String(d.incomplete_details?.reason ?? '')}`.trim())
+    }
+  } catch { /* logging never breaks the request */ }
+}
