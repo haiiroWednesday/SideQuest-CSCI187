@@ -108,8 +108,12 @@ for (const width of [390, 1280]) {
     expect(await line.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
     // The review build always plays the turn, so wait until nothing is moving before measuring.
     await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity))
-    const card = await box(page.locator('.sq-sticker-card').filter({ has: line }).first()), l = await box(line)
-    expect(l.x).toBeGreaterThanOrEqual(card.x); expect(l.x + l.width).toBeLessThanOrEqual(card.x + card.width)
+    // Read both edges in the same layout pass once the opened card settles.
+    await expect.poll(() => line.evaluate(el => {
+      const card = el.closest('.sq-sticker-card')!.getBoundingClientRect()
+      const text = el.getBoundingClientRect()
+      return text.width > 0 && text.left >= card.left && text.right <= card.right
+    })).toBe(true)
     await shot('opened-drop-in')
     await page.getByRole('button', { name: 'Close details' }).first().click()
     // A set-time event's card says nothing about dropping in.

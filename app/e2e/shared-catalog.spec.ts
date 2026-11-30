@@ -95,7 +95,9 @@ test('failed plan lookups retain the ID, allow retry, and still allow local remo
   try {
     await backend.attach(context)
     const page = await context.newPage()
-    await page.clock.install({ time: PAGE_NOW })
+    // This case exercises the retry button; a socket reconnect can restore the plan first.
+    await page.clock.setFixedTime(PAGE_NOW)
+    await page.addInitScript(() => { Object.defineProperty(window, 'WebSocket', { value: undefined }) })
     await page.goto(SHARED_APP)
     await page.evaluate(id => localStorage.setItem('sidequest.planned-event-ids.v1', JSON.stringify([id])), ID)
     await backend.failReads(true)
