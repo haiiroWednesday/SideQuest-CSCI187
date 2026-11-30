@@ -75,30 +75,37 @@ const sampleFloors = [
   {
     "file": "event-category-new-sample.json",
     "n": 52,
-    "correct": 52,
-    "wrongSpecific": 0,
-    "missedSpecific": 0
+    "correct": 49,
+    "wrongSpecific": 1,
+    "missedSpecific": 1
   },
   {
     "file": "event-category-fresh-sample-2.json",
     "n": 49,
-    "correct": 49,
-    "wrongSpecific": 0,
-    "missedSpecific": 0
+    "correct": 46,
+    "wrongSpecific": 1,
+    "missedSpecific": 1
   },
   {
     "file": "event-category-fresh-sample-3.json",
     "n": 22,
-    "correct": 22,
-    "wrongSpecific": 0,
-    "missedSpecific": 0
+    "correct": 20,
+    "wrongSpecific": 1,
+    "missedSpecific": 1
   },
   {
     "file": "event-category-fresh-sample-4.json",
     "n": 19,
-    "correct": 10,
+    "correct": 18,
     "wrongSpecific": 1,
-    "missedSpecific": 8
+    "missedSpecific": 1
+  },
+  {
+    "file": "event-category-fresh-sample-5.json",
+    "n": 21,
+    "correct": 19,
+    "wrongSpecific": 1,
+    "missedSpecific": 1
   }
 ]
 
@@ -117,4 +124,14 @@ describe('source-linked category quality floors', () => {
     expect(wrongSpecific).toBeLessThanOrEqual(floor.wrongSpecific)
     expect(missedSpecific).toBeLessThanOrEqual(floor.missedSpecific)
   })
+})
+
+// A combined non-regression floor permits exchanges between individual cases
+// and batches, including small batches currently scoring 100%.
+it('preserves combined source-linked benchmark quality', () => {
+  const records = sampleFloors.flatMap(floor => (JSON.parse(readFileSync(new URL('../../docs/evidence/' + floor.file, import.meta.url), 'utf8')) as { records: { title: string; hostName: string; location: string; description: string; acceptable: EventCategory[] }[] }).records)
+  const results = records.map(row => ({ row, predicted: suggestedEventCategory(row) }))
+  expect(results.filter(({ row, predicted }) => row.acceptable.includes(predicted)).length).toBeGreaterThanOrEqual(162)
+  expect(results.filter(({ row, predicted }) => predicted !== 'other' && !row.acceptable.includes(predicted)).length).toBeLessThanOrEqual(0)
+  expect(results.filter(({ row, predicted }) => predicted === 'other' && !row.acceptable.includes('other')).length).toBeLessThanOrEqual(1)
 })
