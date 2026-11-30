@@ -49,7 +49,9 @@ export function createServerHandlers(env: Env, options: ServerHandlerOptions = {
   const socialApi = createSocialApiFromEnv(env)
   const groupApi = createGroupApi(createSupabaseGroupGatewayFromEnv(env))
   const budget = createAiProviderBudget(env.SIDEQUEST_AI_DAILY_LIMIT?.trim() ? Number(env.SIDEQUEST_AI_DAILY_LIMIT) : undefined)
-  const aiConfig = { apiKey: env.OPENAI_API_KEY, model: env.SIDEQUEST_AI_MODEL, budget }
+  // SIDEQUEST_AI_* names any Responses-API provider (server/aiProvider.ts); OPENAI_API_KEY stays the default key.
+  const aiConfig = { apiKey: env.SIDEQUEST_AI_API_KEY || env.OPENAI_API_KEY, model: env.SIDEQUEST_AI_MODEL,
+    baseUrl: env.SIDEQUEST_AI_BASE_URL, reasoningEffort: env.SIDEQUEST_AI_REASONING_EFFORT, budget }
   const ai = createAiDiscoverApi(catalog, aiConfig)
   const aiAssist = createAiAssistApi(catalog, aiConfig)
   const api = createCatalogApi(catalog, Date.now, options.publisher)

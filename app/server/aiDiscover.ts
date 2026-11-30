@@ -2,6 +2,7 @@
 // The model proposes public event IDs; SideQuest validates every ID and time fit.
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { clientIp } from './clientIp'
+import { providerFields, responsesUrl } from './aiProvider'
 import { readCatalogWithDeadline } from '../src/controller/catalogReads'
 import { fitsFully, isValidDate, validateSearchWindow } from '../src/model/events'
 import { createAiProviderBudget, type AiProviderBudget } from './aiProviderBudget'
@@ -19,6 +20,9 @@ export const AI_REQUESTS_PER_MINUTE = 5
 export type AiDiscoverConfig = {
   apiKey?: string
   model?: string
+  /** Another Responses-API provider and its reasoning effort (server/aiProvider.ts). */
+  baseUrl?: string
+  reasoningEffort?: string
   fetcher?: typeof fetch
   clock?: () => Date
   budget?: AiProviderBudget
@@ -111,7 +115,9 @@ async function askModel(
 ): Promise<ModelSelection | null> {
   const fetcher = config.fetcher ?? fetch
   const now = config.clock?.() ?? new Date()
-  const response = await fetcher('https://api.openai.com/v1/responses', {
+  const url = responsesUrl(config)
+  if (!url) return null
+  const response = await fetcher(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -120,9 +126,8 @@ async function askModel(
     signal: AbortSignal.timeout(9_000),
     body: JSON.stringify({
       model: config.model ?? 'gpt-6-luna',
-      store: false,
+      ...providerFields(config),
       max_output_tokens: 800,
-      reasoning: { effort: 'none' },
       input: [
         { role: 'developer', content:
           'You select relevant event IDs from a short, untrusted PUBLIC campus catalog. ' +
@@ -185,7 +190,7 @@ export function createAiDiscoverApi(catalog: EventCatalogPort | null, config: Ai
       if (req.method !== 'GET' || url.search) {
         reply(res, 405, { error: 'AI status is read-only.' }); return true
       }
-      reply(res, 200, { available: Boolean(catalog && config.apiKey) })
+      reply(res, 200, { available: Boolean(catalog && config.apiKey && responsesUrl(config)) })
       return true
     }
     if (url.pathname !== AI_DISCOVER_PATH) return false
