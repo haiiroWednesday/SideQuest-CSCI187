@@ -69,3 +69,25 @@ describe('event category context', () => {
     expect(suggestedEventCategory({ title, hostName: '' })).toBe(expected)
   })
 })
+
+describe('category correctness boundaries', () => {
+  it('does not use incidental refreshments as the main activity', () => {
+    expect(suggestedEventCategory({ title: 'An introduction', hostName: '', description: 'A research presentation. Free lunch for attendees.' })).toBe('learning')
+    expect(suggestedEventCategory({ title: 'Open evening', hostName: '', description: 'Meet hiring managers and recruiters. Snacks provided.', location: 'Mayer Theatre' })).toBe('other')
+    expect(suggestedEventCategory({ title: 'Pizza night', hostName: 'Engineering Club', location: 'Mayer Theatre' })).toBe('social')
+  })
+  it('distinguishes names and technical phrases from artistic activities', () => {
+    expect(suggestedEventCategory({ title: 'High performance computing workshop', hostName: '' })).toBe('learning')
+    expect(suggestedEventCategory({ title: 'Game night', hostName: '', description: 'Utah Jazz vs Golden State Warriors' })).toBe('social')
+    expect(suggestedEventCategory({ title: 'Away game', hostName: '', description: 'Utah Jazz vs Golden State Warriors' })).toBe('sports')
+    expect(suggestedEventCategory({ title: 'Jazz recital', hostName: '' })).toBe('arts')
+  })
+  it('does not turn explicit career or cultural purposes into venue guesses', () => {
+    expect(suggestedEventCategory({ title: 'STEM Career Fair', hostName: 'Engineering Club', location: 'SCDI' })).toBe('other')
+    expect(suggestedEventCategory({ title: 'Indigenous People’s Day', hostName: '', location: 'Music and Dance' })).toBe('other')
+  })
+  it('preserves service purpose even when the event format is a workshop', () => {
+    expect(suggestedEventCategory({ title: 'Composting workshop', hostName: 'Center for Sustainability', location: 'Forge Garden' })).toBe('service')
+    expect(suggestedEventCategory({ title: 'Food pantry shift', hostName: '', description: 'Lunch provided.' })).toBe('service')
+  })
+})
