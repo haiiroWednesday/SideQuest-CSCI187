@@ -1,6 +1,7 @@
 // HTTP Controller. Shared validation and persistence remain in Model.
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { clientIp } from './clientIp'
+import { AuthCheckLimitError, createVerifiedTokenGuard } from './verifiedTokens'
 import { EventCatalogError, BASE_FIELD_ORDER, DRAFT_FIELD_ORDER, EDITING_OFF_ERROR, NOT_YOUR_EVENT_ERROR, isCatalogId, isEditKey, type EventCatalogPort, type EventDraft } from '../src/model/eventCatalog'
 import { readCatalogWithDeadline, CatalogReadTimeoutError } from '../src/controller/catalogReads'
 import type { CatalogPublisherPort } from '../src/model/catalogChanged'
@@ -14,7 +15,13 @@ class HttpError extends Error {
   constructor(status: number, message: string) { super(message); this.status = status }
 }
 
-export function createCatalogApi(catalog: EventCatalogPort | null, clock: () => number = Date.now, publisher?: CatalogPublisherPort) {
+/** A verified actor is checked before constructing a per-request write catalog. */
+export type PostingGateway = {
+  userFor(token: string): Promise<string | null>
+  catalogFor(token: string): EventCatalogPort
+}
+export function createCatalogApi(catalog: EventCatalogPort | null, clock: () => number = Date.now, publisher?: CatalogPublisherPort, posting?: { gateway: PostingGateway | null }) {
+  const sessions = createVerifiedTokenGuard(clock, { ttlMs: 0 })
   const limits = new Map<string, { count: number; until: number }>()
   const reply = (res: ServerResponse, status: number, value: unknown) => {
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' })
@@ -48,7 +55,7 @@ export function createCatalogApi(catalog: EventCatalogPort | null, clock: () => 
     try { url = new URL(req.url ?? '/', 'http://sidequest.local') } catch { reply(res, 400, { error: 'Invalid request URL.' }); return true }
     if (!url.pathname.startsWith('/api/')) return false
     try {
-      if (url.pathname === '/api/catalog' && req.method === 'GET') { reply(res, 200, { shared: catalog !== null }); return true }
+      if (url.pathname === '/api/catalog' && req.method === 'GET') { reply(res, 200, { shared: catalog !== null, ...(posting ? { postingRequiresSignIn: true } : {}) }); return true }
       if (url.pathname !== '/api/events') throw new HttpError(404, 'Unknown catalog endpoint.')
       if (!['GET', 'POST', 'PATCH'].includes(req.method ?? '')) throw new HttpError(405, 'Only reading, posting and editing events are supported.')
       if (!catalog) throw new HttpError(503, 'The shared catalog is not configured on this server.')
@@ -70,14 +77,33 @@ export function createCatalogApi(catalog: EventCatalogPort | null, clock: () => 
           if ([...url.searchParams.keys()].some(key => key !== 'id')) throw new HttpError(400, 'Unsupported catalog query.')
           const id = url.searchParams.get('id') ?? ''
           const key = req.headers[EDIT_KEY_HEADER]
-          if (!catalog.update) throw new HttpError(501, EDITING_OFF_ERROR)
+          if (posting || !catalog.update) throw new HttpError(501, EDITING_OFF_ERROR)
           if (!isCatalogId(id) || !isEditKey(key)) throw new HttpError(403, NOT_YOUR_EVENT_ERROR)
           const updated = await catalog.update(id, await draftFrom(req), key)
           reply(res, 200, updated)
           try { publisher?.publish(updated.id) } catch { /* A manual refresh remains available. */ }
           return true
         }
-        const created = catalog.createWithEditKey ? await catalog.createWithEditKey(await draftFrom(req)) : await catalog.create(await draftFrom(req))
+        let created
+        if (posting) {
+          if (!posting.gateway) throw new HttpError(503, 'Verified posting is not configured on this server.')
+          const header = req.headers.authorization
+          const token = typeof header === 'string' ? /^Bearer ([A-Za-z0-9._~-]{20,8192})$/.exec(header)?.[1] : undefined
+          if (!token) throw new HttpError(401, 'Sign in with your SCU account to post an event.')
+          const gateway = posting.gateway
+          let actor: string | null
+          try { actor = await sessions.check(req, token, value => gateway.userFor(value)) }
+          catch (error) {
+            if (error instanceof AuthCheckLimitError) throw new HttpError(429, error.message)
+            throw new HttpError(503, 'The sign-in service is unavailable. Try again.')
+          }
+          if (!actor) throw new HttpError(401, 'Your session ended. Sign in again to post.')
+          // Forward the original verified session; the database must independently enforce RLS.
+          // Never fall back to an anonymous insert and never issue a post-hoc edit key.
+          created = await gateway.catalogFor(token).create(await draftFrom(req))
+        } else {
+          created = catalog.createWithEditKey ? await catalog.createWithEditKey(await draftFrom(req)) : await catalog.create(await draftFrom(req))
+        }
         reply(res, 201, created)
         // Notifications are best-effort; confirmed writes are authoritative.
         try { publisher?.publish(created.id) } catch { /* A manual refresh remains available. */ }

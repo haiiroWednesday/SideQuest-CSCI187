@@ -174,7 +174,8 @@ export function createSupabaseEventTable(client: SupabaseClient, warn: (message:
 // Build the shared catalog from app/.env.local (see app/.env.example).
 // Returns null when the variables are missing, so callers can show an honest
 // "catalog not configured" state rather than silently using fake data.
-function eventClientFromEnv(env: Readonly<Record<string, unknown>>): SupabaseClient | null {
+type EventClientOptions = { accessToken?: string; fetchImpl?: typeof fetch }
+function eventClientFromEnv(env: Readonly<Record<string, unknown>>, options: EventClientOptions = {}): SupabaseClient | null {
   const read = (name: string) => (typeof env[name] === 'string' ? (env[name] as string).trim() : '')
   const url = read('SUPABASE_URL')
   const key = read('SUPABASE_PUBLISHABLE_KEY')
@@ -184,17 +185,21 @@ function eventClientFromEnv(env: Readonly<Record<string, unknown>>): SupabaseCli
   if (!key.startsWith('sb_publishable_') && !legacyAnon) {
     throw new Error('Configure a publishable or legacy anonymous Supabase key. Privileged keys are not supported.')
   }
-  // No logins in this MVP: don't persist or refresh an auth session.
+  // Public reads use the publishable key. Verified writes get a fresh client carrying
+  // only the initiating user's token; no session is persisted or refreshed here.
   return createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: { fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.any([...(init?.signal ? [init.signal] : []), AbortSignal.timeout(15_000)]) }) },
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: {
+      ...(options.accessToken ? { headers: { Authorization: `Bearer ${options.accessToken}` } } : {}),
+      fetch: (input, init) => (options.fetchImpl ?? fetch)(input, { ...init, signal: AbortSignal.any([...(init?.signal ? [init.signal] : []), AbortSignal.timeout(15_000)]) }),
+    },
   })
 }
 
 export function createSupabaseEventCatalogFromEnv(
-  env: Readonly<Record<string, unknown>> = {},
+  env: Readonly<Record<string, unknown>> = {}, options: EventClientOptions = {},
 ): EventCatalogPort | null {
-  const client = eventClientFromEnv(env)
+  const client = eventClientFromEnv(env, options)
   return client ? createEventCatalog(createSupabaseEventTable(client)) : null
 }
 

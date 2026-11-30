@@ -4,7 +4,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { CatalogPublisherPort } from '../src/model/catalogChanged'
 import type { EventCatalogPort } from '../src/model/eventCatalog'
-import { createCheckedSupabaseEventCatalogFromEnv } from '../src/model/supabaseEventTable'
+import { createCheckedSupabaseEventCatalogFromEnv, createSupabaseEventCatalogFromEnv } from '../src/model/supabaseEventTable'
 import { createCatalogApi } from './api'
 import { createAiDiscoverApi } from './aiDiscover'
 import { createAiAssistApi } from './aiAssist'
@@ -44,7 +44,8 @@ export function createServerHandlers(env: Env, options: ServerHandlerOptions = {
   const authApi = createEmailAuthApi(createSupabaseEmailOtpGatewayFromEnv(env), Date.now,
     { groups: env.SIDEQUEST_GROUPS_ENABLED === 'true', accounts: accountsEnabled(env) },
     createSignInPolicy(env), { publicOrigin: publicOriginFromEnv(env) })
-  const personalApi = createPersonalApi(createSupabasePersonalGatewayFromEnv(env))
+  const personalGateway = createSupabasePersonalGatewayFromEnv(env)
+  const personalApi = createPersonalApi(personalGateway)
   // Open invites and find-a-time: off until supabase/proposals/20261125030000_open_invites_REVIEW_ONLY.sql is approved.
   const socialApi = createSocialApiFromEnv(env)
   const groupApi = createGroupApi(createSupabaseGroupGatewayFromEnv(env))
@@ -54,7 +55,18 @@ export function createServerHandlers(env: Env, options: ServerHandlerOptions = {
     baseUrl: env.SIDEQUEST_AI_BASE_URL, reasoningEffort: env.SIDEQUEST_AI_REASONING_EFFORT, apiStyle: env.SIDEQUEST_AI_API_STYLE, budget }
   const ai = createAiDiscoverApi(catalog, aiConfig)
   const aiAssist = createAiAssistApi(catalog, aiConfig)
-  const api = createCatalogApi(catalog, Date.now, options.publisher)
+  // Opt-in only after the paired SQL policy and live-session guard are approved.
+  const posting = env.SIDEQUEST_POST_AUTH_REQUIRED === 'true' ? {
+    gateway: personalGateway ? {
+      userFor: (token: string) => personalGateway.userFor(token),
+      catalogFor: (token: string) => {
+        const scoped = createSupabaseEventCatalogFromEnv(env, { accessToken: token })
+        if (!scoped) throw new Error('Posting catalog is unavailable')
+        return scoped
+      },
+    } : null,
+  } : undefined
+  const api = createCatalogApi(catalog, Date.now, options.publisher, posting)
   // Built on the first /api/google/ request, once per environment.
   const google: RequestHandler = async (req, res) =>
     Boolean(req.url?.startsWith('/api/google/')) && await googleApiOnce(env).handle(req, res)
