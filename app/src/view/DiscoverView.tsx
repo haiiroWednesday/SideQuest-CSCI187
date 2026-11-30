@@ -140,6 +140,8 @@ export function SideQuestHeader({
               <i className="sq-ic" aria-hidden="true"><Icon name="login" /></i><span>Sign out</span>
             </button>
           )}
+          {/* Phones without Groups: the account takes the fifth place in the bar (hidden on laptops by CSS). */}
+          {designed && !routes.groups && <AccountButton routes={routes} tab />}
           {routes.post && (
             <a aria-current={current('post')} className="sq-post" href={routes.post}>
               <i className="sq-ic" aria-hidden="true"><Icon name="plus" /></i><span>Post an event</span>
