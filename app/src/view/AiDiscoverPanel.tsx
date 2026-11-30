@@ -2,7 +2,18 @@
 // Controller remain responsible for actual event details and planning.
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { aiSearchAvailable, requestAiDiscovery, aiSuggestionDetails, type AiDiscoverResult } from '../controller/aiDiscovery'
+import { RoseBird } from './RoseBird'
 import './ai-discovery.css'
+
+/** One short line on what the AI's answer was checked against, in plain words (Nov 30). */
+const shortDate = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+function aiTimeNote(t: AiDiscoverResult['timeInterpretation']): string {
+  const days = t.date ? (t.dateEnd && t.dateEnd !== t.date ? `${shortDate(t.date)} to ${shortDate(t.dateEnd)}` : shortDate(t.date)) : ''
+  if (t.applied === 'full_window') return days ? `${days}, inside the times you asked for.` : 'Inside the days and times you asked for.'
+  if (t.applied === 'date_range') return `${days}. Times not checked.`
+  if (t.applied === 'date_only') return 'On the day you asked for. Times not checked.'
+  return 'Ideas only. Check the time before you plan.'
+}
 
 export function AiDiscoverPanel({ visibleEventIds, onChoose }: {
   visibleEventIds: readonly string[]
@@ -54,17 +65,24 @@ export function AiDiscoverPanel({ visibleEventIds, onChoose }: {
   if (!available) return null
   const listed = new Set(visibleEventIds)
   const hidden = result?.matches.filter(item => !listed.has(item.id)).length ?? 0
+  // The letter card (Cyn, Nov 30, round 6): gold torn paper taped on, the maroon ASK stub, a round
+  // postmark, the bird landing on its edge, and the wish written on ruled lines.
   return (
-    <section className="sq-ai" aria-labelledby="sq-ai-heading">
-      <div className="sq-ai-intro">
-        <h2 id="sq-ai-heading">Ask <em>SideQuest.</em></h2>
-        <p>What do you feel like doing? (Uses AI)</p>
-      </div>
+    <section className="sq-ai sq-ai-letter" aria-labelledby="sq-ai-heading">
+      <span className="sq-ai-tape" aria-hidden="true" />
+      <RoseBird act="rest" className="sq-ai-bird" />
+      <div className="sq-ai-paper">
+      <span className="sq-ai-stub" aria-hidden="true"><span>ASK · AI</span></span>
+      <div className="sq-ai-body">
+      <span className="sq-ai-postmark" aria-hidden="true"><span>SIDEQUEST<b>Dec 2</b>SANTA CLARA</span></span>
+      <h2 id="sq-ai-heading">Dear SideQuest,<span className="sq-visually-hidden"> (answers by AI)</span></h2>
       <form className="sq-ai-form" onSubmit={event => { void submit(event) }} role="search" aria-label="AI event suggestions">
-        <label htmlFor="sq-ai-query" className="sq-visually-hidden">What would you like to do?</label>
-        <input id="sq-ai-query" type="search" value={query} maxLength={240}
-          onChange={event => setQuery(event.target.value)}
-          placeholder="e.g. an art workshop this weekend" />
+        <div className="sq-ai-lines">
+          <label htmlFor="sq-ai-query" className="sq-ai-prefix">I’m in the mood for</label>
+          <input id="sq-ai-query" type="search" value={query} maxLength={240}
+            onChange={event => setQuery(event.target.value)}
+            placeholder="an art workshop this weekend" />
+        </div>
         <button type="submit" disabled={running || query.trim().length < 3}>
           {running ? 'Finding…' : 'Find events'}
         </button>
@@ -74,15 +92,7 @@ export function AiDiscoverPanel({ visibleEventIds, onChoose }: {
       {result && (
         <div className="sq-ai-results" aria-live="polite">
           <p className="sq-ai-note">
-            {result.timeInterpretation.applied === 'full_window'
-              ? result.timeInterpretation.dateEnd
-                ? `Events checked for ${result.timeInterpretation.date} through ${result.timeInterpretation.dateEnd}, including their full time fit.`
-                : 'Event date and times checked against the interpreted full window.'
-              : result.timeInterpretation.applied === 'date_range'
-                ? `Events checked for ${result.timeInterpretation.date} through ${result.timeInterpretation.dateEnd}. Full time fit is unconfirmed.`
-                : result.timeInterpretation.applied === 'date_only'
-                  ? 'Event date checked. Full time fit is unconfirmed.'
-                  : 'Suggestions only. Use the free-time form above to confirm what fits.'}
+            {aiTimeNote(result.timeInterpretation)}
           </p>
           {result.matches.length ? (
             <ul>
@@ -108,6 +118,8 @@ export function AiDiscoverPanel({ visibleEventIds, onChoose }: {
           {result.catalogTruncated && <p className="sq-ai-note">Only the first 40 upcoming catalog events were considered.</p>}
         </div>
       )}
+      </div>
+      </div>
     </section>
   )
 }
