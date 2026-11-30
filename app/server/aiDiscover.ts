@@ -6,7 +6,7 @@ import { noteProviderProblem, providerFields, responsesUrl, sendToProvider } fro
 import { readCatalogWithDeadline } from '../src/controller/catalogReads'
 import { fitsFully, isValidDate, validateSearchWindow } from '../src/model/events'
 import { createAiProviderBudget, type AiProviderBudget } from './aiProviderBudget'
-import { recognizeWeekendRange, type WeekendDateRange } from '../src/model/relativeDates'
+import { recognizeDateWindow, recognizeWeekendRange, type WeekendDateRange } from '../src/model/relativeDates'
 import type { CampusEvent, EventCatalogPort } from '../src/model/eventCatalog'
 import type { AiDiscoverResult } from '../src/model/aiDiscovery'
 
@@ -243,8 +243,10 @@ export function createAiDiscoverApi(catalog: EventCatalogPort | null, config: Ai
       const weekendRange = recognizeWeekendRange(values.query.trim(), californiaToday(now))
       // Pre-filter to the explicit weekend before applying the cost cap, so
       // earlier weekday events cannot consume all 40 candidate slots.
-      const eligible = weekendRange
-        ? upcoming.filter(event => event.date >= weekendRange.from && event.date <= weekendRange.through)
+      // Same for "tomorrow", "Friday", "this week" or "next week": look at those days, not just the soonest 40.
+      const window = weekendRange ?? recognizeDateWindow(values.query.trim(), californiaToday(now))
+      const eligible = window
+        ? upcoming.filter(event => event.date >= window.from && event.date <= window.through)
         : upcoming
       const candidates = eligible.slice(0, AI_MAX_CANDIDATES)
       if (candidates.length === 0) {

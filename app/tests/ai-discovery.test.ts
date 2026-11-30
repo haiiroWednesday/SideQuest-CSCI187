@@ -277,10 +277,23 @@ describe('AI discovery: server-only provider integration', () => {
     expect(value.matches.map((x: CampusEvent) => x.id)).toEqual(['event-0'])
   })
 
+  it('looks at the days a question names, so an event past the first 40 is still found', async () => {
+    const soon = Array.from({ length: AI_MAX_CANDIDATES + 5 }, (_, i) => ({ ...base, id: `soon-${i}`, date: '2030-11-08' }))
+    const later = { ...base, id: 'next-week', title: 'Glass blowing night', date: '2030-11-12' }
+    const provider = vi.fn(async () => modelResult(selection({ event_ids: ['next-week'], date: null }))) as typeof fetch
+    const { post } = await server({ apiKey: 'test-key', records: [...soon, later], provider })
+    const value = await (await post({ query: 'glass art next week' })).json()
+    const body = JSON.parse(String(((provider as unknown as { mock: { calls: [unknown, RequestInit][] } }).mock.calls[0])[1]?.body))
+    expect(JSON.parse(body.input[1].content).candidates.map((item: CampusEvent) => item.id)).toEqual(['next-week'])
+    expect(value.matches.map((x: CampusEvent) => x.id)).toEqual(['next-week'])
+    expect(value.catalogTruncated).toBe(false)
+  })
+
   it('fails visibly when the provider refuses, times out or returns malformed output', async () => {
     const provider = vi.fn(async () => new Response('over capacity', { status: 503 })) as typeof fetch
     const { post } = await server({ apiKey: 'test-key', provider })
-    const response = await post({ query: 'any workshop today' })
+    // No day named, so the provider is asked (a named day with no events never reaches it).
+    const response = await post({ query: 'any workshop' })
     expect(response.status).toBe(503)
     expect((await response.json()).error).toContain('temporarily unavailable')
   })
