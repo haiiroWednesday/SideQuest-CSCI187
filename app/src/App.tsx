@@ -443,7 +443,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
           </main>
         </div>
       ) : (
-          <DiscoverView screen={discover} routes={routes} sourceNote={sourceNote} aiSearchEnabled={connection.shared}
+          <DiscoverView screen={discover} additionalListings={connection.shared && !designReview ? { revision: events.revision, windows: timeEnabled && told ? freeWindows(markInput) : undefined } : undefined} routes={routes} sourceNote={sourceNote} aiSearchEnabled={connection.shared}
             detail={selectedDetail} onSelectEvent={details.open} onRetryDetail={details.retry}
             onRetry={() => { void events.refresh() }}
             onPlan={id => { void plans.add(id) }} onRemove={id => { void plans.remove(id) }} onFreeWindowChange={setFreeWindow}

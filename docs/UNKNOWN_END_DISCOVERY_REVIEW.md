@@ -1,0 +1,10 @@
+# Proposed change: discover official events with no published end
+Decision for review: revise the November 24 exclusion policy for public SCU listings only. The scheduled Event model and SQL end_time NOT NULL remain unchanged. No hosted SQL or settings are changed.
+
+When SIDEQUEST_UNKNOWN_END_DISCOVER_ENABLED=true and the existing SCU feed is enabled, the shared server exposes GET /api/discover/unknown-end. A distinct read-only result carries end:null, a valid start, stable SCU occurrence ID and official URL. Canceled, all-day, online, ambiguous, missing-start and malformed-end rows remain excluded. An explicitly null raw end is treated as missing even if the provider supplies a default ISO value. The same complete snapshot and freshness bound apply. Once a real end arrives, the listing moves into the ordinary catalog with the same ID.
+
+Discover shows a separate section in Browse and possible options in a free window (start inclusive, end exclusive). It never adds these listings to fit counts, map fits, AI matches, Schedule, group plans or exports. After the start we cannot establish whether the event continues, so the supplemental list stops showing it. Category filters apply; tag-filtered results omit these untagged listings. Source failures are distinct from an empty supplemental list. The client refreshes on catalog revision and every minute.
+
+Scope decision: read-only official SCU events first, because persistent incomplete events, personal-plan support, club/newsletter intake and calendar export require separate design and owner review. No fake end time or database migration. Existing student Post still requires end. This is a draft requirement revision, not a claim of team approval.
+
+Verification: add feed and presentation regression tests, then run exact-head CI, build and browser acceptance with feature on and off. Live source completeness, mobile appearance, and independent Daven review are required before enabling on staging. The architecture overview needs the additional browse-result branch when approved.

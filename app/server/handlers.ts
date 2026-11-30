@@ -22,6 +22,8 @@ import { createSupabaseGroupGatewayFromEnv } from './supabaseGroupAccess'
 import { withScuCalendar, type EventPhotoSource } from './scuCalendar'
 import { createEventPhotoApi } from './eventPhotos'
 import { withCampusCalendars } from './campusCalendars'
+import { createUnknownEndApi } from './unknownEndApi'
+import type { UnknownEndEvent } from '../src/model/undatedEndEvent'
 
 export type RequestHandler = (req: IncomingMessage, res: ServerResponse) => Promise<boolean>
 export type NamedHandler = { name: string; handle: RequestHandler }
@@ -34,6 +36,7 @@ export type ServerHandlerOptions = {
   catalog?: EventCatalogPort | null
   /** Host pictures for SCU listings, when the SCU feed is on. */
   photos?: EventPhotoSource
+  listUnknownEnds?: () => Promise<UnknownEndEvent[]>
 }
 
 /** Shared catalog composition and lifecycle for production and development. */
@@ -42,7 +45,7 @@ export function createServerCatalog(env: Env, publisher: CatalogPublisherPort) {
   const scu = withScuCalendar(createCheckedSupabaseEventCatalogFromEnv(env), env.SIDEQUEST_SCU_FEED_ENABLED, publisher)
   const clubs = withCampusCalendars(scu.catalog, env.SIDEQUEST_CLUB_CALENDARS_ENABLED, publisher)
   const stops = [scu.stop, clubs.stop].filter((stop): stop is () => void => typeof stop === 'function')
-  return { catalog: clubs.catalog, photos: scu.photos, stop: stops.length ? () => { for (const stop of stops) stop() } : undefined }
+  return { catalog: clubs.catalog, photos: scu.photos, listUnknownEnds: env.SIDEQUEST_UNKNOWN_END_DISCOVER_ENABLED === 'true' ? scu.listUnknownEnds : undefined, stop: stops.length ? () => { for (const stop of stops) stop() } : undefined }
 }
 
 /** Every API handler, in the order both servers try them. Static files are not here. */
@@ -88,6 +91,7 @@ export function createServerHandlers(env: Env, options: ServerHandlerOptions = {
     { name: 'ai-assist', handle: aiAssist },
     // Before the catalog: /api/events/photo(s) would otherwise be an unknown catalog endpoint.
     { name: 'photos', handle: createEventPhotoApi(options.photos) },
+    ...(options.listUnknownEnds ? [{ name: 'unknown-end', handle: createUnknownEndApi(options.listUnknownEnds) }] : []),
     { name: 'catalog', handle: api },
   ]
 }

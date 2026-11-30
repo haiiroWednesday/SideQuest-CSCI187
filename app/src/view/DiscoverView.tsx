@@ -1,6 +1,7 @@
 // VIEW: draw the Discover screen the Controller prepared. No storage, matching,
 // clock reads, date or time comparisons, or Model imports belong here.
 import { RoseBird } from './RoseBird'
+import { UnknownEndDiscover } from './UnknownEndDiscover'
 import { TagFilters, FoodLeftNote, LeaveNote, StubTags, FoodNowControl } from './TimeAdvice'
 import { discoverStepRoute, type DiscoverStep } from '../controller/discoverSteps'
 import { foodFirst, type FoodNoticeModel } from '../controller/presentAdvice'
@@ -281,6 +282,7 @@ export type { SelectedDetailState } from './EventDetailContent'
 
 export type DiscoverViewProps = {
   screen: DiscoverScreen
+  additionalListings?: { revision: number; windows?: readonly FreeWindow[] }
   onRetry?: () => void
   detail?: SelectedDetailState | null
   onSelectEvent?: (id: string) => void
@@ -313,7 +315,7 @@ export type DiscoverViewProps = {
 const LAYOUT_NAMES: [DiscoverLayout, string][] = [['panel', 'Side panel'], ['flip-row', 'Flip across'], ['flip-down', 'Flip down'], ['lift', 'Lift up']]
 
 export function DiscoverView({
-  screen: listed, onRetry, onPlan, onRemove, onFreeWindowChange, onCategoryChange, routes, sourceNote, aiSearchEnabled = false,
+  screen: listed, additionalListings, onRetry, onPlan, onRemove, onFreeWindowChange, onCategoryChange, routes, sourceNote, aiSearchEnabled = false,
   detail, onSelectEvent, onRetryDetail, openId = null, layoutSwitcher = false, marker,
   onTagsChange, foodNotices = [], leaveNotes, foodControlFor, onShareFood,
 }: DiscoverViewProps) {
@@ -644,6 +646,7 @@ export function DiscoverView({
             {detailFor(selected)}
           </FlipCard>
         )}
+        {additionalListings && shows('events') && <div inert={modal || undefined}><UnknownEndDiscover screen={screen} {...additionalListings} /></div>}
         {sourceNote && <p className="sq-source-note">{sourceNote}</p>}
       </main>
       <footer className="sq-footer">

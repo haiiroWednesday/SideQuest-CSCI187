@@ -40,6 +40,35 @@ function setup() {
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers() })
 
 describe('official SCU calendar', () => {
+  it('exposes verified starts without inventing ends or polluting the catalog', async () => {
+    const { catalog, fetcher, refresh, listUnknownEnds } = setup()
+    fetcher.mockResolvedValueOnce(page([
+      { ...row(2), date2_ts: null },
+      { ...row(3), date2_ts: null, date_ts: null },
+      { ...row(4), date2_ts: null, is_canceled: 1 },
+      { ...row(5), date2_ts: null }, row(5),
+      { ...row(6), date2_iso: 'invalid' },
+      { ...row(7), date2_ts: null, location: 'https://zoom.us/meeting' },
+    ])).mockResolvedValueOnce(page([row(2)]))
+    await refresh()
+    const [candidate] = await listUnknownEnds()
+    expect(await listUnknownEnds()).toHaveLength(1)
+    expect(candidate).toMatchObject({ start: '12:00', end: null, sourceUrl: row(2).url })
+    expect(await catalog.listUpcoming()).toEqual([postedEvent])
+    expect(await catalog.getById(candidate.id)).toBeNull()
+    await refresh()
+    expect(await listUnknownEnds()).toEqual([])
+    expect(await catalog.getById(candidate.id)).toMatchObject({ id: candidate.id, end: '12:50' })
+  })
+  it('does not show expired unknown-end snapshots as successful empty data', async () => {
+    const { fetcher, refresh, listUnknownEnds, advance } = setup()
+    fetcher.mockResolvedValueOnce(page([{ ...row(2), date2_ts: null }]))
+    await refresh()
+    expect(await listUnknownEnds()).toHaveLength(1)
+    advance(15 * 60_000)
+    await expect(listUnknownEnds()).rejects.toThrow('temporarily unavailable')
+  })
+
   it('reads all pages, filters incomplete and conflicting entries, and keeps student posts on the existing catalog', async () => {
     const { catalog, fetcher, posted, refresh, publish } = setup()
     const pagination = { total: 12, perPage: 10 }

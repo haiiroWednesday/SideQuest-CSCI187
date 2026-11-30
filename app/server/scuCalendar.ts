@@ -5,6 +5,7 @@ import {
   type EventDraft,
 } from '../src/model/eventCatalog'
 import { isValidDate } from '../src/model/events'
+import { parseUnknownEndEvent, startsInFuture, type UnknownEndEvent } from '../src/model/undatedEndEvent'
 import { isScuCalendarId, parseScuCalendarSource, scuCalendarId, SCU_CALENDAR_SOURCE_LABEL } from '../src/model/scuCalendarId'
 
 export const SCU_CALENDAR_FEED = 'https://events.scu.edu/live/json/v2/events/end_date/%2B45%20days/response_fields/location,group_title,status,thumbnail'
@@ -52,6 +53,21 @@ function officialOccurrence(row: Fields): { id: string; source: string } | null 
 
 /** A meeting link typed into the place field (a Zoom or Teams URL, sometimes with its passcode) is an online event. */
 const LINK_AS_PLACE = /https?:\/\/|www\.|zoom\.us|teams\.microsoft|meet\.google/i
+
+function unknownEndFrom(row: Fields, id: string, source: string): UnknownEndEvent | null {
+  if (row.status !== 1 || row.is_all_day || row.is_canceled || row.is_online ||
+      LINK_AS_PLACE.test(plainText(row.location)) || row.date_ts === null) return null
+  // Explicitly absent raw end beats a provider's default/generated ISO end.
+  // A malformed or contradictory published end is not treated as missing.
+  if (row.date2_ts !== null && !(row.date2_ts === undefined && (row.date2_iso === undefined || row.date2_iso === null || row.date2_iso === ''))) return null
+  if (typeof row.date_iso !== 'string' || !TIMESTAMP.test(row.date_iso) ||
+      !isValidDate(row.date_iso.slice(0, 10))) return null
+  const startsAt = new Date(row.date_iso)
+  if (!Number.isFinite(+startsAt)) return null
+  const start = campusNow(startsAt)
+  return parseUnknownEndEvent({ id, title: plainText(row.title), hostName: plainText(row.group_title),
+    location: plainText(row.location), date: start.date, start: start.time, end: null, sourceUrl: source })
+}
 
 function eventFrom(row: Fields, id: string, source: string): CampusEvent | null {
   if (row.status !== 1 || row.is_all_day || row.is_canceled || row.is_online) return null
@@ -108,7 +124,7 @@ async function readFeedBody(response: Response): Promise<Fields> {
   }
 }
 
-async function fetchSnapshot(fetcher: typeof fetch): Promise<{ events: Map<string, CampusEvent>; photos: Map<string, ScuPhoto> }> {
+async function fetchSnapshot(fetcher: typeof fetch): Promise<{ events: Map<string, CampusEvent>; unknownEnds: Map<string, UnknownEndEvent>; photos: Map<string, ScuPhoto> }> {
   // A cold Render instance can take several seconds for its first outside request.
   const signal = AbortSignal.timeout(20_000)
   async function read(page: number): Promise<FeedPage> {
@@ -149,6 +165,7 @@ async function fetchSnapshot(fetcher: typeof fetch): Promise<{ events: Map<strin
     }
   }
   const events = new Map<string, CampusEvent>()
+  const unknownEnds = new Map<string, UnknownEndEvent>()
   const photos = new Map<string, ScuPhoto>()
   const ambiguous = new Set<string>()
   for (const value of [first, ...rest].flatMap(page => page.rows)) {
@@ -156,24 +173,30 @@ async function fetchSnapshot(fetcher: typeof fetch): Promise<{ events: Map<strin
     if (!occurrence) continue
     const { id, source } = occurrence
     const event = eventFrom(row, id, source)
-    if (!event || (events.has(id) && JSON.stringify(events.get(id)) !== JSON.stringify(event))) {
-      // A cancellation or reused ID wins over a competing eligible row.
+    const unknown = event ? null : unknownEndFrom(row, id, source)
+    const candidate = event ?? unknown
+    const existing = events.get(id) ?? unknownEnds.get(id)
+    if (!candidate || (existing && JSON.stringify(existing) !== JSON.stringify(candidate))) {
+      // A cancellation or competing version wins over either kind of eligible row.
       events.delete(id)
+      unknownEnds.delete(id)
       ambiguous.add(id)
     } else if (!ambiguous.has(id)) {
-      events.set(id, event)
-      const photo = scuPhotoFrom(row)
-      if (photo) photos.set(id, photo)
+      if (event) {
+        events.set(id, event)
+        const photo = scuPhotoFrom(row)
+        if (photo) photos.set(id, photo)
+      } else if (unknown) unknownEnds.set(id, unknown)
     }
   }
   for (const id of ambiguous) photos.delete(id)
-  return { events, photos }
+  return { events, unknownEnds, photos }
 }
 
 export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: CatalogPublisherPort, {
   fetcher = fetch, clock = Date.now,
 }: { fetcher?: typeof fetch; clock?: () => number } = {}) {
-  let snapshot: { events: Map<string, CampusEvent>; photos: Map<string, ScuPhoto>; at: number } | undefined
+  let snapshot: { events: Map<string, CampusEvent>; unknownEnds: Map<string, UnknownEndEvent>; photos: Map<string, ScuPhoto>; at: number } | undefined
   let published = new Map<string, CampusEvent>()
   let pending: Promise<void> | undefined
 
@@ -183,8 +206,8 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
     if (pending) return pending
     pending = (async () => {
       try {
-        const { events, photos } = await fetchSnapshot(fetcher)
-        snapshot = { events, photos, at: clock() }
+        const { events, unknownEnds, photos } = await fetchSnapshot(fetcher)
+        snapshot = { events, unknownEnds, photos, at: clock() }
       } catch (error) {
         console.warn('Could not refresh the SCU calendar:', error instanceof Error ? error.message : 'unknown error')
       }
@@ -238,6 +261,14 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
   return {
     catalog,
     photos,
+    async listUnknownEnds(): Promise<UnknownEndEvent[]> {
+      if (pending && !snapshot) await pending
+      const live = fresh()
+      if (!live) throw new EventCatalogError('unavailable', 'SCU calendar is temporarily unavailable.')
+      const now = new Date(clock())
+      return [...live.unknownEnds.values()].filter(event => startsInFuture(event, now))
+        .sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start) || a.id.localeCompare(b.id))
+    },
     refresh,
     start() {
       void refresh()
@@ -252,7 +283,7 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
 }
 
 export function withScuCalendar(posted: EventCatalogPort | null, enabled: unknown, publisher: CatalogPublisherPort) {
-  if (!posted || enabled !== 'true') return { catalog: posted, stop: undefined, photos: undefined }
+  if (!posted || enabled !== 'true') return { catalog: posted, stop: undefined, photos: undefined, listUnknownEnds: undefined }
   const live = createScuCalendarCatalog(posted, publisher)
-  return { catalog: live.catalog, stop: live.start(), photos: live.photos }
+  return { catalog: live.catalog, stop: live.start(), photos: live.photos, listUnknownEnds: live.listUnknownEnds }
 }
