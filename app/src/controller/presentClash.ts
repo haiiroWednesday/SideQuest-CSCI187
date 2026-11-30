@@ -203,7 +203,7 @@ export function presentClashes(events: readonly ScreenEvent[], now: Date = new D
         time: span(t.a, t.b), overlapText: `${spanText(over)} overlap`, conflictingIds,
         left: pct(t.a), width: pct(t.b) - pct(t.a),
         live: date === today.date && nowMin >= t.a && nowMin < t.b,
-        category: categoryOfPlan({ title: t.e.title, host: t.e.hostName ?? '' }),
+        category: categoryOfPlan(stub),
         stub,
         removes: g.filter(other => conflictingIds.includes(other.e.id)).map(other => other.e.title),
         facts: {

@@ -41,6 +41,8 @@ export function presentDiscover(input: {
   const categorized = allUpcoming.map(event => ({ event, category: suggestedEventCategory({
     title: event.title,
     hostName: event.hostName ?? '',
+    description: event.description,
+    location: event.location,
   }) }))
   const categories = {
     selected: selectedCategory,

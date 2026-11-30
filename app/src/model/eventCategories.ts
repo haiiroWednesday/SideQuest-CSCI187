@@ -1,7 +1,7 @@
-// MODEL: conservative, provisional classification for M2 seven-field events.
-// The current EventCatalog has no persisted category. Do not present a keyword
-// guess as an organizer-approved classification; unknown titles go to Other.
+// MODEL: provisional event classification using published activity and venue context.
+// Suggestions are never persisted or treated as organizer-approved labels.
 import type { CampusEvent } from './eventCatalog'
+import { WALK_PLACES } from './campusWalkTable'
 
 export const EVENT_CATEGORIES = [
   { id: 'arts', label: 'Arts & performance', symbol: '✦' },
@@ -16,24 +16,129 @@ export const EVENT_CATEGORIES = [
 export type EventCategory = (typeof EVENT_CATEGORIES)[number]['id']
 export type EventCategorySelection = EventCategory | 'all'
 
-type CategoryCandidate = Pick<CampusEvent, 'title' | 'hostName'>
+type CategoryCandidate = Pick<CampusEvent, 'title' | 'hostName'> & {
+  description?: string | null
+  location?: string | null
+}
+type KnownCategory = Exclude<EventCategory, 'other'>
 
-// Intentionally title-weighted. No external API calls and no cached guess in
-// persistent event data. Specific event names take precedence over club names.
+// Keep established title precedence and recognize common published activity terms.
+// No network calls, inferred tags or stored category guesses.
 const rules: ReadonlyArray<{ id: Exclude<EventCategory, 'other'>; words: RegExp }> = [
-  { id: 'arts', words: /\b(art|arts|painting|drawing|ceramics|poetry|poem|film|cinema|theater|theatre|music|concert|choir|singing|dance|dancing|exhibition|gallery|photography|orchestra|jazz|performance|recital)\b/i },
-  { id: 'sports', words: /\b(sport|sports|soccer|basketball|tennis|volleyball|football|baseball|hiking|hike|climbing|running|cycling|outdoors|swimming|yoga outdoors|fitness run)\b/i },
-  { id: 'learning', words: /\b(stem|science|physics|chemistry|biology|engineering|robotics|coding|programming|computer|mathematics|math|lecture|seminar|research|hackathon|workshop|academic|astronomy)\b/i },
-  { id: 'service', words: /\b(volunteer|volunteering|charity|donation|donate|community service|mutual aid|environmental|sustainability|clean.?up|fundraiser|service project|food pantry|pantry|food bank|food drive|glean|gleaning)\b/i },
-  { id: 'social', words: /\b(food|dinner|lunch|breakfast|brunch|pizza|coffee|tea|potluck|mixer|meetup|social|game night|board games|celebration|party|cooking|baking)\b/i },
-  { id: 'wellness', words: /\b(wellness|mindfulness|meditation|mental health|self.care|yoga|stress relief|wellbeing|well.being|therapy)\b/i },
+  { id: 'arts', words: /\b(art|arts|painting|drawing|ceramics|poetry|poem|film|cinema|theater|theatre|music|concert|choir|singing|dance|dancing|exhibition|gallery|photography|orchestra|jazz|performance|recital|comedy|improv|movie|crafts?|crafting|djs?|hip.hop|artist talk|artist lecture|film screening|video screening|exhibit|museum|performing arts|one.act)\b/i },
+  { id: 'sports', words: /\b(sport|sports|soccer|basketball|tennis|volleyball|football|baseball|hiking|hike|climbing|running|cycling|outdoors|swimming|yoga outdoors|fitness run|water polo|softball|athletics|zumba|strength training|pump strength|weightlifting|pickleball|golf(?:ing)?|lacrosse|badminton|rugby|dodgeball|ultimate frisbee|kickball|spikeball|bike hour|cardio|aerobics|resistance training|strength and conditioning|nba|wnba|golden state warriors|utah jazz)\b/i },
+  { id: 'learning', words: /\b(stem|science|physics|chemistry|biology|engineering|robotics|coding|programming|computer|mathematics|math|lecture|seminar|research|hackathon|workshop|academic|astronomy|ai|artificial intelligence|academic advising|peer advising|group advising|presentation|publishing|lightning talks|guest speaker|scholarly|library resources|teach.in|book discussion|negotiation simulation|panel discussion|expert panels?|advocacy panel|moderated (?:climate )?discussion|talk (?:by|about|on)|discussion featuring|climate discussion|symposium|certificate training|ethical decision.making training|book signing|estate planning|keynote)\b/i },
+  { id: 'service', words: /\b(volunteer|volunteering|charity|donation|donate|community service|mutual aid|environmental|sustainability|clean.?up|fundraiser|service project|food pantry|pantry|food bank|food drive|glean|gleaning|compost|composting|food insecurity|community support|climate action|climate advocacy)\b/i },
+  { id: 'social', words: /\b(food|dinner|lunch|breakfast|brunch|pizza|coffee|tea|potluck|mixer|meetup|social|game night|board games|celebration|party|cooking|baking|boba|donuts|doughnuts|snacks|study break|sweet treats|treats|bbq|barbecue|picnic|reception|ice cream|prom|harvest festival|cocktail hour|happy hour|bonfire|alumni hangout|plant.based dining|luncheon|cookie decorating)\b/i },
+  { id: 'wellness', words: /\b(wellness|mindfulness|meditation|mental health|self.care|yoga|stress relief|vinyasa|pilates|zen|mindful breathing|wellbeing|well.being|therapy)\b/i },
 ]
 
+// Only use specialized venues from the campus registry. Generic aliases such as
+// "art", "fitness", "business" or "graduation" can name activities, not buildings.
+// Multipurpose locations (including Benson, SCDI, the library and Malley) do
+// not settle a category on their own.
+const venueCategories: Readonly<Record<string, KnownCategory>> = {
+  'de Saisset Museum': 'arts', Dowd: 'arts', 'Mayer Theatre': 'arts',
+  'Music and Dance': 'arts', 'Ricard Observatory': 'learning',
+  'Sullivan Aquatic': 'sports', 'Soccer Training': 'sports',
+  'Stevens Stadium': 'sports', 'Stanton Field': 'sports', 'Bellomy Field': 'sports',
+  Tennis: 'sports', Softball: 'sports', 'Schott Stadium': 'sports',
+  'Outdoor Workout': 'sports', 'Forge Garden': 'service', Cowell: 'wellness',
+}
+const normalizePlace = (text: string) =>
+  ' ' + text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ').trim() + ' '
+
+const venueHints = WALK_PLACES.flatMap(place => {
+  const category = venueCategories[place.label]
+  if (!category) return []
+  // Use the map's canonical name and specific label, not broad search aliases.
+  const labels = [place.name, ...(place.label === 'Tennis' || place.label === 'Softball' ? [] : [place.label])]
+  const specificAliases = place.keys.filter(key => /^(desaisset|fess parker|buck shaw)$/i.test(key))
+  return [{ category, keys: [...labels, ...specificAliases].map(normalizePlace) }]
+})
+
+// These phrases describe purposes that the current seven-category taxonomy
+// does not represent well. Do not force them into a category because of the venue,
+// refreshments, the word "social", or the host department.
+const unrepresentedPurpose = /\b(career fair|internship fair|internships fair|job fair|recruitment|recruiting|resume (?:review|refresh)|employer information session|catholic social teaching|indigenous people[’']?s day|weekday noon mass)\b/i
+const careerContext = /\b(hiring managers?|recruiters?|full.time roles?|internship opportunities|resume review)\b/i
+
+function matchesIn(text: string): KnownCategory[] {
+  // A named basketball team and a technical phrase are not artistic activities.
+  const artsText = text.replace(/\butah jazz\b|\bhigh.performance\b/gi, '')
+  return rules.filter(rule => rule.words.test(rule.id === 'arts' ? artsText : text)).map(rule => rule.id)
+}
+
+function descriptionMatches(text: string): KnownCategory[] {
+  // Remove URLs and explicit ancillary refreshment phrases, not every food word.
+  // A standalone meal, food drive, or gathering may be the actual activity.
+  const clean = text.replace(/https?:\/\/\S+/gi, '')
+    .replace(/\b(?:free|complimentary|light)\s+(?:food|lunch|dinner|breakfast|pizza|snacks|refreshments)\b/gi, '')
+    .replace(/\b(?:food|lunch|dinner|pizza|snacks|refreshments)\s+(?:will be\s+)?(?:provided|served|available|included)\b/gi, '')
+  return matchesIn(clean)
+}
+
+function venueCategory(location: string): KnownCategory | undefined {
+  const normalized = normalizePlace(location)
+  const matches = new Set(venueHints.filter(hint => hint.keys.some(key => normalized.includes(key))).map(hint => hint.category))
+  return matches.size === 1 ? [...matches][0] : undefined
+}
+
 export function suggestedEventCategory(event: CategoryCandidate): EventCategory {
-  for (const text of [event.title, event.hostName]) {
-    for (const rule of rules) if (rule.words.test(text)) return rule.id
+  const text = (event.description ?? '').replace(/https?:\/\/\S+/gi, '')
+  if (unrepresentedPurpose.test(event.title)) return 'other'
+  // Career-center coffee chats are explicitly employer engagement, and a Mass
+  // remains a worship service even when an award or music is part of it.
+  const careerHost = /\bcareer center\b/i.test(event.hostName)
+  const recruitingTitle = /\b(coffee chats?|career(?:s)?|job search|internships?)\b/i.test(event.title)
+  const worshipTitle = /^\s*(?:the\s+)?(?:mass\s+(?:of|at|for|celebrated)\b|(?:daily|student|noon|red|reunion|sunday|wednesday|family)\s+(?:noon\s+)?mass\b|mass\s*$)/i.test(event.title)
+  if ((careerHost && recruitingTitle) || worshipTitle) return 'other'
+  // Explicit event formats can be more informative than a department name.
+  if (/\bprofessional headshots?\b/i.test(event.title)) return 'other'
+  if (/\b(?:startup|business|venture)\b/i.test(event.title) && /\bdemo day\b/i.test(event.title)) return 'learning'
+  if (/\balumni reception\b/i.test(event.title)) return 'social'
+  const title = matchesIn(event.title)
+  // A lunchtime talk is an activity format, not necessarily a meal.
+  if (title.length === 1 && title[0] === 'social'
+      && /\b(?:lunch(?:\s*time|time)?|breakfast)\s+(?:conversation|talk|lecture|seminar|discussion)\b/i.test(event.title)) {
+    const main = descriptionMatches(text).filter(category => category !== 'social')
+    if (main.length === 1) return main[0]
+    const venue = venueCategory(event.location ?? '')
+    if (venue && venue !== 'social' && main.includes(venue)) return venue
   }
-  return 'other'
+  if (/\badvising\b/i.test(event.title) && /\b(?:college of arts and sciences|academic advising|academic department)\b/i.test(event.hostName)) return 'learning'
+  if (title.length === 1) return title[0]
+  // Explicit recruiting context is stronger than an incidental snack or venue,
+  // but never overrides an otherwise unambiguous activity title.
+  if (title.length === 0 && careerContext.test(text)) return 'other'
+  const description = descriptionMatches(text)
+  if (title.length > 1) {
+    const supported = title.filter(category => description.includes(category))
+    // A service activity can also be a workshop or meal; prefer the explicit
+    // service purpose when the subject and format are both in the title.
+    if (title.includes('service') && /\b(compost|composting|food drive|food pantry|food bank|volunteer)\b/i.test(event.title)) return 'service'
+    return supported.length === 1 ? supported[0] : title[0]
+  }
+  const venue = venueCategory(event.location ?? '')
+  const host = matchesIn(event.hostName)
+  if (description.length === 1) {
+    const category = description[0]
+    // A generic workshop at a service venue run by a service organizer is
+    // better described by its subject than by the format of the activity.
+    if (category === 'learning' && venue === 'service' && host.includes('service')
+      && /\b(compost|composting|volunteer|donation|food insecurity)\b/i.test(event.title + ' ' + text)) return 'service'
+    return category
+  }
+  // A mixed exercise class may reasonably fit Sports or Wellness. A recreation
+  // organizer provides enough context to select one when both are explicit.
+  if (description.length === 2 && description.includes('sports') && description.includes('wellness')
+      && /\b(?:campus recreation|fitness center)\b/i.test(event.hostName)) return 'sports'
+  const context = new Set([...host, ...(venue ? [venue] : [])])
+  // When the weaker signals disagree, abstain instead of asserting a guess.
+  if (context.size !== 1) return 'other'
+  const category = [...context][0]
+  return description.length === 0 || description.includes(category) ? category : 'other'
 }
 
 export function isEventCategorySelection(value: unknown): value is EventCategorySelection {
