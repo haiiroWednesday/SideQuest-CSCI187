@@ -66,10 +66,17 @@ for (const width of [390, 1280]) {
     await expect.poll(upright).toBeLessThan(2)
     // Street names stay readable however the map turns; building names stay level.
     await page.screenshot({ path: info.outputPath(`facing-turned-${width}.png`) })
+    // The same choice sits in the live-location note, worded for what it will do.
+    await expect(page.locator('#meNote').getByRole('button', { name: 'Keep the map still' })).toBeVisible()
     // A third tap goes back to following without turning.
     await page.getByRole('button', { name: 'Map turns with you' }).click()
     await expect(page.getByRole('button', { name: 'Following you' })).toBeVisible()
     await expect.poll(() => page.evaluate(() => Math.abs((window as any).__map.cam.r))).toBeLessThan(.01)
+    // The note's button turns it on too.
+    await page.locator('#meNote').getByRole('button', { name: 'Turn the map with me' }).click()
+    await expect(page.getByRole('button', { name: 'Map turns with you' })).toBeVisible()
+    await page.locator('#meNote').getByRole('button', { name: 'Keep the map still' }).click()
+    await expect(page.getByRole('button', { name: 'Following you' })).toBeVisible()
     // Turned by hand and left turned after a pan: the compass turns it back.
     await page.getByRole('button', { name: 'Following you' }).click()
     await expect.poll(upright).toBeLessThan(2)
@@ -89,6 +96,9 @@ test('without a compass, facing mode says so instead of turning the map', async 
   await page.setViewportSize({ width: 1280, height: 860 })
   await page.goto('/map/index.html')
   await page.getByRole('button', { name: 'Show where I am' }).click()
+  // With no compass, the note does not offer to turn the map.
+  await expect(page.locator('#meNote')).toContainText('Live location active')
+  await expect(page.locator('#meNote').getByRole('button', { name: 'Turn the map with me' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Following you' }).click()
   await expect(page.locator('#meNote')).toContainText('No compass here.')
   expect(await page.evaluate(() => (window as any).__map.cam.r)).toBe(0)

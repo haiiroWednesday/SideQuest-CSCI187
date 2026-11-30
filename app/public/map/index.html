@@ -1565,7 +1565,13 @@ const RAD=Math.PI/180;
 function faceDeg(){const h=ME.heading!==null?ME.heading:ME.gpsHeading;if(h!=null)return h+D.north;return ME.pretend?ME.simFace:null;}
 /* Facing mode (Nov 30, like Google Maps): the map turns so the way you face is up, and keeps turning with you. */
 function aimMap(){if(!ME.facing)return;const f=faceDeg();if(f!=null)ROT.to=-f*RAD;dirty();}
-function turnBack(){ME.facing=false;ROT.to=0;meSync();compassSync();dirty();}
+function turnBack(){ME.facing=false;ROT.to=0;meSync();compassSync();refreshLive();dirty();}
+/* Facing mode on or off: from a second tap on the location button, or the button in the live-location note. */
+function toggleFacing(){if(ME.facing){turnBack();return;}
+  if(faceDeg()==null){noteSet('noface','<b>No compass here.</b> Turning the map needs a phone that knows which way it points.<span class="nbs">'+nb('okface','OK',1)+'</span>',()=>{});return;}
+  ME.facing=true;ME.follow=true;aimMap();meSync();compassSync();refreshLive();flyToMe();}
+/* The live-location note shows the turn option's current state. */
+function refreshLive(){if(ME.on&&ME.fix&&!ME.pretend&&(meNoteEl.dataset.k||'').startsWith('loc-live'))liveNote();}
 function ll2d(lon,lat){const ix=(lon+121.946)*1e7,iy=(lat-37.3425)*1e7,x=ix*Math.cos(37.349*RAD)*111320/1e7,y=iy*110574/1e7,t=24*RAD;
   const X=x*Math.cos(t)+y*Math.sin(t),U=-x*Math.sin(t)+y*Math.cos(t);return[(X-400)*10,(960-U)*10];}
 const meEl=document.createElement('div');meEl.className='me';meEl.hidden=true;meEl.setAttribute('aria-hidden','true');
@@ -1608,7 +1614,8 @@ function waitingNote(){meNoteEl.classList.toggle('walking',!!WALK.place);
 function liveNote(){const gap=campusGap();const detail=()=>gap>0?`You're ${metres(gap)} from campus. `:'';
   const accuracy=()=>`Accuracy about ${Math.round(ME.acc)} m.`;
   meNoteEl.classList.remove('walking');
-  noteSet('loc-live|'+(gap>OFF_CAMPUS),`<b>Live location active</b> <span data-loc="detail">${detail()}</span><span data-loc="accuracy">${accuracy()}</span><span class="nbs">${nb('stoploc','Stop location')}${gap>OFF_CAMPUS?nb('pick','Pick a preview spot'):''}</span>`,()=>{meNoteEl.querySelector('[data-loc="detail"]').textContent=detail();meNoteEl.querySelector('[data-loc="accuracy"]').textContent=accuracy();});}
+  const canTurn=faceDeg()!=null;
+  noteSet('loc-live|'+(gap>OFF_CAMPUS)+'|'+ME.facing+'|'+canTurn,`<b>Live location active</b> <span data-loc="detail">${detail()}</span><span data-loc="accuracy">${accuracy()}</span><span class="nbs">${canTurn?nb('turn',ME.facing?'Keep the map still':'Turn the map with me'):''}${nb('stoploc','Stop location')}${gap>OFF_CAMPUS?nb('pick','Pick a preview spot'):''}</span>`,()=>{meNoteEl.querySelector('[data-loc="detail"]').textContent=detail();meNoteEl.querySelector('[data-loc="accuracy"]').textContent=accuracy();});}
 function onErr(e){if(ME.pretend||!ME.on)return;stopLocation();
   const alone=EMBED?` <a href="${location.pathname}${WALK.place?'?walk='+encodeURIComponent(WALK.place.label):''}" target="_blank" rel="noopener">Open the map on its own</a>`:'';
   const message=e.code===1?(WALK.place?'Turn on location to get directions.':'Location is off here.'):"Can't find you yet.";
@@ -1617,13 +1624,11 @@ function onErr(e){if(ME.pretend||!ME.on)return;stopLocation();
 function onOrient(e){if(!ME.on||ME.pretend)return;let h=null;
   if(typeof e.webkitCompassHeading==='number'&&!isNaN(e.webkitCompassHeading))h=e.webkitCompassHeading;
   else if((e.absolute||e.type==='deviceorientationabsolute')&&typeof e.alpha==='number')h=360-e.alpha;
-  if(h===null)return;h=(h+((screen.orientation&&screen.orientation.angle)||0)+360)%360;ME.heading=h;aimMap();placeMe();}
+  if(h===null)return;h=(h+((screen.orientation&&screen.orientation.angle)||0)+360)%360;const first=ME.heading===null;ME.heading=h;aimMap();placeMe();if(first)refreshLive();}
 function startMe(){
   endPick();if(ME.pretend)clearPretend();
   // A tap while following switches facing mode on and off, as in Google Maps.
-  if(ME.on&&ME.fix&&ME.follow){if(ME.facing){turnBack();return;}
-    if(faceDeg()==null){noteSet('noface','<b>No compass here.</b> Facing mode needs a phone that knows which way it points.<span class="nbs">'+nb('okface','OK',1)+'</span>',()=>{});return;}
-    ME.facing=true;aimMap();meSync();compassSync();flyToMe();return;}
+  if(ME.on&&ME.fix&&ME.follow){toggleFacing();return;}
   if(ME.on){ME.follow=true;meSync();flyToMe();return;}
   if(!navigator.geolocation){locationPrompt('No location on this device');return;}
   ME.on=true;ME.follow=true;ME.first=true;const generation=++ME.generation;meSync();waitingNote();
@@ -1641,7 +1646,7 @@ function startMe(){
 meBtn.addEventListener('click',startMe);
 meEdge.addEventListener('click',()=>{ME.follow=true;ME.first=false;meSync();flyToMe();});
 // Moving the map yourself stops following; in facing mode the map stays turned until the compass turns it back.
-const stopFollow=()=>{if(ME.follow){ME.follow=false;ME.facing=false;ROT.to=cam.r;meSync();compassSync();}};
+const stopFollow=()=>{if(ME.follow){const was=ME.facing;ME.follow=false;ME.facing=false;ROT.to=cam.r;meSync();compassSync();if(was)refreshLive();}};
 cv.addEventListener('pointerdown',stopFollow);cv.addEventListener('wheel',stopFollow,{passive:true});
 function placeMe(){if(!ME.fix){meEl.hidden=true;meEdge.hidden=true;return;}
   const[sx,sy]=w2s(ME.fix[0],ME.fix[1]),m=28,inside=sx>=m&&sx<=W-m&&sy>=m&&sy<=H-m;
@@ -1752,6 +1757,7 @@ meNoteEl.addEventListener('click',e=>{const b=e.target.closest('button[data-act]
   else if(a==='clear'){clearPretend();locationPrompt();if(S.sel)render();dirty();}
   else if(a==='walkit')walkIt();
   else if(a==='okface'){meNoteEl.dataset.k='';liveNote();}
+  else if(a==='turn')toggleFacing();
   else if(a==='pause')simPause();
   else if(a==='play')simPlay();
   else if(a==='again'){SIM.state='off';walkIt(true);}});
