@@ -6,6 +6,8 @@ import { RoseBird } from './RoseBird'
 import './ai-discovery.css'
 
 /** One short line on what the AI's answer was checked against, in plain words (Nov 30). */
+/** The postmark is stamped with today's date (Nov 30: it said Dec 2 every day). */
+const todayStamp = () => new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 const shortDate = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 type TimeInterpretation = AiDiscoverResult['timeInterpretation']
 /** "Dec 5" or "Dec 5 to Dec 6" for the days the question named, or '' when it named none. */
@@ -86,7 +88,7 @@ export function AiDiscoverPanel({ visibleEventIds, onChoose }: {
       <div className="sq-ai-paper">
         <span className="sq-ai-stub" aria-hidden="true"><span>ASK · AI</span></span>
         <div className="sq-ai-body">
-          <span className="sq-ai-postmark" aria-hidden="true"><span>SIDEQUEST<b>Dec 2</b>SANTA CLARA</span></span>
+          <span className="sq-ai-postmark" aria-hidden="true"><span>SIDEQUEST<b>{todayStamp()}</b>SANTA CLARA</span></span>
           <h2 id="sq-ai-heading">Dear SideQuest,<span className="sq-visually-hidden"> (answers by AI)</span></h2>
           <form className="sq-ai-form" onSubmit={event => { void submit(event) }} role="search" aria-label="AI event suggestions">
             <div className="sq-ai-lines">

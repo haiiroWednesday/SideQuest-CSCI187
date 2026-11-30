@@ -11,7 +11,7 @@ import { TimePick } from './Pickers'
 import './gaps.css'
 import './marks.css'
 
-export function FreeMarker({ model, fitText, onDate, onAddBusy, onUnbusy, onReshape, onEditBusy, googleImport, onBringIn, onClear, onClearBusy = null, onMode, social = false }: {
+export function FreeMarker({ model, fitText, onDate, onAddBusy, onUnbusy, onReshape, onEditBusy, googleImport, googleAsk = 0, onBringIn, onClear, onClearBusy = null, onMode, social = false }: {
   model: MarkModel
   fitText: string | null
   onDate: (date: string) => void
@@ -25,6 +25,8 @@ export function FreeMarker({ model, fitText, onDate, onAddBusy, onUnbusy, onResh
   onEditBusy?: (run: MarkRun, start: string, end: string) => boolean
   /** Busy time brought in from a sentence, the mic or a calendar file, after the student ticks it. */
   googleImport?: React.ReactNode
+  /** Changes each time Account or setup asks to connect Google. */
+  googleAsk?: number
   onBringIn?: (blocks: { date: string; start: string; end: string }[]) => number
   /** "Show all events": stop filtering by free time. Changes no marks. */
   onClear: (() => void) | null
@@ -101,7 +103,7 @@ export function FreeMarker({ model, fitText, onDate, onAddBusy, onUnbusy, onResh
           <span className="sq-busy-tag sq-google-tag">Google</span> {row.start}–{row.end}
         </li>)}
       </ul>}
-      {!freeMode && onBringIn && model.days[0] && <BringInBusy today={model.days[0].date} onAdd={onBringIn}>{googleImport}</BringInBusy>}
+      {!freeMode && onBringIn && model.days[0] && <BringInBusy today={model.days[0].date} onAdd={onBringIn} openAsk={googleImport ? googleAsk : 0}>{googleImport}</BringInBusy>}
       </div>}
       </div>
 

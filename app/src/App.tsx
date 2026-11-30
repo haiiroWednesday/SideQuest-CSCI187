@@ -142,7 +142,17 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
     ...(!account && emailAuth?.enabled ? { login: '#login' } : {}),
   }
   // What the account panel can offer on top of the routes.
-  const accountOffers = useMemo(() => ({ googleConnect }), [googleConnect])
+  // Connect Google from Account or setup (Nov 30): signed in, it opens My Schedule's Bring in busy time on the
+  // Google panel, which runs the connection. The demo passes its own googleConnect.
+  const [googleAsk, setGoogleAsk] = useState(0)
+  // Signed out, Google Calendar starts with signing in, since the connection belongs to an account.
+  const canSignIn = Boolean(routes.login)
+  const connectGoogle = useMemo(() => googleConnect ?? (googleClient
+    ? () => { window.location.hash = '#schedule'; setGoogleAsk(n => n + 1) }
+    : canSignIn ? () => { window.location.hash = '#login' } : undefined), [googleConnect, googleClient, canSignIn])
+  const accountOffers = useMemo(() => ({ googleConnect: connectGoogle }), [connectGoogle])
+  // The ask is used once: leaving My Schedule forgets it, so coming back later does not reopen the panel.
+  useEffect(() => { if (page !== 'schedule') setGoogleAsk(0) }, [page])
   const groupClient = useMemo(() => groupSession
     ? createAuthenticatedGroupClient(groupSession.getAccessToken) : null,
     [groupSession])
@@ -189,10 +199,11 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const myFree = designReview ? freeWindows({ ...markInput, when: 'week' }) : []
   const marker: MarkerProps = {
     model: markModel,
-    googleImport: googleClient && <GooglePanel client={googleClient} importOnly hasImportedBusy={busyMarks.importedBusyWindows.length > 0}
+    googleImport: !googleClient ? (canSignIn && !designReview ? <p className="sq-google-signin"><a href={routes.login}>Sign in</a> to bring in busy time from Google Calendar.</p> : null) : <GooglePanel client={googleClient} importOnly hasImportedBusy={busyMarks.importedBusyWindows.length > 0}
       week={{ from: markModel.days[0].date, to: markModel.days[markModel.days.length - 1].date }}
       onImported={async () => { await busyMarks.refreshCalendar(); setShowAll(false) }}
       onDisconnected={busyMarks.clearCalendar} />,
+    googleAsk,
     onDate: setMarkDate,
     onWhen: key => { if (key !== 'week') setMarkDate(''); setShowAll(false); setMarkWhen(key) },
     onAddBusy: (start, end) => { const next = addBusy({ ...drawInput, date: markModel.date }, start, end); if (next) setDrawn(next); return next !== null },
@@ -461,7 +472,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
           Not over a ticket that was just opened for you (a new post, a saved edit, a pick on the map). */}
       {look && !setupDone && page === 'discover' && !mapPick && !events.loading && busyMarks.ready && !hasTold({ ...markInput, when: 'week' }) && !Object.keys(busyMarks.calendar ?? {}).length && (
         <SetupOnce onSkip={() => { markSetupSeen(); setSetupDone(true) }}
-          google={googleConnect ? <GoogleSetupButton onConnect={() => { markSetupSeen(); setSetupDone(true); googleConnect() }} /> : null}
+          google={connectGoogle ? <GoogleSetupButton onConnect={() => { markSetupSeen(); setSetupDone(true); connectGoogle() }} /> : null}
           onAddBusy={() => { markSetupSeen(); setSetupDone(true); window.location.hash = '#schedule' }} />
       )}
       {designReview && designKit
