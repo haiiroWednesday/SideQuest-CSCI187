@@ -211,7 +211,7 @@ export function EventStub({ stub, selected = false, dim = false, onSelect, child
   onSelect?: () => void
   children?: ReactNode
 }) {
-  const catStyle = categoryStyle(categoryOfPlan({ title: stub.title, host: stub.host }))
+  const catStyle = categoryStyle(categoryOfPlan(stub))
   const classes = ['sq-stub', face && !compact && 'sq-stub-faced', compact && 'sq-stub-compact', selected && 'sq-stub-selected', dim && 'sq-stub-dim', stub.live && `sq-stub-${stub.live.kind}`].filter(Boolean).join(' ')
   // Discover buttons use phrasing content; static Schedule cards may contain disclosures.
   const BodyTag = onSelect ? 'span' : 'div'

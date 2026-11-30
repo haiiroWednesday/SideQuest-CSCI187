@@ -26,3 +26,46 @@ describe('conservative event category suggestions', () => {
     expect(categoryLabel('arts')).toBe('Arts & performance')
   })
 })
+
+describe('event category context', () => {
+  it.each([
+    ['The Four (Revisited)', 'de Saisset Museum', 'arts'],
+    ['Festival of Lights', 'Louis B. Mayer Theatre', 'arts'],
+    ['Fall One Act Festival', 'Fess Parker Studio Theatre', 'arts'],
+    ['An Evening Under the Stars', 'Ricard Memorial Observatory', 'learning'],
+    ['The Final Countdown', 'Stevens Stadium, Buck Shaw Field', 'sports'],
+    ['Nourish Nights', 'The Forge Garden', 'service'],
+    ['Healing Together', 'Cowell Center', 'wellness'],
+  ] as const)('uses a specialized venue for %s', (title, location, expected) => {
+    expect(suggestedEventCategory({ title, hostName: '', location })).toBe(expected)
+  })
+
+  it.each(['Benson Memorial Center', 'SCDI', 'Learning Commons and Library', 'Malley', 'Unknown venue', 'Fitness Road', 'Graduation Plaza', 'Tennis Road'])('does not infer a category from %s alone', location => {
+    expect(suggestedEventCategory({ title: 'Open house', hostName: '', location })).toBe('other')
+  })
+
+  it('prioritizes the activity over the place or organizer', () => {
+    expect(suggestedEventCategory({ title: 'Coffee social', hostName: 'Engineering Club', location: 'Mayer Theatre' })).toBe('social')
+    expect(suggestedEventCategory({ title: 'No Tricks, Just Treats', hostName: 'Engineering Club', description: 'Join us for snacks and conversation.', location: 'SCDI' })).toBe('social')
+    expect(suggestedEventCategory({ title: 'Mindfulness Workshop', hostName: '', description: 'Practice guided meditation.' })).toBe('wellness')
+  })
+
+  it('abstains when venue and organizer disagree or multiple venues disagree', () => {
+    expect(suggestedEventCategory({ title: 'Open house', hostName: 'Engineering Club', location: 'Mayer Theatre' })).toBe('other')
+    expect(suggestedEventCategory({ title: 'Open house', hostName: '', location: 'Mayer Theatre and Stevens Stadium' })).toBe('other')
+  })
+
+  it('does not classify from a source URL, and handles legacy null fields', () => {
+    expect(suggestedEventCategory({ title: 'Open house', hostName: '', description: 'Join us.\nSource: https://events.scu.edu/event/123-art', location: null })).toBe('other')
+    expect(suggestedEventCategory({ title: 'Open house', hostName: '', description: null, location: null })).toBe('other')
+  })
+
+  it.each([
+    ['Water Polo vs Iona', 'sports'],
+    ['Vinyasa Flow All Levels', 'wellness'],
+    ['Pump Strength with Jerrica', 'sports'],
+    ['Zumba with Ananya', 'sports'],
+  ] as const)('recognizes activity vocabulary in %s', (title, expected) => {
+    expect(suggestedEventCategory({ title, hostName: '' })).toBe(expected)
+  })
+})
