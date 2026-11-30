@@ -20,6 +20,7 @@ import { createSocialApiFromEnv } from './socialApi'
 import { createSupabaseEmailOtpGatewayFromEnv } from './supabaseEmailAuth'
 import { createSupabaseGroupGatewayFromEnv } from './supabaseGroupAccess'
 import { withScuCalendar } from './scuCalendar'
+import { withCampusCalendars } from './campusCalendars'
 
 export type RequestHandler = (req: IncomingMessage, res: ServerResponse) => Promise<boolean>
 export type NamedHandler = { name: string; handle: RequestHandler }
@@ -34,7 +35,11 @@ export type ServerHandlerOptions = {
 
 /** Shared catalog composition and lifecycle for production and development. */
 export function createServerCatalog(env: Env, publisher: CatalogPublisherPort) {
-  return withScuCalendar(createCheckedSupabaseEventCatalogFromEnv(env), env.SIDEQUEST_SCU_FEED_ENABLED, publisher)
+  // Live read-only sources, each behind its own switch: the SCU calendar, then public club calendars.
+  const scu = withScuCalendar(createCheckedSupabaseEventCatalogFromEnv(env), env.SIDEQUEST_SCU_FEED_ENABLED, publisher)
+  const clubs = withCampusCalendars(scu.catalog, env.SIDEQUEST_CLUB_CALENDARS_ENABLED, publisher)
+  const stops = [scu.stop, clubs.stop].filter((stop): stop is () => void => typeof stop === 'function')
+  return { catalog: clubs.catalog, stop: stops.length ? () => { for (const stop of stops) stop() } : undefined }
 }
 
 /** Every API handler, in the order both servers try them. Static files are not here. */
