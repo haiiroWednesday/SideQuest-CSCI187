@@ -33,7 +33,7 @@ test('live catalog updates remain selectable through AI Discover without exposin
     const b = await viewer.newPage()
     await b.goto(SHARED_APP)
     await expect(b.getByText('No events to show yet.')).toBeVisible()
-    await expect(b.getByRole('searchbox', { name: 'What would you like to do?' })).toBeVisible()
+    await expect(b.getByRole('searchbox', { name: 'I’m in the mood for' })).toBeVisible()
 
     await a.goto(`${SHARED_APP}/#post`)
     for (const [label, value] of Object.entries({
@@ -54,7 +54,7 @@ test('live catalog updates remain selectable through AI Discover without exposin
     expect(state.rows).toHaveLength(1)
     postedId = state.rows[0].id
 
-    await b.getByRole('searchbox', { name: 'What would you like to do?' }).fill('painting workshop')
+    await b.getByRole('searchbox', { name: 'I’m in the mood for' }).fill('painting workshop')
     await b.getByRole('button', { name: 'Find events' }).click()
     await b.getByRole('button', { name: `View AI suggestion for ${title}` }).click()
     await expect(b.locator('#sq-detail-title')).toContainText(title)

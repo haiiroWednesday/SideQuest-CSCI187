@@ -28,12 +28,12 @@ test('AI suggestions use the real public event ID and open existing details with
     })
     const page = await context.newPage()
     await page.goto(SHARED_APP)
-    const query = page.getByRole('searchbox', { name: 'What would you like to do?' })
+    const query = page.getByRole('searchbox', { name: 'I’m in the mood for' })
     await expect(query).toBeVisible()
     await query.fill('an art workshop')
     await page.getByRole('button', { name: 'Find events' }).click()
     await expect(page.getByRole('button', { name: 'View AI suggestion for Painting Workshop' })).toBeVisible()
-    await expect(page.getByText('Suggestions only. Use the free-time form above to confirm what fits.')).toBeVisible()
+    await expect(page.getByText('Ideas only. Check the time before you plan.')).toBeVisible()
     await page.getByRole('button', { name: 'View AI suggestion for Painting Workshop' }).click()
     await expect(page.locator('#sq-detail-title')).toContainText('Painting Workshop')
     expect(await page.evaluate(() => localStorage.getItem('sidequest.planned-event-ids.v1'))).toBeNull()
@@ -57,7 +57,7 @@ test('AI selections cannot bypass the existing strict free-time filter', async (
     await page.getByLabel('from', { exact: true }).fill('16:00')
     await page.getByLabel('until', { exact: true }).fill('17:00')
     await expect(page.getByText('No events fit this window.')).toBeVisible()
-    await page.getByRole('searchbox', { name: 'What would you like to do?' }).fill('painting and crafts')
+    await page.getByRole('searchbox', { name: 'I’m in the mood for' }).fill('painting and crafts')
     await page.getByRole('button', { name: 'Find events' }).click()
     await expect(page.getByRole('button', { name: 'View AI suggestion for Painting Workshop' })).toHaveCount(0)
     await expect(page.getByText('Clear the free-time filter above to view 1 hidden suggestion.')).toBeVisible()
@@ -68,7 +68,7 @@ test('AI selections cannot bypass the existing strict free-time filter', async (
 
 test('AI UI stays disabled when no provider is configured and regular Discover still works', async ({ page }) => {
   await page.goto('http://127.0.0.1:5173')
-  await expect(page.getByRole('searchbox', { name: 'What would you like to do?' })).toHaveCount(0)
+  await expect(page.getByRole('searchbox', { name: 'I’m in the mood for' })).toHaveCount(0)
   await expect(page.getByLabel('Free on', { exact: true })).toBeVisible()
 })
 
@@ -86,12 +86,11 @@ test('AI date-range wording discloses the actual days without claiming a full-ti
     } }))
     const page = await context.newPage()
     await page.goto(SHARED_APP)
-    await page.getByRole('searchbox', { name: 'What would you like to do?' })
+    await page.getByRole('searchbox', { name: 'I’m in the mood for' })
       .fill('a painting workshop this weekend')
     await page.getByRole('button', { name: 'Find events' }).click()
-    await expect(page.getByText(
-      `Events checked for ${DATE} through ${dateEnd}. Full time fit is unconfirmed.`
-    )).toBeVisible()
+    const short = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+    await expect(page.getByText(`${short(DATE)} to ${short(dateEnd)}. Times not checked.`)).toBeVisible()
     await expect(page.getByRole('button', { name: 'View AI suggestion for Painting Workshop' })).toBeVisible()
     expect(await page.evaluate(() => localStorage.getItem('sidequest.planned-event-ids.v1'))).toBeNull()
   } finally {
