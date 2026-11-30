@@ -60,12 +60,13 @@ export function FlipCard({ mode, from, front, children, closing, onClosed, phone
       ], { duration: D, easing: ease, fill: 'forwards' })
       scrim.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: D * .7, fill: 'forwards' })
     } else {
-      const frames = (h: number) => [
-        { width: `${from.w}px`, height: `${from.h}px`, transform: `translate(${from.x - last.x}px, ${from.y - last.y}px)` },
-        { width: `${last.w}px`, height: `${h}px`, transform: 'none' },
-      ]
       // Measure the open height once. Re-aiming the animation mid-flight is what made the page wobble.
-      const grow = el.animate(frames(Math.max(t.offsetHeight, last.h)), { duration: DO, easing: ease, fill: 'forwards' })
+      const h = Math.max(t.offsetHeight, last.h)
+      // Size and position are two animations, as closing already does. One animation that mixes a size with a
+      // transform let Safari hold the card at its small size until the end, so on an iPhone the turned card showed
+      // only its picture for a beat and then the rest jumped in (Nov 29, Cyn on staging).
+      el.animate([{ transform: `translate(${from.x - last.x}px, ${from.y - last.y}px)` }, { transform: 'none' }], { duration: DO, easing: ease, fill: 'forwards' })
+      const grow = el.animate([{ width: `${from.w}px`, height: `${from.h}px` }, { width: `${last.w}px`, height: `${h}px` }], { duration: DO, easing: ease, fill: 'forwards' })
       growing = grow.finished
     }
     // A card opened with a mouse was already tipped back by the hover hint (flip.css). The turn carries on
