@@ -17,10 +17,10 @@ export async function loadUnknownEnds(signal: AbortSignal): Promise<UnknownEndLo
 }
 
 export function presentUnknownEnds(events: readonly UnknownEndEvent[], options: {
-  windows?: readonly StartWindow[]; categories: readonly EventCategory[]; hasTags: boolean; now: Date
+  windows?: readonly StartWindow[]; categories: readonly EventCategory[]; hasTags: boolean; now: Date; knownIds?: ReadonlySet<string>
 }) {
   if (options.hasTags) return []
-  return events.filter(event => startsInFuture(event, options.now) &&
+  return events.filter(event => !options.knownIds?.has(event.id) && startsInFuture(event, options.now) &&
     (!options.categories.length || options.categories.includes(suggestedEventCategory(event))) &&
     (options.windows === undefined || options.windows.some(window => startsInWindow(event, window))))
     .map(event => ({ id: event.id, title: event.title, host: event.hostName, location: event.location,

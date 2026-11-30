@@ -282,7 +282,7 @@ export type { SelectedDetailState } from './EventDetailContent'
 
 export type DiscoverViewProps = {
   screen: DiscoverScreen
-  additionalListings?: { revision: number; windows?: readonly FreeWindow[] }
+  additionalListings?: { revision: number; windows?: readonly FreeWindow[]; knownIds: ReadonlySet<string> }
   onRetry?: () => void
   detail?: SelectedDetailState | null
   onSelectEvent?: (id: string) => void

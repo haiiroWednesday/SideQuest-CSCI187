@@ -21,6 +21,7 @@ describe('unknown-end Discover', () => {
   it('keeps browse and possible options separate; respects filters and time', () => {
     const opts = { categories: [], hasTags: false, now }
     expect(presentUnknownEnds([event], opts)).toHaveLength(1)
+    expect(presentUnknownEnds([event], { ...opts, knownIds: new Set([event.id]) })).toEqual([])
     expect(presentUnknownEnds([event], { ...opts, windows: [] })).toEqual([])
     expect(presentUnknownEnds([event], { ...opts, hasTags: true })).toEqual([])
     expect(presentUnknownEnds([event], { ...opts, now: new Date('2026-12-02T23:00:00Z') })).toEqual([])

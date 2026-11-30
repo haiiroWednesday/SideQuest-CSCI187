@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { loadUnknownEnds, presentUnknownEnds, type UnknownEndLoad, type StartWindow } from '../controller/unknownEndDiscover'
 import type { DiscoverScreen } from '../controller/presentScreens'
 
-export function UnknownEndDiscover({ screen, windows, revision }: {
-  screen: DiscoverScreen; windows?: readonly StartWindow[]; revision: number
+export function UnknownEndDiscover({ screen, windows, revision, knownIds }: {
+  screen: DiscoverScreen; windows?: readonly StartWindow[]; revision: number; knownIds: ReadonlySet<string>
 }) {
   const [state, setState] = useState<UnknownEndLoad | null>(null)
   useEffect(() => {
@@ -28,7 +28,7 @@ export function UnknownEndDiscover({ screen, windows, revision }: {
   const activeWindows = screen.freeWindow?.active ? [screen.freeWindow.values] : windows
   const items = presentUnknownEnds(state.events, {
     windows: activeWindows, categories: screen.categories.chosen,
-    hasTags: Boolean(screen.tagFilters?.selected.length), now: new Date(),
+    hasTags: Boolean(screen.tagFilters?.selected.length), now: new Date(), knownIds,
   })
   if (!items.length) return null
   return <section className="sq-results" aria-labelledby="sq-unknown-end-title">
