@@ -579,7 +579,12 @@
   :root[data-quiet] .sq-nav > :is(.sq-tab, .sq-post) { width: 100%; }
   :root[data-quiet] .sq-nav > .sq-post { grid-column: 3; grid-row: 1; }
   :root[data-quiet] .sq-nav > .sq-tab-schedule { grid-column: 4 / 6; }
-  :root[data-quiet] .sq-nav:has(> .sq-tab-groups) > .sq-tab-schedule { grid-column: 4; }
+  :root[data-quiet] .sq-nav:has(> .sq-tab-groups, > .sq-tab-you) > .sq-tab-schedule { grid-column: 4; }
+  /* Without Groups the account is the fifth place, so the round button leaves the top bar. */
+  .sq-tab-you { order: 8; }
+  .sq-tab-you .sq-ic { width: 30px; height: 30px; }
+  .sq-nav > .sq-tab-you { appearance: none; background: none; border: 0; margin: 0; color: var(--sq-on-red); cursor: pointer; }
+  .sq-masthead-inner:has(.sq-tab-you) > .sq-acct-btn { display: none; }
   /* The last line of the page clears the bar, the bar's own height includes the home-indicator strip. */
   .sq-discover-page { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 }
@@ -618,3 +623,6 @@ h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; }
 .sq-message-empty h3 { flex-basis: 100%; }
 /* The free-time hint and error always take a full row of their own */
 .sq-free .sq-free-hint, .sq-free .sq-free-error { grid-column: 1 / -1; flex-basis: 100%; }
+
+/* Laptops keep the account as the round button at the top right, never as a tab. */
+@media (min-width: 761px) { .sq-nav > .sq-tab-you { display: none; } }

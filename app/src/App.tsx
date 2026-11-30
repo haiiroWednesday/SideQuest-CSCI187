@@ -128,7 +128,8 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const account = Boolean(groupSession) || signedIn
   const routes = {
     ...baseRoutes,
-    ...(groupSession || designReview ? { groups: '#groups' } : {}),
+    // ?nogroups in the review build shows the live site's bar while Groups is off (Nov 29).
+    ...(groupSession || (designReview && !(typeof location !== 'undefined' && new URLSearchParams(location.search).has('nogroups'))) ? { groups: '#groups' } : {}),
     ...(account && emailAuth ? { onSignOut: emailAuth.signOut } : {}),
     ...(!account && emailAuth?.enabled ? { login: '#login' } : {}),
   }
