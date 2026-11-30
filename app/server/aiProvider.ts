@@ -27,9 +27,11 @@ export function providerFields(settings: AiProviderSettings): Record<string, unk
 export async function noteProviderProblem(where: string, response: Response | null, data?: unknown): Promise<void> {
   try {
     if (response && !response.ok) {
-      const body = await response.clone().json().catch(() => null) as { error?: { code?: unknown; type?: unknown; message?: unknown } | string } | null
+      const raw = await response.clone().json().catch(() => null) as unknown
+      // Gemini wraps its error in a one-item array.
+      const body = (Array.isArray(raw) ? raw[0] : raw) as { error?: { code?: unknown; type?: unknown; status?: unknown; message?: unknown } | string } | null
       const err = body && typeof body.error === 'object' ? body.error : null
-      const code = err ? String(err.code ?? err.type ?? '').slice(0, 60) : typeof body?.error === 'string' ? body.error.slice(0, 80) : ''
+      const code = err ? String(err.status ?? err.code ?? err.type ?? '').slice(0, 60) : typeof body?.error === 'string' ? body.error.slice(0, 80) : ''
       const message = err && typeof err.message === 'string' ? err.message.replace(/sk-[\w-]+|hf_\w+|gsk_\w+/g, '[key]').slice(0, 160) : ''
       console.warn(`AI provider (${where}): HTTP ${response.status} ${code} ${message}`.trim())
     } else if (data && typeof data === 'object') {
