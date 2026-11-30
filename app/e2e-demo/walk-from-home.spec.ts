@@ -68,6 +68,7 @@ for (const width of [390, 1280]) {
 }
 
 test('inside SideQuest with location blocked: Walk there offers a pretend spot, picked from search', async ({ page }, info) => {
+  await page.addInitScript(() => { Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { watchPosition(_ok: PositionCallback, fail: PositionErrorCallback) { fail({ code: 1 } as GeolocationPositionError); return 0 }, clearWatch() {} } }) })
   await open(page, 'discover', 390)
   const card = page.getByRole('button', { name: 'View details for Stargazing at Ricard' })
   await card.scrollIntoViewIfNeeded(); await card.click()
