@@ -88,7 +88,7 @@ async function surfaces(page: Page, width: number) {
   await page.keyboard.press('Escape')
 
   await open(page, 'schedule', width)
-  await page.locator('.sqm-label-btn:visible').first().click({ force: true }); await page.waitForTimeout(300)
+  await page.locator('.sqm-label:visible').first().click({ force: true }); await page.waitForTimeout(300)
   found['My Schedule'] = await read(page, '.sq-stubs .sq-stub', TICKET)
   await page.getByRole('button', { name: /\d clash/ }).first().click()
   await expect(page.locator('.sq-clash-plans .sq-stub').first()).toBeVisible()

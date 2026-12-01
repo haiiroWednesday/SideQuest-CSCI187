@@ -101,7 +101,7 @@ test('failed plan lookups retain the ID, allow retry, and still allow local remo
     await backend.failReads(true)
     await page.goto(`${SHARED_APP}/#schedule`); await page.reload()
     await expect(page.getByRole('region', { name: 'Unloaded plan details' })).toBeVisible()
-    await expect(page.getByText('An event you planned')).toHaveCount(0)
+    await expect(page.getByText('A planned event')).toHaveCount(0)
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sidequest.planned-event-ids.v1')!))).toEqual([ID])
     await backend.failReads(false)
     await page.getByRole('button', { name: 'Try again' }).click()

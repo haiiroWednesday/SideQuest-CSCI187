@@ -201,9 +201,7 @@ test('keeping an event removes its direct conflict and preserves a compatible ev
   await firstPlan.getByRole('button', { name: /Keep this one/ }).click()
   await expect(sheet).toHaveCount(0)
   await expect(page.locator('main').getByText('Office hours')).toHaveCount(0)
-  // Both kept plans are stops on the day's trail (Nov 30: each stop is its own button).
-  await expect(page.getByRole('button', { name: /^Hackathon kickoff, / })).toBeVisible()
-  await expect(page.getByRole('button', { name: /^Boba run, / })).toBeVisible()
+  await expect(page.getByRole('button', { name: /2 plans: Hackathon kickoff.*Boba run/ })).toBeVisible()
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sidequest.planned-event-ids.v1') ?? '[]')))
     .toEqual([id(0), id(2)])
 })

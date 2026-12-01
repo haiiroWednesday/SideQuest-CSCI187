@@ -89,7 +89,7 @@ for (const c of CASES) for (const width of [390, 1280]) {
     await noSidewaysScroll(page)
     await page.locator('.sqm-days').first().scrollIntoViewIfNeeded().catch(() => {})
     await shot('trail', true)
-    await page.locator('.sqm-label-btn:visible').first().click({ force: true })
+    await page.locator('.sqm-label:visible').first().click({ force: true })
     await expect(page.locator('.sqm-open .sq-stub')).toBeVisible()
     await noSidewaysScroll(page)
     await shot('ticket', true)
@@ -159,7 +159,7 @@ for (const width of [390, 820, 1280]) test(`schedule: a picked ticket keeps its 
     [0, '10:00', '12:00', 'Study Jam', 'Learning Commons', 'Library, 2nd floor'],
     [0, '10:30', '11:30', 'Poetry Reading', 'Poetry Club', 'Library'],
   ], width)
-  await page.locator('.sqm-label-btn', { hasText: 'Poetry Reading' }).first().click({ force: true })
+  await page.locator('.sqm-label', { hasText: 'Poetry Reading' }).first().click({ force: true })
   const open = page.locator('.sqm-open')
   await expect(open.locator('.sqm-openhead')).toContainText('PICKED')
   await open.scrollIntoViewIfNeeded()
@@ -187,7 +187,7 @@ for (const [width, height] of [[1280, 720], [390, 700]] as const) test(`schedule
     [0, '16:00', '17:00', 'Study Jam', 'Learning Commons', 'Library, 2nd floor'],
   ], width)
   await page.setViewportSize({ width, height })
-  await page.locator('.sqm-label-btn', { hasText: 'Study Jam' }).first().click({ force: true })
+  await page.locator('.sqm-label', { hasText: 'Study Jam' }).first().click({ force: true })
   const open = page.locator('.sqm-open')
   await expect(open.locator('.sqm-openhead')).toContainText('PICKED')
   await expect(open.getByRole('button', { name: /^Remove .* from plans$/ })).toBeInViewport({ timeout: 3000 })

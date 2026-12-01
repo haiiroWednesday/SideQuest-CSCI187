@@ -19,7 +19,6 @@
 // marked data-polish-ok. Discover list cards (.sq-stub) are checked by the card-fit audit instead.
 ((opts) => {
   opts = opts || {}
-  // .sqm-label-btn: a trail stop is a name that opens its ticket (Nov 30). It wraps like the trail labels always did.
   const skip = ['.sq-stub', 'svg', '[hidden]', '[inert]', '.sq-visually-hidden', '.sr-only', '[data-polish-ok]', ...(opts.skip || [])].join(',')
   const allowPic = '.sq-bookmark, [class*=stamp], [class*=postmark], .sq-faces, .sq-going-faces, [data-polish-ok]'
   const modal = [...document.querySelectorAll('dialog[open], [role=dialog][aria-modal=true]')].filter(d => { const r = d.getBoundingClientRect(); return r.width > 40 && r.height > 40 && getComputedStyle(d).visibility !== 'hidden' }).pop()
@@ -124,7 +123,7 @@
     const btn = el.closest('button, [role=button], a[href]')
     // Only true short labels: a tappable block holding several lines of content (a schedule stack) may wrap.
     const block = btn && [...btn.querySelectorAll('*')].filter(e => /block|flex|grid/.test(st(e).display) && e.textContent.trim()).length >= 2
-    if (btn && !block && !btn.closest(skip) && !btn.matches('.sqm-label-btn') && text.trim().length <= 30 && (btn.innerText || '').trim().length <= 30 && lines(rs) > 1) add('wrap', btn, btn.getBoundingClientRect(), text, 'button label wraps')
+    if (btn && !block && !btn.closest(skip) && text.trim().length <= 30 && (btn.innerText || '').trim().length <= 30 && lines(rs) > 1) add('wrap', btn, btn.getBoundingClientRect(), text, 'button label wraps')
   }
 
   // Both texts are visible at the spot: the top element there is one of them, and nothing opaque sits

@@ -228,6 +228,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
                 {day && !shownDays.some(d => d.date === day) && <p className="sq-trail-none">Nothing planned this day.{routes?.discover && <> <a href={`${routes.discover}/${day}`}>See what fits</a></>}</p>}
                 {shownDays.map(day => {
                   const open = day.events.find(stub => stub.id === openId)
+                  const at = open ? day.events.indexOf(open) : -1
                   return (
                     <section key={day.date} id={`sqm-day-${day.date}`} aria-label={day.long} className={`sqm-dayblock${day.isToday ? ' sq-today' : ''}`}>
                       <div className="sqm-dayrow">
@@ -249,7 +250,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
                       {day.timeline ? (
                         <ScheduleDayModes events={day.events} timeline={day.timeline} mode={mode} now={now} isToday={day.isToday}
                           date={day.date} freeBetween={day.ownTime?.freeBetween}
-                          selectedId={openId} onOpen={id => setOpenId(current => current === id ? null : id)} onOpenTickets={() => openDay(day.date)}
+                          selectedId={openId} onOpen={id => setOpenId(current => current === id ? null : id)}
                           compact={mode === 'trail' && shownDays.length > 1} />
                       ) : (
                         <ol className="sq-stubs">
@@ -260,7 +261,12 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
                       )}
                       {open && (
                         <div ref={openPanel} className={`sqm-open${open.preview ? ' sqm-open-preview' : ''}`}>
-                          <div className="sqm-openhead"><span>{open.preview ? 'NOT PLANNED YET' : 'PICKED'}</span><button type="button" onClick={() => setOpenId(null)}>Close</button></div>
+                          <div className="sqm-openhead"><span>{open.preview ? 'NOT PLANNED YET' : 'PICKED'}</span>
+                            <span className="sqm-openhead-acts">
+                              {at > 0 && <button type="button" aria-label={`Earlier plan: ${day.events[at - 1]!.title}`} onClick={() => setOpenId(day.events[at - 1]!.id)}>← Earlier</button>}
+                              {at >= 0 && at < day.events.length - 1 && <button type="button" aria-label={`Later plan: ${day.events[at + 1]!.title}`} onClick={() => setOpenId(day.events[at + 1]!.id)}>Later →</button>}
+                              <button type="button" onClick={() => setOpenId(null)}>Close</button>
+                            </span></div>
                           {/* The shared ticket, inside the list shape every ticket sits in, so the picture stays in its own
                               column on the right here too (Cyn, Nov 26: it had dropped under the time stub). */}
                           <ul className="sq-stubs sq-stubs-one sqm-open-ticket" role="presentation"><li role="presentation">
@@ -284,7 +290,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
                   <p><b>No longer listed.</b> It may have been cancelled or moved.</p>
                   <ul>
                     {screen.missing.map(item => (
-                      <li key={item.id}><span>An event you planned</span>{remove(item.id, `unavailable event ${item.id}`)}</li>
+                      <li key={item.id}><span>A planned event</span>{remove(item.id, `unavailable event ${item.id}`)}</li>
                     ))}
                   </ul>
                 </section>

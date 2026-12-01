@@ -139,17 +139,17 @@
   .sq-split-on .sq-marks-cols { grid-template-columns: minmax(0, 1fr); }
   .sq-split-on .sq-marks-right { display: flex; flex-wrap: wrap; gap: 6px 10px; border: 0; padding: 10px 0 0; margin: 0; }
   .sq-split-on .sq-board-schedule .sq-trail { margin-top: 0; }
+  /* "Today" is already marked on the week beside it, so the day's own heading keeps only its date stamp on screen.
+     A screen reader still hears the word. */
+  .sq-split-on .sqm-dayhead .sq-quiet-day { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
-/* Trail stops are buttons now: tap a name to open its ticket under the day. */
-.sqm-label-btn { pointer-events: auto; cursor: pointer; border: 0; text-align: left; color: var(--sq-ink); 
-  /* Names sit 22px apart when plans overlap, so a 44px box would cover its neighbour's name. Each name is a
-     24px-tall row at least 44px wide (WCAG 2.5.8 minimum); the opened ticket's buttons are full size. */
-  padding: 1px 4px; margin: -1px 0; min-width: 44px; min-height: 24px; box-sizing: border-box; background-clip: content-box; }
-.sqm-label-btn:hover { text-decoration: underline; text-decoration-color: rgba(117, 23, 40, .45); text-underline-offset: 4px; }
-.sqm-label-btn[aria-expanded="true"] { text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--sq-red-deep, #751728); text-underline-offset: 4px; }
-.sqm-label-btn:focus-visible { outline: 3px solid var(--sq-focus); outline-offset: 2px; }
-.sqm-trail .sqm-plan { cursor: pointer; }
+/* The stop whose ticket is open under the day keeps its name underlined, so the two read as one. */
+.sqm-label.sqm-label-on { text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--sq-red-deep, #751728); text-underline-offset: 4px; }
+/* Earlier, Later and Close step through the day's tickets: 50px tall, 44px or more under the phone's .88 zoom. */
+.sqm-openhead-acts { display: flex; gap: 4px; }
+.sqm-openhead .sqm-openhead-acts button { min-height: 50px; min-width: 50px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.sqm-openhead .sqm-openhead-acts button:focus-visible { outline: 3px solid var(--sq-focus); outline-offset: -3px; border-radius: 8px; }
 
 /* Plans whose event left the catalog: one quiet note under the trail. */
 .sq-missing-note { margin: 18px 0 8px; padding: 10px 14px; border: 1.2px dashed rgba(60, 40, 30, .28); border-radius: 10px; font: 400 14px/1.45 var(--font-sans); color: #5a463d; }

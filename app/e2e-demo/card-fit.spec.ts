@@ -52,7 +52,7 @@ for (const width of [320, 390, 768, 1280]) {
     await prepare(page, 'schedule', width)
     // One view (Nov 30): each stop on the trail opens its ticket under the day. Open each and check it fits.
     const found: string[] = []
-    const stops = page.locator('.sqm-label-btn:visible')
+    const stops = page.locator('.sqm-label:visible')
     const n = Math.min(await stops.count(), 8)
     expect(n).toBeGreaterThan(0)
     for (let i = 0; i < n; i++) {
