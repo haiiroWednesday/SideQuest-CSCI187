@@ -6,11 +6,14 @@
   -webkit-mask: url('./assets/mat-washi.svg') 0 0 / 100% 100%; mask: url('./assets/mat-washi.svg') 0 0 / 100% 100%; pointer-events: none; }
 /* The recording has the wire at 71% of its height: that wire lies on the paper's top edge. */
 .sq-ai .sq-ai-bird { position: absolute; z-index: 3; top: 0; right: 14px; width: 120px; aspect-ratio: 480 / 324; }
-.sq-ai-paper { display: grid; grid-template-columns: 58px minmax(0, 1fr); background: #f9d977;
-  -webkit-mask: url('./assets/mat-torn.svg') 0 0 / 100% 100% no-repeat; mask: url('./assets/mat-torn.svg') 0 0 / 100% 100% no-repeat; }
-.sq-ai-stub { display: grid; place-items: center; background: var(--sq-red-deep); color: #f7d98f; border-right: 2px dashed #f9d977; }
+/* Only the letter is torn. The ASK · AI strip keeps clean straight edges, like the stub the letter was torn from
+   (Nov 30: the torn edge used to bite into the strip). */
+.sq-ai-paper { display: grid; grid-template-columns: 58px minmax(0, 1fr); align-items: stretch; }
+.sq-ai-stub { display: grid; place-items: center; margin: 7px 0; border-radius: 5px 0 0 5px; background: var(--sq-red-deep); color: #f7d98f;
+  border-right: 2px dashed #f9d977; box-shadow: 0 6px 12px -9px rgba(48, 36, 33, .55); }
 .sq-ai-stub span { writing-mode: vertical-rl; transform: rotate(180deg); font: 800 12px var(--font-sans); letter-spacing: .3em; }
-.sq-ai-body { position: relative; padding: 24px 20px 20px 18px; min-width: 0; }
+.sq-ai-body { position: relative; padding: 24px 20px 20px 28px; min-width: 0; background: #f9d977;
+  -webkit-mask: url('./assets/mat-torn.svg') 0 0 / 100% 100% no-repeat; mask: url('./assets/mat-torn.svg') 0 0 / 100% 100% no-repeat; }
 .sq-ai-postmark { position: absolute; top: 18px; right: 22px; width: 84px; height: 84px; border-radius: 50%; border: 2px solid rgba(117,23,40,.62);
   display: grid; place-items: center; transform: rotate(-14deg); color: rgba(117,23,40,.74); pointer-events: none; }
 .sq-ai-postmark::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; border: 1px solid rgba(117,23,40,.45); }

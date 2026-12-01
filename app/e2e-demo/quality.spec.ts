@@ -14,7 +14,8 @@ const SCREENS: Screen[] = [
   // Nov 26 (H3): the share box and Plan it now stay on screen in a footer, 8 words that used to sit below the fold.
   { name: 'card happening now', route: 'discover', open: openCard('Ceramics Workshop'), maxWords: 50 },
   { name: 'card later today', route: 'discover', open: openCard('Stargazing at Ricard'), maxWords: 50 },
-  { name: 'schedule', route: 'schedule', maxWords: 70 },
+  // Nov 30: plans in the week carry their names (a course requirement), about 15 more words than before.
+  { name: 'schedule', route: 'schedule', maxWords: 90 },
   { name: 'someday', route: 'someday', maxWords: 45 },
   { name: 'groups', route: 'groups', maxWords: 80 },
   { name: 'post', route: 'post', maxWords: 45 },

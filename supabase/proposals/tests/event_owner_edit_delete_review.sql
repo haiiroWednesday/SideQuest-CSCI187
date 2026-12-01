@@ -1,17 +1,28 @@
 -- Scratch PostgreSQL only. Simulated claims, not JWT signature verification.
 -- Proves: the database records who posted, only that active SCU account can edit or delete,
--- edits obey the posting rules, nobody can claim or read ownership, and guest posting still works.
+-- edits obey the same rules as posting, nobody can claim or read ownership, and guests cannot post.
 begin;
+-- The rules count days on campus time, so "yesterday" here must too. On a UTC runner between 4pm and
+-- midnight in Santa Clara, current_date is already tomorrow and "yesterday" would still be today.
+set local timezone = 'America/Los_Angeles';
 insert into auth.users(id,email,email_confirmed_at) values
  ('11111111-1111-4111-8111-111111111111','owner@scu.edu',now()),
  ('22222222-2222-4222-8222-222222222222','other@scu.edu',now()),
  ('33333333-3333-4333-8333-333333333333','outside@example.test',now());
 
--- A guest post still works and has no owner.
-set role anon;
+-- An event from before this change (an older guest post or an import) has no owner.
 insert into public.events(title,host_name,description,location,event_date,start_time,end_time)
 values ('Guest open mic','Guest club','Bring a song.','Benson Center',current_date+2,'18:00','19:00');
+
+-- Guests can read but can no longer post, claim, edit or delete.
+set role anon;
 do $check$ begin
+  if not exists (select 1 from public.events where title = 'Guest open mic') then raise exception 'anon cannot read events'; end if;
+  begin
+    insert into public.events(title,host_name,description,location,event_date,start_time,end_time)
+    values ('Guest post','Guest club','x','Benson Center',current_date+2,'18:00','19:00');
+    raise exception 'anon posted';
+  exception when insufficient_privilege then null; end;
   begin
     insert into public.events(title,host_name,description,location,event_date,start_time,end_time,posted_by)
     values ('Claimed','Guest','x','Benson Center',current_date+2,'18:00','19:00','11111111-1111-4111-8111-111111111111');
@@ -86,6 +97,43 @@ do $check$ begin
   exception when insufficient_privilege then null; end;
   update public.events set title = 'Mine now' where title = 'Guest open mic';
   if found then raise exception 'Owner edited a guest post'; end if;
+end $check$;
+
+-- Posting and editing apply the same rules: each bad input is refused both ways.
+do $check$
+declare
+  bad record;
+  ok_insert boolean;
+  ok_update boolean;
+begin
+  for bad in select * from (values
+      ('title too long',        repeat('t', 81), 'Art club',       'Dowd 104',       'x',               current_date + 3),
+      ('title with no letters', '!!!',           'Art club',       'Dowd 104',       'x',               current_date + 3),
+      ('host too long',         'Studio',        repeat('h', 61),  'Dowd 104',       'x',               current_date + 3),
+      ('location too long',     'Studio',        'Art club',       repeat('l', 121), 'x',               current_date + 3),
+      ('description too long',  'Studio',        'Art club',       'Dowd 104',       repeat('d', 1001), current_date + 3),
+      ('date in the past',      'Studio',        'Art club',       'Dowd 104',       'x',               current_date - 1),
+      ('date past one year',    'Studio',        'Art club',       'Dowd 104',       'x',               current_date + 400)
+    ) as t(label, title, host, loc, descr, day)
+  loop
+    begin
+      insert into public.events(title,host_name,description,location,event_date,start_time,end_time)
+      values (bad.title, bad.host, bad.descr, bad.loc, bad.day, '10:00', '11:00');
+      ok_insert := true;
+    exception when insufficient_privilege or check_violation then ok_insert := false; end;
+    begin
+      update public.events set title = bad.title, host_name = bad.host, location = bad.loc,
+             description = bad.descr, event_date = bad.day
+       where title = 'Watercolor open studio';
+      ok_update := found;
+    exception when insufficient_privilege or check_violation then ok_update := false; end;
+    if ok_insert or ok_update then
+      raise exception 'Rules drifted for "%": insert allowed %, update allowed %', bad.label, ok_insert, ok_update;
+    end if;
+  end loop;
+  if not exists (select 1 from public.events where title = 'Watercolor open studio') then
+    raise exception 'A refused edit changed the event';
+  end if;
 end $check$;
 
 -- A revoked session loses edit and delete.

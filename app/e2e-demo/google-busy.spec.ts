@@ -35,7 +35,7 @@ test('APCA scores white on Google blue above dark text, which the WCAG 2 ratio g
 })
 
 for (const width of [390, 1280]) {
-  test(`Google busy time is Google blue, yours is stone, plans are paper (${width}px)`, async ({ page }, info) => {
+  test(`Google busy time is Google blue, yours is stone, plans wear their category tint (${width}px)`, async ({ page }, info) => {
     const shot = shooter(page, info)
     await openWithGoogle(page, width)
     const bar = page.locator('.sq-marks')
@@ -45,9 +45,11 @@ for (const width of [390, 1280]) {
     await expect(page.locator('.sq-mbar-key')).toContainText('Google Calendar')
     const colour = (sel: string) => page.locator(sel).first().evaluate(e => getComputedStyle(e).backgroundColor)
     expect(await colour('.sq-wk-open .sq-wk-google')).toBe('rgb(66, 133, 244)')
-    expect(await colour('.sq-wk-open .sq-wk-plan')).toBe('rgb(255, 250, 242)')
-    // Plans carry one maroon rim.
-    expect(await page.locator('.sq-wk-open .sq-wk-plan').first().evaluate(e => getComputedStyle(e).boxShadow)).toContain('rgb(117, 23, 40)')
+    // Plans are named and wear their category's tint, never Google blue (Nov 30).
+    const plan = page.locator('.sq-wk-open .sq-wk-plan').first()
+    expect(await colour('.sq-wk-open .sq-wk-plan')).toBe(await plan.evaluate(e => { const p = document.createElement('i'); p.style.color = getComputedStyle(e).getPropertyValue('--cat-tint'); document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c }))
+    expect(await colour('.sq-wk-open .sq-wk-plan')).not.toBe('rgb(66, 133, 244)')
+    await expect(plan.locator('b')).not.toBeEmpty()
     await shot('google-today')
     // Tomorrow: two Google times, one at 11:15, and one of yours.
     await page.locator('.sq-dayleaf').nth(1).click()

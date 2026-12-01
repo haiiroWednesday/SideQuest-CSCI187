@@ -29,6 +29,18 @@ alter table public.events
 
 -- Column grant: posters may write attend as well as the columns they already may.
 grant insert (attend) on public.events to anon, authenticated;
+-- Readers need SELECT on the new column. With the ownership proposal (20261130000000) applied,
+-- events has column-level SELECT grants, so a new column is unreadable without this line and the
+-- app's column list would fail. Harmless when table-wide SELECT is still in place.
+grant select (attend) on public.events to anon, authenticated;
+do $$
+begin
+  if exists (select 1 from information_schema.columns
+              where table_schema = 'public' and table_name = 'events' and column_name = 'posted_by') then
+    execute 'grant update (attend) on public.events to authenticated';
+  end if;
+end
+$$;
 
 comment on column public.events.attend is
   'How to attend, set by the host on Post: ''dropin'' (stop by any time; fits free time that shares 20 minutes or more with it) or ''set''. NULL means ''set'': be there for all of it. Never inferred from the title.';
