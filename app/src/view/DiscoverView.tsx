@@ -28,7 +28,7 @@ import { shortDay, useQuiet } from './quietContext'
 import { AccountButton } from './AccountPanel'
 import type { MarkMode, MarkModel, MarkRun, When } from '../controller/freeMarks'
 import { useClashCount } from './clashCount'
-import { Greetings, stampFormatFor } from './Greetings'
+import { Greetings, stampFormatFor, PhotoOrGreetings } from './Greetings'
 import { useEventPhotos } from './useEventPhotos'
 import { eventPhoto } from '../controller/eventPhotos'
 import './materials.css'
@@ -238,7 +238,8 @@ export function EventStub({ stub, selected = false, dim = false, onSelect, child
     <>
       <span className="sq-stub-time">
         <b>{stub.start.time}<i>{stub.start.ampm}</i></b>
-        <small>to {stub.endText}</small>
+        {/* No end from the source: say so, and the length below reads "about 2 hr" (Nov 30). */}
+        <small>{stub.endAssumed ? 'end not given' : <>to {stub.endText}</>}</small>
         {/* A drop-in event says so where a set-time event says its length, in the same type. */}
         <em>{stub.dropIn
           ? <span className="sq-dur-part">{stub.dropIn.label}<span className="sq-visually-hidden"> any time</span></span>
@@ -253,13 +254,13 @@ export function EventStub({ stub, selected = false, dim = false, onSelect, child
         </span>
         {stub.live && (stub.live.kind === 'now'
           // Happening now: a painted NOW mark, with the end time beside it.
-          ? <NowMark until={stub.endText} />
+          ? <NowMark until={stub.endAssumed ? undefined : stub.endText} />
           : <span className={`sq-live sq-live-${stub.live.kind}`}>{stub.live.text}</span>)}
         {stub.fitMark && <FitMark mark={stub.fitMark} id={fitId} />}
         <StubTags labels={stub.tagLabels} source={stub.tagSourceText} />
         {children}
       </BodyTag>
-      {face && !compact && <span className={`sq-stub-stamp sq-stamp-${photo?.shape ?? stampFormatFor(stub.title)}`} aria-hidden="true"><span className="sq-stamp-paper">{photo ? <img className="sq-greet sq-photo" src={photo.src} alt="" loading="lazy" decoding="async" /> : <Greetings location={stub.location} format={stampFormatFor(stub.title)} />}</span></span>}
+      {face && !compact && <span className={`sq-stub-stamp sq-stamp-${photo?.shape ?? stampFormatFor(stub.title)}`} aria-hidden="true"><span className="sq-stamp-paper">{photo ? <PhotoOrGreetings src={photo.src} alt="" location={stub.location} format={stampFormatFor(stub.title)} /> : <Greetings location={stub.location} format={stampFormatFor(stub.title)} />}</span></span>}
     </>
   )
   // The grey outline is a filter on this wrapper. It traces only the ticket, never text placed beside it.

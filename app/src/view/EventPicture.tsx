@@ -2,7 +2,7 @@
 // Tapping the big one shows it full screen; Escape or a tap closes it.
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Greetings, stampFormatFor } from './Greetings'
+import { Greetings, PhotoOrGreetings, stampFormatFor } from './Greetings'
 import { eventPhoto } from '../controller/eventPhotos'
 import { useEventPhotos } from './useEventPhotos'
 
@@ -15,7 +15,7 @@ export function EventPicture({ id, title, location, plate = false }: { id?: stri
   const format = photo?.shape ?? stampFormatFor(title)
   // A host's photo shows plain; without one the event gets its "Greetings from" card.
   const picture = (shape?: typeof format) => photo
-    ? <img className="sq-greet sq-photo" src={photo.src} alt={photo.alt || `Picture for ${title}`} loading="lazy" decoding="async" />
+    ? <PhotoOrGreetings src={photo.src} alt={photo.alt || `Picture for ${title}`} location={location} format={shape} sky={plate && !shape} />
     : <Greetings location={location} format={shape} sky={plate && !shape} />
   useEffect(() => {
     if (!full) return

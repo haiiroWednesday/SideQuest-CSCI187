@@ -51,7 +51,7 @@ function VerifiedEventDetails({ event, onPlan, onRemove, planningBlocked }: {
           {event.live && <span className={`sq-nx sq-live-${event.live.kind}`}>{event.live.text}</span>}
           <b>{event.start.time}</b><i>{event.start.ampm}</i>
           <span className="sq-sticker-until">
-            until {event.endText}<em>{event.durationText}</em>
+            {event.endAssumed ? 'end not given' : <>until {event.endText}</>}<em>{event.durationText}</em>
           </span>
         </div>
         <div className="sq-sticker-day" aria-hidden="true">
@@ -109,7 +109,7 @@ export function QuietTop({ event, live }: { event: StubModel; live: React.ReactN
       <div className="sq-sticker-time">
         {live}
         <span className="sq-quiet-time"><b>{event.start.time}</b><i>{event.start.ampm}</i></span>
-        <span className="sq-quiet-until">to {event.endText}</span>
+        <span className="sq-quiet-until">{event.endAssumed ? 'end not given' : <>to {event.endText}</>}</span>
         <span className="sq-quiet-length">{event.durationText}</span>
       </div>
       <div className="sq-quiet-pic">

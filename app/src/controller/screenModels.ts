@@ -8,7 +8,7 @@ import type { EventCategory, EventCategorySelection } from '../model/eventCatego
 import { campusNow } from '../model/eventCatalog'
 import { calendarDay, eventDuration, eventPhase, minutesUntilStart } from '../model/eventTiming'
 import { isScuCalendarId, parseScuCalendarSource, scuCalendarId, SCU_CALENDAR_SOURCE_LABEL } from '../model/scuCalendarId'
-import { CAMPUS_CALENDAR_SOURCE_LABEL, isCampusCalendarId, parseCampusCalendarSource } from '../model/campusCalendarId'
+import { CAMPUS_CALENDAR_SOURCE_LABEL, campusCalendarSourceName, isCampusCalendarId, parseCampusCalendarSource } from '../model/campusCalendarId'
 import { displayDate, displayTime } from './findEvents'
 import { googleCalendarDraftUrl } from './calendarExport'
 import type { FitMarkModel } from './presentFitMark'
@@ -54,6 +54,8 @@ export type StubModel = {
   start: TimeParts
   endText: string
   durationText: string
+  /** The source gave no end; the length is assumed (two hours). Screens say "end not given" and draw a fading tail. */
+  endAssumed?: true
   /** Only on a drop-in event (the host said "Drop in any time"). `label` stands where a set-time
    *  ticket shows its length, `name` is added to the ticket's accessible name, and `line` is the
    *  opened card's sentence: "Drop in any time between 11am and 3pm." */
@@ -205,7 +207,7 @@ export function toStub(event: ScreenEvent, now: Date, planned: ReadonlySet<strin
     host,
     location: event.location,
     description: (sourceUrl ? description.slice(0, sourceIndex).trim() : description) || null,
-    ...(sourceUrl ? { sourceUrl, sourceName: club ? 'Club calendar' : 'Official SCU event listing' } : {}),
+    ...(sourceUrl ? { sourceUrl, sourceName: club ? campusCalendarSourceName(sourceUrl) : 'Official SCU event listing' } : {}),
     organizer: event.organizer?.trim() || null,
     contact: event.contact?.trim() || null,
     accessibility: event.accessibility?.trim() || null,
@@ -222,7 +224,8 @@ export function toStub(event: ScreenEvent, now: Date, planned: ReadonlySet<strin
     month: MONTHS[partsOf(event.date).month - 1] ?? '',
     start: splitTime(event.start),
     endText: displayTime(event.end),
-    durationText: spanText(eventDuration(event)),
+    durationText: event.endAssumed ? `about ${spanText(eventDuration(event))}` : spanText(eventDuration(event)),
+    ...(event.endAssumed ? { endAssumed: true as const } : {}),
     ...dropInWords(event),
     calendarUrl: googleCalendarDraftUrl({
       id: event.id, title: event.title, description: event.description ?? '',

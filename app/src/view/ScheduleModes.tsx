@@ -301,9 +301,11 @@ export function ScheduleDayModes({ events, timeline, mode, now, isToday, onOpen,
               borderColor: `${col}${it.stub.overlap ? 'aa' : '55'}`, borderStyle: it.stub.overlap && b.kind === 'ticket' ? 'dashed' : 'solid',
               boxShadow: (b.kind === 'spine' ? `inset 0 6px 0 ${col}` : `inset 5px 0 0 ${col}`) + (sel ? `, 0 0 0 2.5px ${col}` : ''), borderRadius: 11 }
           : { left: lane(it.lane) - 2.5, top: Y(it.startMinute), width: 5, height: Math.max(Y(it.endMinute) - Y(it.startMinute), 5), zIndex: 3,
-              background: col, borderColor: 'transparent', boxShadow: 'none', borderRadius: 3 }
+              // No end from the source: the line fades out over its assumed two hours, an open tail (Nov 30).
+              background: it.stub.endAssumed ? `linear-gradient(${col} 40%, transparent)` : col,
+              borderColor: 'transparent', boxShadow: 'none', borderRadius: it.stub.endAssumed ? '3px 3px 0 0' : 3 }
         const small = fits.get(it.id)?.small ?? b.h < 44
-        const tm = span(it.startMinute, it.endMinute)
+        const tm = it.stub.endAssumed ? `${clock(it.startMinute)}, end not given` : span(it.startMinute, it.endMinute)
         const label = labelAt.get(it.id) ?? Y(it.startMinute) - 11
         return (
           <div key={it.id}>
@@ -327,7 +329,7 @@ export function ScheduleDayModes({ events, timeline, mode, now, isToday, onOpen,
             </button>
             <i className="sqm-ring" style={{ left: lane(it.lane) - 5, top: Y(it.startMinute) - 5, borderColor: col }} />
             {/* A closed ring marks a known end. A plan with no listed end keeps an open tail. */}
-            <i className="sqm-ring sqm-ring-end" style={{ left: lane(it.lane) - 4, top: Y(it.endMinute) - 4, borderColor: col }} />
+            {!it.stub.endAssumed && <i className="sqm-ring sqm-ring-end" style={{ left: lane(it.lane) - 4, top: Y(it.endMinute) - 4, borderColor: col }} />}
             <span className={`sqm-label${(labelLines.get(it.id) ?? 1) > 1 ? ' sqm-wrap' : ''}`} style={{ left: LX, top: label, maxWidth: LW }} aria-hidden="true">
               <em style={{ color: dark }}>{tm}</em> {it.stub.title}
             </span>
