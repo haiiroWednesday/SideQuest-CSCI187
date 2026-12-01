@@ -13,6 +13,10 @@ async function smallTargets(page: Page) {
       // The plan blocks inside the phone's day strip are drawn to scale (an hour is a few pixels);
       // the same plans are listed below the strip as full-size tickets.
       if (el.matches('.sqm-plan')) return false
+      // Trail stop names (Nov 30) are drawn to the trail's scale like .sqm-plan and sit 22px apart when plans
+      // overlap, so a 44px box would cover the next name. They are rows at least 44px wide, spaced as WCAG 2.5.8
+      // allows, and the ticket each opens carries the full-size buttons.
+      if (el.matches('.sqm-label-btn')) return el.getBoundingClientRect().width < min - 0.5
       const r = el.getBoundingClientRect(), s = getComputedStyle(el)
       if (!r.width || !r.height || s.visibility === 'hidden') return false
       const label = el.matches('input[type=radio], input[type=checkbox]') ? el.closest('label') : null

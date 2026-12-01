@@ -143,9 +143,9 @@
 
 /* Trail stops are buttons now: tap a name to open its ticket under the day. */
 .sqm-label-btn { pointer-events: auto; cursor: pointer; border: 0; text-align: left; color: var(--sq-ink); 
-  /* A 44px tap area round a one-line name, without moving the name: padding out, the same margin back.
-     The paper behind the name stays the size of the name (background-clip). */
-  padding: 14px 4px; margin: -14px 0; min-width: 44px; min-height: 22px; background-clip: content-box; }
+  /* Names sit 22px apart when plans overlap, so a 44px box would cover its neighbour's name. Each name is a
+     24px-tall row at least 44px wide (WCAG 2.5.8 minimum); the opened ticket's buttons are full size. */
+  padding: 1px 4px; margin: -1px 0; min-width: 44px; min-height: 24px; box-sizing: border-box; background-clip: content-box; }
 .sqm-label-btn:hover { text-decoration: underline; text-decoration-color: rgba(117, 23, 40, .45); text-underline-offset: 4px; }
 .sqm-label-btn[aria-expanded="true"] { text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--sq-red-deep, #751728); text-underline-offset: 4px; }
 .sqm-label-btn:focus-visible { outline: 3px solid var(--sq-focus); outline-offset: 2px; }
