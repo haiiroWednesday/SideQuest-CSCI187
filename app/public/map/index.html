@@ -342,7 +342,15 @@ body.embed .pills button{min-height:40px;padding:0 12px;font-size:15px}
    rounded corners without making the card its own scroll box, which would stop the buttons from pinning.) */
 .sticker{overflow:clip}
 .sticker .tk-body>.actions{position:sticky;bottom:-36px;z-index:2;margin:18px -22px -22px;padding:12px 22px 14px;background:var(--sq-ticket-bg);border-top:1.5px dashed var(--sq-rule-strong);box-shadow:0 -8px 12px -10px rgba(117,23,40,.25)}
-@media (max-width:899px){.side.ticket{max-height:66%}.sticker .tk-body>.actions{bottom:-26px;margin:16px -16px -18px;padding:10px 16px 12px}}
+.walk-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:1 1 0;white-space:nowrap}
+.walk-ic{width:38px;height:30px;flex:none;margin:-4px 0 -4px -4px}
+/* "Start here" is the same brush stroke drawn as an outline: a maroon stroke with the paper showing through it. */
+.walk-from{min-height:50px;border:0;background:none;color:var(--sq-red-deep);font:700 17px var(--font-sans);padding:0 22px;cursor:pointer;isolation:isolate;position:relative}
+.walk-from::before,.walk-from::after{content:"";position:absolute;z-index:-1;-webkit-mask:url(marks/mat-brush.svg) 0 0/100% 100% no-repeat;mask:url(marks/mat-brush.svg) 0 0/100% 100% no-repeat}
+.walk-from::before{inset:0 -4px;background:var(--sq-red-deep)}
+.walk-from::after{inset:3px -1px;background:var(--sq-ticket-bg);transition:background .15s ease}
+.walk-from:hover::after{background:var(--sq-ticket-stub)}.walk-from:active{transform:translateY(1px)}
+@media (max-width:899px){.walk-btn{padding:0 12px;font-size:16.5px;gap:6px}.walk-ic{width:32px;height:26px}.side.ticket{max-height:66%}.sticker .tk-body>.actions{bottom:-26px;margin:16px -16px -18px;padding:10px 16px 12px}}
 </style>
 </head>
 <body>
@@ -622,7 +630,7 @@ function buildLegend(PAL){legend.hidden=false;const NAMES={kind:'kind of place',
     if(which==='era')r=ERAS.map(e=>[e[0],e[1],e[2]]);
     if(which==='also')r=ALSO.map(t=>[t[0],null,t[1]]);
     if(which==='inside')r=INSIDE.map(t=>[t[0],null,t[1]]);
-    if(which==='mins')r=S.run?MINB.map(b=>[b[2],b[1],null]):[['Tap a place, then Walk from here',C.ticket,null]];
+    if(which==='mins')r=S.run?MINB.map(b=>[b[2],b[1],null]):[['Tap a place, then Start here',C.ticket,null]];
     return`<ul>${r.map(x=>`<li>${asPat?pt(x[2]):sw(mix(C.ticket,x[1],which==='mins'?.8:.45))}<span>${esc(x[0])}</span></li>`).join('')}</ul>`;};
   const lnsw=(st)=>`<i class="ln"><svg width="22" height="14" viewBox="0 0 22 14">${st}</svg></i>`;
   const lines=`<h4>Lines</h4><ul>`+[[lnsw(`<path d="M1 7H21" stroke="${C.walk}" stroke-width="4" stroke-linecap="round"/>`),'Walking paths'],[lnsw(`<path d="M1 7H21" stroke="${C.pencil}" stroke-width="1.6"/>`),'Sidewalks'],[lnsw(`<path d="M1 7H21" stroke="${C.walk}" stroke-width="6" stroke-dasharray="2.2 2.2"/>`),'Steps'],[lnsw(`<g fill="${ROUTE_INK}" stroke="#fffaf2" stroke-width="1.6" paint-order="stroke"><circle cx="3" cy="7" r="2.4"/><circle cx="11" cy="7" r="2.4"/><circle cx="19" cy="7" r="2.4"/></g>`),'Your route']].concat(LAB.mk&&LAB.fac==='2d'&&LAB.port?[[lnsw(`<rect x="3" y="2" width="16" height="10" rx="1" fill="#fffdf8" stroke="${C.outline}" stroke-width="1.2" transform="rotate(-6 11 7)"/>`),LAB.hv==='wall'?'Drawn fronts are turned to face you':LAB.hv==='stick'?'Sticker: how it looks from the front':'Drawn front: the shape behind is the real one']]:[]).map(x=>`<li>${x[0]}<span>${x[1]}</span></li>`).join('')+`</ul>`;
@@ -1306,7 +1314,7 @@ function renderTicket(){
   panel.innerHTML=`<article class="sticker" aria-live="polite"><button class="x" id="tkClose" aria-label="Close ${esc(p.name)}">×</button>
     <div class="stub-top"><div class="stub-num"><b class="${stub.length>3?'long':''}">${esc(stub)}</b><small>${esc(lab)}</small></div><div class="stub-name"><h2>${esc(p.name)}</h2><p>${byline(p)}</p></div></div>
     <div class="tk-body">${DOO[p.label]?`<svg class="tk-doo" viewBox="0 0 100 100" aria-hidden="true"><path d="${DOO[p.label]}"/></svg>`:''}${p.note?`<p class="note">${esc(p.note)}</p>`:''}${facts.length?`<dl class="facts">${facts.map(f=>`<dt>${f[0]}</dt><dd>${f[1]}</dd>`).join('')}</dl>`:''}
-    ${evHere(p)}<div class="actions">${WALK.place!==p?`<button class="sq-plan-button" id="tkWalk">Walk there</button>`:''}${isStart?`<span class="started"><img src="marks/pen-tick.svg" alt="">Starting here. Tap any place.</span>`:`<button class="${S.start?'sq-quiet':'sq-plan-button'}" id="tkStart">${S.start?'Walk from here instead':'Walk from here'}</button>`}</div></div></article>`;
+    ${evHere(p)}<div class="actions">${WALK.place!==p?`<button class="sq-plan-button walk-btn" id="tkWalk">${WALK_IN}Go here</button>`:''}${isStart?`<span class="started"><img src="marks/pen-tick.svg" alt="">Starting here. Tap any place.</span>`:`<button class="walk-btn walk-from" id="tkStart">${WALK_OUT}${S.start?'Start here instead':'Start here'}</button>`}</div></div></article>`;
   grabHint.textContent='Close';
   document.getElementById('tkClose').onclick=()=>select(null);
   const b=document.getElementById('tkStart');if(b)b.onclick=()=>setStart(p);
@@ -1339,6 +1347,11 @@ function openSheet(on){side.classList.toggle('open',on);grab.setAttribute('aria-
 grab.onclick=()=>{if(S.sel&&side.classList.contains('open')){select(null);openSheet(false);}else openSheet(!side.classList.contains('open'));};
 
 /* ---------- state changes ---------- */
+/* Dec 1, Cyn (option 10 of the walk-button round): the two buttons read alike, so each now says what it does
+   in two words and shows it: a pen arrow running into this place's pin ("Go here", solid), or out of it
+   ("Start here", outlined). */
+const WALK_IN='<svg class="walk-ic" viewBox="0 0 40 32" aria-hidden="true"><path d="M30 29c-1-2-6.1-7.2-6.3-11.5-.2-4 2.8-6.8 6.4-6.7 3.7.1 6.4 2.9 6.2 6.7-.2 4.3-5.3 9.5-6.3 11.5z" fill="currentColor"/><circle cx="30" cy="17.6" r="2.5" fill="var(--sq-red)"/><path d="M2.5 21.8c3.6-.6 7.6-1.1 15.6-3.3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M13.6 15.4l4.9 3-3.3 4.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const WALK_OUT='<svg class="walk-ic" viewBox="0 0 40 32" aria-hidden="true"><path d="M10 29c-1-2-6.1-7.2-6.3-11.5-.2-4 2.8-6.8 6.4-6.7 3.7.1 6.4 2.9 6.2 6.7-.2 4.3-5.3 9.5-6.3 11.5z" fill="currentColor"/><circle cx="10" cy="17.6" r="2.5" fill="var(--sq-ticket-bg)"/><path d="M19.6 20.2c4-.9 8.2-1.6 17.4-1" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M32.4 14.6l4.8 4.5-4.8 4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function select(p,fly){
   if(p&&LAB.meet){meetPick(p);return;}
   if(p)S.quest=null;
@@ -1728,7 +1741,7 @@ function doorNear(p,x,y){let b=p.acc[0][0],bd=1e18;for(const[n]of p.acc){const d
 function setPretend(x,y){stopLocation();
   endPick();stopSim();ME.pretend=true;ME.fix=[x,y];ME.acc=0;ME.heading=null;ME.gpsHeading=null;ME.simFace=null;VIEW_MARGIN.m=0;meEl.classList.add('pretend');
   if(WALK.place){WALK.at=null;WALK.fitted=false;computeWalk();}
-  else{meNoteEl.classList.add('walking');noteSet('set',`Route preview: pretend spot set. Tap a place, then Walk there.<span class="nbs">${nb('pick','Move spot')}${nb('clear','Clear')}${nb('live','Use my real location')}</span>`,()=>{});}
+  else{meNoteEl.classList.add('walking');noteSet('set',`Route preview: pretend spot set. Tap a place, then Go here.<span class="nbs">${nb('pick','Move spot')}${nb('clear','Clear')}${nb('live','Use my real location')}</span>`,()=>{});}
   if(S.sel)render();dirty();}
 function clearPretend(){stopSim();ME.pretend=false;resetLocationFix();meEl.classList.remove('pretend');meSync();}
 
@@ -1756,11 +1769,11 @@ function simMove(d){if(!ME.pretend||SIM.state!=='play')return;const c=SIM.cum,L=
 function arrive(){simHalt();SIM.state='done';const p=WALK.place;WALK.pts=null;meNoteEl.classList.add('walking');
   noteSet('done',`<b>Preview complete.</b> ${esc(p?p.label:'')}<span class="nbs">${nb('again','Walk it again')}${nb('stop','Stop')}${nb('live','Use my real location')}</span>`,()=>{});dirty();}
 meNoteEl.addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b)return;const a=b.dataset.act;
-  if(a==='stop'){stopWalk();if(ME.pretend){meNoteEl.classList.add('walking');noteSet('set',`Route preview: pretend spot set. Tap a place, then Walk there.<span class="nbs">${nb('pick','Move spot')}${nb('clear','Clear')}${nb('live','Use my real location')}</span>`,()=>{});}}
+  if(a==='stop'){stopWalk();if(ME.pretend){meNoteEl.classList.add('walking');noteSet('set',`Route preview: pretend spot set. Tap a place, then Go here.<span class="nbs">${nb('pick','Move spot')}${nb('clear','Clear')}${nb('live','Use my real location')}</span>`,()=>{});}}
   else if(a==='live')startMe();
   else if(a==='stoploc'){stopLocation();locationPrompt();}
   else if(a==='pick')pickSpot();
-  else if(a==='cancelpick'){endPick();if(WALK.place&&WALK.pts)walkNote();else if(ME.pretend)noteSet('set',`Route preview: pretend spot set. Tap a place, then Walk there.<span class="nbs">${nb('pick','Move spot')}${nb('clear','Clear')}${nb('live','Use my real location')}</span>`,()=>{});else locationPrompt();}
+  else if(a==='cancelpick'){endPick();if(WALK.place&&WALK.pts)walkNote();else if(ME.pretend)noteSet('set',`Route preview: pretend spot set. Tap a place, then Go here.<span class="nbs">${nb('pick','Move spot')}${nb('clear','Clear')}${nb('live','Use my real location')}</span>`,()=>{});else locationPrompt();}
   else if(a==='clear'){clearPretend();locationPrompt();if(S.sel)render();dirty();}
   else if(a==='walkit')walkIt();
   else if(a==='okface'){meNoteEl.dataset.k='';liveNote();}
