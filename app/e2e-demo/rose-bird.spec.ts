@@ -13,13 +13,41 @@ async function empty(page: Page) {
   await page.reload()
 }
 const bird = (page: Page, act: string) => page.locator(`.sq-rosebird-${act}`)
+// A flight lasts under a second of real time, and a slow runner can miss it if the test only looks at the
+// bird once (Nov 30, Daven: CI failed on this now and then). So every stage and picture each bird passes
+// through is written down as it happens, and the checks read that record.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    const log: Record<string, { stages: string[]; srcs: string[] }> = {}
+    ;(window as unknown as { __birds: typeof log }).__birds = log
+    const note = (el: Element | null) => {
+      const span = el?.closest?.('.sq-rosebird') as HTMLElement | null
+      const act = span && [...span.classList].find(c => c.startsWith('sq-rosebird-'))?.slice('sq-rosebird-'.length)
+      if (!span || !act) return
+      const rec = log[act] ??= { stages: [], srcs: [] }
+      const stage = span.dataset.stage, src = span.querySelector('img')?.getAttribute('src')
+      if (stage && rec.stages.at(-1) !== stage) rec.stages.push(stage)
+      if (src && rec.srcs.at(-1) !== src) rec.srcs.push(src)
+    }
+    new MutationObserver(changes => {
+      for (const c of changes) {
+        if (c.type === 'attributes') note(c.target as Element)
+        for (const n of c.addedNodes) if (n instanceof Element) { note(n); n.querySelectorAll('.sq-rosebird, .sq-rosebird img').forEach(note) }
+      }
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-stage', 'src'] })
+  })
+})
+const seen = (page: Page, act: string) => page.evaluate(a => (window as unknown as { __birds: Record<string, { stages: string[]; srcs: string[] }> }).__birds[a] ?? { stages: [], srcs: [] }, act)
 /** The bird is decoration. It flies in when it comes into view, then settles into its loop. */
 async function moving(page: Page, act: string, settledSrc = `bird-${act}.webp`) {
   const b = bird(page, act)
-  await b.scrollIntoViewIfNeeded()
-  await expect(b).toHaveAttribute('aria-hidden', 'true')
-  await expect(b).toHaveAttribute('data-stage', 'flying')
-  await expect(b.locator('img')).toHaveAttribute('src', /-in\.webp|bird-dart/)
+  // The dart rides a toast that leaves on its own real-time timer, so it may already be gone: read the record.
+  if (act !== 'dart') {
+    await b.scrollIntoViewIfNeeded()
+    await expect(b).toHaveAttribute('aria-hidden', 'true')
+  }
+  await expect.poll(async () => (await seen(page, act)).stages, { message: `the ${act} bird flew` }).toContain('flying')
+  await expect.poll(async () => (await seen(page, act)).srcs.some(s => /-in\.webp|bird-dart/.test(s)), { message: `the ${act} bird showed its flight` }).toBe(true)
   if (act === 'dart') return b
   await page.clock.runFor(5000)
   await expect(b).toHaveAttribute('data-stage', 'settled')
@@ -79,17 +107,17 @@ for (const width of [390, 1280]) {
     await pickTime(page, 'Start', '19:00', main)
     await pickTime(page, 'End', '20:30', main)
     await page.getByRole('button', { name: /Post event/ }).click()
-    // The new event opens in full on Discover, and the toast carries the dart.
-    await expect(page.getByRole('status').filter({ hasText: 'Your event is posted.' })).toBeVisible()
-    // The toast leaves after a few seconds of real time, so its bird is checked first.
+    // The new event opens in full on Discover, and the "Your event is posted." toast carries the dart.
     await moving(page, 'dart')
     await expect(page).toHaveURL(/#discover\/events$/)
     await expect(page.getByRole('heading', { name: 'Moonlight Sketch Walk' }).first()).toBeInViewport()
     await expect(page.getByText('Event ID')).toHaveCount(0)
     await page.screenshot({ path: info.outputPath(`dart-${width}.png`) })
     await page.screenshot({ path: `/tmp/posted-${width}.png` })
+    // A second and a half on, the dart has flown off and is gone. Its toast leaves on a real-time CSS timer,
+    // so the bird may already have left with it; either way none is flying or showing.
     await page.clock.runFor(1500)
-    await expect(bird(page, 'dart')).toHaveAttribute('data-stage', 'gone')
+    await expect(page.locator('.sq-rosebird-dart[data-stage="flying"]')).toHaveCount(0)
     await expect(bird(page, 'dart')).toBeHidden()
   })
 }
