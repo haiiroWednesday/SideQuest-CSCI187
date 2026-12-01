@@ -20,8 +20,8 @@ const ALUMNI_GROUPS = new Set(['alumni association'])
 /** Graduate admission's info sessions and class visits are for people applying, not for students here. */
 const APPLICANT_GROUPS = new Set(['graduate business', 'graduate admission', 'undergraduate admission'])
 const APPLICANT_TITLE = /\b(?:information session|info session|class visit|admitted students?|prospective students?|campus tour)\b/i
-/** Opening hours posted as events ("Reading Room Open", "By Appointment Only"). */
-const OPENING_HOURS = /^(?:reading room open|by appointment only|open hours|building hours)\b/i
+/** Opening hours posted as events ("Reading Room Open", "By Appointment Only", "Peer Advisor Hours"). */
+const OPENING_HOURS = /^(?:reading room open|by appointment only|open hours|building hours)\b|\b(?:(?:peer )?advis(?:ing|or) hours|office hours|drop-in advising)\b/i
 const groupName = (host: string) => host.replace(/&amp;/g, '&').replace(/[’]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase()
 // Offices whose calendar events are for employees. Kept narrow on purpose: an office that also runs
 // student events (the Career Center, Campus Ministry) is not listed.
