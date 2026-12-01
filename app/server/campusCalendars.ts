@@ -5,7 +5,7 @@
 // expanded only from the organizer's own rule, with their published exceptions.
 import { createHash } from 'node:crypto'
 import ICAL from 'ical.js'
-import { campusNow, isUpcoming, validateCatalogDraft, compareEvents, EventCatalogError, type CampusEvent, type EventCatalogPort, type EventDraft } from '../src/model/eventCatalog'
+import { assumedEnd, campusNow, isUpcoming, validateCatalogDraft, compareEvents, EventCatalogError, type CampusEvent, type EventCatalogPort, type EventDraft } from '../src/model/eventCatalog'
 import type { CatalogPublisherPort } from '../src/model/catalogChanged'
 import { CAMPUS_CALENDAR_SOURCE_LABEL, campusCalendarId, isCampusCalendarId } from '../src/model/campusCalendarId'
 import { campusAudience } from '../src/model/campusAudience'
@@ -71,22 +71,34 @@ export function eventsFromIcs(text: string, source: CampusCalendarSource, now: D
   const out: CampusEvent[] = []
   const take = (uid: string, summary: unknown, location: unknown, status: unknown, cls: unknown, startTime: ICAL.Time, endTime: ICAL.Time | null) => {
     if (out.length >= MAX_OCCURRENCES) return
-    if (!endTime || startTime.isDate || endTime.isDate) return // all-day or no published end
+    if (startTime.isDate || endTime?.isDate) return // all-day
     if (clean(status).toUpperCase() === 'CANCELLED' || !['', 'PUBLIC'].includes(clean(cls).toUpperCase())) return
-    const startsAt = startTime.toJSDate(), endsAt = endTime.toJSDate()
-    if (!(endsAt > startsAt) || endsAt <= now || startsAt >= end) return
-    const s = campusNow(startsAt), e = campusNow(endsAt)
-    if (s.date !== e.date) return
+    const startsAt = startTime.toJSDate()
+    // No published end (no DTEND, or one equal to the start): kept, with two hours assumed (Nov 30, Cyn).
+    const noEnd = !endTime || endTime.toJSDate().getTime() === startsAt.getTime()
+    const s = campusNow(startsAt)
+    let endClock: string | null
+    if (noEnd) {
+      endClock = assumedEnd(s.time)
+      if (startsAt >= end || endClock === null) return
+      if (new Date(startsAt.getTime() + 2 * 3_600_000) <= now) return
+    } else {
+      const endsAt = endTime!.toJSDate()
+      if (!(endsAt > startsAt) || endsAt <= now || startsAt >= end) return
+      const e = campusNow(endsAt)
+      if (s.date !== e.date) return
+      endClock = e.time
+    }
     const draft: EventDraft = {
       title: clean(summary), hostName: source.name, location: clean(location),
       description: `From the ${source.name} public calendar. Check with the club before you go.${CAMPUS_CALENDAR_SOURCE_LABEL}${pageUrl(source)}`,
-      date: s.date, start: s.time, end: e.time,
+      date: s.date, start: s.time, end: endClock,
     }
     const result = validateCatalogDraft(draft)
     if (result.error !== null) return // no place, an empty title, or text the posting rules refuse
     if (!campusAudience(result.draft).keep) return // staff-only, alumni, another city, or no place yet
     const id = campusCalendarId(createHash('sha256').update(`${source.id}\n${uid}\n${startsAt.toISOString()}`).digest('hex'))
-    out.push({ ...result.draft, id })
+    out.push({ ...result.draft, id, ...(noEnd ? { endAssumed: true as const } : {}) })
   }
   for (const [uid, event] of masters) {
     const component = event.component

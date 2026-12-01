@@ -54,6 +54,8 @@ export type StubModel = {
   start: TimeParts
   endText: string
   durationText: string
+  /** The source gave no end; the length is assumed (two hours). Screens say "end not given" and draw a fading tail. */
+  endAssumed?: true
   /** Only on a drop-in event (the host said "Drop in any time"). `label` stands where a set-time
    *  ticket shows its length, `name` is added to the ticket's accessible name, and `line` is the
    *  opened card's sentence: "Drop in any time between 11am and 3pm." */
@@ -222,7 +224,8 @@ export function toStub(event: ScreenEvent, now: Date, planned: ReadonlySet<strin
     month: MONTHS[partsOf(event.date).month - 1] ?? '',
     start: splitTime(event.start),
     endText: displayTime(event.end),
-    durationText: spanText(eventDuration(event)),
+    durationText: event.endAssumed ? `about ${spanText(eventDuration(event))}` : spanText(eventDuration(event)),
+    ...(event.endAssumed ? { endAssumed: true as const } : {}),
     ...dropInWords(event),
     calendarUrl: googleCalendarDraftUrl({
       id: event.id, title: event.title, description: event.description ?? '',

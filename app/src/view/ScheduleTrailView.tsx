@@ -44,7 +44,7 @@ function ScheduleEventDetails({ event }: { event: PlanStubModel }) {
         <dt>Title</dt><dd>{event.title}</dd>
         {event.host && <><dt>Host</dt><dd>{event.host}</dd></>}
         <dt>Where</dt><dd>{event.location}</dd>
-        <dt>When</dt><dd>{event.dateText}, {event.start.time}{event.start.ampm} to {event.endText}</dd>
+        <dt>When</dt><dd>{event.dateText}, {event.start.time}{event.start.ampm}{event.endAssumed ? ', end not given' : <> to {event.endText}</>}</dd>
         <dt>Description</dt><dd>{event.description ?? 'No description was provided.'}</dd>
         <dt>Maps</dt><dd>
           {event.location.trim() && <><a href={`#map/${encodeURIComponent(event.location.trim())}`}>Find it on the SideQuest map</a>{' · '}</>}
@@ -189,7 +189,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
                   <div className="sq-sticker-top">
                     <div className="sq-sticker-time">
                       <b>{next.stub.start.time}</b><i>{next.stub.start.ampm}</i>
-                      <span className="sq-sticker-until">until {next.stub.endText}<em>{next.stub.durationText}</em></span>
+                      <span className="sq-sticker-until">{next.stub.endAssumed ? 'end not given' : <>until {next.stub.endText}</>}<em>{next.stub.durationText}</em></span>
                     </div>
                     <div className="sq-sticker-day" aria-hidden="true">
                       <small>{next.stub.dow}</small><b>{next.stub.dayNumber}</b><small>{next.stub.month}</small>

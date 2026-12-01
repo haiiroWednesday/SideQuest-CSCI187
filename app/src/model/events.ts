@@ -12,6 +12,8 @@ export type LegacyCampusEvent = {
   end: string
   /** How to attend (model/attend.ts). Absent means 'set': be there for all of it. */
   attend?: AttendMode
+  /** The source gave no end, so `end` is assumed (eventCatalog.ts, ASSUMED_LENGTH_MINUTES). */
+  endAssumed?: true
 }
 
 // Historical drafts receive IDs when successfully stored.
