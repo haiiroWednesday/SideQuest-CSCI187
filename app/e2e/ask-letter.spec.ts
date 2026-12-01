@@ -51,6 +51,22 @@ for (const [width, height] of [[390, 844], [1280, 900]] as const) {
         }, png.toString('base64'))
         expect(maroon, 'the strip edge is bitten by the torn paper').toBeGreaterThan(0.95)
       }
+      // Nov 30, Cyn: on a laptop the tear stretched with the card and left a wide cream gap beside the strip
+      // ("too much white space"). Along the strip's whole height, the gold paper starts within 8px of it.
+      const edge = await page.screenshot({ clip: { x: s.x + s.width, y: s.y + 8, width: 40, height: s.height - 16 } })
+      const widestGap = await page.evaluate(async b64 => {
+        const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode()
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height
+        const g = c.getContext('2d')!; g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data
+        let widest = 0
+        for (let y = 0; y < img.height; y++) {
+          let x = 0
+          while (x < img.width) { const i = (y * img.width + x) * 4; if (d[i] > 230 && d[i + 1] > 190 && d[i + 1] < 225 && d[i + 2] < 140) break; x++ }
+          widest = Math.max(widest, x)
+        }
+        return widest
+      }, edge.toString('base64'))
+      expect(widestGap, 'cream gap between the strip and the paper').toBeLessThanOrEqual(8)
       const b = (await box.boundingBox())!
       expect(b.height).toBeGreaterThanOrEqual(44)
       await box.fill('something creative next week')
