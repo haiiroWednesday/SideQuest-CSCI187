@@ -557,7 +557,8 @@ export function DiscoverView({
         {shows('events') && <>
         <div className={`sq-board${flip ? ' sq-flipmode' : ''}`}>
           <section inert={modal || undefined} className="sq-results" aria-labelledby="sq-events-heading">
-            <h2 id="sq-events-heading" ref={resultsHeading} tabIndex={-1} className="sq-visually-hidden">{screen.headingText}</h2>
+            <h2 id="sq-events-heading" ref={resultsHeading} tabIndex={-1} className="sq-visually-hidden"
+              aria-live="polite" aria-atomic="true">{screen.headingText}</h2>
             {layoutSwitcher && (
               <div className="sq-layout-switch"><span>Open an event as</span>
                 <div role="group" aria-label="How events open">
