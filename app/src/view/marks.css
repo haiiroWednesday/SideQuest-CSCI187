@@ -265,3 +265,17 @@
 .sq-busy-tag { flex: none; box-sizing: border-box; width: 62px; margin-right: 6px; padding: 3px 0; border-radius: 3px; text-align: center;
   background: #cdc2b5; color: #2b2622; font: 700 12px/1.2 var(--font-sans); letter-spacing: .02em; }
 .sq-busy-tag.sq-google-tag { background: #4285f4; color: #fff; }
+
+/* My Schedule's day circles (Nov 30, Cyn): today is maroon with cream lettering, as on Discover (the gold and
+   near-black today was a leftover), and the circle is sized for its own lettering, month included, so nothing
+   reaches the rim on a phone or a laptop. */
+:root[data-quiet] .sq-trail .sqm-dayblock.sq-today .sq-bubble { background: var(--sq-red-deep, #751728) !important; color: #fffaf2 !important; }
+:root[data-quiet] .sq-trail .sqm-dayhead .sq-bubble { width: 56px; height: 56px; row-gap: 0; }
+:root[data-quiet] .sq-trail .sqm-dayhead .sq-bubble small { font-size: 8.5px !important; }
+:root[data-quiet] .sq-trail .sqm-dayhead .sq-bubble b { font-size: 22px !important; }
+:root[data-quiet] .sq-trail .sqm-dayhead .sq-bubble .sq-bubble-month { font-size: 8px !important; margin-top: 1px; }
+@media (min-width: 761px) {
+  :root[data-quiet] .sq-trail .sqm-dayhead .sq-bubble { width: 62px; height: 62px; }
+  :root[data-quiet] .sq-trail .sqm-dayhead .sq-bubble small { font-size: 10px !important; }
+  :root[data-quiet] .sq-trail .sqm-dayhead .sq-bubble b { font-size: 26px !important; }
+}

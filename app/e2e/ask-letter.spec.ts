@@ -36,6 +36,21 @@ for (const [width, height] of [[390, 844], [1280, 900]] as const) {
       await card.scrollIntoViewIfNeeded()
       await page.waitForTimeout(400)
       await card.screenshot({ path: info.outputPath(`ask-letter-${width}-resting.png`) })
+      // Only the letter is torn (Nov 30): the ASK · AI strip keeps straight edges, so its top and bottom rows are
+      // solid maroon all the way across instead of being bitten by the tear.
+      const stub = card.locator('.sq-ai-stub')
+      const s = (await stub.boundingBox())!
+      for (const y of [s.y + 1, s.y + s.height - 2]) {
+        const png = await page.screenshot({ clip: { x: s.x + 4, y, width: s.width - 10, height: 1 } })
+        const maroon = await page.evaluate(async b64 => {
+          const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode()
+          const c = document.createElement('canvas'); c.width = img.width; c.height = img.height
+          const g = c.getContext('2d')!; g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data
+          let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 90 && d[i] < 150 && d[i + 1] < 50 && d[i + 2] < 70) n++
+          return n / (d.length / 4)
+        }, png.toString('base64'))
+        expect(maroon, 'the strip edge is bitten by the torn paper').toBeGreaterThan(0.95)
+      }
       const b = (await box.boundingBox())!
       expect(b.height).toBeGreaterThanOrEqual(44)
       await box.fill('something creative next week')
