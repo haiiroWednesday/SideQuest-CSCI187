@@ -336,6 +336,13 @@ body.embed .pills button{min-height:40px;padding:0 12px;font-size:15px}
 .me.pretend .me-arrow .fill{fill:#f2d48a}
 .me-tag{display:none;position:absolute;left:0;top:24px;transform:translateX(-50%);padding:3px 8px 4px;background:#fffaf2;border:1.5px dashed #a32035;color:#a32035;font:700 12.5px/1.25 var(--font-sans,system-ui);white-space:nowrap}
 .me.pretend .me-tag{display:block}
+/* Dec 1, Cyn: a building's card hid "Walk there" and "Walk from here" below its hours and events, so they took a
+   scroll every time. The two buttons stay pinned at the bottom of the card while the rest scrolls under them,
+   and on a phone the open card's sheet is taller, so more of the card shows at once. (overflow:clip keeps the
+   rounded corners without making the card its own scroll box, which would stop the buttons from pinning.) */
+.sticker{overflow:clip}
+.sticker .tk-body>.actions{position:sticky;bottom:-36px;z-index:2;margin:18px -22px -22px;padding:12px 22px 14px;background:var(--sq-ticket-bg);border-top:1.5px dashed var(--sq-rule-strong);box-shadow:0 -8px 12px -10px rgba(117,23,40,.25)}
+@media (max-width:899px){.side.ticket{max-height:66%}.sticker .tk-body>.actions{bottom:-26px;margin:16px -16px -18px;padding:10px 16px 12px}}
 </style>
 </head>
 <body>
@@ -675,7 +682,7 @@ const S={quest:null,meet:{a:null,b:null,top:[]},sel:null,start:null,run:null,rou
 const phone=()=>innerWidth<900;
 const campBB=bbox(D.camp);
 const coreBB=bbox(D.places.filter(p=>p.grid&&/^[A-E][2-9]$/.test(p.grid)).flatMap(p=>p.bb));
-function pad(){const tk=phone()&&(S.sel||S.quest||S.meet.top.length);const bar=S.start||LAB.meet;const t=phone()?(tk?(bar?140:84):(bar?206:144)):(bar?190:128);return{l:24,r:phone()?24:76,t,b:phone()?(side.classList.contains('open')?Math.min(H*.6,side.offsetHeight)+10:24):30};}
+function pad(){const tk=phone()&&(S.sel||S.quest||S.meet.top.length);const bar=S.start||LAB.meet;const t=phone()?(tk?(bar?140:84):(bar?206:144)):(bar?190:128);return{l:24,r:phone()?24:76,t,b:phone()?(side.classList.contains('open')?Math.min(H*.78,side.offsetHeight)+10:24):30};}
 function fitBox(bb,maxS,animate){const p=pad(),r=ROT.to,co=Math.cos(r),si=Math.sin(r);
   // The box as it will stand on screen once the map has turned: the extent of its four turned corners.
   const hx=(bb[2]-bb[0])/20,hy=(bb[3]-bb[1])/20,w=2*(Math.abs(hx*co)+Math.abs(hy*si)),h=2*(Math.abs(hx*si)+Math.abs(hy*co));
