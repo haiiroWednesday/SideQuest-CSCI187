@@ -4,6 +4,10 @@ const PREFIX = 'da2f880c-2a83-8d1a-8c05-'
 export const CAMPUS_CALENDAR_SOURCE_LABEL = '\nCalendar: '
 const EMBED = 'https://calendar.google.com/calendar/embed'
 const ATHLETICS = 'https://santaclarabroncos.com'
+const PRESENTS = 'https://scupresents.scu.edu'
+const LUMA = 'https://luma.com'
+/** Campus Recreation's two fitness schedule pages, exactly. */
+const FITNESS_PAGES = new Set(['https://www.scu.edu/recreation/fitness/fitnessclassschedule/', 'https://www.scu.edu/recreation/fitness/finalsfitnessclassschedule/'])
 
 /** 48 bits of a SHA-256 hex digest, so the same occurrence keeps the same ID between reads. */
 export function campusCalendarId(digestHex: string): string {
@@ -27,10 +31,20 @@ export function parseCampusCalendarSource(value: string): string | null {
       && new Set(keys).size === keys.length
     return game ? url.href : null
   }
-  if (url.origin + url.pathname !== EMBED || url.username || url.password || url.hash) return null
+  if (url.username || url.password || url.hash) return null
+  // One show's box-office page, a club's Luma page, or a fitness schedule page: a fixed path and no query.
+  if (!url.search && url.origin === PRESENTS && /^\/event\/[a-z0-9-]{1,120}$/.test(url.pathname)) return url.href
+  if (!url.search && url.origin === LUMA && /^\/[a-z0-9-]{2,60}$/.test(url.pathname)) return url.href
+  if (!url.search && FITNESS_PAGES.has(url.href)) return url.href
+  if (url.origin + url.pathname !== EMBED) return null
   const src = url.searchParams.get('src') ?? ''
   return /^[A-Za-z0-9._-]{1,180}@(?:group|resource)\.calendar\.google\.com$/.test(src) ? url.href : null
 }
 
 /** What the link under a calendar listing is called. */
-export const campusCalendarSourceName = (href: string) => href.startsWith(`${ATHLETICS}/`) ? 'Bronco Athletics game page' : 'Club calendar'
+export const campusCalendarSourceName = (href: string) =>
+  href.startsWith(`${ATHLETICS}/`) ? 'Bronco Athletics game page'
+    : href.startsWith(`${PRESENTS}/`) ? 'SCU Presents tickets'
+      : FITNESS_PAGES.has(href) ? 'Campus Recreation fitness schedule'
+        : href.startsWith(`${LUMA}/`) ? 'Club page on Luma'
+          : 'Club calendar'
