@@ -42,6 +42,7 @@ export const GOOGLE_OFF: GoogleStatus = {
 export function googleReturnMessage(hash: string): string | null {
   switch (hash.replace(/^#/, '')) {
     case 'google/connected': return 'Google Calendar is connected.'
+    case 'google/read': return 'Your busy times from Google are ready.'
     case 'google/declined': return 'Google was not connected. Nothing was shared.'
     case 'google/failed': return 'That didn\'t work. Try connecting again.'
     case 'google/off': return 'Google Calendar is not turned on for SideQuest yet.'
@@ -82,6 +83,15 @@ export function createGoogleClient(session: SessionTokenProvider, fetchImpl: Fet
     async connectUrl(withExport: boolean): Promise<string> {
       const { authorizeUrl } = await post<{ authorizeUrl: string }>('/api/google/calendar/connect', { export: withExport })
       return consentAddress(authorizeUrl)
+    },
+    /** Without an account: Google's consent address for a one-time read of [from, to]. */
+    async guestReadUrl(from: string, to: string): Promise<string> {
+      const { authorizeUrl } = await post<{ authorizeUrl: string }>('/api/google/calendar/guest/connect', { from, to }, false)
+      return consentAddress(authorizeUrl)
+    },
+    /** The blocks of a finished one-time read. The server hands them over once, then forgets them. */
+    async guestPickup(): Promise<BusyBlock[]> {
+      return (await post<{ blocks: BusyBlock[] }>('/api/google/calendar/guest/pickup', {}, false)).blocks
     },
     async importBusy(from: string, to: string): Promise<BusyBlock[]> {
       return (await post<{ blocks: BusyBlock[] }>('/api/google/calendar/import', { from, to })).blocks

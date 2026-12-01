@@ -327,3 +327,53 @@ describe('disconnect', () => {
     expect(s.connections.rows.size).toBe(0)
   })
 })
+
+describe('one-time read without an account', () => {
+  const read = (s: ReturnType<typeof setup>) => {
+    const url = new URL(s.service.beginGuest('2026-11-24', '2026-11-30'))
+    return { state: url.searchParams.get('state')!, url }
+  }
+  const busyReply = () => json({ calendars: { primary: { busy: [{ start: '2026-11-25T18:00:00Z', end: '2026-11-25T19:00:00Z' }] } } })
+
+  it('asks for free/busy only, online access, with PKCE', () => {
+    const { url } = read(setup())
+    expect(url.searchParams.get('scope')).toBe(SCOPE_FREEBUSY)
+    expect(url.searchParams.get('access_type')).toBe('online')
+    expect(url.searchParams.get('code_challenge_method')).toBe('S256')
+    expect(url.searchParams.has('include_granted_scopes')).toBe(false)
+  })
+
+  it('keeps guest and account states apart, and uses each once', async () => {
+    const s = setup({ 'POST https://www.googleapis.com/calendar/v3/freeBusy': busyReply, 'https://oauth2.googleapis.com/revoke': () => new Response(null) })
+    const { state } = read(s)
+    expect(await s.service.finish(new URLSearchParams({ state, code: 'c' }))).toBe('google/failed')
+    const second = read(s)
+    const done = await s.service.finishGuest(new URLSearchParams({ state: second.state, code: 'c' }))
+    expect(done?.hash).toBe('google/read')
+    // Used once: a second return is no longer a guest read, and the account path turns it away.
+    expect(await s.service.finishGuest(new URLSearchParams({ state: second.state, code: 'c' }))).toBeNull()
+    expect(await s.service.finish(new URLSearchParams({ state: second.state, code: 'c' }))).toBe('google/failed')
+    const accountState = new URL(s.service.begin(user, false, session)).searchParams.get('state')!
+    expect(await s.service.finishGuest(new URLSearchParams({ state: accountState, code: 'c' }))).toBeNull()
+    expect(s.service.takePickup(done!.pickup!)).toEqual([{ date: '2026-11-25', start: '10:00', end: '11:00' }])
+    expect(s.service.takePickup(done!.pickup!)).toBeNull()
+    expect(s.connections.rows.size).toBe(0)
+  })
+
+  it('revokes the token even when Google fails to read, and stores nothing', async () => {
+    const s = setup({ 'POST https://www.googleapis.com/calendar/v3/freeBusy': () => json({}, 500), 'https://oauth2.googleapis.com/revoke': () => new Response(null) })
+    const { state } = read(s)
+    expect(await s.service.finishGuest(new URLSearchParams({ state, code: 'c' }))).toEqual({ hash: 'google/failed' })
+    expect(s.google.calls.filter(c => c.url.endsWith('/revoke'))).toHaveLength(1)
+    expect(s.connections.rows.size).toBe(0)
+  })
+
+  it('lets a declined consent and an unused slip lapse', async () => {
+    const s = setup({ 'POST https://www.googleapis.com/calendar/v3/freeBusy': busyReply, 'https://oauth2.googleapis.com/revoke': () => new Response(null) })
+    expect(await s.service.finishGuest(new URLSearchParams({ state: read(s).state, error: 'access_denied' }))).toEqual({ hash: 'google/declined' })
+    expect(s.google.calls).toHaveLength(0)
+    const done = await s.service.finishGuest(new URLSearchParams({ state: read(s).state, code: 'c' }))
+    s.tick(5 * 60_000 + 1)
+    expect(s.service.takePickup(done!.pickup!)).toBeNull()
+  })
+})

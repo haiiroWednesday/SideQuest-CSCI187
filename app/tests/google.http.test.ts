@@ -209,3 +209,56 @@ describe('Google HTTP routes', () => {
     expect(checks).toBeLessThanOrEqual(120)
   })
 })
+
+describe('Google Calendar without an account (one-time read)', () => {
+  const week = { from: '2026-11-24', to: '2026-11-30' }
+  async function consent(s: Awaited<ReturnType<typeof start>>) {
+    const connect = await s.post('/api/google/calendar/guest/connect', week, { token: null })
+    expect(connect.status).toBe(200)
+    const url = new URL((await connect.json()).authorizeUrl)
+    expect(url.searchParams.get('scope')).toBe(SCOPE_FREEBUSY)
+    expect(url.searchParams.get('access_type')).toBe('online')
+    return fetch_(`${s.base}/api/google/calendar/callback?state=${url.searchParams.get('state')}&code=good-code`)
+  }
+
+  it('reads one week, revokes the token at once, and hands the blocks over once through an httpOnly slip', async () => {
+    const s = await start(true)
+    const back = await consent(s)
+    expect(back.headers.get('location')).toBe('/#google/read')
+    const cookie = back.headers.get('set-cookie')!
+    expect(cookie).toMatch(/^sq_gpick=[A-Za-z0-9_-]{43}; Path=\/api\/google\/calendar\/guest; Max-Age=300; HttpOnly; SameSite=Lax; Secure$/)
+    expect(s.googleCalls.filter(u => u.endsWith('/revoke'))).toHaveLength(1)
+    // Nothing is kept for an account: no connection, no saved busy rows.
+    expect(s.connections.rows.size).toBe(0)
+    expect(s.busyRows).toHaveLength(0)
+    const slip = cookie.split(';')[0]
+    const pick = () => fetch_(s.base + '/api/google/calendar/guest/pickup', {
+      method: 'POST', headers: { Origin: s.base, 'Content-Type': 'application/json', Cookie: slip }, body: '{}',
+    })
+    const first = await pick()
+    const text = await first.text()
+    expect(JSON.parse(text)).toEqual({ blocks: [{ date: '2026-11-25', start: '10:00', end: '11:00' }] })
+    expect(text).not.toContain(ACCESS)
+    expect(first.headers.get('set-cookie')).toContain('Max-Age=0')
+    const again = await pick()
+    expect(again.status).toBe(404)
+    expect((await again.json()).code).toBe('nothing')
+  })
+
+  it('needs a same-origin page and a real slip', async () => {
+    const s = await start(true)
+    const foreign = await s.post('/api/google/calendar/guest/connect', week, { token: null, origin: 'https://evil.example' })
+    expect(foreign.status).toBe(403)
+    const none = await s.post('/api/google/calendar/guest/pickup', {}, { token: null })
+    expect(none.status).toBe(404)
+    const tooLong = await s.post('/api/google/calendar/guest/connect', { from: '2026-11-24', to: '2026-12-20' }, { token: null })
+    expect(tooLong.status).toBe(400)
+    expect(s.googleCalls).toHaveLength(0)
+  })
+
+  it('stays off with the rest of Google Calendar', async () => {
+    const s = await start(false)
+    const connect = await s.post('/api/google/calendar/guest/connect', week, { token: null })
+    expect((await connect.json()).code).toBe('not_enabled')
+  })
+})

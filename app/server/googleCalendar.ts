@@ -4,6 +4,8 @@
 // stay on this server, sealed with AES-256-GCM; the browser only ever sees
 // "connected" or not. Import reads free/busy (start and end, never titles).
 // Export writes a plan to Google only after the person turns it on.
+// Without an account, Google is a one-time read: the server reads one week of
+// free/busy, revokes the token at once and holds the blocks for a single pickup.
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import {
@@ -19,6 +21,7 @@ const TOKEN = 'https://oauth2.googleapis.com/token'
 const REVOKE = 'https://oauth2.googleapis.com/revoke'
 const CALENDAR = 'https://www.googleapis.com/calendar/v3'
 const PENDING_MS = 10 * 60_000
+const PICKUP_MS = 5 * 60_000
 const MAX_IMPORT_DAYS = 14
 const PLAN_ID = /^[A-Za-z0-9_-]{1,80}$/
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -117,6 +120,8 @@ export function calendarConfigFromEnv(env: Readonly<Record<string, unknown>>): C
 }
 
 type Pending = { userId: string; sealedSession: string; verifier: string; scopes: string[]; exportEnabled: boolean; until: number }
+/** A one-time read for someone without an account: the week to read, nothing else. */
+type GuestPending = { from: string; to: string; verifier: string; until: number }
 
 export type CalendarDeps = {
   config: CalendarConfig | null
@@ -132,6 +137,8 @@ export function createGoogleCalendarService(deps: CalendarDeps) {
   const clock = deps.clock ?? Date.now
   const http = withDeadline(deps.fetch ?? ((input, init) => fetch(input, init)))
   const pending = new Map<string, Pending>()
+  const guestPending = new Map<string, GuestPending>()
+  const pickups = new Map<string, { blocks: BusyBlock[]; until: number }>()
   const config = deps.config
   // Serialize connection mutations by account. Provider responses may arrive
   // after another request starts, but never after a later queued disconnect.
@@ -213,8 +220,116 @@ export function createGoogleCalendarService(deps: CalendarDeps) {
     })
   }
 
+  /** Free/busy for [from, to] from the primary calendar, as same-day campus blocks. Never titles. */
+  async function readBusy(token: string, from: string, to: string, keptNote: string): Promise<BusyBlock[]> {
+    const response = await google(token, 'POST', '/freeBusy', {
+      timeMin: new Date(campusMidnight(from)).toISOString(),
+      timeMax: new Date(campusMidnight(addDays(to, 1))).toISOString(),
+      timeZone: CAMPUS_TIME_ZONE,
+      items: [{ id: 'primary' }],
+    })
+    if (response.status === 401) throw new GoogleHttpError(409, 'Reconnect Google to keep going.', 'reconnect')
+    if (!response.ok) throw new GoogleHttpError(502, 'Google did not answer. Try again.')
+    const data = await response.json() as { calendars?: Record<string, { busy?: { start: string; end: string }[]; errors?: unknown[] }> }
+    const primary = data.calendars?.primary
+    if (primary?.errors?.length || !Array.isArray(primary?.busy) || primary.busy.length > 500 ||
+      !primary.busy.every(interval => interval && typeof interval.start === 'string' &&
+        typeof interval.end === 'string' && Date.parse(interval.start) < Date.parse(interval.end))) {
+      throw new GoogleHttpError(502, 'Google did not return a complete busy-time list. Try again.')
+    }
+    try {
+      return busyToBlocks(primary.busy, from, to)
+    } catch (error) {
+      if (!(error instanceof UnrepresentableBusyTimeError)) throw error
+      throw new GoogleHttpError(422, error.message + keptNote, 'unrepresentable_busy_time')
+    }
+  }
+  function validWeek(from: string, to: string) {
+    if (!isIsoDate(from) || !isIsoDate(to) || to < from || to > addDays(from, MAX_IMPORT_DAYS - 1)) {
+      throw new GoogleHttpError(400, 'Pick up to two weeks to bring in.')
+    }
+  }
+  function sweep(now: number) {
+    for (const [key, row] of guestPending) if (row.until <= now) guestPending.delete(key)
+    for (const [key, row] of pickups) if (row.until <= now) pickups.delete(key)
+  }
+
   return {
     enabled: config !== null,
+
+    /** Starts a one-time read for someone without an account: free/busy only, no refresh token. */
+    beginGuest(from: string, to: string): string {
+      const cfg = need()
+      validWeek(from, to)
+      const now = clock()
+      sweep(now)
+      if (guestPending.size > 5000) throw new GoogleHttpError(429, 'Too many requests. Try again in a minute.')
+      const state = b64url(randomBytes(32))
+      const verifier = b64url(randomBytes(48))
+      guestPending.set(state, { from, to, verifier, until: now + PENDING_MS })
+      const url = new URL(AUTHORIZE)
+      url.search = new URLSearchParams({
+        client_id: cfg.clientId,
+        redirect_uri: cfg.redirectUri,
+        response_type: 'code',
+        scope: SCOPE_FREEBUSY,
+        state,
+        code_challenge: b64url(createHash('sha256').update(verifier).digest()),
+        code_challenge_method: 'S256',
+        access_type: 'online',
+        prompt: 'select_account',
+      }).toString()
+      return url.toString()
+    },
+
+    /** Google's return for a one-time read. Null when the state is not a guest read.
+     *  Reads the week, revokes the token, and keeps the blocks for one pickup. */
+    async finishGuest(query: URLSearchParams): Promise<{ hash: string; pickup?: string } | null> {
+      const cfg = need()
+      const state = query.get('state') ?? ''
+      const row = guestPending.get(state)
+      if (!row) return null
+      guestPending.delete(state) // single use
+      if (row.until <= clock()) return { hash: 'google/failed' }
+      if (query.get('error')) return { hash: 'google/declined' }
+      const code = query.get('code')
+      if (!code || code.length > 2048) return { hash: 'google/failed' }
+      let access = ''
+      try {
+        const data = await tokenRequest({
+          grant_type: 'authorization_code', code, code_verifier: row.verifier,
+          client_id: cfg.clientId, client_secret: cfg.clientSecret, redirect_uri: cfg.redirectUri,
+        })
+        access = String(data.access_token ?? '')
+        if (!access || !String(data.scope ?? '').split(/\s+/).includes(SCOPE_FREEBUSY)) return { hash: 'google/declined' }
+        const blocks = await readBusy(access, row.from, row.to, '')
+        const now = clock()
+        sweep(now)
+        if (pickups.size > 5000) return { hash: 'google/failed' }
+        const pickup = b64url(randomBytes(32))
+        pickups.set(pickup, { blocks, until: now + PICKUP_MS })
+        return { hash: 'google/read', pickup }
+      } catch {
+        return { hash: 'google/failed' }
+      } finally {
+        // Nothing is kept: the access token is revoked whether the read worked or not.
+        if (access) await http(REVOKE, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ token: access }).toString(),
+        }).catch(() => undefined)
+      }
+    },
+
+    /** The blocks of one finished guest read, once. */
+    takePickup(id: string): BusyBlock[] | null {
+      const row = pickups.get(id)
+      pickups.delete(id)
+      return row && row.until > clock() ? row.blocks : null
+    },
+
+    /** Pickup cookies are Secure whenever Google returns to an https address. */
+    secureCookies: Boolean(config?.redirectUri.startsWith('https:')),
 
     async status(userId: string | null) {
       if (!config) return { enabled: false, connected: false, exportEnabled: false }
@@ -302,33 +417,10 @@ export function createGoogleCalendarService(deps: CalendarDeps) {
       return serial(userId, async () => {
         need()
         if (!await active(userId, sessionToken)) throw new GoogleHttpError(401, 'Sign in to SideQuest first.', 'signed_out')
-        if (!isIsoDate(from) || !isIsoDate(to) || to < from || to > addDays(from, MAX_IMPORT_DAYS - 1)) {
-          throw new GoogleHttpError(400, 'Pick up to two weeks to bring in.')
-        }
+        validWeek(from, to)
         if (!deps.busy) throw new GoogleHttpError(503, 'Saved busy time is not enabled.', NOT_ENABLED)
         const { token } = await accessToken(userId)
-        const response = await google(token, 'POST', '/freeBusy', {
-          timeMin: new Date(campusMidnight(from)).toISOString(),
-          timeMax: new Date(campusMidnight(addDays(to, 1))).toISOString(),
-          timeZone: CAMPUS_TIME_ZONE,
-          items: [{ id: 'primary' }],
-        })
-        if (response.status === 401) throw new GoogleHttpError(409, 'Reconnect Google to keep going.', 'reconnect')
-        if (!response.ok) throw new GoogleHttpError(502, 'Google did not answer. Try again.')
-        const data = await response.json() as { calendars?: Record<string, { busy?: { start: string; end: string }[]; errors?: unknown[] }> }
-        const primary = data.calendars?.primary
-        if (primary?.errors?.length || !Array.isArray(primary?.busy) || primary.busy.length > 500 ||
-          !primary.busy.every(interval => interval && typeof interval.start === 'string' &&
-            typeof interval.end === 'string' && Date.parse(interval.start) < Date.parse(interval.end))) {
-          throw new GoogleHttpError(502, 'Google did not return a complete busy-time list. Try again.')
-        }
-        let blocks: BusyBlock[]
-        try {
-          blocks = busyToBlocks(primary.busy, from, to)
-        } catch (error) {
-          if (!(error instanceof UnrepresentableBusyTimeError)) throw error
-          throw new GoogleHttpError(422, error.message + ' Your previous import was kept.', 'unrepresentable_busy_time')
-        }
+        const blocks = await readBusy(token, from, to, ' Your previous import was kept.')
         if (!await active(userId, sessionToken)) throw new GoogleHttpError(401, 'Sign in to SideQuest first.', 'signed_out')
         await deps.busy.replace(sessionToken, from, to, blocks)
         return blocks
@@ -441,6 +533,18 @@ function planChangeFrom(data: Record<string, unknown>): PlanChange {
   return { action: 'upsert', planId, event: { title, date: e.date, start: e.start, end: e.end, ...(location ? { location } : {}) } }
 }
 
+const PICKUP_COOKIE = 'sq_gpick'
+const PICKUP_PATH = '/api/google/calendar/guest'
+/** The one-time pickup slip: httpOnly, so page scripts never see it, and only sent to the guest routes. */
+export function pickupCookie(id: string, secure: boolean, maxAgeSeconds = PICKUP_MS / 1000): string {
+  return `${PICKUP_COOKIE}=${id}; Path=${PICKUP_PATH}; Max-Age=${maxAgeSeconds}; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`
+}
+function pickupFrom(req: IncomingMessage): string | null {
+  const found = (req.headers.cookie ?? '').split(';').map(part => part.trim().split('='))
+    .find(([name]) => name === PICKUP_COOKIE)?.[1]
+  return found && /^[A-Za-z0-9_-]{43}$/.test(found) ? found : null
+}
+
 /** HTTP routes under /api/google/calendar and /api/google/status. */
 export function createGoogleCalendarApi(
   service: GoogleCalendarService,
@@ -448,6 +552,8 @@ export function createGoogleCalendarApi(
   clock: () => number = Date.now,
 ) {
   const limit = createRateLimiter(30, 60_000, clock)
+  // Guest reads carry no account, so they share one budget; consent and Google itself also throttle.
+  const guestLimit = createRateLimiter(120, 60_000, clock)
   async function who(req: IncomingMessage): Promise<{ userId: string; session: string }> {
     const session = bearer(req)
     const found = session && identity ? await identity.verify(session).catch(() => null) : null
@@ -465,6 +571,11 @@ export function createGoogleCalendarApi(
       // so the one-time state carries who started it.
       if (req.method !== 'GET') { sendJson(res, 405, { error: 'Use GET.' }); return true }
       if (!service.enabled) { redirectHome(res, 'google/off'); return true }
+      const guest = await service.finishGuest(url.searchParams)
+      if (guest) {
+        redirectHome(res, guest.hash, guest.pickup ? { 'Set-Cookie': pickupCookie(guest.pickup, service.secureCookies) } : {})
+        return true
+      }
       redirectHome(res, await service.finish(url.searchParams))
       return true
     }
@@ -473,6 +584,21 @@ export function createGoogleCalendarApi(
       if (!service.enabled) throw new GoogleHttpError(503, 'Google Calendar is not enabled.', NOT_ENABLED)
       if (req.method !== 'POST') throw new GoogleHttpError(405, 'Use POST.')
       requireSameOrigin(req)
+      if (path.startsWith(PICKUP_PATH + '/')) {
+        // Without an account: a one-time read of one week, never stored.
+        guestLimit('guest')
+        if (path === PICKUP_PATH + '/connect') {
+          const data = await readJson(req)
+          sendJson(res, 200, { authorizeUrl: service.beginGuest(String(data.from), String(data.to)) })
+        } else if (path === PICKUP_PATH + '/pickup') {
+          const id = pickupFrom(req)
+          const blocks = id ? service.takePickup(id) : null
+          res.setHeader('Set-Cookie', pickupCookie('', service.secureCookies, 0))
+          if (!blocks) throw new GoogleHttpError(404, 'Nothing from Google to bring in yet. Allow access in the Google tab first.', 'nothing')
+          sendJson(res, 200, { blocks })
+        } else throw new GoogleHttpError(404, 'Not found.')
+        return true
+      }
       const me = await who(req)
       limit(me.userId)
       const data = await readJson(req)
