@@ -1,0 +1,872 @@
+{
+  "purpose": "New exploratory evaluation, separate from 34 development cases; not random or independently double-labelled. Descriptions paraphrased; host fields where source context supports them. Includes virtual and historical listings solely for classification, not ingestion.",
+  "commits": [
+    "0535109b60b6e2733024983157236551bb889f5f",
+    "ca7f5e0cf3320d32e1bc9b2a275ed996c232ab84",
+    "c7ebb970ac8fe23aae9e39c7b28317d59b5553b6"
+  ],
+  "records": [
+    {
+      "source": "https://libguides.scu.edu/workshops/current",
+      "group": "library",
+      "title": "Find it @ SCU Libraries - Libkey and other new library resources",
+      "hostName": "University Library",
+      "location": "Zoom",
+      "description": "Learn to locate articles and use a library discovery tool.",
+      "acceptable": [
+        "learning"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://libguides.scu.edu/workshops/current",
+      "group": "library",
+      "title": "AI-powered tools to help with your searching",
+      "hostName": "University Library",
+      "location": "Zoom",
+      "description": "Workshop about AI tools for scholarly research.",
+      "acceptable": [
+        "learning"
+      ],
+      "predictions": [
+        "other",
+        "learning",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://libguides.scu.edu/workshops/current",
+      "group": "library",
+      "title": "What can the Library do for me as a Graduate student?",
+      "hostName": "University Library",
+      "location": "Zoom",
+      "description": "Orientation workshop on research and coursework resources.",
+      "acceptable": [
+        "learning"
+      ],
+      "predictions": [
+        "other",
+        "learning",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://libguides.scu.edu/workshops/current",
+      "group": "library",
+      "title": "New Faculty Research Lifecycle Workshop",
+      "hostName": "University Library and Sponsored Projects",
+      "location": "Zoom",
+      "description": "Research services for faculty.",
+      "acceptable": [
+        "learning"
+      ],
+      "predictions": [
+        "learning",
+        "learning",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://libguides.scu.edu/workshops/current",
+      "group": "library",
+      "title": "Manage your Research Presence Online",
+      "hostName": "University Library",
+      "location": "Zoom",
+      "description": "Workshop on scholarly profiles and publishing identity.",
+      "acceptable": [
+        "learning"
+      ],
+      "predictions": [
+        "learning",
+        "learning",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://libguides.scu.edu/workshops/current",
+      "group": "library",
+      "title": "Publishing Your Academic Book: Dos, Don’ts, Whats, Whys",
+      "hostName": "University Library",
+      "location": "Online",
+      "description": "Practical introduction to academic book publishing.",
+      "acceptable": [
+        "learning"
+      ],
+      "predictions": [
+        "learning",
+        "learning",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/wellness/events/",
+      "group": "wellness",
+      "title": "On Wednesdays, We Wear Purple",
+      "hostName": "Wellness Center",
+      "location": "Outside the Learning Commons",
+      "description": "Domestic violence awareness and survivor support activity.",
+      "acceptable": [
+        "wellness",
+        "service"
+      ],
+      "predictions": [
+        "wellness",
+        "wellness",
+        "wellness"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/wellness/events/",
+      "group": "wellness",
+      "title": "Engaging Healthy Masculinity",
+      "hostName": "Wellness Center",
+      "location": "Nobili Dining",
+      "description": "Panel about relationships and preventing harmful behavior.",
+      "acceptable": [
+        "wellness",
+        "learning",
+        "service"
+      ],
+      "predictions": [
+        "wellness",
+        "wellness",
+        "wellness"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/wellness/events/",
+      "group": "wellness",
+      "title": "Honoring All Voices & Experiences of Domestic Violence",
+      "hostName": "Wellness Center",
+      "location": "Benson Parlors B & C",
+      "description": "Survivor recognition through an exhibit and reflection.",
+      "acceptable": [
+        "wellness",
+        "service",
+        "arts"
+      ],
+      "predictions": [
+        "wellness",
+        "arts",
+        "arts"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/wellness/events/",
+      "group": "wellness",
+      "title": "Healing Chalk Art",
+      "hostName": "Wellness Center",
+      "location": "Wellness Center",
+      "description": "Decompress and reflect through chalk art.",
+      "acceptable": [
+        "wellness",
+        "arts"
+      ],
+      "predictions": [
+        "arts",
+        "arts",
+        "arts"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/wellness/events/",
+      "group": "wellness",
+      "title": "Dating Violence 101 Workshop & Self-Defense Demo",
+      "hostName": "Wellness Center",
+      "location": "Finn Commons",
+      "description": "Relationship violence prevention, support and self-defense demonstration, with food.",
+      "acceptable": [
+        "wellness",
+        "learning"
+      ],
+      "predictions": [
+        "learning",
+        "learning",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/business/undergraduates/news/2026-2027/career-center-1016-issue.html",
+      "group": "career1",
+      "title": "Bloomberg 1:1 Coffee Chats (Invite Only)",
+      "hostName": "Career Center",
+      "location": "Locatelli / Career Center Office",
+      "description": "Recruiters discuss internships.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "social",
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/business/undergraduates/news/2026-2027/career-center-1016-issue.html",
+      "group": "career1",
+      "title": "Tesla Virtual Panel: (Vehicle) Supercharging Your Resume Workshop",
+      "hostName": "Career Center",
+      "location": "Virtual",
+      "description": "Hiring process and recruiting advice.",
+      "acceptable": [
+        "other",
+        "learning"
+      ],
+      "predictions": [
+        "learning",
+        "learning",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/business/undergraduates/news/2026-2027/career-center-1016-issue.html",
+      "group": "career1",
+      "title": "Interviewing Workshop",
+      "hostName": "Career Center",
+      "location": "Locatelli 2nd Floor",
+      "description": "Job interview preparation and recruitment advice.",
+      "acceptable": [
+        "other",
+        "learning"
+      ],
+      "predictions": [
+        "learning",
+        "learning",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/business/undergraduates/news/2026-2027/career-center-1016-issue.html",
+      "group": "career1",
+      "title": "ServiceNow Recruiting: Ask Me Anything",
+      "hostName": "SCU AI Collaborate Club, Tech Sales Network & Career Center",
+      "location": "Lucas 107",
+      "description": "Employer recruitment and job opportunities.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/business/undergraduates/news/2026-2027/career-center-1016-issue.html",
+      "group": "career1",
+      "title": "Career Advice Support Hour (CASH) for Business & Entrepreneurship - Week 5",
+      "hostName": "Career Center",
+      "location": "Lucas Hall Lobby",
+      "description": "Resume questions and interview preparation.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/business/undergraduates/news/2026-2027/career-center-1016-issue.html",
+      "group": "career1",
+      "title": "Executive Talk with John Nicoletti '03: Vice President @ Google",
+      "hostName": "Career Center",
+      "location": "Benson Center, Parlors B/C",
+      "description": "Executive discussion of sales, advertising and artificial intelligence.",
+      "acceptable": [
+        "learning",
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/business/undergraduates/news/2026-2027/career-center-1016-issue.html",
+      "group": "career1",
+      "title": "Elevate Your Sales Career with AI at Yelp",
+      "hostName": "Career Center",
+      "location": "Virtual",
+      "description": "Employer-hosted career event.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/business/undergraduates/news/2026-2027/career-center-1016-issue.html",
+      "group": "career1",
+      "title": "Circle Logistics Inc. - Virtual Job Fair",
+      "hostName": "Career Center",
+      "location": "Virtual",
+      "description": "Employer job fair.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/business/undergraduates/news/2026-2027/career-center-102-issue.html",
+      "group": "career2",
+      "title": "Cisco LIFT Program Coffee Chat",
+      "hostName": "Career Center",
+      "location": "Benson",
+      "description": "Finance internship and rotational program information, with pastries and coffee.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "social",
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/business/undergraduates/news/2026-2027/career-center-102-issue.html",
+      "group": "career2",
+      "title": "Barracuda Networks- Coffee Chat- All Majors",
+      "hostName": "Career Center",
+      "location": "Benson East Lobby",
+      "description": "Networking with employer about internship opportunities.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "social",
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/business/undergraduates/news/2026-2027/career-center-102-issue.html",
+      "group": "career2",
+      "title": "Northwestern Mutual Coffee Chat",
+      "hostName": "Career Center",
+      "location": "Benson",
+      "description": "Employer networking and job opportunities.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "social",
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/business/undergraduates/news/2026-2027/career-center-102-issue.html",
+      "group": "career2",
+      "title": "Connor Group Coffee Chat",
+      "hostName": "Career Center",
+      "location": "Benson East Lobby",
+      "description": "Learn about employer opportunities in finance and technology.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "social",
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/business/undergraduates/news/2026-2027/career-center-102-issue.html",
+      "group": "career2",
+      "title": "Jobscan: Optimize Your Job Search to Get More Interviews",
+      "hostName": "Career Center",
+      "location": "Virtual",
+      "description": "Resume optimization and job search tool demonstration.",
+      "acceptable": [
+        "other",
+        "learning"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/business/undergraduates/news/2026-2027/career-center-102-issue.html",
+      "group": "career2",
+      "title": "Finance Career Fair",
+      "hostName": "Career Center",
+      "location": "Locatelli 1st Floor",
+      "description": "Meet employers hiring for finance roles.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/business/undergraduates/news/2026-2027/career-center-102-issue.html",
+      "group": "career2",
+      "title": "Consulting Kickstart Virtual Series",
+      "hostName": "Career Center",
+      "location": "Virtual",
+      "description": "Employer-hosted consulting career session.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/business/undergraduates/news/2026-2027/career-center-102-issue.html",
+      "group": "career2",
+      "title": "2027 SF Fed Summer Internship Opportunities - INFO SESSION",
+      "hostName": "Career Center",
+      "location": "Virtual",
+      "description": "Internship information session.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/business/undergraduates/news/2026-2027/career-center-102-issue.html",
+      "group": "career2",
+      "title": "Ace the Interview: Proven Strategies for Success",
+      "hostName": "Career Center",
+      "location": "Virtual",
+      "description": "Employer-hosted interview preparation.",
+      "acceptable": [
+        "other",
+        "learning"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/email/engineering/graduate-programs/weekly-newsletters/f26-w1/",
+      "group": "engineering",
+      "title": "Unlocking the Power of Individual Stories for Innovation",
+      "hostName": "",
+      "location": "Zoom",
+      "description": "Guest speaker on personal stories and innovation.",
+      "acceptable": [
+        "learning"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/email/engineering/graduate-programs/weekly-newsletters/f26-w1/",
+      "group": "engineering",
+      "title": "Who Gets to Define a Good Life? AI, Inequality, and Human Agency in Indonesia",
+      "hostName": "Department of General Engineering and Department of Sociology",
+      "location": "Zoom",
+      "description": "Talk in the Digital Sociology Speaker Series.",
+      "acceptable": [
+        "learning"
+      ],
+      "predictions": [
+        "learning",
+        "learning",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/email/engineering/graduate-programs/weekly-newsletters/f26-w1/",
+      "group": "engineering",
+      "title": "Fall Grad Mixer",
+      "hostName": "Office for Multicultural Learning",
+      "location": "St. Ignatius Lawn",
+      "description": "Meet fellow graduate students with live music and refreshments.",
+      "acceptable": [
+        "social"
+      ],
+      "predictions": [
+        "social",
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/email/engineering/graduate-programs/weekly-newsletters/f26-w1/",
+      "group": "engineering",
+      "title": "Multicultural & First Gen in STEM Dinner",
+      "hostName": "Diversity & Inclusion Student Center",
+      "location": "CA Mission Room",
+      "description": "Dinner and celebration connecting students across disciplines.",
+      "acceptable": [
+        "social"
+      ],
+      "predictions": [
+        "learning",
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/email/engineering/graduate-programs/weekly-newsletters/f26-w1/",
+      "group": "engineering",
+      "title": "Market Street BBQ",
+      "hostName": "Office for Multicultural Learning",
+      "location": "823 Market Street",
+      "description": "Lawn games, music and a community meal.",
+      "acceptable": [
+        "social"
+      ],
+      "predictions": [
+        "other",
+        "arts",
+        "arts"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/email/engineering/graduate-programs/weekly-newsletters/f26-w1/",
+      "group": "engineering",
+      "title": "Inspector Planet Beach Clean Up in Santa Cruz",
+      "hostName": "Inspector Planet",
+      "location": "Santa Cruz Main Beach",
+      "description": "Community beach cleanup.",
+      "acceptable": [
+        "service"
+      ],
+      "predictions": [
+        "service",
+        "service",
+        "service"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/mission-and-ministry/jesuit-heritage-month-2026/",
+      "group": "mission",
+      "title": "Fireside Chat with the Jesuits",
+      "hostName": "",
+      "location": "Jesuit Community Residence",
+      "description": "Conversation about vocation and spiritual life with refreshments.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/mission-and-ministry/jesuit-heritage-month-2026/",
+      "group": "mission",
+      "title": "Agape Latte: Celebrating One Year of Capeltic on Campus!",
+      "hostName": "",
+      "location": "Nobili Dining Room",
+      "description": "Anniversary gathering about the cooperative with drinks and snacks.",
+      "acceptable": [
+        "social",
+        "learning",
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/mission-and-ministry/jesuit-heritage-month-2026/",
+      "group": "mission",
+      "title": "New Faculty & Staff Dinner",
+      "hostName": "",
+      "location": "Locatelli Center",
+      "description": "Welcome new colleagues with a communal meal.",
+      "acceptable": [
+        "social"
+      ],
+      "predictions": [
+        "social",
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/mission-and-ministry/jesuit-heritage-month-2026/",
+      "group": "mission",
+      "title": "Shakespeare, Mass Incarceration, and the Healing Power of Theater",
+      "hostName": "",
+      "location": "Williman Room | Benson",
+      "description": "Interactive talk and workshop about theater and incarceration.",
+      "acceptable": [
+        "learning",
+        "arts",
+        "service"
+      ],
+      "predictions": [
+        "arts",
+        "arts",
+        "arts"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/mission-and-ministry/jesuit-heritage-month-2026/",
+      "group": "mission",
+      "title": "The Red Mass",
+      "hostName": "School of Law and St. Thomas More Society of Santa Clara County",
+      "location": "Mission Church",
+      "description": "Religious service and award presentation.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/mission-and-ministry/jesuit-heritage-month-2026/",
+      "group": "mission",
+      "title": "Accompanying with Mission",
+      "hostName": "",
+      "location": "Williman Room | Benson",
+      "description": "Book presentation on Jesuit leadership; lunch available.",
+      "acceptable": [
+        "learning",
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "social",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/mission-and-ministry/jesuit-heritage-month-2026/",
+      "group": "mission",
+      "title": "Caminos al Bienestar Wellness Workshop",
+      "hostName": "Thriving Neighbors",
+      "location": "Nobili Dining Room",
+      "description": "Spanish-language workshop on well-being.",
+      "acceptable": [
+        "wellness",
+        "learning"
+      ],
+      "predictions": [
+        "learning",
+        "learning",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/mission-and-ministry/jesuit-heritage-month-2026/",
+      "group": "mission",
+      "title": "Why Don’t They Just Come Here the \"Right\" Way?",
+      "hostName": "",
+      "location": "Williman Room | Benson",
+      "description": "Immigrant community support through displays and advocacy.",
+      "acceptable": [
+        "service",
+        "learning"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/mission-and-ministry/jesuit-heritage-month-2026/",
+      "group": "mission",
+      "title": "Slices of Religious Life",
+      "hostName": "",
+      "location": "Nobili Dining Room",
+      "description": "Meet religious sisters, brothers and priests over pizza.",
+      "acceptable": [
+        "other",
+        "social"
+      ],
+      "predictions": [
+        "other",
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/mission-and-ministry/jesuit-heritage-month-2026/",
+      "group": "mission",
+      "title": "Search for What Matters",
+      "hostName": "",
+      "location": "Williman Room | Benson",
+      "description": "Vocational reflection luncheon.",
+      "acceptable": [
+        "other",
+        "social",
+        "wellness"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/mission-and-ministry/jesuit-heritage-month-2026/",
+      "group": "mission",
+      "title": "Youth Environmental Justice Community Organizing Exchange",
+      "hostName": "",
+      "location": "Williman Room | Benson",
+      "description": "Gathering of youth climate and justice groups.",
+      "acceptable": [
+        "service",
+        "learning"
+      ],
+      "predictions": [
+        "service",
+        "service",
+        "service"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/mission-and-ministry/jesuit-heritage-month-2026/",
+      "group": "mission",
+      "title": "Ignatian Family Teach-In for Justice Watch Party",
+      "hostName": "",
+      "location": "Center for Spirituality and Faith | Benson 105",
+      "description": "Catholic justice gathering with prayer and advocacy.",
+      "acceptable": [
+        "other",
+        "service",
+        "learning"
+      ],
+      "predictions": [
+        "social",
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/mission-and-ministry/jesuit-heritage-month-2026/",
+      "group": "mission",
+      "title": "Mass of Remembrance | UCA Salvadoran Martyrs",
+      "hostName": "",
+      "location": "Mission Church",
+      "description": "Commemorative religious service.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/belonging/camino-de-los-muertos/educational-sessions/",
+      "group": "culture",
+      "title": "The Art of the Catrina",
+      "hostName": "Office for Campus Climate and Belonging",
+      "location": "de Saisset Museum",
+      "description": "Presentation about a Day of the Dead tradition.",
+      "acceptable": [
+        "arts",
+        "learning"
+      ],
+      "predictions": [
+        "arts",
+        "arts",
+        "arts"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/belonging/camino-de-los-muertos/educational-sessions/",
+      "group": "culture",
+      "title": "Day of the Dead & the Power of Memory",
+      "hostName": "Office for Campus Climate and Belonging",
+      "location": "Nobili Dining Room",
+      "description": "Presentation on religious and cultural memory.",
+      "acceptable": [
+        "learning",
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/belonging/camino-de-los-muertos/educational-sessions/",
+      "group": "culture",
+      "title": "Dia de los Muertos Traditions and its connections with other Global/Spiritual traditions",
+      "hostName": "Office for Campus Climate and Belonging",
+      "location": "Nobili Dining Room",
+      "description": "Educational session on cultural and spiritual traditions.",
+      "acceptable": [
+        "learning",
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/belonging/camino-de-los-muertos/educational-sessions/",
+      "group": "culture",
+      "title": "Sugar Skull Making (in preparation for Camino de los Muertos)",
+      "hostName": "Office for Campus Climate and Belonging",
+      "location": "Shapell Lounge",
+      "description": "Hands-on cultural craft activity.",
+      "acceptable": [
+        "arts",
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/belonging/camino-de-los-muertos/educational-sessions/",
+      "group": "culture",
+      "title": "Reclaiming the Sacred: Place, Memory, and Resistance in Altar Making",
+      "hostName": "Office for Campus Climate and Belonging",
+      "location": "Nobili Dining Room",
+      "description": "Educational presentation about altar traditions.",
+      "acceptable": [
+        "learning",
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "learning"
+      ]
+    }
+  ]
+}

@@ -11,8 +11,10 @@ import './bring-in.css'
  *  screen. The reader (model/icsBusy.ts) and its tests stay, behind the same port Google Calendar uses. */
 export const CALENDAR_FILE_ON = false
 
-export function BringInBusy({ today, onAdd, children }: {
+export function BringInBusy({ today, onAdd, openAsk = 0, children }: {
   children?: React.ReactNode
+  /** Changes each time Account or setup asks to connect Google: open, and bring the panel into view. */
+  openAsk?: number
   /** The first of the 7 days, YYYY-MM-DD. */
   today: string
   /** Lays the kept stretches on the day bar in one change. Returns how many landed. */
@@ -33,6 +35,11 @@ export function BringInBusy({ today, onAdd, children }: {
 
   useEffect(() => { if (open) void aiSearchAvailable().then(setAi) }, [open])
   useEffect(() => () => stop.current?.(), [])
+  useEffect(() => {
+    if (!openAsk) return
+    setOpen(true)
+    requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }))
+  }, [openAsk, id])
 
   const show = (h: BusyHelp) => { setHelp(h); setTicked(new Set(h.proposals.flatMap((p, i) => p.suggested ? [i] : []))) }
   const read = async () => { setWorking(true); try { show(await busyFromWords(words, today, ai)) } finally { setWorking(false) } }

@@ -157,8 +157,26 @@ export function createSupabaseEventTable(client: SupabaseClient, warn: (message:
       if (error) throw error
       return data as unknown as EventRow
     },
-    // Shared editing is deliberately unavailable until an atomic create-and-bind
-    // transaction is approved. Never call a post-hoc key claim RPC, even if present.
+    // Shared key editing stays unavailable: never call a post-hoc key claim RPC, even if present.
+    // Owner editing below runs with the signed-in user's token. Postgres decides ownership:
+    // supabase/proposals/20261130000000_event_owner_edit_delete_REVIEW_ONLY.sql.
+    async updateOwned(id, changes) {
+      const schema = await freshSchema()
+      if (!schema) throw new Error('Could not verify the event database schema.')
+      const { data, error } = await events().update(changes).eq('id', id).select(eventColumns(schema)).maybeSingle()
+      if (error) throw error
+      return ((data as unknown) as EventRow | null) ?? null
+    },
+    async deleteOwned(id) {
+      const { data, error } = await events().delete().eq('id', id).select('id')
+      if (error) throw error
+      return Array.isArray(data) && data.length === 1
+    },
+    async selectOwnedIds() {
+      const { data, error } = await client.rpc('sidequest_my_event_ids')
+      if (error) throw error
+      return Array.isArray(data) ? data.filter((value): value is string => typeof value === 'string') : []
+    },
     async selectFromDate(date) {
       const data = await read(columns => events().select(columns).gte('event_date', date)
         .order('event_date').order('start_time').order('id'))
@@ -174,7 +192,8 @@ export function createSupabaseEventTable(client: SupabaseClient, warn: (message:
 // Build the shared catalog from app/.env.local (see app/.env.example).
 // Returns null when the variables are missing, so callers can show an honest
 // "catalog not configured" state rather than silently using fake data.
-function eventClientFromEnv(env: Readonly<Record<string, unknown>>): SupabaseClient | null {
+type EventClientOptions = { accessToken?: string; fetchImpl?: typeof fetch }
+function eventClientFromEnv(env: Readonly<Record<string, unknown>>, options: EventClientOptions = {}): SupabaseClient | null {
   const read = (name: string) => (typeof env[name] === 'string' ? (env[name] as string).trim() : '')
   const url = read('SUPABASE_URL')
   const key = read('SUPABASE_PUBLISHABLE_KEY')
@@ -184,17 +203,21 @@ function eventClientFromEnv(env: Readonly<Record<string, unknown>>): SupabaseCli
   if (!key.startsWith('sb_publishable_') && !legacyAnon) {
     throw new Error('Configure a publishable or legacy anonymous Supabase key. Privileged keys are not supported.')
   }
-  // No logins in this MVP: don't persist or refresh an auth session.
+  // Public reads use the publishable key. Verified writes get a fresh client carrying
+  // only the initiating user's token; no session is persisted or refreshed here.
   return createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: { fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.any([...(init?.signal ? [init.signal] : []), AbortSignal.timeout(15_000)]) }) },
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: {
+      ...(options.accessToken ? { headers: { Authorization: `Bearer ${options.accessToken}` } } : {}),
+      fetch: (input, init) => (options.fetchImpl ?? fetch)(input, { ...init, signal: AbortSignal.any([...(init?.signal ? [init.signal] : []), AbortSignal.timeout(15_000)]) }),
+    },
   })
 }
 
 export function createSupabaseEventCatalogFromEnv(
-  env: Readonly<Record<string, unknown>> = {},
+  env: Readonly<Record<string, unknown>> = {}, options: EventClientOptions = {},
 ): EventCatalogPort | null {
-  const client = eventClientFromEnv(env)
+  const client = eventClientFromEnv(env, options)
   return client ? createEventCatalog(createSupabaseEventTable(client)) : null
 }
 

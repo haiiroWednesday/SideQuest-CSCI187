@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { presentDiscover, toggleCategory } from '../src/controller/presentDiscover'
+import { categoryOfPlan } from '../src/controller/eventCategory'
 import type { ScreenEvent } from '../src/controller/screenModels'
 
 const date = '2030-11-07'
@@ -63,3 +64,12 @@ describe('several categories at once (Nov 25)', () => {
   })
 })
 
+
+it('uses the same location and description context for filters and displayed tickets', () => {
+  const museum = { ...event('museum', 'The Four (Revisited)', '14:30', '15:30'), location: 'de Saisset Museum' }
+  const social = { ...event('social', 'No Tricks, Just Treats', '14:30', '15:30'), hostName: 'Engineering Club', description: 'Join us for snacks.', location: 'SCDI' }
+  const arts = presentDiscover({ events: [museum, social], category: 'arts', now })
+  const food = presentDiscover({ events: [museum, social], category: 'social', now })
+  expect(arts.days.flatMap(day => day.events.map(stub => [stub.id, categoryOfPlan(stub)]))).toEqual([['museum', 'arts']])
+  expect(food.days.flatMap(day => day.events.map(stub => [stub.id, categoryOfPlan(stub)]))).toEqual([['social', 'social']])
+})

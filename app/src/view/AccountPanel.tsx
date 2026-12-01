@@ -36,7 +36,9 @@ async function shrink(file: File): Promise<string> {
   return canvas.toDataURL('image/jpeg', 0.82)
 }
 
-export function AccountButton({ routes }: { routes: SideQuestRoutes }) {
+/** The account button. `tab` puts it in the phone bar as a fifth place when Groups is off, so Post stays centred
+ *  between two places on each side (Nov 29, Cyn: "bring the balance back"). */
+export function AccountButton({ routes, tab = false }: { routes: SideQuestRoutes; tab?: boolean }) {
   const picture = useStore(readPicture, onPicture)
   const email = useStore(signedInEmail, onSignedInEmail)
   const signedIn = Boolean(routes.onSignOut)
@@ -45,9 +47,10 @@ export function AccountButton({ routes }: { routes: SideQuestRoutes }) {
   const close = () => { setOpen(false); button.current?.focus() }
   return (
     <>
-      <button ref={button} type="button" className="sq-acct-btn" aria-haspopup="dialog" aria-expanded={open}
+      <button ref={button} type="button" className={tab ? 'sq-tab sq-tab-you' : 'sq-acct-btn'} aria-haspopup="dialog" aria-expanded={open}
         aria-label={signedIn && email ? `Account, signed in as ${email}` : 'Account'} onClick={() => setOpen(true)}>
-        <Avatar picture={picture} size={42} />
+        {tab ? <><i className="sq-ic" aria-hidden="true"><Avatar picture={picture} size={30} /></i><span aria-hidden="true">Account</span></>
+          : <Avatar picture={picture} size={42} />}
       </button>
       {open && createPortal(<AccountPanel routes={routes} picture={picture} email={signedIn ? email : null} signedIn={signedIn} onClose={close} />, document.body)}
     </>
@@ -123,7 +126,7 @@ function AccountPanel({ routes, picture, email, signedIn, onClose }: { routes: S
               <a className="sq-acct-row" href={routes.schedule} onClick={onClose}><i aria-hidden="true"><Icon name="schedule" /></i><span>Busy times</span><b aria-hidden="true">→</b></a>
             )}
             {googleConnect && (
-              <button type="button" className="sq-acct-row" onClick={() => { onClose(); googleConnect() }}><i aria-hidden="true" className="sq-acct-g">G</i><span>Google Calendar<small>Not connected</small></span><b aria-hidden="true">→</b></button>
+              <button type="button" className="sq-acct-row" onClick={() => { onClose(); googleConnect() }}><i aria-hidden="true" className="sq-acct-g">G</i><span>Google Calendar<small>{signedIn ? 'Bring in busy time' : 'Sign in first'}</small></span><b aria-hidden="true">→</b></button>
             )}
             {routes.groups && (
               <a className="sq-acct-row" href={routes.groups} onClick={onClose}><i aria-hidden="true"><Icon name="groups" /></i><span>Groups</span><b aria-hidden="true">→</b></a>

@@ -4,16 +4,18 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Greetings, stampFormatFor } from './Greetings'
 import { eventPhoto } from '../controller/eventPhotos'
+import { useEventPhotos } from './useEventPhotos'
 
 /** `plate`: the opened card's top. The picture is drawn in its full wide shape across the card instead of
  *  as a stamp (Cyn, Nov 25: "it should be bigger"). */
-export function EventPicture({ title, location, plate = false }: { title: string; location: string; plate?: boolean }) {
+export function EventPicture({ id, title, location, plate = false }: { id?: string; title: string; location: string; plate?: boolean }) {
   const [full, setFull] = useState(false)
-  const photo = eventPhoto(title)
+  useEventPhotos()
+  const photo = eventPhoto(title, id)
   const format = photo?.shape ?? stampFormatFor(title)
   // A host's photo shows plain; without one the event gets its "Greetings from" card.
   const picture = (shape?: typeof format) => photo
-    ? <img className="sq-greet sq-photo" src={photo.src} alt={photo.alt} />
+    ? <img className="sq-greet sq-photo" src={photo.src} alt={photo.alt || `Picture for ${title}`} loading="lazy" decoding="async" />
     : <Greetings location={location} format={shape} sky={plate && !shape} />
   useEffect(() => {
     if (!full) return

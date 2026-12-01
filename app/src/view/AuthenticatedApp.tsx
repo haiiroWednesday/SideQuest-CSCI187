@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { createGoogleClient } from '../controller/googleClient'
 import App from '../App'
-import type { ConnectedCatalog } from '../controller/postEvent'
+import { bindPostingSession, type ConnectedCatalog } from '../controller/postEvent'
 import { createServerPersonalStore } from '../controller/personalClient'
 import type { SignInLink } from '../controller/signInLink'
 import { useGroupEmailAuth } from './useGroupEmailAuth'
@@ -27,7 +27,8 @@ export function AuthenticatedApp({ catalog, quiet = false, link = null }: { cata
     ? createServerPersonalStore(session.getAccessToken) : null, [session, auth.features.accounts])
   const googleClient = useMemo(() => session && personalStore
     ? createGoogleClient(session.getAccessToken) : null, [session, personalStore])
-  return <App key={session?.actorId ?? 'guest'} googleClient={googleClient} catalog={catalog} realtimeEnabled quiet={quiet}
+  const connected = useMemo(() => bindPostingSession(catalog, session?.getAccessToken), [catalog, session])
+  return <App key={session?.actorId ?? 'guest'} googleClient={googleClient} catalog={connected} realtimeEnabled quiet={quiet}
     groupSession={session && auth.features.groups ? session : undefined}
     signedIn={session !== null}
     personalStore={personalStore}

@@ -1,0 +1,165 @@
+// Live, read-only club calendars: public Google Calendar feeds that SCU pages link to.
+// Same contract as the SCU calendar (server/scuCalendar.ts): read on a timer, kept in memory,
+// merged into the catalog, never written to the database. A listing needs a real start, a real end
+// on the same day, and a place; all-day and multi-day entries are skipped. Recurring meetings are
+// expanded only from the organizer's own rule, with their published exceptions.
+import { createHash } from 'node:crypto'
+import ICAL from 'ical.js'
+import { campusNow, isUpcoming, validateCatalogDraft, compareEvents, EventCatalogError, type CampusEvent, type EventCatalogPort, type EventDraft } from '../src/model/eventCatalog'
+import type { CatalogPublisherPort } from '../src/model/catalogChanged'
+import { CAMPUS_CALENDAR_SOURCE_LABEL, campusCalendarId, isCampusCalendarId } from '../src/model/campusCalendarId'
+
+export type CampusCalendarSource = { id: string; name: string; calendarId: string }
+
+/** Sources from app/data/campus-event-sources.json (#103). The Malley room calendar is left out:
+ *  it lists room bookings ("room closed"), not events students can join. */
+export const CLUB_CALENDARS: readonly CampusCalendarSource[] = [
+  { id: 'scu-ecp-clubs-calendar', name: 'ECP student clubs', calendarId: 'c_e251566a475a8ce6b66bf3b1b5d584ac9c38c0ab036c0b5ece30cad862daa25e@group.calendar.google.com' },
+  { id: 'scu-engineering-clubs-calendar', name: 'Engineering student clubs', calendarId: 'c_5ec131520d2017819f002b564c8d93508b150f6e89002ccd86726536fdf4d6a3@group.calendar.google.com' },
+]
+
+const REFRESH_MS = 10 * 60_000
+const RETRY_MS = 60_000
+// Same reasoning as the SCU feed (scuCalendar.ts): keep the last good read through a short outage.
+const MAX_SNAPSHOT_AGE_MS = 6 * 60 * 60_000
+const MAX_BYTES = 1_000_000
+const HORIZON_DAYS = 45
+const MAX_OCCURRENCES = 400
+
+export const icsUrl = (source: CampusCalendarSource) =>
+  `https://calendar.google.com/calendar/ical/${encodeURIComponent(source.calendarId)}/public/basic.ics`
+export const pageUrl = (source: CampusCalendarSource) =>
+  `https://calendar.google.com/calendar/embed?src=${encodeURIComponent(source.calendarId)}&ctz=America%2FLos_Angeles`
+
+async function readIcs(fetcher: typeof fetch, url: string): Promise<string> {
+  const response = await fetcher(url, { redirect: 'follow', headers: { Accept: 'text/calendar' }, signal: AbortSignal.timeout(20_000) })
+  if (!response.ok || !response.body || !(response.headers.get('content-type') ?? '').toLowerCase().includes('text/calendar')) {
+    await response.body?.cancel().catch(() => {})
+    throw new Error(`Calendar feed returned HTTP ${response.status}`)
+  }
+  const reader = response.body.getReader(), decoder = new TextDecoder('utf-8', { fatal: true })
+  let text = '', bytes = 0
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      bytes += value.byteLength
+      if (bytes > MAX_BYTES) throw new Error('Calendar feed too large')
+      text += decoder.decode(value, { stream: true })
+    }
+    return text + decoder.decode()
+  } finally { await reader.cancel().catch(() => {}); reader.releaseLock() }
+}
+
+const clean = (value: unknown) => typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : ''
+
+/** One public calendar's events in the next 45 days, as catalog events. Pure apart from the clock. */
+export function eventsFromIcs(text: string, source: CampusCalendarSource, now: Date): CampusEvent[] {
+  if (!text.trimEnd().endsWith('END:VCALENDAR')) throw new Error('Incomplete calendar feed')
+  const calendar = new ICAL.Component(ICAL.parse(text))
+  if (calendar.name !== 'vcalendar') throw new Error('Not a calendar feed')
+  for (const zone of calendar.getAllSubcomponents('vtimezone')) ICAL.TimezoneService.register(zone)
+  const masters = new Map<string, ICAL.Event>()
+  const exceptions: ICAL.Component[] = []
+  for (const component of calendar.getAllSubcomponents('vevent')) {
+    if (component.hasProperty('recurrence-id')) exceptions.push(component)
+    else { const event = new ICAL.Event(component); if (event.uid) masters.set(event.uid, event) }
+  }
+  for (const component of exceptions) masters.get(clean(component.getFirstPropertyValue('uid')))?.relateException(component)
+  const end = new Date(now.getTime() + HORIZON_DAYS * 86_400_000)
+  const out: CampusEvent[] = []
+  const take = (uid: string, summary: unknown, location: unknown, status: unknown, cls: unknown, startTime: ICAL.Time, endTime: ICAL.Time | null) => {
+    if (out.length >= MAX_OCCURRENCES) return
+    if (!endTime || startTime.isDate || endTime.isDate) return // all-day or no published end
+    if (clean(status).toUpperCase() === 'CANCELLED' || !['', 'PUBLIC'].includes(clean(cls).toUpperCase())) return
+    const startsAt = startTime.toJSDate(), endsAt = endTime.toJSDate()
+    if (!(endsAt > startsAt) || endsAt <= now || startsAt >= end) return
+    const s = campusNow(startsAt), e = campusNow(endsAt)
+    if (s.date !== e.date) return
+    const draft: EventDraft = {
+      title: clean(summary), hostName: source.name, location: clean(location),
+      description: `From the ${source.name} public calendar. Check with the club before you go.${CAMPUS_CALENDAR_SOURCE_LABEL}${pageUrl(source)}`,
+      date: s.date, start: s.time, end: e.time,
+    }
+    const result = validateCatalogDraft(draft)
+    if (result.error !== null) return // no place, an empty title, or text the posting rules refuse
+    const id = campusCalendarId(createHash('sha256').update(`${source.id}\n${uid}\n${startsAt.toISOString()}`).digest('hex'))
+    out.push({ ...result.draft, id })
+  }
+  for (const [uid, event] of masters) {
+    const component = event.component
+    const status = component.getFirstPropertyValue('status'), cls = component.getFirstPropertyValue('class')
+    if (!event.isRecurring()) { take(uid, event.summary, event.location, status, cls, event.startDate, event.endDate); continue }
+    const iterator = event.iterator()
+    for (let next = iterator.next(), guard = 0; next && guard < 2000; next = iterator.next(), guard++) {
+      if (next.toJSDate() >= end) break
+      const details = event.getOccurrenceDetails(next)
+      const item = details.item.component
+      take(uid, details.item.summary, details.item.location, item.getFirstPropertyValue('status') ?? status, item.getFirstPropertyValue('class') ?? cls, details.startDate, details.endDate)
+    }
+  }
+  return out
+}
+
+export function createCampusCalendarCatalog(base: EventCatalogPort, publisher: CatalogPublisherPort, {
+  sources = CLUB_CALENDARS, fetcher = fetch, clock = Date.now, log = (message: string) => console.warn(message),
+}: { sources?: readonly CampusCalendarSource[]; fetcher?: typeof fetch; clock?: () => number; log?: (message: string) => void } = {}) {
+  const snapshots = new Map<string, { events: CampusEvent[]; at: number }>()
+  let published = ''
+  let pending: Promise<boolean> | undefined
+
+  const current = () => [...snapshots.values()].filter(s => clock() - s.at < MAX_SNAPSHOT_AGE_MS).flatMap(s => s.events)
+
+  function refresh(): Promise<boolean> {
+    if (pending) return pending
+    pending = (async () => {
+      let allOk = true
+      await Promise.all(sources.map(async source => {
+        try { snapshots.set(source.id, { events: eventsFromIcs(await readIcs(fetcher, icsUrl(source)), source, new Date(clock())), at: clock() }) }
+        catch (error) { allOk = false; log(`Could not read the ${source.name} calendar: ${error instanceof Error ? error.message : 'unknown error'}`) }
+      }))
+      const ids = current().map(event => event.id).sort().join(',')
+      if (ids !== published) {
+        published = ids
+        try { publisher.publish(ids.split(',')[0] ?? 'calendars') } catch { /* A failed broadcast cannot discard a snapshot. */ }
+      }
+      return allOk
+    })().finally(() => { pending = undefined })
+    return pending
+  }
+
+  const catalog: EventCatalogPort = {
+    ...base,
+    async listUpcoming() {
+      const [listed] = await Promise.all([base.listUpcoming(), pending && snapshots.size === 0 ? pending : undefined])
+      const now = new Date(clock())
+      // A club often also lists on the SCU calendar: keep one listing per title, day and start.
+      const seen = new Set(listed.map(event => `${event.title.toLowerCase()}|${event.date}|${event.start}`))
+      const extra = current().filter(event => isUpcoming(event, now) && !seen.has(`${event.title.toLowerCase()}|${event.date}|${event.start}`))
+      return [...listed, ...extra].sort(compareEvents)
+    },
+    async getById(id) {
+      if (!isCampusCalendarId(id)) return base.getById(id)
+      if (pending && snapshots.size === 0) await pending
+      if (snapshots.size === 0) throw new EventCatalogError('unavailable', 'Club calendar details are temporarily unavailable. Please try again.')
+      return current().find(event => event.id === id.toLowerCase()) ?? null
+    },
+  }
+
+  return {
+    catalog,
+    refresh,
+    start() {
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const loop = async () => { const ok = await refresh(); timer = setTimeout(() => { void loop() }, ok ? REFRESH_MS : RETRY_MS); timer.unref?.() }
+      void loop()
+      return () => { if (timer) clearTimeout(timer) }
+    },
+  }
+}
+
+export function withCampusCalendars(base: EventCatalogPort | null, enabled: unknown, publisher: CatalogPublisherPort) {
+  if (!base || enabled !== 'true') return { catalog: base, stop: undefined }
+  const live = createCampusCalendarCatalog(base, publisher)
+  return { catalog: live.catalog, stop: live.start() }
+}

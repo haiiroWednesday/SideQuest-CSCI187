@@ -27,3 +27,29 @@ export function recognizeWeekendRange(query: string, californiaToday: string): W
   const offset = untilSaturday + (match[1].toLowerCase() === 'next' ? 7 : 0)
   return { from: shifted(today, offset), through: shifted(today, offset + 1) }
 }
+
+export type DateWindow = { from: string; through: string }
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+
+/**
+ * The days a plain-English question clearly names, for narrowing what AI search looks at.
+ * "today"/"tonight", "tomorrow", a weekday name (the next one, today included), "this week"
+ * (today to Sunday) and "next week" (Monday to Sunday). Two different cues, or none: null,
+ * so nothing is narrowed on a guess. Weekends are recognizeWeekendRange's job.
+ */
+export function recognizeDateWindow(query: string, californiaToday: string): DateWindow | null {
+  if (!isValidDate(californiaToday)) return null
+  const today = atUtcNoon(californiaToday)
+  const day = today.getUTCDay()
+  const text = query.toLowerCase()
+  const found: DateWindow[] = []
+  if (/\b(today|tonight|this (morning|afternoon|evening))\b/.test(text)) found.push({ from: californiaToday, through: californiaToday })
+  if (/\btomorrow\b/.test(text)) { const d = shifted(today, 1); found.push({ from: d, through: d }) }
+  if (/\bthis week\b/.test(text)) found.push({ from: californiaToday, through: shifted(today, (7 - day) % 7) })
+  if (/\bnext week\b/.test(text)) { const monday = (8 - day) % 7 || 7; found.push({ from: shifted(today, monday), through: shifted(today, monday + 6) }) }
+  for (const [index, name] of WEEKDAYS.entries()) {
+    if (new RegExp(`\\b${name}s?\\b`).test(text)) { const d = shifted(today, (index - day + 7) % 7); found.push({ from: d, through: d }) }
+  }
+  if (found.length === 0) return null
+  return found.every(w => w.from === found[0].from && w.through === found[0].through) ? found[0] : null
+}

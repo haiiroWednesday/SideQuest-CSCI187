@@ -4,7 +4,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { CatalogPublisherPort } from '../src/model/catalogChanged'
 import type { EventCatalogPort } from '../src/model/eventCatalog'
-import { createCheckedSupabaseEventCatalogFromEnv } from '../src/model/supabaseEventTable'
+import { createCheckedSupabaseEventCatalogFromEnv, createSupabaseEventCatalogFromEnv } from '../src/model/supabaseEventTable'
 import { createCatalogApi } from './api'
 import { createAiDiscoverApi } from './aiDiscover'
 import { createAiAssistApi } from './aiAssist'
@@ -19,7 +19,9 @@ import { createSignInPolicy } from './signInPolicy'
 import { createSocialApiFromEnv } from './socialApi'
 import { createSupabaseEmailOtpGatewayFromEnv } from './supabaseEmailAuth'
 import { createSupabaseGroupGatewayFromEnv } from './supabaseGroupAccess'
-import { withScuCalendar } from './scuCalendar'
+import { withScuCalendar, type EventPhotoSource } from './scuCalendar'
+import { createEventPhotoApi } from './eventPhotos'
+import { withCampusCalendars } from './campusCalendars'
 
 export type RequestHandler = (req: IncomingMessage, res: ServerResponse) => Promise<boolean>
 export type NamedHandler = { name: string; handle: RequestHandler }
@@ -30,11 +32,17 @@ export type ServerHandlerOptions = {
   publisher?: CatalogPublisherPort
   /** Tests pass their own catalog; the servers build the Supabase one from env. */
   catalog?: EventCatalogPort | null
+  /** Host pictures for SCU listings, when the SCU feed is on. */
+  photos?: EventPhotoSource
 }
 
 /** Shared catalog composition and lifecycle for production and development. */
 export function createServerCatalog(env: Env, publisher: CatalogPublisherPort) {
-  return withScuCalendar(createCheckedSupabaseEventCatalogFromEnv(env), env.SIDEQUEST_SCU_FEED_ENABLED, publisher)
+  // Live read-only sources, each behind its own switch: the SCU calendar, then public club calendars.
+  const scu = withScuCalendar(createCheckedSupabaseEventCatalogFromEnv(env), env.SIDEQUEST_SCU_FEED_ENABLED, publisher)
+  const clubs = withCampusCalendars(scu.catalog, env.SIDEQUEST_CLUB_CALENDARS_ENABLED, publisher)
+  const stops = [scu.stop, clubs.stop].filter((stop): stop is () => void => typeof stop === 'function')
+  return { catalog: clubs.catalog, photos: scu.photos, stop: stops.length ? () => { for (const stop of stops) stop() } : undefined }
 }
 
 /** Every API handler, in the order both servers try them. Static files are not here. */
@@ -44,15 +52,29 @@ export function createServerHandlers(env: Env, options: ServerHandlerOptions = {
   const authApi = createEmailAuthApi(createSupabaseEmailOtpGatewayFromEnv(env), Date.now,
     { groups: env.SIDEQUEST_GROUPS_ENABLED === 'true', accounts: accountsEnabled(env) },
     createSignInPolicy(env), { publicOrigin: publicOriginFromEnv(env) })
-  const personalApi = createPersonalApi(createSupabasePersonalGatewayFromEnv(env))
+  const personalGateway = createSupabasePersonalGatewayFromEnv(env)
+  const personalApi = createPersonalApi(personalGateway)
   // Open invites and find-a-time: off until supabase/proposals/20261125030000_open_invites_REVIEW_ONLY.sql is approved.
   const socialApi = createSocialApiFromEnv(env)
   const groupApi = createGroupApi(createSupabaseGroupGatewayFromEnv(env))
   const budget = createAiProviderBudget(env.SIDEQUEST_AI_DAILY_LIMIT?.trim() ? Number(env.SIDEQUEST_AI_DAILY_LIMIT) : undefined)
-  const aiConfig = { apiKey: env.OPENAI_API_KEY, model: env.SIDEQUEST_AI_MODEL, budget }
+  // SIDEQUEST_AI_* names any Responses-API provider (server/aiProvider.ts); OPENAI_API_KEY stays the default key.
+  const aiConfig = { apiKey: env.SIDEQUEST_AI_API_KEY || env.OPENAI_API_KEY, model: env.SIDEQUEST_AI_MODEL,
+    baseUrl: env.SIDEQUEST_AI_BASE_URL, reasoningEffort: env.SIDEQUEST_AI_REASONING_EFFORT, apiStyle: env.SIDEQUEST_AI_API_STYLE, budget }
   const ai = createAiDiscoverApi(catalog, aiConfig)
   const aiAssist = createAiAssistApi(catalog, aiConfig)
-  const api = createCatalogApi(catalog, Date.now, options.publisher)
+  // Opt-in only after the paired SQL policy and live-session guard are approved.
+  const posting = env.SIDEQUEST_POST_AUTH_REQUIRED === 'true' ? {
+    gateway: personalGateway ? {
+      userFor: (token: string) => personalGateway.userFor(token),
+      catalogFor: (token: string) => {
+        const scoped = createSupabaseEventCatalogFromEnv(env, { accessToken: token })
+        if (!scoped) throw new Error('Posting catalog is unavailable')
+        return scoped
+      },
+    } : null,
+  } : undefined
+  const api = createCatalogApi(catalog, Date.now, options.publisher, posting)
   // Built on the first /api/google/ request, once per environment.
   const google: RequestHandler = async (req, res) =>
     Boolean(req.url?.startsWith('/api/google/')) && await googleApiOnce(env).handle(req, res)
@@ -64,6 +86,8 @@ export function createServerHandlers(env: Env, options: ServerHandlerOptions = {
     { name: 'groups', handle: groupApi },
     { name: 'ai', handle: ai },
     { name: 'ai-assist', handle: aiAssist },
+    // Before the catalog: /api/events/photo(s) would otherwise be an unknown catalog endpoint.
+    { name: 'photos', handle: createEventPhotoApi(options.photos) },
     { name: 'catalog', handle: api },
   ]
 }

@@ -4,6 +4,7 @@
 import { MAX_GROUP_INVITEES, type ResponseKind, type PlanStatus } from '../model/groupPlans'
 
 import { isScuCalendarId } from '../model/scuCalendarId'
+import { isCampusCalendarId } from '../model/campusCalendarId'
 import type { CampusEvent } from '../model/eventCatalog'
 
 export { GROUP_SIZE_LIMIT, MAX_GROUP_INVITEES, MAX_IF_CONDITION, ifConditionLength } from '../model/groupPlans'
@@ -38,7 +39,7 @@ export type GroupAccessTokenProvider = () => Promise<string | null>
 
 // Only posted events have a persistent event foreign key for group plans.
 export function groupPlanEventOptions(events: readonly CampusEvent[]): CampusEvent[] {
-  return events.filter(event => !isScuCalendarId(event.id))
+  return events.filter(event => !isScuCalendarId(event.id) && !isCampusCalendarId(event.id))
 }
 
 export class GroupClientError extends Error {

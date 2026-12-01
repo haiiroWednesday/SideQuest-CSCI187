@@ -298,7 +298,7 @@
 @media (max-width: 360px) {
   .sq-tab { font-size: 10.5px !important; letter-spacing: -.1px; padding-left: 0 !important; padding-right: 0 !important; overflow-wrap: normal; word-break: keep-all; hyphens: none; }
   .sq-stubs .sq-stub-faced { --stub-w: 70px; grid-template-columns: 70px minmax(0, 1fr) auto !important; }
-  .sq-stub-faced .sq-stub-stamp { zoom: .62; margin-right: 6px; }
+  .sq-stub-faced .sq-stub-stamp { margin-right: 6px; } /* no zoom: Safari drops the stamp frame under zoom (Nov 29) */
   .sq-stub-faced .sq-stub-time b { font-size: 22px !important; }
 }
 .sq-pic-close { all: unset; cursor: pointer; padding: 8px 12px; font: italic 400 20px var(--font-display) !important; color: #fffaf2 !important; border-bottom: 1.5px solid rgba(255, 250, 242, .6); }
@@ -568,3 +568,15 @@
 
 /* Edit your event (Nov 29): only on tickets this browser posted. A full-height tap target. */
 .sq-quiet-facts .sq-edit-own a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; }
+
+/* Thumb-sized after the phone zoom (Nov 30). Compact draws the page at .88 and Dense at .8, so a
+   46px button became 40px on a phone. 50px x .88 and 55px x .8 both give 44px. Text links keep
+   their look and get the extra height as padding that a negative margin takes back. */
+@media (max-width: 760px) {
+  :root[data-look-density="compact"] :is(.sq-tag, .sq-categories .sq-category-option, .sq-sheet-close, .sq-someday-add, .sq-fr-new-toggle, .sq-fr-groups button, .sq-fr-start, .sq-remove, .sqm-toggle button, .sq-pc-open, .sq-pick-btn, .sq-ai-form button, .sq-ai-form input, .sq-endcap-post, .sq-plan-button) { min-height: 50px !important; }
+  :root[data-look-density="dense"] :is(.sq-tag, .sq-categories .sq-category-option, .sq-sheet-close, .sq-someday-add, .sq-fr-new-toggle, .sq-fr-groups button, .sq-fr-start, .sq-remove, .sqm-toggle button, .sq-pc-open, .sq-pick-btn, .sq-ai-form button, .sq-ai-form input, .sq-endcap-post, .sq-plan-button) { min-height: 55px !important; }
+  :root[data-look-density="compact"] .sq-sheet-close { min-width: 50px !important; }
+  :root[data-look-density="dense"] .sq-sheet-close { min-width: 55px !important; }
+  .sq-trail-none a { display: inline-block; padding: 16px 6px; margin: -16px -6px; }
+  .sq-post-panel > .sq-post-back { padding-block: 16px !important; margin-block: 6px -16px !important; }
+}

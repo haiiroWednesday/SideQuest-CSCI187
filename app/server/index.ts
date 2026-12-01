@@ -12,8 +12,8 @@ let realtime: ReturnType<typeof attachCatalogRealtime> | null = null
 const notifications: CatalogPublisherPort = {
   publish(eventId) { realtime?.publish(eventId) },
 }
-const { catalog, stop } = createServerCatalog(process.env, notifications)
-const handlers = createServerHandlers(process.env, { catalog, publisher: notifications })
+const { catalog, photos, stop } = createServerCatalog(process.env, notifications)
+const handlers = createServerHandlers(process.env, { catalog, photos, publisher: notifications })
 const root = resolve(fileURLToPath(new URL('../dist/', import.meta.url)))
 // Read and compressed once here; requests never touch the disk.
 const site = loadStaticSite(root)

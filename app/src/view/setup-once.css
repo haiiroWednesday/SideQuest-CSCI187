@@ -26,3 +26,15 @@
 .sq-setup-google { display: inline-flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 22px; border: 0; background: #4285f4; color: #fff; font: 700 17px var(--font-sans); cursor: pointer; }
 .sq-setup-google svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .sq-setup-google:focus-visible { outline: 3px solid var(--sq-focus, #751728); outline-offset: 3px; }
+
+/* M6 (Nov 30): both answers are brush strokes, full width. Google keeps its blue; the calendar is a plain white glyph. */
+.sq-setup-answers { justify-items: stretch; }
+.sq-setup-google, .sq-setup-add { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 54px; padding: 12px 22px;
+  -webkit-mask: url('./assets/mat-brush.svg') 0 0 / 100% 100% no-repeat; mask: url('./assets/mat-brush.svg') 0 0 / 100% 100% no-repeat; }
+.sq-setup-add { background: var(--sq-red-deep, #751728); }
+.sq-setup-skip { justify-self: start; }
+/* The brush mask hides an outline, so keyboard focus shows as a thick underline and a darker stroke. */
+.sq-setup-google:focus-visible, .sq-setup-add:focus-visible { outline: 0; text-decoration: underline 3px; text-underline-offset: 5px; filter: brightness(.9); }
+.sq-setup-google .sq-setup-cal { width: 24px; height: 24px; stroke-width: 1.7; }
+.sq-setup-google .sq-cal-gold { fill: var(--sq-gold, #e8aa24); stroke: none; }
+.sq-setup-google .sq-cal-hand { stroke: var(--sq-gold, #e8aa24); stroke-width: 1.9; }

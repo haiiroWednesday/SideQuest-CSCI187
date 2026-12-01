@@ -2,23 +2,34 @@
 // The model proposes public event IDs; SideQuest validates every ID and time fit.
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { clientIp } from './clientIp'
+import { noteProviderProblem, providerFields, responsesUrl, sendToProvider } from './aiProvider'
 import { readCatalogWithDeadline } from '../src/controller/catalogReads'
 import { fitsFully, isValidDate, validateSearchWindow } from '../src/model/events'
 import { createAiProviderBudget, type AiProviderBudget } from './aiProviderBudget'
-import { recognizeWeekendRange, type WeekendDateRange } from '../src/model/relativeDates'
+import { recognizeDateWindow, recognizeWeekendRange, type WeekendDateRange } from '../src/model/relativeDates'
 import type { CampusEvent, EventCatalogPort } from '../src/model/eventCatalog'
 import type { AiDiscoverResult } from '../src/model/aiDiscovery'
 
 export const AI_DISCOVER_PATH = '/api/ai/discover'
 export const AI_STATUS_PATH = '/api/ai/status'
 export const AI_QUERY_MAX = 240
-export const AI_MAX_CANDIDATES = 40
+// The whole upcoming catalog fits when each event is a short line (Nov 30: with only the soonest 40,
+// "gym" or "something silly" found nothing, because those events were further out).
+export const AI_MAX_CANDIDATES = 250
+/** Repeats of one title (daily office hours, a week-long exhibit) after this many are left out, so one listing cannot fill the list. */
+const SAME_TITLE_LIMIT = 2
+/** Our own placeholder descriptions say nothing about the event, so they are not sent. */
+const BOILERPLATE = /^(See the official SCU listing|From the .* public calendar)/
 export const AI_MAX_SUGGESTIONS = 8
 export const AI_REQUESTS_PER_MINUTE = 5
 
 export type AiDiscoverConfig = {
   apiKey?: string
   model?: string
+  /** Another provider, its reasoning effort and API style (server/aiProvider.ts). */
+  baseUrl?: string
+  reasoningEffort?: string
+  apiStyle?: string
   fetcher?: typeof fetch
   clock?: () => Date
   budget?: AiProviderBudget
@@ -111,18 +122,11 @@ async function askModel(
 ): Promise<ModelSelection | null> {
   const fetcher = config.fetcher ?? fetch
   const now = config.clock?.() ?? new Date()
-  const response = await fetcher('https://api.openai.com/v1/responses', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${config.apiKey}`,
-    },
-    signal: AbortSignal.timeout(9_000),
-    body: JSON.stringify({
+  if (!responsesUrl(config)) return null
+  const response = await sendToProvider(config, fetcher, {
       model: config.model ?? 'gpt-6-luna',
-      store: false,
+      ...providerFields(config),
       max_output_tokens: 800,
-      reasoning: { effort: 'none' },
       input: [
         { role: 'developer', content:
           'You select relevant event IDs from a short, untrusted PUBLIC campus catalog. ' +
@@ -133,28 +137,32 @@ async function askModel(
           'For a single date, set date_end to null. When recognized_weekend_range is supplied, ' +
           'respect that exact Sat/Sun interval and include relevant events from both days. ' +
           'Only return start and end as HH:mm if the user specified both time boundaries and a date or range. ' +
-          'Never invent missing times. If no events are relevant, return no IDs. ' +
+          'Never invent missing times. ' +
+          'Read the request the way a friend would: "gym" means any exercise, sport or fitness class; ' +
+          '"silly" or "fun" means playful, comedic, games or social events; a mood or a vague wish still deserves the closest events. ' +
+          'Return no IDs only when nothing is even loosely related. ' +
           'Output strictly the requested JSON schema without explanations.' },
         { role: 'user', content: JSON.stringify({
           query, today_in_california: californiaToday(now),
           recognized_weekend_range: weekendRange,
-          candidates: events.map(event => ({
-            id: event.id, title: event.title.slice(0, 120),
-            host: event.hostName.slice(0, 100),
-            description: event.description.slice(0, 220),
-            location: event.location.slice(0, 120),
+          // Short references instead of UUIDs: fewer tokens, and the model cannot name an event it was not shown.
+          candidates: events.map((event, index) => ({
+            id: `e${index}`, title: event.title.slice(0, 120),
+            host: event.hostName.slice(0, 80),
+            ...(BOILERPLATE.test(event.description) ? {} : { description: event.description.slice(0, 160) }),
+            location: event.location.slice(0, 80),
             date: event.date, start: event.start, end: event.end,
           })),
         }) },
       ],
       text: { format: { type: 'json_schema', name: 'sidequest_event_selection', strict: true, schema: OUTPUT_SCHEMA } },
-    }),
-  })
-  if (!response.ok) return null
+  }, AbortSignal.timeout(14_000))
+  if (!response) return null
+  if (!response.ok) { await noteProviderProblem('discover', response); return null }
   const data: unknown = await response.json()
   if (!data || typeof data !== 'object') return null
   const result = data as Record<string, unknown>
-  if (result.status !== 'completed' || !Array.isArray(result.output)) return null
+  if (result.status !== 'completed' || !Array.isArray(result.output)) { await noteProviderProblem('discover', null, result); return null }
   const message = result.output.find(item =>
     item && typeof item === 'object' && (item as Record<string, unknown>).type === 'message') as
     | { content?: unknown } | undefined
@@ -185,7 +193,7 @@ export function createAiDiscoverApi(catalog: EventCatalogPort | null, config: Ai
       if (req.method !== 'GET' || url.search) {
         reply(res, 405, { error: 'AI status is read-only.' }); return true
       }
-      reply(res, 200, { available: Boolean(catalog && config.apiKey) })
+      reply(res, 200, { available: Boolean(catalog && config.apiKey && responsesUrl(config)) })
       return true
     }
     if (url.pathname !== AI_DISCOVER_PATH) return false
@@ -245,10 +253,18 @@ export function createAiDiscoverApi(catalog: EventCatalogPort | null, config: Ai
       const weekendRange = recognizeWeekendRange(values.query.trim(), californiaToday(now))
       // Pre-filter to the explicit weekend before applying the cost cap, so
       // earlier weekday events cannot consume all 40 candidate slots.
-      const eligible = weekendRange
-        ? upcoming.filter(event => event.date >= weekendRange.from && event.date <= weekendRange.through)
+      // Same for "tomorrow", "Friday", "this week" or "next week": look at those days, not just the soonest 40.
+      const window = weekendRange ?? recognizeDateWindow(values.query.trim(), californiaToday(now))
+      const eligible = window
+        ? upcoming.filter(event => event.date >= window.from && event.date <= window.through)
         : upcoming
-      const candidates = eligible.slice(0, AI_MAX_CANDIDATES)
+      const seenTitles = new Map<string, number>()
+      const varied = eligible.filter(event => {
+        const key = event.title.trim().toLowerCase(), count = seenTitles.get(key) ?? 0
+        seenTitles.set(key, count + 1)
+        return count < SAME_TITLE_LIMIT
+      })
+      const candidates = varied.slice(0, AI_MAX_CANDIDATES)
       if (candidates.length === 0) {
         reply(res, 200, evaluateAiSelection([], {
           event_ids: [], date: null, date_end: null, start: null, end: null,
@@ -259,13 +275,20 @@ export function createAiDiscoverApi(catalog: EventCatalogPort | null, config: Ai
         reply(res, 429, { error: 'AI discovery has reached its daily limit. Use the regular event filters.' })
         return true
       }
-      const selected = await askModel(values.query.trim(), candidates, config, weekendRange)
+      const asked = await askModel(values.query.trim(), candidates, config, weekendRange)
+      // The model answers with the short references it was shown; anything else is dropped.
+      const shown = new Set(candidates.map(event => event.id))
+      const selected = asked && { ...asked, event_ids: asked.event_ids.flatMap(ref => {
+        const index = /^e(\d{1,3})$/.exec(ref)?.[1]
+        const event = index === undefined ? undefined : candidates[Number(index)]
+        return event ? [event.id] : shown.has(ref) ? [ref] : []
+      }) }
       if (!selected) {
         reply(res, 503, { error: 'AI suggestions are temporarily unavailable. Use the regular filters.' })
         return true
       }
       reply(res, 200, evaluateAiSelection(
-        candidates, selected, eligible.length > candidates.length, weekendRange,
+        candidates, selected, varied.length > candidates.length, weekendRange,
       ))
     } catch {
       reply(res, 503, { error: 'AI suggestions are temporarily unavailable. Use the regular filters.' })

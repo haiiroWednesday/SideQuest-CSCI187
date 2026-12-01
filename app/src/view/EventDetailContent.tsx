@@ -5,7 +5,8 @@ import { setGoNote } from '../controller/leaveNotes'
 import type { StubModel } from '../controller/presentScreens'
 import { titleSizeClass } from './titleSize'
 import { OFFICIAL_SCU_CAMPUS_MAP, googleMapsVenueSearchUrl } from '../controller/campusMapLinks'
-import { canEditEvent } from '../controller/postEvent'
+import { canEditEvent, ownsEvent } from '../controller/postEvent'
+import { useOwnedEvents } from './useOwnedEvents'
 import { DeviceWalkingDirections } from './DeviceWalkingDirections'
 import { useQuiet } from './quietContext'
 import { DateStamp } from './DateStamp'
@@ -71,7 +72,7 @@ function VerifiedEventDetails({ event, onPlan, onRemove, planningBlocked }: {
         <p className="sq-sticker-desc">{event.description ?? 'No description was provided.'}</p>
         <div className="sq-venue-map-links">
           {event.location.trim() && <a className="sq-map-link" href={`#map/${encodeURIComponent(event.location.trim())}`}>Find it on the SideQuest map</a>}
-          {event.sourceUrl && <a href={event.sourceUrl} target="_blank" rel="noopener noreferrer">Official SCU event listing</a>}
+          {event.sourceUrl && <a href={event.sourceUrl} target="_blank" rel="noopener noreferrer">{event.sourceName ?? 'Official SCU event listing'}</a>}
           <a href={OFFICIAL_SCU_CAMPUS_MAP} target="_blank" rel="noopener noreferrer">Browse official SCU campus map</a>
           {googleMapsVenueSearchUrl(event.location) && (
             <a href={googleMapsVenueSearchUrl(event.location)!} target="_blank" rel="noopener noreferrer">
@@ -112,7 +113,7 @@ export function QuietTop({ event, live }: { event: StubModel; live: React.ReactN
         <span className="sq-quiet-length">{event.durationText}</span>
       </div>
       <div className="sq-quiet-pic">
-        <EventPicture title={event.title} location={event.location} plate />
+        <EventPicture id={event.id} title={event.title} location={event.location} plate />
         {/* Below the plate, on the plain sand, so it needs no cream glow (Cyn, Nov 25). */}
         <span className="sq-quiet-stamp" aria-hidden="true"><DateStamp dow={event.dow} day={event.dayNumber} month={event.month} year={year} /></span>
       </div>
@@ -127,6 +128,7 @@ function RemovePlan({ event, onRemove, disabled }: { event: StubModel; onRemove:
 }
 
 function QuietDetails({ event, onPlan, onRemove, planningBlocked }: { event: StubModel; onPlan?: (eventId: string) => void; onRemove?: (eventId: string) => void; planningBlocked: boolean }) {
+  useOwnedEvents()
   const now = event.live?.kind === 'now'
   return (
     <>
@@ -140,7 +142,7 @@ function QuietDetails({ event, onPlan, onRemove, planningBlocked }: { event: Stu
           <GoingFact eventId={event.id} />
           {/* Only the browser that posted this event holds its edit key (Nov 29). */}
           {canEditEvent(event.id) && <li className="sq-edit-own"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
-            <a href={`#edit/${encodeURIComponent(event.id)}`}>Edit your event</a></li>}
+            <a href={`#edit/${encodeURIComponent(event.id)}`}>{ownsEvent(event.id) ? 'Edit or delete your event' : 'Edit your event'}</a></li>}
         </ul>
         {/* Why it fits, almost fits or does not (Nov 28), and the part of a near miss you can make. */}
         {!event.planned && event.fitMark && event.fitWhy && <FitWhy why={event.fitWhy} mark={event.fitMark} disabled={planningBlocked}
@@ -175,7 +177,7 @@ export function EventDetailContent({ selected, verified, onRetryDetail, onPlan, 
   return (
     <div className="sq-sticker-card sq-ticket-scroll sq-carded" key={selected.id}>
       <button type="button" className="sq-sheet-close" aria-label="Close details" onClick={onClose}>×</button>
-      {!quiet && <div className="sq-card-face"><EventPicture title={selected.title} location={selected.location} /></div>}
+      {!quiet && <div className="sq-card-face"><EventPicture id={selected.id} title={selected.title} location={selected.location} /></div>}
       {verified?.status === 'loading' ? (
         <div className="sq-detail-verification" role="status">
           <h2 id="sq-detail-title">{selected.title}</h2>

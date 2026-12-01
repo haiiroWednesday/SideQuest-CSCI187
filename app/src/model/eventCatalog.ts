@@ -57,10 +57,17 @@ export interface EventCatalogPort {
   getById(id: string): Promise<CampusEvent | null>
   /** Change an event with the key it was posted with. Optional: a catalog without it cannot edit. */
   update?(id: string, draft: EventDraft, editKey: string): Promise<CampusEvent>
+  /** Change an event the signed-in SCU account posted. The database decides ownership (RLS). Optional. */
+  updateOwn?(id: string, draft: EventDraft): Promise<CampusEvent>
+  /** Remove an event the signed-in SCU account posted. Optional. */
+  deleteOwn?(id: string): Promise<void>
+  /** IDs of upcoming events the signed-in SCU account posted. Optional. */
+  ownIds?(): Promise<string[]>
 }
 
 export const EDITING_OFF_ERROR = 'Editing isn\'t available yet. Your event is unchanged.'
 export const NOT_YOUR_EVENT_ERROR = 'This event can only be edited from the browser that posted it.'
+export const NOT_OWNED_ERROR = 'Only the SCU account that posted this event can change it.'
 
 // ---------------------------------------------------------------------------
 // Errors. Every port method returns a Promise, so a failure is a REJECTED
@@ -385,6 +392,13 @@ export interface EventTable {
   /** Optional, for editing: change a row when keyHash matches its saved hash. Null when the
    *  row does not exist or the hash does not match. Columns missing from `changes` are kept. */
   updateWithKey?(id: string, keyHash: string, changes: EditableEventRow): Promise<EventRow | null>
+  /** Optional, owner editing: change a row the caller owns. The store decides ownership (RLS for
+   *  Supabase). Null when no row changed: unknown event, or not the caller's. */
+  updateOwned?(id: string, changes: EditableEventRow): Promise<EventRow | null>
+  /** Optional, owner deleting: true when exactly the caller's row was removed. */
+  deleteOwned?(id: string): Promise<boolean>
+  /** Optional: IDs of rows the caller owns. */
+  selectOwnedIds?(): Promise<string[]>
   // Rows whose event_date is on or after `date`. The catalog sorts them and
   // drops events that already ended earlier today.
   selectFromDate(date: string): Promise<EventRow[]>
@@ -516,6 +530,38 @@ export function createEventCatalog(table: EventTable, clock: () => Date = () => 
       if (!row) throw new EventCatalogError('invalid', NOT_YOUR_EVENT_ERROR)
       return fromEventRow(row)
     },
+
+    ...(table.updateOwned ? {
+      async updateOwn(id: string, draft: EventDraft) {
+        if (!isCatalogId(id)) throw new EventCatalogError('invalid', NOT_OWNED_ERROR)
+        const postingError = firstFieldError(catalogPostingErrors(draft, clock()))
+        if (postingError !== null) throw new EventCatalogError('invalid', postingError)
+        const result = validateCatalogDraft(draft)
+        if (result.error !== null) throw new EventCatalogError('invalid', result.error)
+        let row: EventRow | null
+        try { row = await table.updateOwned!(id, toEditableRow(result.draft)) }
+        catch (cause) { throw new EventCatalogError('unavailable', 'Could not save your changes. Check the event before trying again.', { cause }) }
+        if (!row) throw new EventCatalogError('invalid', NOT_OWNED_ERROR)
+        return fromEventRow(row)
+      },
+    } : {}),
+
+    ...(table.deleteOwned ? {
+      async deleteOwn(id: string) {
+        if (!isCatalogId(id)) throw new EventCatalogError('invalid', NOT_OWNED_ERROR)
+        let removed: boolean
+        try { removed = await table.deleteOwned!(id) }
+        catch (cause) { throw new EventCatalogError('unavailable', 'Could not delete this event right now. It is still posted.', { cause }) }
+        if (!removed) throw new EventCatalogError('invalid', NOT_OWNED_ERROR)
+      },
+    } : {}),
+
+    ...(table.selectOwnedIds ? {
+      async ownIds() {
+        try { return (await table.selectOwnedIds!()).filter(isCatalogId) }
+        catch (cause) { throw unavailable('load your events', cause) }
+      },
+    } : {}),
 
     async listUpcoming() {
       const now = clock()

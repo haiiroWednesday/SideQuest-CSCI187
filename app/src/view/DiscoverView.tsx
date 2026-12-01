@@ -29,6 +29,7 @@ import { AccountButton } from './AccountPanel'
 import type { MarkMode, MarkModel, MarkRun, When } from '../controller/freeMarks'
 import { useClashCount } from './clashCount'
 import { Greetings, stampFormatFor } from './Greetings'
+import { useEventPhotos } from './useEventPhotos'
 import { eventPhoto } from '../controller/eventPhotos'
 import './materials.css'
 import './headfuse.css'
@@ -99,7 +100,16 @@ export function SideQuestHeader({
   return (
     <header className="sq-masthead">
       <div className="sq-masthead-inner">
-        <a className="sq-brand" href={routes.discover ?? '/discover-preview.html'}>
+        <a className="sq-brand" href={routes.discover ?? '/discover-preview.html'} onClick={event => {
+          // Cyn (Nov 30): the logo reloads the page and opens Discover. A new tab or window works as a normal link.
+          if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+          event.preventDefault()
+          const target = new URL(event.currentTarget.href, window.location.href)
+          if (target.pathname === window.location.pathname && target.search === window.location.search) {
+            if (window.location.hash !== target.hash) window.history.replaceState(null, '', target.hash || window.location.pathname)
+            window.location.reload()
+          } else window.location.assign(target.href)
+        }}>
           <img src={logoUrl} alt="SideQuest" width={158} height={86} />
         </a>
         <nav aria-label="SideQuest primary" className="sq-nav">
@@ -140,6 +150,8 @@ export function SideQuestHeader({
               <i className="sq-ic" aria-hidden="true"><Icon name="login" /></i><span>Sign out</span>
             </button>
           )}
+          {/* Phones without Groups: the account takes the fifth place in the bar (hidden on laptops by CSS). */}
+          {designed && !routes.groups && <AccountButton routes={routes} tab />}
           {routes.post && (
             <a aria-current={current('post')} className="sq-post" href={routes.post}>
               <i className="sq-ic" aria-hidden="true"><Icon name="plus" /></i><span>Post an event</span>
@@ -179,6 +191,8 @@ export type MarkerProps = {
   onEditBusy?: (run: MarkRun, start: string, end: string) => boolean
   /** Busy time from a sentence, the mic or a calendar file. Returns how many stretches landed. */
   googleImport?: React.ReactNode
+  /** Changes each time Account or setup asks to connect Google: Bring in busy time opens on its Google panel. */
+  googleAsk?: number
   onBringIn?: (blocks: { date: string; start: string; end: string }[]) => number
   /** "Show all events": stop filtering by free time, keep every mark. */
   onClear: (() => void) | null
@@ -212,13 +226,14 @@ export function EventStub({ stub, selected = false, dim = false, onSelect, child
   onSelect?: () => void
   children?: ReactNode
 }) {
-  const catStyle = categoryStyle(categoryOfPlan({ title: stub.title, host: stub.host }))
+  const catStyle = categoryStyle(categoryOfPlan(stub))
   const classes = ['sq-stub', face && !compact && 'sq-stub-faced', compact && 'sq-stub-compact', selected && 'sq-stub-selected', dim && 'sq-stub-dim', stub.live && `sq-stub-${stub.live.kind}`].filter(Boolean).join(' ')
   // Discover buttons use phrasing content; static Schedule cards may contain disclosures.
   const BodyTag = onSelect ? 'span' : 'div'
   // The ticket's name stays its title. The fit mark is read after it, as its description.
   const fitId = useId()
-  const photo = eventPhoto(stub.title)
+  useEventPhotos()
+  const photo = eventPhoto(stub.title, stub.id)
   const body = (
     <>
       <span className="sq-stub-time">
@@ -244,7 +259,7 @@ export function EventStub({ stub, selected = false, dim = false, onSelect, child
         <StubTags labels={stub.tagLabels} source={stub.tagSourceText} />
         {children}
       </BodyTag>
-      {face && !compact && <span className={`sq-stub-stamp sq-stamp-${photo?.shape ?? stampFormatFor(stub.title)}`} aria-hidden="true"><span className="sq-stamp-paper">{photo ? <img className="sq-greet sq-photo" src={photo.src} alt="" /> : <Greetings location={stub.location} format={stampFormatFor(stub.title)} />}</span></span>}
+      {face && !compact && <span className={`sq-stub-stamp sq-stamp-${photo?.shape ?? stampFormatFor(stub.title)}`} aria-hidden="true"><span className="sq-stamp-paper">{photo ? <img className="sq-greet sq-photo" src={photo.src} alt="" loading="lazy" decoding="async" /> : <Greetings location={stub.location} format={stampFormatFor(stub.title)} />}</span></span>}
     </>
   )
   // The grey outline is a filter on this wrapper. It traces only the ticket, never text placed beside it.
@@ -519,18 +534,19 @@ export function DiscoverView({
           {/* "Fits everyone who shared in …", with the way back, when Groups sent you here. */}
           {marker?.social && <GroupFitNote />}
         </div>}
-        {onCategoryChange && shows('events') && <div inert={modal || undefined} className={stepped ? 'sq-step-filters' : undefined}>
-          <CategoryFilters categories={screen.categories} onChange={onCategoryChange} />
-          {screen.tagFilters && onTagsChange && <TagFilters model={screen.tagFilters} onChange={onTagsChange} fit={stepped ? marker?.fitFilter ?? null : null} />}
-        </div>}
-
-        {free && onFreeWindowChange && !marker && <FreeWindowForm free={free} ready={ready} onWindowChange={onFreeWindowChange} disabledByDialog={modal} />}
+        {/* Ask SideQuest sits above the filters (Nov 30), so the filters stay right on top of the events they narrow. */}
         {aiSearchEnabled && shows('events') && <div inert={modal || undefined}>
           <AiDiscoverPanel visibleEventIds={stubs.map(item => item.id)} onChoose={id => {
             if (!stubs.some(item => item.id === id)) return
             if (stepped) openListed(id); else openStub(id, null)
           }} />
         </div>}
+        {onCategoryChange && shows('events') && <div inert={modal || undefined} className={stepped ? 'sq-step-filters' : undefined}>
+          <CategoryFilters categories={screen.categories} onChange={onCategoryChange} />
+          {screen.tagFilters && onTagsChange && <TagFilters model={screen.tagFilters} onChange={onTagsChange} fit={stepped ? marker?.fitFilter ?? null : null} />}
+        </div>}
+
+        {free && onFreeWindowChange && !marker && <FreeWindowForm free={free} ready={ready} onWindowChange={onFreeWindowChange} disabledByDialog={modal} />}
         {marker && ready && someFit && routes?.map && shows('events') && (
           <p className="sq-look-links sq-fit-map-links" inert={modal || undefined}>
             <a className="sq-look-link sq-fit-map-link" href={MAP_FITS_ROUTE}>See these on the map</a>

@@ -22,6 +22,7 @@ test('while a route is shown, its dots contrast with the muted paths', async ({ 
   const normalPath = before.path!
 
   await page.evaluate(() => (window as unknown as M).__map.walkTo('Ricard Observatory'))
+  await page.getByRole('button', { name: 'Use my real location' }).click()
   await expect.poll(() => page.evaluate(() => Boolean((window as unknown as M).__map.WALK.pts))).toBe(true)
   await expect.poll(() => page.evaluate(() => (window as unknown as M).__map.MUTE.on)).toBe(true)
   const during = await page.evaluate(() => { const m = (window as unknown as M).__map; return { mute: m.MUTE, route: m.ROUTE_INK } })

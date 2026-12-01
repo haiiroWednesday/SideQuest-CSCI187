@@ -1,0 +1,855 @@
+{
+  "purpose": "Sixth prospective sample against frozen classifier after type-only fix. Alumni schedule supplies publisher categories where shown; SideQuest labels manually mapped. Descriptions summarized, unknown hosts left empty. Source-heavy and correlated; not a random estimate. Historical listings and recurring series are classification evidence, not ingestion candidates.",
+  "commits": [
+    "0535109b60b6e2733024983157236551bb889f5f",
+    "27a170d4c76d5f66c2b75a48e828b96732a5e930"
+  ],
+  "records": [
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Score Some SCU Swag on the Course!",
+      "hostName": "",
+      "location": "",
+      "description": "Alumni golfing together during reunion week.",
+      "acceptable": [
+        "sports"
+      ],
+      "publisherCategory": "Sports/Recreation",
+      "predictions": [
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Men’s Water Polo vs. UC Davis",
+      "hostName": "",
+      "location": "Sullivan Aquatic Center",
+      "description": "Conference water polo match.",
+      "acceptable": [
+        "sports"
+      ],
+      "publisherCategory": "Sports/Recreation",
+      "predictions": [
+        "other",
+        "sports"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "LGBTQ+ Alumni Community Social",
+      "hostName": "Inclusive Excellence Division",
+      "location": "Benson Parlors B & C",
+      "description": "Reconnect and meet alumni in an identity-based gathering.",
+      "acceptable": [
+        "social"
+      ],
+      "publisherCategory": "Identity; Family-Friendly",
+      "predictions": [
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Estate Planning: Why It's Important and What You Need to Know",
+      "hostName": "",
+      "location": "Adobe Lodge",
+      "description": "An estate planning attorney explains estate planning.",
+      "acceptable": [
+        "learning"
+      ],
+      "publisherCategory": "Educational",
+      "predictions": [
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "A Conversation with President Julie Sullivan",
+      "hostName": "",
+      "location": "Recital Hall",
+      "description": "University president discusses Santa Clara University.",
+      "acceptable": [
+        "learning",
+        "other"
+      ],
+      "publisherCategory": "Educational",
+      "predictions": [
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "State of College Athletics with Heather Owen, Herb Sendek, and Loree Payne",
+      "hostName": "",
+      "location": "Recital Hall",
+      "description": "Athletic director and coaches discuss college athletics.",
+      "acceptable": [
+        "sports",
+        "learning"
+      ],
+      "publisherCategory": "Sports/Recreation",
+      "predictions": [
+        "other",
+        "sports"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Ciocca Center’s Bronco Ventures Accelerator 8th Annual Demo Day",
+      "hostName": "Ciocca Center",
+      "location": "Locatelli Center",
+      "description": "Startup pitches to investors followed by networking reception.",
+      "acceptable": [
+        "learning",
+        "other"
+      ],
+      "publisherCategory": "Industry/Career",
+      "predictions": [
+        "other",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Campus Tour",
+      "hostName": "",
+      "location": "Abby Sobrato Mall Fountain",
+      "description": "Guided campus and residence hall tour.",
+      "acceptable": [
+        "learning",
+        "other"
+      ],
+      "publisherCategory": "Educational; Family-Friendly",
+      "predictions": [
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Datta Center for High Tech Law Alumni Happy Hour",
+      "hostName": "Datta Center for High Tech Law",
+      "location": "Charney Hall",
+      "description": "Alumni networking and reconnecting with peers.",
+      "acceptable": [
+        "social",
+        "other"
+      ],
+      "publisherCategory": "Industry/Career",
+      "predictions": [
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "“Behind the Build” Tour",
+      "hostName": "Bronco Builders Association",
+      "location": "Abby Sobrato Mall Fountain",
+      "description": "Tour university buildings and discuss future construction plans.",
+      "acceptable": [
+        "learning",
+        "other"
+      ],
+      "publisherCategory": "Industry/Career",
+      "predictions": [
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Latinx Alumni Community Social",
+      "hostName": "Inclusive Excellence Division",
+      "location": "Vari Hall Patio",
+      "description": "Reconnect with alumni across generations.",
+      "acceptable": [
+        "social"
+      ],
+      "publisherCategory": "Identity; Family-Friendly",
+      "predictions": [
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Global Engagement Cocktail Hour",
+      "hostName": "Global Engagement",
+      "location": "Varsi Hall",
+      "description": "Small bites and conversation for international and study abroad alumni.",
+      "acceptable": [
+        "social"
+      ],
+      "publisherCategory": "Social",
+      "predictions": [
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Law School Reunion",
+      "hostName": "Santa Clara Law",
+      "location": "Charney Hall, Panetta Plaza",
+      "description": "Special reception for law graduates.",
+      "acceptable": [
+        "social"
+      ],
+      "publisherCategory": "Class Fun",
+      "predictions": [
+        "other",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Young Alumni Night at The Hut",
+      "hostName": "",
+      "location": "The Hut",
+      "description": "Gather with friends over drinks and appetizers.",
+      "acceptable": [
+        "social"
+      ],
+      "publisherCategory": "Class Fun; Social",
+      "predictions": [
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Class of 1961 Reunion Dinner",
+      "hostName": "",
+      "location": "San Jose Marriott",
+      "description": "Meal and drinks celebrating the class reunion.",
+      "acceptable": [
+        "social"
+      ],
+      "publisherCategory": "Class Fun",
+      "predictions": [
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Men’s Lacrosse Alumni Banquet",
+      "hostName": "",
+      "location": "Benson Center, Williman Room",
+      "description": "Anniversary celebration for lacrosse alumni and families.",
+      "acceptable": [
+        "social",
+        "sports"
+      ],
+      "publisherCategory": "Sports/Recreation",
+      "predictions": [
+        "other",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "19th Annual Men’s Rugby Fr. Coz Banquet",
+      "hostName": "",
+      "location": "Benson Center, Mission Room",
+      "description": "Alumni and families gather for a banquet.",
+      "acceptable": [
+        "social",
+        "sports"
+      ],
+      "publisherCategory": "Sports/Recreation",
+      "predictions": [
+        "other",
+        "sports"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "All-Class Block Party",
+      "hostName": "",
+      "location": "Abby Sobrato Mall",
+      "description": "Reunion gathering with refreshments and live band.",
+      "acceptable": [
+        "social"
+      ],
+      "publisherCategory": "Class Fun",
+      "predictions": [
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Theatre and Dance Reception—All Years, Majors, Minors, & Enthusiasts",
+      "hostName": "",
+      "location": "Fess Parker Studio Theatre",
+      "description": "Reunion reception for theatre and dance alumni.",
+      "acceptable": [
+        "social",
+        "arts"
+      ],
+      "publisherCategory": "Arts; Social",
+      "predictions": [
+        "arts",
+        "arts"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Class of 1996 After-party",
+      "hostName": "",
+      "location": "Adobe Lodge",
+      "description": "Reconnect with classmates after the block party.",
+      "acceptable": [
+        "social"
+      ],
+      "publisherCategory": "Class Fun",
+      "predictions": [
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Class of 1986 After-party",
+      "hostName": "",
+      "location": "Da Silva’s Bronco’s Pub",
+      "description": "Alumni gathering with live music.",
+      "acceptable": [
+        "social"
+      ],
+      "publisherCategory": "Class Fun",
+      "predictions": [
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Class of 2011 After-party",
+      "hostName": "",
+      "location": "The Hut",
+      "description": "Casual outing after the reunion party.",
+      "acceptable": [
+        "social"
+      ],
+      "publisherCategory": "Class Fun",
+      "predictions": [
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Share Your Bronco History",
+      "hostName": "University Archives and Special Collections",
+      "location": "Learning Commons & Library",
+      "description": "Record oral histories of campus experiences for researchers.",
+      "acceptable": [
+        "learning",
+        "other"
+      ],
+      "publisherCategory": "Educational",
+      "predictions": [
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Alumni for Others Community Service Project: Pack with Purpose",
+      "hostName": "Santa Clara Community Action Program",
+      "location": "Bannan Alumni House",
+      "description": "Pack hygiene kits for a local nonprofit.",
+      "acceptable": [
+        "service"
+      ],
+      "publisherCategory": "Service/Spirituality",
+      "predictions": [
+        "service",
+        "service"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Men’s Lacrosse Alumni Game",
+      "hostName": "",
+      "location": "Bellomy Field",
+      "description": "Alumni lacrosse competition.",
+      "acceptable": [
+        "sports"
+      ],
+      "publisherCategory": "Sports/Recreation",
+      "predictions": [
+        "other",
+        "sports"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Class of 1976 Panel: 50 Years, Two Generations, One AI Revolution",
+      "hostName": "",
+      "location": "SCDI 3116",
+      "description": "Discussion of AI ethics, engineering and research.",
+      "acceptable": [
+        "learning"
+      ],
+      "publisherCategory": "Class Fun",
+      "predictions": [
+        "other",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Strategies for Networking and Bronco Professional Resources",
+      "hostName": "Career Center",
+      "location": "Lucas Hall",
+      "description": "Career coaching and alumni networking resources.",
+      "acceptable": [
+        "other",
+        "learning"
+      ],
+      "publisherCategory": "Industry/Career",
+      "predictions": [
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Ignatian Examen with Jack Treacy, S.J. ’77",
+      "hostName": "",
+      "location": "St. Joseph’s Hall, Multifaith Sanctuary",
+      "description": "Guided prayer and reflection.",
+      "acceptable": [
+        "other",
+        "wellness"
+      ],
+      "publisherCategory": "Service/Spirituality",
+      "predictions": [
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Softball Alumni Game",
+      "hostName": "",
+      "location": "Santa Clara Softball Stadium",
+      "description": "Alumni softball game.",
+      "acceptable": [
+        "sports"
+      ],
+      "publisherCategory": "Sports/Recreation; Social",
+      "predictions": [
+        "other",
+        "sports"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Find Your Next Great Read!",
+      "hostName": "",
+      "location": "Santa Clara Mall",
+      "description": "Alumni author book signing.",
+      "acceptable": [
+        "learning",
+        "arts"
+      ],
+      "publisherCategory": "Educational",
+      "predictions": [
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Bronco Business Registry Live—Industry Panel on Entrepreneurship",
+      "hostName": "",
+      "location": "Lucas Hall",
+      "description": "Alumni business owners discuss entrepreneurship.",
+      "acceptable": [
+        "learning",
+        "other"
+      ],
+      "publisherCategory": "Industry/Career",
+      "predictions": [
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Gianera Society Luncheon",
+      "hostName": "",
+      "location": "Malley Center",
+      "description": "Alumni luncheon and class induction.",
+      "acceptable": [
+        "social"
+      ],
+      "publisherCategory": "Class Fun; Social",
+      "predictions": [
+        "other",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Coz Cup Rugby Game",
+      "hostName": "",
+      "location": "Bellomy Field",
+      "description": "Annual alumni rugby match.",
+      "acceptable": [
+        "sports"
+      ],
+      "publisherCategory": "Sports/Recreation",
+      "predictions": [
+        "other",
+        "sports"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Wild West Fest",
+      "hostName": "",
+      "location": "Santa Clara Mall",
+      "description": "Family gathering with food, games and activities.",
+      "acceptable": [
+        "social"
+      ],
+      "publisherCategory": "Family-Friendly; Social",
+      "predictions": [
+        "other",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Healthcare & Health Services Industry Panel and Social",
+      "hostName": "",
+      "location": "Lucas Hall",
+      "description": "Alumni panel on healthcare careers followed by networking.",
+      "acceptable": [
+        "learning",
+        "other",
+        "social"
+      ],
+      "publisherCategory": "Industry/Career",
+      "predictions": [
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Old Vibes, New Digs: Class of 2006 Back at The Hut",
+      "hostName": "",
+      "location": "The Hut",
+      "description": "Alumni hangout with drinks and appetizers.",
+      "acceptable": [
+        "social"
+      ],
+      "publisherCategory": "Class Fun",
+      "predictions": [
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Voices of Impact: Inspiring Stories from Miller Center's Community",
+      "hostName": "Miller Center",
+      "location": "SCDI",
+      "description": "Panel discussion about social entrepreneurship.",
+      "acceptable": [
+        "learning",
+        "service"
+      ],
+      "publisherCategory": "Educational; Service/Spirituality",
+      "predictions": [
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Fun With the Class of ’81 at the de Saisset",
+      "hostName": "",
+      "location": "de Saisset Museum",
+      "description": "Class reunion reception with light bites.",
+      "acceptable": [
+        "social"
+      ],
+      "publisherCategory": "Class Fun",
+      "predictions": [
+        "other",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "School of Education and Counseling Psychology Reception",
+      "hostName": "",
+      "location": "Guadalupe Hall",
+      "description": "Alumni, staff and faculty reconnect over refreshments.",
+      "acceptable": [
+        "social"
+      ],
+      "publisherCategory": "Social",
+      "predictions": [
+        "other",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Reunion Mass",
+      "hostName": "",
+      "location": "Mission Church",
+      "description": "Religious service with music and homily.",
+      "acceptable": [
+        "other"
+      ],
+      "publisherCategory": "Service/Spirituality",
+      "predictions": [
+        "other",
+        "arts"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "Dean’s Reception for the Leavey School of Business",
+      "hostName": "",
+      "location": "Lucas Hall",
+      "description": "Social reunion with classmates and faculty.",
+      "acceptable": [
+        "social"
+      ],
+      "publisherCategory": "Social",
+      "predictions": [
+        "other",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/",
+      "title": "School of Engineering Alumni Reception",
+      "hostName": "",
+      "location": "SCDI",
+      "description": "Alumni gather with faculty and staff over refreshments.",
+      "acceptable": [
+        "social"
+      ],
+      "publisherCategory": "Social",
+      "predictions": [
+        "learning",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/email/engineering/graduate-programs/weekly-newsletters/f26w2/",
+      "title": "AI Kitchen: Vibe Coding Canvas",
+      "hostName": "",
+      "location": "CA Mission Room",
+      "description": "Hands-on AI session using Claude Cowork with Camino.",
+      "acceptable": [
+        "learning"
+      ],
+      "predictions": [
+        "learning",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/email/engineering/graduate-programs/weekly-newsletters/f26w2/",
+      "title": "Engineering Professional Headshots",
+      "hostName": "Graduate Engineering Programs",
+      "location": "Graduate Student Hub",
+      "description": "Career preparation with professional portraits.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "learning",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/email/engineering/graduate-programs/weekly-newsletters/f26w7/",
+      "title": "Intandesh Diwali Celebration",
+      "hostName": "Intandesh",
+      "location": "SCDI Courtyard",
+      "description": "Cultural gathering with food and music.",
+      "acceptable": [
+        "social",
+        "other",
+        "arts"
+      ],
+      "predictions": [
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/engineering/beyond-the-classroom/student-organizations/association-for-computing-machinery-acm/",
+      "title": "Hack for Humanity",
+      "hostName": "ACM and ACM-W",
+      "location": "",
+      "description": "Hackathon for social good.",
+      "acceptable": [
+        "learning",
+        "service"
+      ],
+      "predictions": [
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/engineering/beyond-the-classroom/student-organizations/association-for-computing-machinery-acm/",
+      "title": "Ethics In Artificial Intelligence Panel",
+      "hostName": "ACM and ACM-W",
+      "location": "",
+      "description": "Panel on AI ethics.",
+      "acceptable": [
+        "learning"
+      ],
+      "predictions": [
+        "other",
+        "learning"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/engineering/beyond-the-classroom/student-organizations/association-for-computing-machinery-acm/",
+      "title": "Beach Bonfire",
+      "hostName": "ACM",
+      "location": "",
+      "description": "Off-campus club social.",
+      "acceptable": [
+        "social"
+      ],
+      "predictions": [
+        "other",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csf/events/",
+      "title": "Santa Clara Chorale Concert",
+      "hostName": "",
+      "location": "Mission Santa Clara de Asis",
+      "description": "December choral concert.",
+      "acceptable": [
+        "arts"
+      ],
+      "predictions": [
+        "arts",
+        "arts"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csf/events/",
+      "title": "Peninsula Women’s Chorus Concert",
+      "hostName": "",
+      "location": "Mission Santa Clara de Asis",
+      "description": "December choral concert.",
+      "acceptable": [
+        "arts"
+      ],
+      "predictions": [
+        "arts",
+        "arts"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csf/events/",
+      "title": "Sacrament of Reconciliation",
+      "hostName": "",
+      "location": "Mission Santa Clara de Asis",
+      "description": "Religious sacrament.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csf/events/",
+      "title": "iSing’s Holiday Concert",
+      "hostName": "",
+      "location": "Mission Santa Clara de Asis",
+      "description": "December choral concert.",
+      "acceptable": [
+        "arts"
+      ],
+      "predictions": [
+        "arts",
+        "arts"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/csf/events/",
+      "title": "The Choral Project Concert",
+      "hostName": "",
+      "location": "Mission Santa Clara de Asis",
+      "description": "December choral concert.",
+      "acceptable": [
+        "arts"
+      ],
+      "predictions": [
+        "arts",
+        "arts"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/ethics/",
+      "title": "Ethics Certificate Training for SCU Staff",
+      "hostName": "Markkula Center for Applied Ethics",
+      "location": "",
+      "description": "Two-session ethical decision-making training.",
+      "acceptable": [
+        "learning"
+      ],
+      "predictions": [
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://events.scu.edu/event",
+      "title": "Reiki with Sound Meditation-60 Minute in Person Session",
+      "hostName": "",
+      "location": "Human Resources, Manresa Learning Center",
+      "description": "",
+      "acceptable": [
+        "wellness"
+      ],
+      "predictions": [
+        "wellness",
+        "wellness"
+      ]
+    },
+    {
+      "source": "https://events.scu.edu/event",
+      "title": "ISA Research Seminar: Yun Fong Lim (SMU)",
+      "hostName": "",
+      "location": "",
+      "description": "",
+      "acceptable": [
+        "learning"
+      ],
+      "predictions": [
+        "learning",
+        "learning"
+      ]
+    }
+  ]
+}

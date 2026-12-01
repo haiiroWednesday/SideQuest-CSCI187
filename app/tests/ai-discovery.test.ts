@@ -188,7 +188,8 @@ describe('AI discovery: real calendar ranges', () => {
     const body = JSON.parse(String((providerSpy.mock.calls[0] as unknown as [unknown, RequestInit])[1]?.body))
     const sent = JSON.parse(body.input[1].content)
     expect(sent.recognized_weekend_range).toEqual({ from: '2030-11-09', through: '2030-11-10' })
-    expect(sent.candidates.map((item: CampusEvent) => item.id)).toEqual([C, B])
+    expect(sent.candidates.map((item: CampusEvent) => item.date)).toEqual(['2030-11-09', '2030-11-10'])
+    expect(sent.candidates.map((item: CampusEvent) => item.id)).toEqual(['e0', 'e1'])
     expect(JSON.stringify(result)).not.toContain('server-only-test-key')
   })
 
@@ -236,7 +237,8 @@ describe('AI discovery: server-only provider integration', () => {
     expect(payload.reasoning).toEqual({ effort: 'none' })
     expect(payload.max_output_tokens).toBe(800)
     expect(payload.text.format).toMatchObject({ type: 'json_schema', strict: true })
-    expect(payload.input[1].content).toContain(A)
+    expect(payload.input[1].content).toContain('Watercolor Workshop')
+    expect(payload.input[1].content).not.toContain(A) // short references, never the catalog's own IDs
     expect(payload.input[1].content).toContain('jazz or painting')
     expect(payload.input[1].content).not.toContain('sidequest.planned-event-ids')
   })
@@ -266,7 +268,7 @@ describe('AI discovery: server-only provider integration', () => {
 
   it('limits outbound catalog size and discloses the incomplete search scope', async () => {
     const many = Array.from({ length: AI_MAX_CANDIDATES + 1 }, (_, i) => ({
-      ...base, id: `event-${i}`,
+      ...base, id: `event-${i}`, title: `Workshop ${i}`,
     }))
     const provider = vi.fn(async () => modelResult(selection({
       event_ids: ['event-0', `event-${AI_MAX_CANDIDATES}`],
@@ -277,10 +279,23 @@ describe('AI discovery: server-only provider integration', () => {
     expect(value.matches.map((x: CampusEvent) => x.id)).toEqual(['event-0'])
   })
 
+  it('looks at the days a question names, so an event past the candidate cap is still found', async () => {
+    const soon = Array.from({ length: AI_MAX_CANDIDATES + 5 }, (_, i) => ({ ...base, id: `soon-${i}`, title: `Soon ${i}`, date: '2030-11-08' }))
+    const later = { ...base, id: 'next-week', title: 'Glass blowing night', date: '2030-11-12' }
+    const provider = vi.fn(async () => modelResult(selection({ event_ids: ['next-week'], date: null }))) as typeof fetch
+    const { post } = await server({ apiKey: 'test-key', records: [...soon, later], provider })
+    const value = await (await post({ query: 'glass art next week' })).json()
+    const body = JSON.parse(String(((provider as unknown as { mock: { calls: [unknown, RequestInit][] } }).mock.calls[0])[1]?.body))
+    expect(JSON.parse(body.input[1].content).candidates.map((item: CampusEvent) => item.title)).toEqual(['Glass blowing night'])
+    expect(value.matches.map((x: CampusEvent) => x.id)).toEqual(['next-week'])
+    expect(value.catalogTruncated).toBe(false)
+  })
+
   it('fails visibly when the provider refuses, times out or returns malformed output', async () => {
     const provider = vi.fn(async () => new Response('over capacity', { status: 503 })) as typeof fetch
     const { post } = await server({ apiKey: 'test-key', provider })
-    const response = await post({ query: 'any workshop today' })
+    // No day named, so the provider is asked (a named day with no events never reaches it).
+    const response = await post({ query: 'any workshop' })
     expect(response.status).toBe(503)
     expect((await response.json()).error).toContain('temporarily unavailable')
   })
@@ -302,5 +317,35 @@ describe('AI discovery: browser Controller contracts', () => {
   it('keeps the panel disabled when service availability cannot be confirmed', async () => {
     expect(await aiSearchAvailable(vi.fn(async () => new Response('{}', { status: 503 })) as typeof fetch)).toBe(false)
     expect(await aiSearchAvailable(vi.fn(async () => new Response('{"available":true}', { status: 200 })) as typeof fetch)).toBe(true)
+  })
+})
+
+describe('AI discovery: the whole catalog, compact (Nov 30)', () => {
+  it('sends far events too, as short references, and maps the answer back to real events', async () => {
+    const days = Array.from({ length: 60 }, (_, i) => ({ ...base, id: `day-${i}`, title: `Study hall ${i}`, date: '2030-11-08' }))
+    const gym = { ...base, id: 'gym', title: 'Intramural basketball', location: 'Leavey Center', date: '2030-11-20' }
+    const provider = vi.fn(async (_url: unknown, init?: RequestInit) => {
+      const sent = JSON.parse(JSON.parse(String(init?.body)).input[1].content)
+      const ref = sent.candidates.find((item: { title: string }) => item.title === 'Intramural basketball').id
+      return modelResult(selection({ event_ids: [ref, 'e999', 'invented'] }))
+    }) as typeof fetch
+    const { post } = await server({ apiKey: 'test-key', records: [...days, gym], provider })
+    const value = await (await post({ query: 'gym' })).json()
+    expect(value.matches.map((x: CampusEvent) => x.id)).toEqual(['gym'])
+    const body = JSON.parse(String(((provider as unknown as { mock: { calls: [unknown, RequestInit][] } }).mock.calls[0])[1]?.body))
+    const sent = JSON.parse(body.input[1].content)
+    expect(sent.candidates).toHaveLength(61)
+    expect(JSON.stringify(sent)).not.toContain('day-0')
+    expect(body.input[0].content).toContain('"gym" means any exercise')
+  })
+  it('keeps two of a repeated title and leaves out placeholder descriptions', async () => {
+    const office = Array.from({ length: 5 }, (_, i) => ({ ...base, id: `office-${i}`, title: 'Office Hours', description: 'See the official SCU listing for event details.', date: `2030-11-1${i}` }))
+    const provider = vi.fn(async () => modelResult(selection({ event_ids: [] }))) as typeof fetch
+    const { post } = await server({ apiKey: 'test-key', records: office, provider })
+    await post({ query: 'help with homework' })
+    const body = JSON.parse(String(((provider as unknown as { mock: { calls: [unknown, RequestInit][] } }).mock.calls[0])[1]?.body))
+    const sent = JSON.parse(body.input[1].content)
+    expect(sent.candidates).toHaveLength(2)
+    expect(sent.candidates[0].description).toBeUndefined()
   })
 })

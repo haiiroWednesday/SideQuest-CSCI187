@@ -5,7 +5,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MapView } from './view/MapView'
 import { MAP_FITS_ROUTE } from './controller/presentMap'
 import { toggleCategory, type EventCategory } from './controller/presentDiscover'
-import { CATALOG_RECOVERY_CONFIRMATION, NOT_YOUR_EVENT_ERROR, canEditEvent, connectBrowserEventCatalog, localCatalogDamaged, recoverLocalCatalog, type ConnectedCatalog } from './controller/postEvent'
+import { useOwnedEvents } from './view/useOwnedEvents'
+import { loadLivePhotos } from './controller/eventPhotos'
+import { CATALOG_RECOVERY_CONFIRMATION, NOT_YOUR_EVENT_ERROR, canEditEvent, refreshOwnedEvents, connectBrowserEventCatalog, localCatalogDamaged, recoverLocalCatalog, type ConnectedCatalog } from './controller/postEvent'
 import { DiscoverView, SideQuestHeader, useDiscoverScreen } from './view/DiscoverView'
 import { ScheduleTrailView, useScheduleScreen } from './view/ScheduleTrailView'
 import { EditEventForm, EmbeddedPostEventForm } from './view/PostEventForm'
@@ -129,14 +131,28 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const look = designReview || quiet
   // Sign out shows only to someone signed in. The review build has Groups without an account, so it still offers Sign in.
   const account = Boolean(groupSession) || signedIn
+  // Edit and Delete show on the events this SCU account posted. The database decides which those are.
+  useOwnedEvents()
+  useEffect(() => { void refreshOwnedEvents(connection.catalog, signedIn && Boolean(connection.postingRequiresSignIn)) }, [connection, signedIn])
   const routes = {
     ...baseRoutes,
-    ...(groupSession || designReview ? { groups: '#groups' } : {}),
+    // ?nogroups in the review build shows the live site's bar while Groups is off (Nov 29).
+    ...(groupSession || (designReview && !(typeof location !== 'undefined' && new URLSearchParams(location.search).has('nogroups'))) ? { groups: '#groups' } : {}),
     ...(account && emailAuth ? { onSignOut: emailAuth.signOut } : {}),
     ...(!account && emailAuth?.enabled ? { login: '#login' } : {}),
   }
   // What the account panel can offer on top of the routes.
-  const accountOffers = useMemo(() => ({ googleConnect }), [googleConnect])
+  // Connect Google from Account or setup (Nov 30): signed in, it opens My Schedule's Bring in busy time on the
+  // Google panel, which runs the connection. The demo passes its own googleConnect.
+  const [googleAsk, setGoogleAsk] = useState(0)
+  // Signed out, Google Calendar starts with signing in, since the connection belongs to an account.
+  const canSignIn = Boolean(routes.login)
+  const connectGoogle = useMemo(() => googleConnect ?? (googleClient
+    ? () => { window.location.hash = '#schedule'; setGoogleAsk(n => n + 1) }
+    : canSignIn ? () => { window.location.hash = '#login' } : undefined), [googleConnect, googleClient, canSignIn])
+  const accountOffers = useMemo(() => ({ googleConnect: connectGoogle }), [connectGoogle])
+  // The ask is used once: leaving My Schedule forgets it, so coming back later does not reopen the panel.
+  useEffect(() => { if (page !== 'schedule') setGoogleAsk(0) }, [page])
   const groupClient = useMemo(() => groupSession
     ? createAuthenticatedGroupClient(groupSession.getAccessToken) : null,
     [groupSession])
@@ -153,6 +169,8 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   // One toast for a change the page made itself (busy time cleared), with Undo.
   const [notice, setNotice] = useState<{ key: string; text: string; undo?: () => void; bird?: boolean } | null>(null)
   const events = useEventCatalog(connection.catalog)
+  // SCU listings carry their host's picture; re-read which ones after every catalog read.
+  useEffect(() => { if (connection.shared) void loadLivePhotos() }, [connection.shared, events.revision])
   const plans = useSharedSchedule(connection.catalog, personalStore)
   const someday = useSomeday(personalStore)
   const details = useBrowseDetail(connection.catalog)
@@ -181,10 +199,11 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const myFree = designReview ? freeWindows({ ...markInput, when: 'week' }) : []
   const marker: MarkerProps = {
     model: markModel,
-    googleImport: googleClient && <GooglePanel client={googleClient} importOnly hasImportedBusy={busyMarks.importedBusyWindows.length > 0}
+    googleImport: !googleClient ? (canSignIn && !designReview ? <p className="sq-google-signin"><a href={routes.login}>Sign in</a> to bring in busy time from Google Calendar.</p> : null) : <GooglePanel client={googleClient} importOnly hasImportedBusy={busyMarks.importedBusyWindows.length > 0}
       week={{ from: markModel.days[0].date, to: markModel.days[markModel.days.length - 1].date }}
       onImported={async () => { await busyMarks.refreshCalendar(); setShowAll(false) }}
       onDisconnected={busyMarks.clearCalendar} />,
+    googleAsk,
     onDate: setMarkDate,
     onWhen: key => { if (key !== 'week') setMarkDate(''); setShowAll(false); setMarkWhen(key) },
     onAddBusy: (start, end) => { const next = addBusy({ ...drawInput, date: markModel.date }, start, end); if (next) setDrawn(next); return next !== null },
@@ -370,11 +389,12 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
           onStatus={someday.setStatus} onRecover={someday.recover}
           onPlan={id => { void plans.add(id) }}
         />
-      ) : page === 'login' && emailAuth && !groupSession && !signedIn ? (
+      ) : (page === 'login' || (page === 'post' && connection.postingRequiresSignIn)) && emailAuth?.enabled && !account ? (
         <GroupEmailLoginView routes={routes} busy={emailAuth.busy} accounts={emailAuth.accounts === true}
           error={emailAuth.error} message={emailAuth.message}
           requestCode={emailAuth.requestCode} verifyCode={emailAuth.verifyCode}
-          onSuccess={() => { window.location.hash = emailAuth.accounts ? '#schedule' : '#groups' }} />
+          posting={page === 'post'}
+          onSuccess={() => { window.location.hash = page === 'post' ? '#post' : emailAuth.accounts ? '#schedule' : '#groups' }} />
       ) : page === 'groups' && designReview && !groupSession ? (
         designKit ? <designKit.GroupsPage events={events.events} routes={routes} plannedCount={plans.schedule.ids.length} plannedIds={plans.schedule.ids} /> : null
       ) : page === 'groups' && groupSession && groupClient ? (
@@ -394,6 +414,12 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
                 if (!canEditEvent(id)) return <div className="sq-edit-msg"><p>{NOT_YOUR_EVENT_ERROR}</p></div>
                 return <>
                   <EditEventForm key={id} connection={connection} now={now} event={editing}
+                    onDeleted={gone => {
+                      void Promise.resolve(events.refresh()).then(() => {
+                        setNotice({ key: `deleted-${gone.id}-${Date.now()}`, text: `Deleted “${gone.title}”.` })
+                        window.location.hash = '#discover'
+                      })
+                    }}
                     onSaved={saved => {
                       void Promise.resolve(events.refresh()).then(() => {
                         setNotice({ key: `edited-${saved.id}-${Date.now()}`, text: 'Changes saved.' })
@@ -413,7 +439,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
             <section className="sq-post-panel" aria-labelledby="post-heading">
               <h1 id="post-heading">Post an event</h1>
               <p>Share a campus activity. Dates and times use California time.{!connection.shared && ' Posts are saved in this browser only.'}</p>
-              <EmbeddedPostEventForm connection={connection} now={now}
+              {connection.postingRequiresSignIn && !account ? <p role="status">Sign-in is unavailable right now. Posting requires a verified SCU account.</p> : <EmbeddedPostEventForm connection={connection} now={now}
                 onPosted={posted => {
                   setPostedIds(addPostedId(posted.id))
                   const shown = events.refresh()
@@ -422,7 +448,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
                     setNotice({ key: `posted-${posted.id}`, text: 'Your event is posted.', bird: true })
                     openFromMap(posted.id)
                   })
-                }} openOnPost={look} />
+                }} openOnPost={look} />}
               <a className="sq-text-link sq-post-back" href="#discover">Back to Discover</a>
             </section>
           </main>
@@ -446,7 +472,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
           Not over a ticket that was just opened for you (a new post, a saved edit, a pick on the map). */}
       {look && !setupDone && page === 'discover' && !mapPick && !events.loading && busyMarks.ready && !hasTold({ ...markInput, when: 'week' }) && !Object.keys(busyMarks.calendar ?? {}).length && (
         <SetupOnce onSkip={() => { markSetupSeen(); setSetupDone(true) }}
-          google={googleConnect ? <GoogleSetupButton onConnect={() => { markSetupSeen(); setSetupDone(true); googleConnect() }} /> : null}
+          google={connectGoogle ? <GoogleSetupButton onConnect={() => { markSetupSeen(); setSetupDone(true); connectGoogle() }} /> : null}
           onAddBusy={() => { markSetupSeen(); setSetupDone(true); window.location.hash = '#schedule' }} />
       )}
       {designReview && designKit

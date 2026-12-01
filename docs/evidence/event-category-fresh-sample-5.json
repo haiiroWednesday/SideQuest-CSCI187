@@ -1,0 +1,398 @@
+{
+  "purpose": "Fifth source-linked evaluation; dated and historical listings, summaries, missing fields, correlated leagues and recurring programs; independently unreviewed labels.",
+  "previousHead": "8ec33c8b6df569acbcca9754a417b45a7089cff9",
+  "records": [
+    {
+      "source": "https://www.scu.edu/recreation/intramurals/",
+      "group": "rec",
+      "title": "6v6 Indoor Volleyball (Co-Rec)",
+      "hostName": "Campus Recreation",
+      "location": "",
+      "description": "Fall intramural league.",
+      "acceptable": [
+        "sports"
+      ],
+      "predictions": [
+        "sports",
+        "sports",
+        "sports",
+        "sports",
+        "sports"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/recreation/intramurals/",
+      "group": "rec",
+      "title": "Badminton (Open Team Format)",
+      "hostName": "Campus Recreation",
+      "location": "",
+      "description": "Fall intramural league.",
+      "acceptable": [
+        "sports"
+      ],
+      "predictions": [
+        "other",
+        "sports",
+        "sports",
+        "sports",
+        "sports"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/recreation/intramurals/",
+      "group": "rec",
+      "title": "Flag Football (Men's/Women's)",
+      "hostName": "Campus Recreation",
+      "location": "",
+      "description": "Fall intramural league.",
+      "acceptable": [
+        "sports"
+      ],
+      "predictions": [
+        "sports",
+        "sports",
+        "sports",
+        "sports",
+        "sports"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/recreation/intramurals/",
+      "group": "rec",
+      "title": "Dodgeball (Open)",
+      "hostName": "Campus Recreation",
+      "location": "",
+      "description": "Fall intramural tournament.",
+      "acceptable": [
+        "sports"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "sports"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/recreation/intramurals/",
+      "group": "rec",
+      "title": "Chess (Open)",
+      "hostName": "Campus Recreation",
+      "location": "",
+      "description": "Fall intramural tournament.",
+      "acceptable": [
+        "sports",
+        "social",
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/recreation/intramurals/",
+      "group": "rec",
+      "title": "Ultimate Frisbee (Open)",
+      "hostName": "Campus Recreation",
+      "location": "",
+      "description": "Fall intramural tournament.",
+      "acceptable": [
+        "sports"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "sports"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/email/recreation/september-campus-recreation-news/",
+      "group": "bash",
+      "title": "Malley Bash",
+      "hostName": "Campus Recreation",
+      "location": "Malley Center",
+      "description": "Event featuring dodgeball tournament, food and giveaways.",
+      "acceptable": [
+        "sports",
+        "social"
+      ],
+      "predictions": [
+        "other",
+        "social",
+        "social",
+        "social",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/recreation/clubsports/current/womens-rugby/schedule-and-results/",
+      "group": "rugby",
+      "title": "Stanford 10s Tournament",
+      "hostName": "Women's Rugby",
+      "location": "Steuber Rugby Stadium",
+      "description": "Rugby tournament.",
+      "acceptable": [
+        "sports"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "sports"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/recreation/clubsports/current/womens-rugby/schedule-and-results/",
+      "group": "rugby",
+      "title": "University of Nevada, Reno",
+      "hostName": "Women's Rugby",
+      "location": "John Sala Intramural Fields, UNR",
+      "description": "Rugby match.",
+      "acceptable": [
+        "sports"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "sports"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/recreation/clubsports/current/womens-rugby/schedule-and-results/",
+      "group": "rugby",
+      "title": "San Jose State University",
+      "hostName": "Women's Rugby",
+      "location": "South Campus Recreation Field, SJSU",
+      "description": "Rugby match.",
+      "acceptable": [
+        "sports"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "sports"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/holiday-bundle-of-events/",
+      "group": "alumni",
+      "title": "Waiting in Joyful Hope: Daily Advent Prayers",
+      "hostName": "Alumni Association",
+      "location": "Online",
+      "description": "Daily religious reflections.",
+      "acceptable": [
+        "other",
+        "wellness"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/holiday-bundle-of-events/",
+      "group": "alumni",
+      "title": "Garden Gifts for the Holidays",
+      "hostName": "Forge Garden",
+      "location": "Online",
+      "description": "Sustainable craft activities.",
+      "acceptable": [
+        "arts",
+        "service",
+        "learning"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "arts",
+        "arts"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/holiday-bundle-of-events/",
+      "group": "alumni",
+      "title": "Holiday Cookie Decorating with Nox Cookies",
+      "hostName": "Alumni Association",
+      "location": "Online",
+      "description": "Cookie decorating session.",
+      "acceptable": [
+        "social",
+        "arts",
+        "learning"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "social"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/holiday-bundle-of-events/",
+      "group": "alumni",
+      "title": "Santa Claus is Coming to Zoom!",
+      "hostName": "Alumni Association",
+      "location": "Online",
+      "description": "Virtual visit and Christmas stories.",
+      "acceptable": [
+        "other",
+        "social"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/holiday-bundle-of-events/",
+      "group": "alumni",
+      "title": "Project Linus",
+      "hostName": "Alumni Association",
+      "location": "Online",
+      "description": "Make blankets to donate to children.",
+      "acceptable": [
+        "service",
+        "arts"
+      ],
+      "predictions": [
+        "other",
+        "service",
+        "service",
+        "service",
+        "service"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/holiday-bundle-of-events/",
+      "group": "alumni",
+      "title": "Advent Mini Retreat",
+      "hostName": "Alumni Association and Ignatian Center",
+      "location": "Online",
+      "description": "Religious reflection.",
+      "acceptable": [
+        "other",
+        "wellness"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://www.scu.edu/alumni/events/holiday-bundle-of-events/",
+      "group": "alumni",
+      "title": "Catala Club Cocktails and Holiday Party",
+      "hostName": "Catala Club",
+      "location": "Online",
+      "description": "Holiday social with donations.",
+      "acceptable": [
+        "social",
+        "service"
+      ],
+      "predictions": [
+        "social",
+        "social",
+        "social",
+        "social",
+        "social"
+      ]
+    },
+    {
+      "source": "https://mysantaclara.scu.edu/Catala/MonthlyReg",
+      "group": "catala",
+      "title": "General Meeting & Christmas Luncheon",
+      "hostName": "Catala Club",
+      "location": "Maggiano's, Santana Row",
+      "description": "Club meeting and meal.",
+      "acceptable": [
+        "social",
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "social"
+      ]
+    },
+    {
+      "source": "https://mysantaclara.scu.edu/Catala/MonthlyReg",
+      "group": "catala",
+      "title": "Nominating Meeting",
+      "hostName": "Catala Club",
+      "location": "Kyoto Palace, Santa Clara",
+      "description": "Club nominations.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://mysantaclara.scu.edu/Catala/MonthlyReg",
+      "group": "catala",
+      "title": "Easter Season Day/Reflection",
+      "hostName": "Catala Club",
+      "location": "",
+      "description": "Seasonal religious reflection.",
+      "acceptable": [
+        "other",
+        "wellness"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "source": "https://mysantaclara.scu.edu/Catala/MonthlyReg",
+      "group": "catala",
+      "title": "Installation Meeting & Mass",
+      "hostName": "Catala Club",
+      "location": "Mission Church",
+      "description": "Meeting and religious service.",
+      "acceptable": [
+        "other"
+      ],
+      "predictions": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    }
+  ]
+}

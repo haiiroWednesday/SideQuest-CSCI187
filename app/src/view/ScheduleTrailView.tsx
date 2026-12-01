@@ -184,7 +184,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
               <aside className="sq-sticker sq-sticker-static" aria-labelledby="sq-next-title">
                 <div className="sq-sticker-card sq-carded">
                   {quiet ? <QuietTop event={next.stub} live={next.stub.live?.kind === 'now' ? <NowMark /> : <span className="sq-soon">Next · {next.when}</span>} /> : <>
-                  <div className="sq-card-face"><EventPicture title={next.stub.title} location={next.stub.location} /></div>
+                  <div className="sq-card-face"><EventPicture id={next.stub.id} title={next.stub.title} location={next.stub.location} /></div>
                   <span className={`sq-nx sq-nx-${next.kind}`}>NEXT UP <i>{next.when}</i></span>
                   <div className="sq-sticker-top">
                     <div className="sq-sticker-time">
@@ -222,10 +222,11 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
             <div className="sq-trail">
               <div className="sqm-bar">
                 <ModeToggle mode={mode} onChange={setMode} />
-                <CategoryKey stubs={allStubs} />
               </div>
               {mode === 'wisteria' ? <div className="sqm-wisteria"><iframe title="Wisteria week" src="wisteria/phone.html" /></div> :
               <div className={`sqm-days${mode === 'trail' ? ' sqm-days-trail' : ''}`}>
+                {/* The key sits on top of the lines it explains, not at the far end of the tabs (Cyn, Nov 30). */}
+                <CategoryKey stubs={allStubs} />
                 {day && !shownDays.some(d => d.date === day) && <p className="sq-trail-none">Nothing planned this day.{routes?.discover && <> <a href={`${routes.discover}/${day}`}>See what fits</a></>}</p>}
                 {shownDays.map(day => {
                   const open = day.events.find(stub => stub.id === openId)

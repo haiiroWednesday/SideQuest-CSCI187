@@ -2,8 +2,8 @@
 import { EVENT_CATEGORIES, suggestedEventCategory, type EventCategory } from '../model/eventCategories'
 export type { EventCategory }
 
-export function categoryOfPlan(plan: { title: string; host?: string | null }): EventCategory {
-  return suggestedEventCategory({ title: plan.title, hostName: plan.host ?? '' })
+export function categoryOfPlan(plan: { title: string; host?: string | null; description?: string | null; location?: string | null }): EventCategory {
+  return suggestedEventCategory({ title: plan.title, hostName: plan.host ?? '', description: plan.description, location: plan.location })
 }
 
 /** Where a post will be listed, worked out from its name and host the same way Discover does (Nov 29). */
