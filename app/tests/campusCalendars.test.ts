@@ -275,3 +275,21 @@ describe('a long-lived club calendar is trimmed to what can still be listed', ()
     expect(titles.some(t => /Old one-off|Ended series|Next spring/.test(t))).toBe(false)
   })
 })
+
+// Dec 1: live staging listed SCU's "Glean Team" and the Forge Garden calendar's "Glean Team Volunteering", both at
+// the Forge Garden at 1pm. A club entry at the same place and start that shares a title word is shown once.
+describe('a club calendar entry SCU already lists is shown once', () => {
+  it('drops the second copy, and keeps a different event in the same place at the same hour', async () => {
+    const base = createEventCatalog(createInMemoryEventTable(), () => NOW)
+    await base.create({ title: 'Glean Team', hostName: 'Sustainability', description: 'x', location: 'The Forge Garden', date: '2026-12-03', start: '13:00', end: '14:00' })
+    const forge = CLUB_CALENDARS.find((s): s is GoogleCalendarSource => s.id === 'scu-forge-garden-calendar')!
+    const feed = ics(
+      ev('UID:g@x\nSUMMARY:Glean Team Volunteering\nLOCATION:1051 Sherman St\\, Santa Clara\\, CA 95050\\, USA\nDTSTART;TZID=America/Los_Angeles:20261203T130000\nDTEND;TZID=America/Los_Angeles:20261203T140000'),
+      ev('UID:c@x\nSUMMARY:Compost Workshop\nLOCATION:1051 Sherman St\\, Santa Clara\\, CA 95050\\, USA\nDTSTART;TZID=America/Los_Angeles:20261203T130000\nDTEND;TZID=America/Los_Angeles:20261203T140000'),
+    )
+    const fetcher = vi.fn(async () => new Response(feed, { status: 200, headers: { 'content-type': 'text/calendar' } }))
+    const live = createCampusCalendarCatalog(base, { publish: () => {} }, { sources: [forge], fetcher: fetcher as unknown as typeof fetch, clock: () => NOW.getTime(), log: () => {} })
+    await live.refresh()
+    expect((await live.catalog.listUpcoming()).map(e => e.title).sort()).toEqual(['Compost Workshop', 'Glean Team'])
+  })
+})
