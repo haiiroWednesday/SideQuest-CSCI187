@@ -20,11 +20,11 @@ test('phone Schedule preserves overlap warnings, missing IDs, and public events 
   await seed(page)
   await page.goto('/#schedule')
   await expect(page.getByText('2 plans have conflicts')).toBeVisible()
-  await expect(page.getByText('An event you planned')).toBeVisible()
+  await expect(page.getByText('A planned event')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: test.info().outputPath('schedule-phone.png'), fullPage: true })
   await page.getByRole('button', { name: 'Remove unavailable event missing from plans' }).click()
-  await expect(page.getByText('An event you planned')).toHaveCount(0)
+  await expect(page.getByText('A planned event')).toHaveCount(0)
   await page.reload()
   await expect(page.getByText('2 plans have conflicts')).toBeVisible()
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sidequest.local-catalog.v1')!).length)).toBe(2)
@@ -50,10 +50,8 @@ test('Schedule reveals legacy-length event text by keyboard on narrow screens', 
   // Reload to make the application read the localStorage records seeded above.
   await page.reload()
   await page.goto('/#schedule')
-  // Trail is an overview; switch to Tickets and open the plan by keyboard.
-  await page.getByRole('button', { name: 'Tickets', exact: true }).focus()
-  await page.keyboard.press('Enter')
-  await page.getByRole('button', { name: new RegExp(`^${title}, `) }).focus()
+  // One view (Nov 30): the day on the trail opens its ticket, by keyboard too.
+  await page.getByRole('button', { name: new RegExp(`${title}.*Open a ticket$`) }).focus()
   await page.keyboard.press('Enter')
   const details = page.locator('.sqm-open .sq-plan-details').first()
   const summary = details.locator('summary')
@@ -87,24 +85,23 @@ test('Schedule timeline uses event minutes and prevents horizontal overflow at p
   await page.setViewportSize({ width: 320, height: 812 })
   await seed(page)
   await page.goto('/#schedule')
-  await page.getByRole('button', { name: 'Tickets', exact: true }).click()
-  const first = page.locator('.sqm-tickets .sqm-plan[data-event-id="' + ids[0] + '"]')
-  const second = page.locator('.sqm-tickets .sqm-plan[data-event-id="' + ids[1] + '"]')
+  const first = page.locator('.sqm-trail .sqm-plan[data-event-id="' + ids[0] + '"]')
+  const second = page.locator('.sqm-trail .sqm-plan[data-event-id="' + ids[1] + '"]')
   await expect(first).toBeVisible()
   await expect(second).toBeVisible()
-  const sizes = await page.locator('.sqm-tickets .sqm-plan[data-event-id]').evaluateAll(nodes =>
+  const sizes = await page.locator('.sqm-trail .sqm-plan[data-event-id]').evaluateAll(nodes =>
     nodes.map(node => {
       const { height, left } = node.getBoundingClientRect()
       return { height, left }
     }),
   )
   // Both plans last an hour. Their half-hour overlap puts them in separate lanes.
-  expect(sizes[0].height).toBeGreaterThan(50)
+  expect(sizes[0].height).toBeGreaterThan(25)
   expect(Math.abs(sizes[0].height - sizes[1].height)).toBeLessThan(1)
   expect(sizes[0].left).not.toBe(sizes[1].left)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
   await expect(page.getByText('2 plans have conflicts')).toBeVisible()
-  await expect(page.locator('.sqm-tickets .sqm-plan[data-event-id]')).toHaveCount(2)
+  await expect(page.locator('.sqm-trail .sqm-plan[data-event-id]')).toHaveCount(2)
 })
 
 test('phone details are hidden while closed, trap keyboard focus, and return focus on Escape', async ({ page }) => {

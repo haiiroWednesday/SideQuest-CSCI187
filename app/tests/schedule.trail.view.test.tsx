@@ -29,15 +29,19 @@ describe('My Schedule trail view: draws the Controller screen', () => {
     expect(screen.getByText('2 plans have conflicts')).toBeTruthy()
     // Next up states the overlap in words; the day's Trail names both plans and what each overlaps.
     expect(within(next).getByText(/^Overlaps .* by 30 min$/)).toBeTruthy()
-    const day = screen.getByRole('button', { name: /Ceramics Workshop.*Show as tickets$/ })
+    // One view, no tabs (Nov 30): the day is one button that names both plans and what each overlaps.
+    const day = screen.getByRole('button', { name: /Ceramics Workshop.*Open a ticket$/ })
     expect(day.getAttribute('aria-label')).toMatch(/Ceramics Workshop .*\(Overlaps Poetry Reading by 30 min\)/)
     expect(day.getAttribute('aria-label')).toMatch(/Poetry Reading .*\(Overlaps Ceramics Workshop by 30 min\)/)
-    // In Tickets each overlapping plan is a button that says what it overlaps,
-    // and Next up's overlap note is a third, which opens the clash sheet.
-    fireEvent.click(screen.getByRole('button', { name: 'Tickets' }))
-    expect(screen.getAllByRole('button', { name: /Overlaps .* by 30 min$/ })).toHaveLength(3)
+    expect(screen.queryByRole('button', { name: 'Tickets' })).toBeNull()
+    // Opened, each ticket says what it overlaps, and Next up's overlap note opens the clash sheet.
+    fireEvent.click(day)
+    expect(screen.getByText(/^Overlaps Poetry Reading by 30 min$/, { selector: '.sqm-open .sq-pill-overlap' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Later plan: Poetry Reading' }))
+    expect(screen.getByText(/^Overlaps Ceramics Workshop by 30 min$/, { selector: '.sqm-open .sq-pill-overlap' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Earlier plan: Ceramics Workshop' })).toBeTruthy()
     expect(within(next).getByRole('button', { name: /^Overlaps .* by 30 min$/ }).getAttribute('aria-haspopup')).toBe('dialog')
-    expect(screen.getByText('An event you planned')).toBeTruthy()
+    expect(screen.getByText('A planned event')).toBeTruthy()
     // A record the catalog confirms is gone is explained without guessing why, and is never called a network error.
     expect(screen.getByText('It may have been cancelled or moved.')).toBeTruthy()
     expect(screen.queryByText(/could not be loaded/)).toBeNull()
@@ -55,9 +59,8 @@ describe('My Schedule trail view: draws the Controller screen', () => {
 
     render(<ScheduleTrailView screen={current} onRemove={onRemove} />)
 
-    // A plan's full details and its Remove button are one tap away: open it in Tickets.
-    fireEvent.click(screen.getByRole('button', { name: 'Tickets' }))
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${title}, `) }))
+    // A plan's full details and its Remove button are one tap away: tap the day on the trail.
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`${title}.*Open a ticket$`) }))
     const trailDetails = document.querySelector<HTMLDetailsElement>('.sqm-open .sq-plan-details')
     const nextDetails = document.querySelector<HTMLDetailsElement>('.sq-sticker .sq-plan-details')
     expect(trailDetails).not.toBeNull()
@@ -138,5 +141,5 @@ it('keeps retry and local removal available for a plan whose lookup failed', () 
   expect(onRetry).toHaveBeenCalledOnce()
   fireEvent.click(screen.getByRole('button', { name: 'Remove unloaded event unloaded from plans' }))
   expect(onRemove).toHaveBeenCalledWith('unloaded')
-  expect(screen.queryByText('An event you planned')).toBeNull()
+  expect(screen.queryByText('A planned event')).toBeNull()
 })

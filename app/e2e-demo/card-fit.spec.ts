@@ -50,12 +50,18 @@ for (const width of [320, 390, 768, 1280]) {
   test(`My Schedule tickets fit inside their line (${width}px)`, async ({ page }) => {
     test.setTimeout(120_000)
     await prepare(page, 'schedule', width)
-    await page.getByRole('button', { name: 'Tickets', exact: true }).click()
-    await page.waitForTimeout(400)
-    expect(await page.locator('.sq-stub').count()).toBeGreaterThan(0)
-    expect(say(await scan(page, '.sq-stub, .sq-carded'))).toEqual([])
+    // One view (Nov 30): each stop on the trail opens its ticket under the day. Open each and check it fits.
+    const found: string[] = []
+    const stops = page.locator('.sqm-label:visible')
+    const n = Math.min(await stops.count(), 8)
+    expect(n).toBeGreaterThan(0)
+    for (let i = 0; i < n; i++) {
+      await stops.nth(i).scrollIntoViewIfNeeded(); await stops.nth(i).click({ force: true }); await page.waitForTimeout(300)
+      await expect(page.locator('.sqm-open .sq-stub')).toBeVisible()
+      found.push(...say(await scan(page, '.sq-stub, .sq-carded')))
+    }
+    expect([...new Set(found)]).toEqual([])
     // the clash sheet draws each plan as the same ticket
-    await page.getByRole('button', { name: 'Trail', exact: true }).click()
     await page.getByRole('button', { name: /\d clash/ }).first().click()
     await expect(page.locator('.sq-clash-plans .sq-stub').first()).toBeVisible()
     expect(say(await scan(page, '.sq-clash-plans .sq-stub'))).toEqual([])

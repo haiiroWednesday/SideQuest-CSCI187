@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import ICAL from 'ical.js'
-import { athleticsTitle, CLUB_CALENDARS, createCampusCalendarCatalog, eventsFromIcs, icsUrl, pageUrl, type AthleticsCalendarSource, type GoogleCalendarSource } from '../server/campusCalendars'
+import { athleticsTitle, CLUB_CALENDARS, createCampusCalendarCatalog, eventsFromIcs, icsUrl, pageUrl, upcomingOnly, type AthleticsCalendarSource, type GoogleCalendarSource } from '../server/campusCalendars'
 import { createEventCatalog } from '../src/model/eventCatalog'
 import { createInMemoryEventTable } from '../src/model/inMemoryEventTable'
 import { isCampusCalendarId, parseCampusCalendarSource } from '../src/model/campusCalendarId'
@@ -244,5 +244,34 @@ describe("a club calendar listing shows the club's own description", () => {
   })
   it('with the plain pointer line when the calendar entry has no description', () => {
     expect(one('').description).toMatch(/^From the ECP student clubs public calendar\. Check with the club before you go\./)
+  })
+})
+
+// Dec 1: DISC's feed keeps 1,565 entries back to 2019 and ran the free server out of memory. Only entries that
+// can still be listed reach ical.js.
+describe('a long-lived club calendar is trimmed to what can still be listed', () => {
+  const feed = ics(
+    ev('UID:old@x\nSUMMARY:Old one-off\nLOCATION:Benson\nDTSTART:20210105T020000Z\nDTEND:20210105T030000Z'),
+    ev('UID:ended@x\nSUMMARY:Ended series\nLOCATION:Benson\nDTSTART;TZID=America/Los_Angeles:20221006T180000\nDTEND;TZID=America/Los_Angeles:20221006T190000\nRRULE:FREQ=WEEKLY;BYDAY=TH;\n UNTIL=20230601T065959Z'),
+    ev('UID:live@x\nSUMMARY:Club meeting\nLOCATION:Benson\nDTSTART;TZID=America/Los_Angeles:20250904T180000\nDTEND;TZID=America/Los_Angeles:20250904T190000\nRRULE:FREQ=WEEKLY;BYDAY=TH'),
+    ev('UID:live@x\nRECURRENCE-ID;TZID=America/Los_Angeles:20261203T180000\nSUMMARY:Club meeting (moved)\nLOCATION:Shapell Lounge\nDTSTART;TZID=America/Los_Angeles:20261203T200000\nDTEND;TZID=America/Los_Angeles:20261203T210000'),
+    ev('UID:soon@x\nSUMMARY:Gingerbread night\nLOCATION:Benson\nDTSTART:20261202T023000Z\nDTEND:20261202T033000Z'),
+    ev('UID:far@x\nSUMMARY:Next spring\nLOCATION:Benson\nDTSTART:20270410T020000Z\nDTEND:20270410T030000Z'),
+  )
+
+  it('keeps upcoming one-offs, series still running and their moved dates, and drops the rest before parsing', () => {
+    const trimmed = upcomingOnly(feed, NOW)
+    expect(trimmed).not.toMatch(/Old one-off|Ended series|Next spring/)
+    expect(trimmed).toMatch(/Club meeting\r?\n/)
+    expect(trimmed).toContain('Club meeting (moved)')
+    expect(trimmed).toContain('Gingerbread night')
+    expect(trimmed.trimEnd().endsWith('END:VCALENDAR')).toBe(true)
+  })
+
+  it('lists the same events as before trimming', () => {
+    const titles = eventsFromIcs(feed, source, NOW).map(e => `${e.date} ${e.start} ${e.title}`).sort()
+    expect(titles).toContain('2026-12-03 20:00 Club meeting (moved)')
+    expect(titles).toContain('2026-12-01 18:30 Gingerbread night')
+    expect(titles.some(t => /Old one-off|Ended series|Next spring/.test(t))).toBe(false)
   })
 })
