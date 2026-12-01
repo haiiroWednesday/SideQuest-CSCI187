@@ -6,6 +6,7 @@ import {
 } from '../src/model/eventCatalog'
 import { isValidDate } from '../src/model/events'
 import { isScuCalendarId, parseScuCalendarSource, scuCalendarId, SCU_CALENDAR_SOURCE_LABEL } from '../src/model/scuCalendarId'
+import { campusAudience, type SetAsideReason } from '../src/model/campusAudience'
 
 export const SCU_CALENDAR_FEED = 'https://events.scu.edu/live/json/v2/events/end_date/%2B45%20days/response_fields/location,group_title,status,thumbnail'
 const REFRESH_MS = 5 * 60_000
@@ -56,7 +57,10 @@ function officialOccurrence(row: Fields): { id: string; source: string } | null 
 /** A meeting link typed into the place field (a Zoom or Teams URL, sometimes with its passcode) is an online event. */
 const LINK_AS_PLACE = /https?:\/\/|www\.|zoom\.us|teams\.microsoft|meet\.google/i
 
-function eventFrom(row: Fields, id: string, source: string): CampusEvent | null {
+/** How many listings one read set aside for not being campus events for students, by reason. */
+type SetAside = Map<SetAsideReason, number>
+
+function eventFrom(row: Fields, id: string, source: string, setAside?: SetAside): CampusEvent | null {
   if (row.status !== 1 || row.is_all_day || row.is_canceled || row.is_online) return null
   if (LINK_AS_PLACE.test(plainText(row.location))) return null
   // A null raw timestamp means the organizer did not publish that time.
@@ -73,7 +77,11 @@ function eventFrom(row: Fields, id: string, source: string): CampusEvent | null 
     description: `See the official SCU listing for event details and any registration requirements.${SCU_CALENDAR_SOURCE_LABEL}${source}`,
     date: start.date, start: start.time, end: end.time,
   })
-  return result.draft ? { id, ...result.draft } : null
+  if (!result.draft) return null
+  // Staff-only sessions, alumni gatherings and events in other cities are not campus events for students (Nov 30).
+  const audience = campusAudience(result.draft)
+  if (!audience.keep) { setAside?.set(audience.reason, (setAside.get(audience.reason) ?? 0) + 1); return null }
+  return { id, ...result.draft }
 }
 
 /** The listing's picture at PHOTO_SIZE square, only from SCU's own image service. */
@@ -111,7 +119,7 @@ async function readFeedBody(response: Response): Promise<Fields> {
   }
 }
 
-async function fetchSnapshot(fetcher: typeof fetch): Promise<{ events: Map<string, CampusEvent>; photos: Map<string, ScuPhoto> }> {
+async function fetchSnapshot(fetcher: typeof fetch): Promise<{ events: Map<string, CampusEvent>; photos: Map<string, ScuPhoto>; setAside: SetAside }> {
   // A cold Render instance can take several seconds for its first outside request.
   const signal = AbortSignal.timeout(20_000)
   async function read(page: number): Promise<FeedPage> {
@@ -158,11 +166,12 @@ async function fetchSnapshot(fetcher: typeof fetch): Promise<{ events: Map<strin
   const events = new Map<string, CampusEvent>()
   const photos = new Map<string, ScuPhoto>()
   const ambiguous = new Set<string>()
+  const setAside: SetAside = new Map()
   for (const value of [first, ...rest].flatMap(page => page.rows)) {
     const row = fields(value), occurrence = officialOccurrence(row)
     if (!occurrence) continue
     const { id, source } = occurrence
-    const event = eventFrom(row, id, source)
+    const event = eventFrom(row, id, source, setAside)
     if (!event || (events.has(id) && JSON.stringify(events.get(id)) !== JSON.stringify(event))) {
       // A cancellation or reused ID wins over a competing eligible row.
       events.delete(id)
@@ -174,7 +183,7 @@ async function fetchSnapshot(fetcher: typeof fetch): Promise<{ events: Map<strin
     }
   }
   for (const id of ambiguous) photos.delete(id)
-  return { events, photos }
+  return { events, photos, setAside }
 }
 
 export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: CatalogPublisherPort, {
@@ -190,8 +199,9 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
     if (pending) return pending
     pending = (async () => {
       try {
-        const { events, photos } = await fetchSnapshot(fetcher)
+        const { events, photos, setAside } = await fetchSnapshot(fetcher)
         snapshot = { events, photos, at: clock() }
+        if (setAside.size) console.info(`SCU calendar: ${events.size} campus events; set aside ${[...setAside].map(([why, n]) => `${n} ${why}`).join(', ')}`)
       } catch (error) {
         console.warn('Could not refresh the SCU calendar:', error instanceof Error ? error.message : 'unknown error')
       }

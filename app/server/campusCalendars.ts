@@ -8,6 +8,7 @@ import ICAL from 'ical.js'
 import { campusNow, isUpcoming, validateCatalogDraft, compareEvents, EventCatalogError, type CampusEvent, type EventCatalogPort, type EventDraft } from '../src/model/eventCatalog'
 import type { CatalogPublisherPort } from '../src/model/catalogChanged'
 import { CAMPUS_CALENDAR_SOURCE_LABEL, campusCalendarId, isCampusCalendarId } from '../src/model/campusCalendarId'
+import { campusAudience } from '../src/model/campusAudience'
 
 export type CampusCalendarSource = { id: string; name: string; calendarId: string }
 
@@ -83,6 +84,7 @@ export function eventsFromIcs(text: string, source: CampusCalendarSource, now: D
     }
     const result = validateCatalogDraft(draft)
     if (result.error !== null) return // no place, an empty title, or text the posting rules refuse
+    if (!campusAudience(result.draft).keep) return // staff-only, alumni, another city, or no place yet
     const id = campusCalendarId(createHash('sha256').update(`${source.id}\n${uid}\n${startsAt.toISOString()}`).digest('hex'))
     out.push({ ...result.draft, id })
   }
