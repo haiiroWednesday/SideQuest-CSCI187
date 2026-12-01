@@ -116,6 +116,9 @@
 .sq-post-panel input, .sq-post-panel textarea, .sq-post-panel select { border: 0 !important; border-bottom: 1.6px solid #9b8b7e !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; padding-left: 2px !important; font: 400 22px var(--font-display) !important; }
 .sq-post-panel textarea { border: 1.4px dashed #cdbfae !important; padding: 10px !important; font: 500 16px var(--font-sans) !important; }
 .sq-post-panel input:focus, .sq-post-panel textarea:focus { outline: none; border-bottom-color: var(--sq-red) !important; background: color-mix(in srgb, var(--sq-gold) 10%, transparent) !important; }
+/* Dec 1, keyboard check on staging: a 1.6px red line and a 10% tint were hard to find on a projector. A 3px red-deep
+   underline marks the field being typed in, the same mark the sign-in field uses (group-login.css). */
+.sq-post-panel input:focus-visible, .sq-post-panel textarea:focus-visible { box-shadow: inset 0 -3px 0 var(--sq-red-deep, #751728) !important; }
 .sq-post-panel form, .sq-post-panel .sq-post-card { border-radius: 0 !important; box-shadow: none !important; }
 .sq-post-panel button[type="submit"] { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 14px 40px !important;
   -webkit-mask: url('./assets/mat-brush.svg') 0 0 / 100% 100% no-repeat; mask: url('./assets/mat-brush.svg') 0 0 / 100% 100% no-repeat; }
