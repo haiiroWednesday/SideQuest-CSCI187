@@ -162,9 +162,16 @@ export function eventsFromIcs(text: string, source: FeedSource, now: Date): Camp
     const status = component.getFirstPropertyValue('status'), cls = component.getFirstPropertyValue('class')
     const url = component.getFirstPropertyValue('url')
     if (!event.isRecurring()) { take(uid, event.summary, event.location, status, cls, event.startDate, event.endDate, event.description, url); continue }
+    // A rule that ended before today has nothing to list. Large calendars (DISC's has 1,565 entries, most
+    // of them weekly series from past years) ran the server out of memory on Dec 1 when every old
+    // occurrence was built in full, so old occurrences are skipped before any detail is built.
+    const until = (component.getFirstPropertyValue('rrule') as { until?: ICAL.Time } | null)?.until
+    if (until && until.toJSDate().getTime() < now.getTime() - 86_400_000) continue
     const iterator = event.iterator()
     for (let next = iterator.next(), guard = 0; next && guard < 2000; next = iterator.next(), guard++) {
-      if (next.toJSDate() >= end) break
+      const at = next.toJSDate()
+      if (at >= end) break
+      if (at.getTime() < now.getTime() - 86_400_000) continue
       const details = event.getOccurrenceDetails(next)
       const item = details.item.component
       take(uid, details.item.summary, details.item.location, item.getFirstPropertyValue('status') ?? status, item.getFirstPropertyValue('class') ?? cls, details.startDate, details.endDate, details.item.description, url)
