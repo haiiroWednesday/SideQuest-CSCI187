@@ -117,6 +117,25 @@ describe('Discover View: draws the Controller screen', () => {
     expect(retry).toHaveBeenCalledOnce()
   })
 
+  it('announces filtered event counts, including when no events match', () => {
+    const mixedEvents = [
+      ...events,
+      { ...events[0], id: 'basketball-3', title: 'Basketball match' },
+    ]
+    const { rerender } = render(draw(mixedEvents))
+    const resultsHeading = () => document.getElementById('sq-events-heading')!
+
+    expect(resultsHeading().getAttribute('aria-live')).toBe('polite')
+    expect(resultsHeading().getAttribute('aria-atomic')).toBe('true')
+    expect(resultsHeading().textContent).toBe('Coming up, 3 events')
+
+    rerender(draw(mixedEvents, { category: 'sports' }))
+    expect(resultsHeading().textContent).toBe('Coming up, 1 event')
+
+    rerender(draw(mixedEvents, { category: 'wellness' }))
+    expect(resultsHeading().textContent).toBe('Coming up, 0 events')
+  })
+
   it('uses real navigation links only when routes exist: Discover, My Schedule and Post', () => {
     render(draw(events, { plannedIds: ['poetry-2'] }, { routes: { discover: '/discover', schedule: '/schedule', post: '/post' } }))
     const nav = screen.getByRole('navigation', { name: 'SideQuest primary' })
