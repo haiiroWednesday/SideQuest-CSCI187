@@ -77,8 +77,9 @@
       "id": "scu-presents-dance",
       "name": "SCU Presents dance performances",
       "page": "https://scupresents.scu.edu/section/test-3-1h2q",
-      "adapter": "scu-presents-dance",
-      "access": "public-ticket-pages-verified-recurring-reuse-pending"
+      "adapter": "vivenu-page",
+      "access": "public-page-verified-live",
+      "coverage": "Read live by server/scuPresents.ts since Dec 1: every show on the box office's public home page (its robots.txt closes only /api/, checkout and tickets). A hidden end gets two hours assumed. A show the SCU calendar also lists at the same venue and start is shown once."
     },
     {
       "id": "scu-mission",
@@ -106,8 +107,9 @@
       "id": "scu-fitness",
       "name": "Fitness classes",
       "page": "https://www.scu.edu/recreation/fitness/fitnessclassschedule/",
-      "adapter": null,
-      "access": "research-only"
+      "adapter": "fitness-page",
+      "access": "public-page-verified-live",
+      "coverage": "Read live by server/fitnessClasses.ts since Dec 1: the free weekly class table (skipping its 'No class' dates) and the finals-week page, two weeks ahead, in the Malley Center Multipurpose Room."
     },
     {
       "id": "scu-athletics",
@@ -203,6 +205,30 @@
       "calendarUrl": "https://calendar.google.com/calendar/embed?ctz=America%2FLos_Angeles&src=c_188fcrbnmllk0ihrkovmh5b7t82vq%40resource.calendar.google.com",
       "access": "official-public-link-verified-api-access-pending",
       "coverage": "Public calendar linked by SCU; API reader implemented. Provider access, attendee eligibility and reuse need verification."
+    },
+    {
+      "id": "scu-disc-calendar",
+      "name": "Diversity and Inclusion Student Center (DISC) calendar",
+      "page": "https://www.scu.edu/scdi/diversity-and-inclusion-student-center/",
+      "adapter": "google-public-calendar",
+      "access": "public-ics-verified-live",
+      "coverage": "Found Dec 1 embedded on the DISC page: club meetings and socials in SCDI 2306. Read live by server/campusCalendars.ts."
+    },
+    {
+      "id": "scu-forge-garden-calendar",
+      "name": "Forge Garden calendar",
+      "page": "https://www.scu.edu/sustainability/forgegarden/",
+      "adapter": "google-public-calendar",
+      "access": "public-ics-verified-live",
+      "coverage": "Found Dec 1 embedded on the Forge Garden page: volunteer hours and garden events (Nourish Nights when scheduled). Read live by server/campusCalendars.ts."
+    },
+    {
+      "id": "scu-mba-toastmasters-luma",
+      "name": "SCU MBA Toastmasters (Luma)",
+      "page": "https://luma.com/scumbat",
+      "adapter": "luma-ics",
+      "access": "public-ics-verified-live",
+      "coverage": "Read live through Luma's public calendar subscribe feed since Dec 1."
     }
   ]
 }

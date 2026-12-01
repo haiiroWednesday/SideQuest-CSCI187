@@ -22,6 +22,8 @@ const decode = (html: string) => html.replace(/<br\s*\/?>/gi, '\n').replace(/<\/
   .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, "'").replace(/[ \t]+/g, ' ')
 const cells = (row: string) => [...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(m => decode(m[1]!).trim())
 const rows = (html: string) => [...(/<table\b[\s\S]*?<\/table>/i.exec(html)?.[0] ?? '').matchAll(/<tr\b[\s\S]*?<\/tr>/gi)].map(m => cells(m[0]))
+/** The live page prefixes some classes with a day code ("T Power Yoga with Casey", "Th Power Yoga"). */
+const className = (cell: string) => cell.replace(/\s+/g, ' ').trim().replace(/^(?:M|T|Tu|W|Th|F|Sa|Su)\s+(?=[A-Z])/, '')
 const pad = (n: number) => String(n).padStart(2, '0')
 const ymd = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`
 const dayOf = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay()
@@ -68,7 +70,7 @@ type Meeting = { date: string; start: string; end: string; title: string; capaci
 export function finalsMeetings(html: string, today: string): Meeting[] {
   return rows(html).flatMap(row => {
     if (row.length < 3) return []
-    const date = monthDay(row[0]!, today), times = classTimes(row[1]!), title = row[2]!.replace(/\s+/g, ' ').trim()
+    const date = monthDay(row[0]!, today), times = classTimes(row[1]!), title = className(row[2]!)
     // The printed weekday must match the date, or the row is not trusted.
     const weekday = DAYS.findIndex(day => row[0]!.toLowerCase().startsWith(day))
     if (!date || !times || !title || (weekday >= 0 && dayOf(date) !== weekday)) return []
@@ -99,7 +101,7 @@ export function weeklyMeetings(html: string, today: string, from: string, until:
       .map(md => { const [m, d] = md.split('/').map(Number); return nearestYear(m!, d!, first) }))
     for (let date = from; date < until && date < last; date = addDays(date, 1)) {
       if (date < first || dayOf(date) !== weekday || skipped.has(date)) continue
-      out.push({ date, ...times, title: title.replace(/\s+/g, ' ').trim(), capacity: capacity.trim() })
+      out.push({ date, ...times, title: className(title), capacity: capacity.trim() })
     }
   }
   return out

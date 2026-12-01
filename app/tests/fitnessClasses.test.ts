@@ -7,7 +7,7 @@ import { campusCalendarSourceName, parseCampusCalendarSource } from '../src/mode
 const QUARTER = `<main><p>Classes will all begin Monday, September 21. All fitness classes are free and no sign up is needed.</p>
 <table><tr><th>Day &amp; Time</th><th>Class</th><th>Capacity</th></tr>
 <tr><td><p>Mondays<br />noon - 1 p.m.</p><p>No class 10/12, 11/23</p></td><td>Vinyasa Flow All Levels with Revi</td><td>40</td></tr>
-<tr><td><p>Tuesdays<br />7:45 - 8:45 p.m.</p></td><td>Zumba with Ana</td><td>40</td></tr>
+<tr><td><p>Tuesdays<br />7:45 - 8:45 p.m.</p></td><td>T Zumba with Ana</td><td>40</td></tr>
 <tr><td><p>Thursdays<br />11 - 12:15 p.m.</p><p>No class 12/3</p></td><td>Pilates with Sam</td><td>25</td></tr>
 </table></main>`
 const FINALS = `<table><tr><th>Day</th><th>Time</th><th>Class</th><th>Location</th><th>Capacity</th></tr>
