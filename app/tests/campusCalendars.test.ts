@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import { athleticsTitle, CLUB_CALENDARS, createCampusCalendarCatalog, eventsFromIcs, icsUrl } from '../server/campusCalendars'
+import { athleticsTitle, CLUB_CALENDARS, createCampusCalendarCatalog, eventsFromIcs, icsUrl, pageUrl, type AthleticsCalendarSource, type GoogleCalendarSource } from '../server/campusCalendars'
 import { createEventCatalog } from '../src/model/eventCatalog'
 import { createInMemoryEventTable } from '../src/model/inMemoryEventTable'
 import { isCampusCalendarId, parseCampusCalendarSource } from '../src/model/campusCalendarId'
 import { toStub } from '../src/controller/screenModels'
 
-const source = CLUB_CALENDARS[0]
+const source = CLUB_CALENDARS[0] as GoogleCalendarSource
 const NOW = new Date('2026-11-30T08:00:00Z') // Nov 30, midnight in Santa Clara
 const TZ = `BEGIN:VTIMEZONE
 TZID:America/Los_Angeles
@@ -115,7 +115,7 @@ describe('a club listing with a start and no end (Nov 30)', () => {
 // Nov 30, Cyn: "we need to connect a lot more sources". Bronco Athletics publishes every sport's schedule as one
 // .ics feed. Home games are kept, under a plain title, with the game's own page linked.
 describe('Bronco Athletics home games', () => {
-  const athletics = CLUB_CALENDARS.find(s => s.kind === 'athletics')!
+  const athletics = CLUB_CALENDARS.find((s): s is AthleticsCalendarSource => s.kind === 'athletics')!
   const GAMES = ics(
     ev('UID:vcal_1-santaclarabroncos.com\nSUMMARY:Santa Clara University Men\'s Basketball vs Fresno State\nLOCATION:Santa Clara\\, Calif., Leavey Center\nDTSTART:20261203T030000Z\nDTEND:20261203T050000Z\nURL:https://santaclarabroncos.com/calendar.aspx?game_id=11201&amp;sport_id=3\nDESCRIPTION:Free pizza for the first 100 fans\\nTickets: https://example.com/t'),
     ev('UID:vcal_2-santaclarabroncos.com\nSUMMARY:Santa Clara University Men\'s Basketball at GCU\nLOCATION:Phoenix\nDTSTART:20261206T010000Z\nDTEND:20261206T030000Z'),
@@ -172,5 +172,32 @@ describe('a club calendar note that names food or an RSVP', () => {
     const feed = ics(ev('UID:pizza@x\nSUMMARY:ACM general meeting\nLOCATION:Benson\nDESCRIPTION:Pizza will be provided! Please RSVP on the form.\nDTSTART;TZID=America/Los_Angeles:20261203T190000\nDTEND;TZID=America/Los_Angeles:20261203T200000'))
     const [event] = eventsFromIcs(feed, source, NOW)
     expect(event).toMatchObject({ tags: ['free-food', 'registration'], tagsBy: 'listing' })
+  })
+})
+
+describe('schedule pages and the new club calendars (Dec 1)', () => {
+  it('reads a schedule page through its parser, and a missing optional page does not stop it', async () => {
+    const page = { kind: 'page' as const, id: 'p', name: 'Page', pages: [{ url: 'https://example.test/a' }, { url: 'https://example.test/b', optional: true as const }],
+      read: ([a, b]: (string | null)[]) => [{ id: 'da2f880c-2a83-8d1a-8c05-000000000001', title: `${a} ${b ?? 'none'}`, hostName: 'Page', description: 'x', location: 'Benson', date: '2026-11-30', start: '20:00', end: '21:00' }] }
+    const fetcher = vi.fn(async (url: string) => url.endsWith('/a')
+      ? new Response('first', { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } })
+      : new Response('gone', { status: 404, headers: { 'content-type': 'text/html' } }))
+    const live = createCampusCalendarCatalog(createEventCatalog(createInMemoryEventTable(), () => NOW), { publish: () => {} },
+      { sources: [page], fetcher: fetcher as unknown as typeof fetch, clock: () => NOW.getTime(), log: () => {} })
+    expect(await live.refresh()).toBe(true)
+    expect((await live.catalog.listUpcoming()).map(e => e.title)).toEqual(['first none'])
+  })
+
+  it('lists every new source, each with a link the app accepts', () => {
+    const ids = CLUB_CALENDARS.map(s => s.id)
+    expect(ids).toEqual(expect.arrayContaining(['scu-disc-calendar', 'scu-forge-garden-calendar', 'scu-mba-toastmasters-luma', 'scu-presents', 'scu-fitness-classes']))
+    for (const s of CLUB_CALENDARS) if (s.kind !== 'page') expect(parseCampusCalendarSource(pageUrl(s)), s.id).not.toBeNull()
+  })
+
+  it('knows the Forge Garden by its street address, so its volunteer hours are not called off campus', () => {
+    const forge = CLUB_CALENDARS.find((s): s is GoogleCalendarSource => s.id === 'scu-forge-garden-calendar')!
+    const [event] = eventsFromIcs(ics(ev('UID:glean@x\nSUMMARY:Glean Team Volunteering\nLOCATION:1051 Sherman St\\, Santa Clara\\, CA 95050\\, USA\nDTSTART;TZID=America/Los_Angeles:20261203T130000\nDTEND;TZID=America/Los_Angeles:20261203T140000')), forge, NOW)
+    expect(event).toMatchObject({ title: 'Glean Team Volunteering', hostName: 'Forge Garden' })
+    expect(event!.tags).toBeUndefined()
   })
 })

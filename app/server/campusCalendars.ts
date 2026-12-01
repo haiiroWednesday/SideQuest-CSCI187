@@ -1,5 +1,7 @@
-// Live, read-only campus calendars: the clubs' public Google Calendar feeds that SCU pages link to, and
-// Bronco Athletics' public schedule feed (home games only, Nov 30, Cyn: "we need to connect a lot more sources").
+// Live, read-only campus calendars: the clubs' public Google Calendar feeds that SCU pages link to, a club's
+// public Luma calendar, Bronco Athletics' public schedule feed (home games only, Nov 30, Cyn: "we need to connect
+// a lot more sources"), and two public schedule pages: SCU Presents' box office and Campus Recreation's free
+// fitness classes (Dec 1, Cyn: "there are many other ways to connect").
 // Same contract as the SCU calendar (server/scuCalendar.ts): read on a timer, kept in memory,
 // merged into the catalog, never written to the database. A listing needs a real start, a real end
 // on the same day, and a place; all-day and multi-day entries are skipped. Recurring meetings are
@@ -13,12 +15,25 @@ import { campusAudience } from '../src/model/campusAudience'
 import { listingTags } from '../src/model/listingTags'
 import { placeIndexFor } from '../src/model/walkEstimate'
 import { gameTitle } from '../src/model/gameTitle'
+import { presentsEventsFromPage, SCU_PRESENTS_HOME } from './scuPresents'
+import { FINALS_FITNESS_SCHEDULE, FITNESS_SCHEDULE, fitnessEventsFromPages } from './fitnessClasses'
 
 /** A club's public Google Calendar. */
 export type GoogleCalendarSource = { kind: 'google'; id: string; name: string; calendarId: string }
 /** Bronco Athletics' public .ics schedule (SIDEARM). Every sport, home and away; only home games are kept. */
 export type AthleticsCalendarSource = { kind: 'athletics'; id: string; name: string; ics: string; page: string }
-export type CampusCalendarSource = GoogleCalendarSource | AthleticsCalendarSource
+/** Any other public .ics feed: a club's Luma calendar, with the page people open to see it. */
+export type IcsCalendarSource = { kind: 'ics'; id: string; name: string; ics: string; page: string }
+/** A public schedule web page with no feed, read by its own parser (server/scuPresents.ts, server/fitnessClasses.ts).
+ *  A page marked optional may be missing (finals week has a page only near finals). */
+export type SchedulePageSource = {
+  kind: 'page'; id: string; name: string; pages: readonly { url: string; optional?: true }[]
+  read: (pages: (string | null)[], now: Date) => CampusEvent[]
+  /** Its shows can also be on the SCU calendar under another title: one at the same venue and start is the same. */
+  sameVenueIsSame?: true
+}
+export type CampusCalendarSource = GoogleCalendarSource | AthleticsCalendarSource | IcsCalendarSource | SchedulePageSource
+type FeedSource = Exclude<CampusCalendarSource, SchedulePageSource>
 
 /** Sources from app/data/campus-event-sources.json (#103). The Malley room calendar is left out:
  *  it lists room bookings ("room closed"), not events students can join. */
@@ -27,6 +42,18 @@ export const CLUB_CALENDARS: readonly CampusCalendarSource[] = [
   { kind: 'google', id: 'scu-engineering-clubs-calendar', name: 'Engineering student clubs', calendarId: 'c_5ec131520d2017819f002b564c8d93508b150f6e89002ccd86726536fdf4d6a3@group.calendar.google.com' },
   { kind: 'athletics', id: 'scu-bronco-athletics', name: 'Bronco Athletics',
     ics: 'https://santaclarabroncos.com/calendar.ashx/calendar.ics?sport_id=0', page: 'https://santaclarabroncos.com/calendar' },
+  // Found Dec 1 on SCU pages that embed them: the Diversity and Inclusion Student Center's room calendar (club
+  // meetings and socials in SCDI 2306) and the Forge Garden's volunteer calendar.
+  { kind: 'google', id: 'scu-disc-calendar', name: 'Diversity and Inclusion Student Center', calendarId: 'c_flijnm5mbj7lqf7s6179atv4vc@group.calendar.google.com' },
+  { kind: 'google', id: 'scu-forge-garden-calendar', name: 'Forge Garden', calendarId: 'k7km3664f0c04d6028io9nm6pk@group.calendar.google.com' },
+  // A club calendar on Luma, read through Luma's public subscribe feed.
+  { kind: 'ics', id: 'scu-mba-toastmasters-luma', name: 'SCU MBA Toastmasters',
+    ics: 'https://api.lu.ma/ics/get?entity=calendar&id=cal-bSpW8y4oIj6QlBl', page: 'https://luma.com/scumbat' },
+  { kind: 'page', id: 'scu-presents', name: 'SCU Presents', pages: [{ url: SCU_PRESENTS_HOME }],
+    read: ([home], now) => presentsEventsFromPage(home!, now), sameVenueIsSame: true },
+  { kind: 'page', id: 'scu-fitness-classes', name: 'Campus Recreation fitness classes',
+    pages: [{ url: FITNESS_SCHEDULE }, { url: FINALS_FITNESS_SCHEDULE, optional: true }],
+    read: ([quarter, finals], now) => fitnessEventsFromPages(quarter!, finals ?? null, now) },
 ]
 
 const REFRESH_MS = 10 * 60_000
@@ -37,9 +64,9 @@ const MAX_BYTES = 1_000_000
 const HORIZON_DAYS = 45
 const MAX_OCCURRENCES = 400
 
-export const icsUrl = (source: CampusCalendarSource) => source.kind === 'athletics' ? source.ics
+export const icsUrl = (source: FeedSource) => source.kind !== 'google' ? source.ics
   : `https://calendar.google.com/calendar/ical/${encodeURIComponent(source.calendarId)}/public/basic.ics`
-export const pageUrl = (source: CampusCalendarSource) => source.kind === 'athletics' ? source.page
+export const pageUrl = (source: FeedSource) => source.kind !== 'google' ? source.page
   : `https://calendar.google.com/calendar/embed?src=${encodeURIComponent(source.calendarId)}&ctz=America%2FLos_Angeles`
 
 /** The game's own page on the athletics site, rebuilt from its two numbers so nothing else in the feed's URL is kept. */
@@ -52,11 +79,13 @@ function gamePage(source: AthleticsCalendarSource, url: unknown): string {
 const HOME = /^\s*santa clara,\s*calif\.?,\s*/i
 export { gameTitle as athleticsTitle } from '../src/model/gameTitle'
 
-async function readIcs(fetcher: typeof fetch, url: string): Promise<string> {
-  const response = await fetcher(url, { redirect: 'follow', headers: { Accept: 'text/calendar' }, signal: AbortSignal.timeout(20_000) })
-  if (!response.ok || !response.body || !(response.headers.get('content-type') ?? '').toLowerCase().includes('text/calendar')) {
+const readIcs = (fetcher: typeof fetch, url: string) => readText(fetcher, url, 'text/calendar')
+
+async function readText(fetcher: typeof fetch, url: string, type: 'text/calendar' | 'text/html'): Promise<string> {
+  const response = await fetcher(url, { redirect: 'follow', headers: { Accept: type }, signal: AbortSignal.timeout(20_000) })
+  if (!response.ok || !response.body || !(response.headers.get('content-type') ?? '').toLowerCase().includes(type)) {
     await response.body?.cancel().catch(() => {})
-    throw new Error(`Calendar feed returned HTTP ${response.status}`)
+    throw new Error(`${type === 'text/html' ? 'Schedule page' : 'Calendar feed'} returned HTTP ${response.status}`)
   }
   const reader = response.body.getReader(), decoder = new TextDecoder('utf-8', { fatal: true })
   let text = '', bytes = 0
@@ -75,7 +104,7 @@ async function readIcs(fetcher: typeof fetch, url: string): Promise<string> {
 const clean = (value: unknown) => typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : ''
 
 /** One public calendar's events in the next 45 days, as catalog events. Pure apart from the clock. */
-export function eventsFromIcs(text: string, source: CampusCalendarSource, now: Date): CampusEvent[] {
+export function eventsFromIcs(text: string, source: FeedSource, now: Date): CampusEvent[] {
   if (!text.trimEnd().endsWith('END:VCALENDAR')) throw new Error('Incomplete calendar feed')
   const calendar = new ICAL.Component(ICAL.parse(text))
   if (calendar.name !== 'vcalendar') throw new Error('Not a calendar feed')
@@ -150,19 +179,25 @@ const gameKey = (event: CampusEvent) => { const place = placeIndexFor(event.loca
 export function createCampusCalendarCatalog(base: EventCatalogPort, publisher: CatalogPublisherPort, {
   sources = CLUB_CALENDARS, fetcher = fetch, clock = Date.now, log = (message: string) => console.warn(message),
 }: { sources?: readonly CampusCalendarSource[]; fetcher?: typeof fetch; clock?: () => number; log?: (message: string) => void } = {}) {
-  const snapshots = new Map<string, { events: CampusEvent[]; at: number; games: boolean }>()
+  const snapshots = new Map<string, { events: CampusEvent[]; at: number; sameVenueIsSame: boolean }>()
   let published = ''
   let pending: Promise<boolean> | undefined
 
   const fresh = () => [...snapshots.values()].filter(s => clock() - s.at < MAX_SNAPSHOT_AGE_MS)
   const current = () => fresh().flatMap(s => s.events)
+  const load = async (source: CampusCalendarSource): Promise<CampusEvent[]> => {
+    if (source.kind !== 'page') return eventsFromIcs(await readIcs(fetcher, icsUrl(source)), source, new Date(clock()))
+    const pages = await Promise.all(source.pages.map(page => readText(fetcher, page.url, 'text/html')
+      .catch(error => { if (page.optional) return null; throw error })))
+    return source.read(pages, new Date(clock()))
+  }
 
   function refresh(): Promise<boolean> {
     if (pending) return pending
     pending = (async () => {
       let allOk = true
       await Promise.all(sources.map(async source => {
-        try { snapshots.set(source.id, { events: eventsFromIcs(await readIcs(fetcher, icsUrl(source)), source, new Date(clock())), at: clock(), games: source.kind === 'athletics' }) }
+        try { snapshots.set(source.id, { events: await load(source), at: clock(), sameVenueIsSame: source.kind === 'athletics' || source.kind === 'page' && source.sameVenueIsSame === true }) }
         catch (error) { allOk = false; log(`Could not read the ${source.name} calendar: ${error instanceof Error ? error.message : 'unknown error'}`) }
       }))
       const ids = current().map(event => event.id).sort().join(',')
@@ -185,7 +220,7 @@ export function createCampusCalendarCatalog(base: EventCatalogPort, publisher: C
       // SCU's calendar lists some home games under its own title ("Bronco Men's Basketball vs. …"): a game at the
       // same venue, day and start is the same game.
       const venues = new Set(listed.map(gameKey))
-      const extra = fresh().flatMap(s => s.events.filter(event => { const key = s.games ? gameKey(event) : null; return key === null || !venues.has(key) }))
+      const extra = fresh().flatMap(s => s.events.filter(event => { const key = s.sameVenueIsSame ? gameKey(event) : null; return key === null || !venues.has(key) }))
         .filter(event => isUpcoming(event, now) && !seen.has(`${event.title.toLowerCase()}|${event.date}|${event.start}`))
       return [...listed, ...extra].sort(compareEvents)
     },
