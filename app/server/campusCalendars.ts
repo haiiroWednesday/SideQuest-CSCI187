@@ -219,6 +219,14 @@ export function eventsFromIcs(text: string, source: FeedSource, now: Date): Camp
   return out
 }
 
+const TITLE_WORD = /[a-z0-9]{4,}/g
+const COMMON = new Set(['with', 'from', 'your', 'this', 'that', 'club', 'meeting', 'event', 'night', 'santa', 'clara', 'university', 'student', 'students'])
+/** Two titles name the same thing when they share a word of four letters or more that is not a common one. */
+const sharesWord = (a: string, b: string) => {
+  const words = new Set((a.toLowerCase().match(TITLE_WORD) ?? []).filter(w => !COMMON.has(w)))
+  return (b.toLowerCase().match(TITLE_WORD) ?? []).some(w => words.has(w))
+}
+
 /** A venue the campus map knows, with the day and start; null when the place is not one it knows. */
 const gameKey = (event: CampusEvent) => { const place = placeIndexFor(event.location); return place < 0 ? null : `${place}|${event.date}|${event.start}` }
 
@@ -265,8 +273,15 @@ export function createCampusCalendarCatalog(base: EventCatalogPort, publisher: C
       const seen = new Set(listed.map(event => `${event.title.toLowerCase()}|${event.date}|${event.start}`))
       // SCU's calendar lists some home games under its own title ("Bronco Men's Basketball vs. …"): a game at the
       // same venue, day and start is the same game.
-      const venues = new Set(listed.map(gameKey))
-      const extra = fresh().flatMap(s => s.events.filter(event => { const key = s.sameVenueIsSame ? gameKey(event) : null; return key === null || !venues.has(key) }))
+      const venues = new Map<string, string[]>()
+      for (const event of listed) { const key = gameKey(event); if (key) venues.set(key, [...venues.get(key) ?? [], event.title]) }
+      // A club calendar can carry the same event under a longer title (the Forge Garden's "Glean Team Volunteering"
+      // is SCU's "Glean Team", Dec 1): same venue, day and start, and a shared word in the title.
+      const sameAsListed = (event: CampusEvent, anyTitle: boolean) => {
+        const key = gameKey(event), titles = key ? venues.get(key) : undefined
+        return !!titles && (anyTitle || titles.some(title => sharesWord(title, event.title)))
+      }
+      const extra = fresh().flatMap(s => s.events.filter(event => !sameAsListed(event, s.sameVenueIsSame)))
         .filter(event => isUpcoming(event, now) && !seen.has(`${event.title.toLowerCase()}|${event.date}|${event.start}`))
       return [...listed, ...extra].sort(compareEvents)
     },
