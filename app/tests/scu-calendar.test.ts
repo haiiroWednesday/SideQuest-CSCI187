@@ -156,4 +156,21 @@ describe('official SCU calendar: online meetings typed as places', () => {
     const places = (await catalog.listUpcoming()).map(event => event.location)
     expect(places).toEqual(['Library', 'Benson Center, Williman Room'])
   })
+
+  it('sets aside staff-only, alumni, applicant and opening-hours listings, so Discover shows campus events for students', async () => {
+    const { catalog, fetcher, refresh } = setup()
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    fetcher.mockResolvedValueOnce(page([
+      { ...row(31), title: 'UCC Fall QTR Meeting', group_title: 'Governance' },
+      { ...row(32), title: 'IN-PERSON ONLY: Science Fiction', group_title: 'Osher' },
+      { ...row(33), title: 'Sacramento: Trivia and Networking Night', group_title: 'Alumni Association' },
+      { ...row(34), title: 'Reading Room Open', group_title: 'Archives &amp; Special Collections' },
+      { ...row(35), title: 'MBA Information Session', group_title: 'Graduate Business', location: 'Lucas Hall' },
+      { ...row(36), title: 'New Employee Welcome', group_title: 'Human Resources', location: 'TBD' },
+      { ...row(37), title: 'Glean Team', group_title: 'Sustainability', location: 'The Forge Garden' },
+    ]))
+    await refresh()
+    expect((await catalog.listUpcoming()).map(event => event.title)).toEqual(['Student post', 'Glean Team'])
+    expect(info).toHaveBeenCalledWith(expect.stringMatching(/1 campus events; set aside .*staff-only.*alumni|alumni.*staff-only/))
+  })
 })
