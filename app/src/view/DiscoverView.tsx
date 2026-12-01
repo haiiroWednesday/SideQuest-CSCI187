@@ -28,7 +28,7 @@ import { shortDay, useQuiet } from './quietContext'
 import { AccountButton } from './AccountPanel'
 import type { MarkMode, MarkModel, MarkRun, When } from '../controller/freeMarks'
 import { useClashCount } from './clashCount'
-import { Greetings, stampFormatFor } from './Greetings'
+import { Greetings, stampFormatFor, PhotoOrGreetings } from './Greetings'
 import { useEventPhotos } from './useEventPhotos'
 import { eventPhoto } from '../controller/eventPhotos'
 import './materials.css'
@@ -259,7 +259,7 @@ export function EventStub({ stub, selected = false, dim = false, onSelect, child
         <StubTags labels={stub.tagLabels} source={stub.tagSourceText} />
         {children}
       </BodyTag>
-      {face && !compact && <span className={`sq-stub-stamp sq-stamp-${photo?.shape ?? stampFormatFor(stub.title)}`} aria-hidden="true"><span className="sq-stamp-paper">{photo ? <img className="sq-greet sq-photo" src={photo.src} alt="" loading="lazy" decoding="async" /> : <Greetings location={stub.location} format={stampFormatFor(stub.title)} />}</span></span>}
+      {face && !compact && <span className={`sq-stub-stamp sq-stamp-${photo?.shape ?? stampFormatFor(stub.title)}`} aria-hidden="true"><span className="sq-stamp-paper">{photo ? <PhotoOrGreetings src={photo.src} alt="" location={stub.location} format={stampFormatFor(stub.title)} /> : <Greetings location={stub.location} format={stampFormatFor(stub.title)} />}</span></span>}
     </>
   )
   // The grey outline is a filter on this wrapper. It traces only the ticket, never text placed beside it.
