@@ -2,6 +2,9 @@
 -- Proves: the database records who posted, only that active SCU account can edit or delete,
 -- edits obey the same rules as posting, nobody can claim or read ownership, and guests cannot post.
 begin;
+-- The rules count days on campus time, so "yesterday" here must too. On a UTC runner between 4pm and
+-- midnight in Santa Clara, current_date is already tomorrow and "yesterday" would still be today.
+set local timezone = 'America/Los_Angeles';
 insert into auth.users(id,email,email_confirmed_at) values
  ('11111111-1111-4111-8111-111111111111','owner@scu.edu',now()),
  ('22222222-2222-4222-8222-222222222222','other@scu.edu',now()),
