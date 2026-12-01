@@ -229,3 +229,20 @@ describe('schedule pages and the new club calendars (Dec 1)', () => {
     expect(event!.tags).toBeUndefined()
   })
 })
+
+// Dec 1, Cyn: imports should carry their own real descriptions, read live like SCU's, never typed in by hand.
+describe("a club calendar listing shows the club's own description", () => {
+  const one = (description: string) => eventsFromIcs(ics(ev(`UID:d@x\nSUMMARY:BMES: Gingerbread House Competition\nLOCATION:DISC - SCDI 2306\nDTSTART:20261202T023000Z\nDTEND:20261202T033000Z${description}`)), source, NOW)[0]!
+  it('as plain text, before the calendar link', () => {
+    const event = one('\nDESCRIPTION:<b>Build a gingerbread house</b> with BMES!<br>Kits &amp; icing provided.')
+    expect(event.description).toBe(`Build a gingerbread house with BMES! Kits & icing provided.\nCalendar: ${pageUrl(source)}`)
+  })
+  it('shortened to 600 characters at a word', () => {
+    const intro = one(`\nDESCRIPTION:${'Gingerbread '.repeat(80)}`).description.split('\nCalendar: ')[0]!
+    expect(intro.length).toBeLessThanOrEqual(601)
+    expect(intro.endsWith('Gingerbread…')).toBe(true)
+  })
+  it('with the plain pointer line when the calendar entry has no description', () => {
+    expect(one('').description).toMatch(/^From the ECP student clubs public calendar\. Check with the club before you go\./)
+  })
+})

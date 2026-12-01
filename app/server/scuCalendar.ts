@@ -9,6 +9,7 @@ import { isScuCalendarId, parseScuCalendarSource, scuCalendarId, SCU_CALENDAR_SO
 import { campusAudience, type SetAsideReason } from '../src/model/campusAudience'
 import { listingTags } from '../src/model/listingTags'
 import { gameTitle } from '../src/model/gameTitle'
+import { listingIntro, plainText } from '../src/model/listingText'
 
 export const SCU_CALENDAR_FEED = 'https://events.scu.edu/live/json/v2/events/end_date/%2B45%20days/response_fields/location,group_title,status,thumbnail,summary,description,cost,has_registration,event_types'
 const REFRESH_MS = 5 * 60_000
@@ -19,8 +20,6 @@ const MAX_SNAPSHOT_AGE_MS = 6 * 60 * 60_000
 const MAX_PAGES = 12
 const MAX_PAGE_BYTES = 2_000_000
 const MAX_ROWS_PER_PAGE = 1000
-/** How much of SCU's own description shows on the card; the rest is on the linked listing. */
-const ABOUT_MAX = 600
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:00(?:Z|[+-]\d{2}:\d{2})$/
 
 type Fields = Record<string, unknown>
@@ -36,19 +35,6 @@ function fields(value: unknown): Fields {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Fields : {}
 }
 
-const entities: Record<string, string> = {
-  amp: '&', apos: "'", quot: '"', nbsp: ' ', lt: '<', gt: '>',
-  ndash: '–', mdash: '—', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”',
-}
-
-function plainText(value: unknown): string {
-  if (typeof value !== 'string') return ''
-  return value.replace(/<[^>]*>/g, ' ').replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity, name: string) => {
-    if (!name.startsWith('#')) return Object.hasOwn(entities, name) ? entities[name] : entity
-    const code = name[1].toLowerCase() === 'x' ? Number.parseInt(name.slice(2), 16) : Number(name.slice(1))
-    return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : entity
-  }).replace(/\s+/g, ' ').trim()
-}
 
 function officialOccurrence(row: Fields): { id: string; source: string } | null {
   if (typeof row.url !== 'string') return null
@@ -87,8 +73,8 @@ function eventFrom(row: Fields, id: string, source: string, setAside?: SetAside)
   }
   if (endTime === null) return null
   // SCU's own words about the event, shortened, before the link to the full listing.
-  const said = plainText(row.summary) || plainText(row.description)
-  const intro = said ? (said.length > ABOUT_MAX ? `${said.slice(0, ABOUT_MAX).replace(/\s+\S*$/, '')}…` : said)
+  const said = listingIntro(plainText(row.summary) || plainText(row.description))
+  const intro = said ? said
     : 'See the official SCU listing for event details and any registration requirements.'
   const result = validateCatalogDraft({
     // SCU's calendar carries the home games too, under the athletics feed's long titles.

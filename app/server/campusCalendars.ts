@@ -15,6 +15,7 @@ import { campusAudience } from '../src/model/campusAudience'
 import { listingTags } from '../src/model/listingTags'
 import { placeIndexFor } from '../src/model/walkEstimate'
 import { gameTitle } from '../src/model/gameTitle'
+import { listingIntro, plainText } from '../src/model/listingText'
 import { presentsEventsFromPage, SCU_PRESENTS_HOME } from './scuPresents'
 import { FINALS_FITNESS_SCHEDULE, FITNESS_SCHEDULE, fitnessEventsFromPages } from './fitnessClasses'
 
@@ -149,10 +150,14 @@ export function eventsFromIcs(text: string, source: FeedSource, now: Date): Camp
       date: s.date, start: s.time, end: endClock,
     } : {
       title: clean(summary), hostName: source.name, location: clean(location),
-      description: `From the ${source.name} public calendar. Check with the club before you go.${CAMPUS_CALENDAR_SOURCE_LABEL}${pageUrl(source)}`,
+      description: `${listingIntro(plainText(text)) || `From the ${source.name} public calendar. Check with the club before you go.`}${CAMPUS_CALENDAR_SOURCE_LABEL}${pageUrl(source)}`,
       date: s.date, start: s.time, end: endClock,
     }
-    const result = validateCatalogDraft(draft)
+    // The club's own words go on the card. If the posting rules refuse them (a phone number, say), the listing
+    // stays, with the plain line that points to the calendar.
+    let result = validateCatalogDraft(draft)
+    if (result.error !== null && !athletics) result = validateCatalogDraft({ ...draft,
+      description: `From the ${source.name} public calendar. Check with the club before you go.${CAMPUS_CALENDAR_SOURCE_LABEL}${pageUrl(source)}` })
     if (result.error !== null) return // no place, an empty title, or text the posting rules refuse
     if (!campusAudience(result.draft).keep) return // staff-only, alumni, another city, or no place yet
     // A club's own note can say "pizza provided" or "RSVP"; a game listing's text is only the score and a stream link.
