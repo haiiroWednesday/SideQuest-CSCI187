@@ -40,8 +40,8 @@ type State = { route: string; go?: (page: Page) => Promise<void>; root?: string;
 const STATES: Record<string, State> = {
   'Discover (above the cards)': { route: 'discover' },
   'opened event and its strip': { route: 'discover', go: async page => { await page.locator('.sq-stub').first().click(); await page.waitForTimeout(800) }, root: '.sq-sticker-card' },
-  'My Schedule, Trail': { route: 'schedule', go: tap(/^Trail$/) },
-  'My Schedule, Tickets': { route: 'schedule', go: tap(/^Tickets$/) },
+  'My Schedule, Trail': { route: 'schedule' },
+  'My Schedule, a ticket opened': { route: 'schedule', go: async (page: Page) => { await page.locator('.sqm-label-btn:visible').first().click({ force: true }); await page.waitForTimeout(700) } },
   'clash sheet': { route: 'schedule', go: tap(/clash/), root: '[role=dialog]' },
   'Someday': { route: 'someday' },
   'Groups': { route: 'groups' },

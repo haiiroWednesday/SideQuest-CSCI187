@@ -30,7 +30,7 @@ const VISITS: Record<string, { route: string; go?: (page: Page) => Promise<void>
   'Discover': { route: 'discover' },
   'an opened event': { route: 'discover', go: async page => { await page.locator('.sq-stub').nth(1).click(); await page.waitForTimeout(900) } },
   'My Schedule, Trail': { route: 'schedule' },
-  'My Schedule, Tickets': { route: 'schedule', go: tap(/^Tickets$/) },
+  'My Schedule, a ticket opened': { route: 'schedule', go: async (page: Page) => { await page.locator('.sqm-label-btn:visible').first().click({ force: true }); await page.waitForTimeout(700) } },
   'the clash sheet': { route: 'schedule', go: tap(/clash/) },
   'the postcard form under a past event': { route: 'schedule', go: async page => { await page.locator('.sq-pc-open').first().click(); await page.waitForTimeout(300) } },
   // the screen in her photo: two taps deep, under an event that has ended

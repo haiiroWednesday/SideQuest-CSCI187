@@ -135,14 +135,17 @@
   .sq-split-on > :not(.sq-schedule-week) { grid-column: 2; min-width: 0; }
   .sq-split-on .sq-board-schedule { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain;
     padding: 6px 6px 18px 0; }
-  /* The free list beside the week is the same time the trail and the yellow week already show. */
-  .sq-split-on .sq-marks-right { display: none; }
+  /* The free list moves under the week as one row of slips, so the week can take the whole left half. */
   .sq-split-on .sq-marks-cols { grid-template-columns: minmax(0, 1fr); }
+  .sq-split-on .sq-marks-right { display: flex; flex-wrap: wrap; gap: 6px 10px; border: 0; padding: 10px 0 0; margin: 0; }
   .sq-split-on .sq-board-schedule .sq-trail { margin-top: 0; }
 }
 
 /* Trail stops are buttons now: tap a name to open its ticket under the day. */
-.sqm-label-btn { pointer-events: auto; cursor: pointer; border: 0; margin: 0; text-align: left; color: var(--sq-ink); }
+.sqm-label-btn { pointer-events: auto; cursor: pointer; border: 0; text-align: left; color: var(--sq-ink); 
+  /* A 44px tap area round a one-line name, without moving the name: padding out, the same margin back.
+     The paper behind the name stays the size of the name (background-clip). */
+  padding: 14px 4px; margin: -14px 0; min-width: 44px; min-height: 22px; background-clip: content-box; }
 .sqm-label-btn:hover { text-decoration: underline; text-decoration-color: rgba(117, 23, 40, .45); text-underline-offset: 4px; }
 .sqm-label-btn[aria-expanded="true"] { text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--sq-red-deep, #751728); text-underline-offset: 4px; }
 .sqm-label-btn:focus-visible { outline: 3px solid var(--sq-focus); outline-offset: 2px; }
