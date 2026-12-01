@@ -144,7 +144,10 @@ export function eventsFromIcs(text: string, source: FeedSource, now: Date): Camp
   const exceptions: ICAL.Component[] = []
   for (const component of calendar.getAllSubcomponents('vevent')) {
     if (component.hasProperty('recurrence-id')) exceptions.push(component)
-    else { const event = new ICAL.Event(component); if (event.uid) masters.set(event.uid, event) }
+    // Left alone, ical.js gives every series a copy of every moved week in the file, whoever's it is. On the DISC
+    // room calendar (1,000 series, 560 moves) that ran staging out of memory on Dec 1, and it moved one club's
+    // meeting when another club's meeting at the same hour was moved. Each series takes only its own moves, below.
+    else { const event = new ICAL.Event(component, { strictExceptions: true, exceptions: [] }); if (event.uid) masters.set(event.uid, event) }
   }
   for (const component of exceptions) masters.get(clean(component.getFirstPropertyValue('uid')))?.relateException(component)
   const end = new Date(now.getTime() + HORIZON_DAYS * 86_400_000)

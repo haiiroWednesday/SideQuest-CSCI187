@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import ICAL from 'ical.js'
 import { athleticsTitle, CLUB_CALENDARS, createCampusCalendarCatalog, eventsFromIcs, icsUrl, pageUrl, upcomingOnly, type AthleticsCalendarSource, type GoogleCalendarSource } from '../server/campusCalendars'
 import { createEventCatalog } from '../src/model/eventCatalog'
 import { createInMemoryEventTable } from '../src/model/inMemoryEventTable'
@@ -52,6 +53,33 @@ describe('club calendar listings', () => {
     expect(events.every(e => isCampusCalendarId(e.id) && e.hostName === source.name)).toBe(true)
     expect(new Set(events.map(e => e.id)).size).toBe(events.length)
     expect(eventsFromIcs(FEED, source, NOW).map(e => e.id)).toEqual(events.map(e => e.id)) // stable between reads
+  })
+
+  it('moves only the series a moved week belongs to, even when another series meets at the same time (Dec 1)', () => {
+    const twin = ics(
+      ev('UID:weekly@x\nSUMMARY:Creative Writing Club\nLOCATION:Room 155\nDTSTART;TZID=America/Los_Angeles:20261130T123000\nDTEND;TZID=America/Los_Angeles:20261130T143000\nRRULE:FREQ=WEEKLY;COUNT=2'),
+      ev('UID:weekly@x\nRECURRENCE-ID;TZID=America/Los_Angeles:20261207T123000\nSUMMARY:Creative Writing Club\nLOCATION:Library 201\nDTSTART;TZID=America/Los_Angeles:20261207T150000\nDTEND;TZID=America/Los_Angeles:20261207T160000'),
+      ev('UID:chess@x\nSUMMARY:Chess Club\nLOCATION:Benson\nDTSTART;TZID=America/Los_Angeles:20261130T123000\nDTEND;TZID=America/Los_Angeles:20261130T143000\nRRULE:FREQ=WEEKLY;COUNT=2'),
+    )
+    const rows = eventsFromIcs(twin, source, NOW).map(e => [e.title, e.date, e.start, e.location]).sort((a, b) => `${a[1]}${a[2]}${a[0]}`.localeCompare(`${b[1]}${b[2]}${b[0]}`))
+    expect(rows).toEqual([
+      ['Chess Club', '2026-11-30', '12:30', 'Benson'],
+      ['Creative Writing Club', '2026-11-30', '12:30', 'Room 155'],
+      ['Chess Club', '2026-12-07', '12:30', 'Benson'], // untouched by the writing club's move
+      ['Creative Writing Club', '2026-12-07', '15:00', 'Library 201'],
+    ])
+  })
+
+  it('reads a large room calendar without holding every moved week on every series (Dec 1 staging outage)', () => {
+    // The DISC room calendar has about 1,000 series and 560 moved weeks. Each series once kept its own copy of
+    // all 560, which ran the 512 MB server out of memory. 300 by 200 is enough to show the copies are gone.
+    const series = Array.from({ length: 300 }, (_, i) => ev(`UID:s${i}@x\nSUMMARY:Club ${i}\nLOCATION:Benson\nDTSTART;TZID=America/Los_Angeles:20250106T090000\nDTEND;TZID=America/Los_Angeles:20250106T100000\nRRULE:FREQ=WEEKLY;COUNT=2`))
+    const moved = Array.from({ length: 200 }, (_, i) => ev(`UID:s${i}@x\nRECURRENCE-ID;TZID=America/Los_Angeles:20250113T090000\nSUMMARY:Club ${i}\nLOCATION:Benson\nDTSTART;TZID=America/Los_Angeles:20250113T110000\nDTEND;TZID=America/Los_Angeles:20250113T120000`))
+    const related = vi.spyOn(ICAL.Event.prototype, 'relateException')
+    try {
+      expect(eventsFromIcs(ics(...series, ...moved), source, NOW)).toEqual([]) // all in the past
+      expect(related.mock.calls.length).toBeLessThanOrEqual(moved.length)
+    } finally { related.mockRestore() }
   })
 
   it('refuses a cut-off feed rather than showing part of it', () => {
