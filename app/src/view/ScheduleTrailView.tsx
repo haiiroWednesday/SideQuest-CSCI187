@@ -3,7 +3,6 @@ import type React from 'react'
 // controller owns reading and changing plans; this file only shows the result
 // and reports which plan the student wants to remove.
 import { RoseBird } from './RoseBird'
-import { readScheduleMode, saveScheduleMode } from '../controller/viewPreferences'
 import { presentSchedule, type PlanStubModel, type ScheduleInput, type ScheduleScreen } from '../controller/presentScreens'
 import { shortDay, useQuiet } from './quietContext'
 import { NowMark } from './Marks'
@@ -18,7 +17,7 @@ import { OFFICIAL_SCU_CAMPUS_MAP, googleMapsVenueSearchUrl } from '../controller
 import { DeviceWalkingDirections } from './DeviceWalkingDirections'
 import { useEffect, useRef, useState } from 'react'
 import { ClashSheet } from './ClashSheet'
-import { CategoryKey, ModeToggle, ScheduleDayModes, type ScheduleMode } from './ScheduleModes'
+import { CategoryKey, ScheduleDayModes, type ScheduleMode } from './ScheduleModes'
 
 
 /** Re-ask the Controller every half minute so Next up and Happening now stay true. */
@@ -94,8 +93,9 @@ export type ScheduleTrailViewProps = {
 export function ScheduleTrailView({ screen, week = null, day = null, weekDates = [], accountStorage = false, onRemove, onRecover, onRetry, routes, message = null, error = null, now, forcedMode, focusId = null, onPlan, onRemoveMany }: ScheduleTrailViewProps) {
   const quiet = useQuiet()
   const next = screen.nextUp
-  const [chosen, setModeState] = useState<ScheduleMode>(() => readScheduleMode())
-  const mode = forcedMode ?? chosen
+  // One view, no Trail/Tickets tabs (Cyn, Nov 30, option 1 "day page beside the week"): the trail is the day,
+  // and a stop opens its ticket in place. The scenario lab can still force the old ticket list.
+  const mode: ScheduleMode = forcedMode ?? 'trail'
   const [openId, setOpenId] = useState<string | null>(null)
   const [clashKey, setClashKeyState] = useState<string | null>(null)
   const clashOpener = useRef<HTMLElement | null>(null)
@@ -107,15 +107,14 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
   }
   const clashDay = clashKey ? screen.days.find(d => d.date === clashKey) ?? null : null
   const dayClashes = clashDay?.clashes ?? []
-  const setMode = (m: ScheduleMode) => { setModeState(m); saveScheduleMode(m) }
   const allStubs = screen.days.flatMap(day => day.events)
   const shownDays = day ? screen.days.filter(d => d.date === day || !weekDates.includes(d.date)) : screen.days
-  const openDay = (date: string) => { setMode('tickets'); requestAnimationFrame(() => document.getElementById(`sqm-day-${date}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })) }
+  const openDay = (date: string) => { requestAnimationFrame(() => document.getElementById(`sqm-day-${date}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })) }
   // "My day": show the tickets for that event's day, with the event picked and in view.
   const focusDate = focusId ? screen.days.find(day => day.events.some(stub => stub.id === focusId))?.date ?? null : null
   useEffect(() => {
     if (!focusId || !focusDate) return
-    setModeState('tickets'); setOpenId(focusId)
+    setOpenId(focusId)
     const t = window.setTimeout(() => {
       const el = document.querySelector<HTMLElement>(`[data-event-id="${CSS.escape(focusId)}"]`) ?? document.getElementById(`sqm-day-${focusDate}`)
       el?.scrollIntoView?.({ block: 'center' })
@@ -126,7 +125,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
   // student had to scroll to find it (Nov 29, found on real data): bring the whole panel into view.
   const openPanel = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
-    if (!openId || mode !== 'tickets') return
+    if (!openId) return
     const frame = requestAnimationFrame(() => {
       const panel = openPanel.current
       if (!panel) return
@@ -134,7 +133,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
       panel.scrollIntoView?.({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' })
     })
     return () => cancelAnimationFrame(frame)
-  }, [openId, mode])
+  }, [openId])
   const remove = (id: string, label: string) => onRemove && (
     <button type="button" className="sq-remove" aria-label={`Remove ${label} from plans`} onClick={() => onRemove(id)}>Remove</button>
   )
@@ -149,16 +148,18 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
             {routes?.groups && <nav className="sq-look-links" aria-label="Also in My Schedule"><a className="sq-look-link sq-look-link-groups" href={routes.groups}>Groups</a></nav>}
             <p className="sq-device">{accountStorage ? 'Saved to your account' : 'Saved on this device'}</p>
           </div>
-          {screen.status === 'ready' && ((screen.overlapCount > 0 && !quiet) || screen.missingCount > 0) && (
+          {screen.status === 'ready' && screen.overlapCount > 0 && !quiet && (
             <dl className="sq-stats">
               {/* The big "planned N" count was taken off by owner decision (Nov 25). */}
               {/* In the short design each day's clash button carries this; a second, differently counted number confused. */}
               {screen.overlapCount > 0 && !quiet && <div className="sq-stat-warn"><dt>overlap</dt><dd>{screen.overlapCount}</dd></div>}
-              {screen.missingCount > 0 && <div><dt>no longer listed</dt><dd>{screen.missingCount}</dd></div>}
             </dl>
           )}
         </section>
 
+        {/* Laptop: the week on the left, the opened day on the right, side by side so nothing waits below the fold.
+            Phone: the same two, stacked. */}
+        <div className={`sq-schedule-split${week && screen.status === 'ready' ? ' sq-split-on' : ''}`}>
         {week && <section className="sq-schedule-week" aria-label="Your week">{week}</section>}
 
         {message && <p className="sq-feedback" role="status">{message}</p>}
@@ -220,9 +221,6 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
               </aside>
             )}
             <div className="sq-trail">
-              <div className="sqm-bar">
-                <ModeToggle mode={mode} onChange={setMode} />
-              </div>
               {mode === 'wisteria' ? <div className="sqm-wisteria"><iframe title="Wisteria week" src="wisteria/phone.html" /></div> :
               <div className={`sqm-days${mode === 'trail' ? ' sqm-days-trail' : ''}`}>
                 {/* The key sits on top of the lines it explains, not at the far end of the tabs (Cyn, Nov 30). */}
@@ -230,12 +228,13 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
                 {day && !shownDays.some(d => d.date === day) && <p className="sq-trail-none">Nothing planned this day.{routes?.discover && <> <a href={`${routes.discover}/${day}`}>See what fits</a></>}</p>}
                 {shownDays.map(day => {
                   const open = day.events.find(stub => stub.id === openId)
+                  const at = open ? day.events.indexOf(open) : -1
                   return (
                     <section key={day.date} id={`sqm-day-${day.date}`} aria-label={day.long} className={`sqm-dayblock${day.isToday ? ' sq-today' : ''}`}>
                       <div className="sqm-dayrow">
                         <button type="button" className="sqm-dayhead" onClick={() => openDay(day.date)}>
                           <DayBubble dow={day.dow} dayNumber={day.dayNumber} monthTag={day.monthTag} />
-                          <h3>{quiet ? <QuietDayName tag={day.tag} long={day.long} /> : <><span>{day.tag}</span>{day.long}</>}<span className="sq-visually-hidden">, show as tickets</span></h3>
+                          <h3>{quiet ? <QuietDayName tag={day.tag} long={day.long} /> : <><span>{day.tag}</span>{day.long}</>}</h3>
                         </button>
                         {onRemove && day.clashes.length > 0 && (() => {
                           // Counts clashes, the way the sheet lists them, not the plans in them.
@@ -251,7 +250,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
                       {day.timeline ? (
                         <ScheduleDayModes events={day.events} timeline={day.timeline} mode={mode} now={now} isToday={day.isToday}
                           date={day.date} freeBetween={day.ownTime?.freeBetween}
-                          selectedId={openId} onOpen={id => setOpenId(current => current === id ? null : id)} onOpenTickets={() => openDay(day.date)}
+                          selectedId={openId} onOpen={id => setOpenId(current => current === id ? null : id)}
                           compact={mode === 'trail' && shownDays.length > 1} />
                       ) : (
                         <ol className="sq-stubs">
@@ -260,9 +259,14 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
                           ))}
                         </ol>
                       )}
-                      {mode === 'tickets' && open && (
+                      {open && (
                         <div ref={openPanel} className={`sqm-open${open.preview ? ' sqm-open-preview' : ''}`}>
-                          <div className="sqm-openhead"><span>{open.preview ? 'NOT PLANNED YET' : 'PICKED'}</span><button type="button" onClick={() => setOpenId(null)}>Close</button></div>
+                          <div className="sqm-openhead"><span>{open.preview ? 'NOT PLANNED YET' : 'PICKED'}</span>
+                            <span className="sqm-openhead-acts">
+                              {at > 0 && <button type="button" aria-label={`Earlier plan: ${day.events[at - 1]!.title}`} onClick={() => setOpenId(day.events[at - 1]!.id)}>← Earlier</button>}
+                              {at >= 0 && at < day.events.length - 1 && <button type="button" aria-label={`Later plan: ${day.events[at + 1]!.title}`} onClick={() => setOpenId(day.events[at + 1]!.id)}>Later →</button>}
+                              <button type="button" onClick={() => setOpenId(null)}>Close</button>
+                            </span></div>
                           {/* The shared ticket, inside the list shape every ticket sits in, so the picture stays in its own
                               column on the right here too (Cyn, Nov 26: it had dropped under the time stub). */}
                           <ul className="sq-stubs sq-stubs-one sqm-open-ticket" role="presentation"><li role="presentation">
@@ -281,23 +285,14 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
                 })}
               </div>}
               {screen.missing.length > 0 && (
-                <section className="sq-trail-day sq-trail-missing" aria-label="No longer listed">
-                  <div className="sq-bubble sq-bubble-missing" aria-hidden="true"><b>?</b></div>
-                  <h3 className="sq-day">No longer listed</h3>
-                  <ol className="sq-stubs">
+                // A quiet note under the trail, not a big ticket or a number at the top (Cyn, Nov 30).
+                <section className="sq-missing-note" aria-label="No longer listed">
+                  <p><b>No longer listed.</b> It may have been cancelled or moved.</p>
+                  <ul>
                     {screen.missing.map(item => (
-                      <li key={item.id}>
-                        <div className="sq-edge"><div className="sq-stub sq-stub-missing">
-                          <span className="sq-stub-time"><b>?</b></span>
-                          <span className="sq-stub-body">
-                            <strong>An event you planned</strong>
-                            <span className="sq-by">It may have been cancelled or moved.</span>
-                            {remove(item.id, `unavailable event ${item.id}`)}
-                          </span>
-                        </div></div>
-                      </li>
+                      <li key={item.id}><span>A planned event</span>{remove(item.id, `unavailable event ${item.id}`)}</li>
                     ))}
-                  </ol>
+                  </ul>
                 </section>
               )}
               {screen.done.length > 0 && (
@@ -318,6 +313,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
             </div>
           </div>
         )}
+        </div>
       </main>
       <footer className="sq-footer">
         <span>SideQuest</span>

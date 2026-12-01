@@ -95,14 +95,13 @@ function useWidth<T extends HTMLElement>() {
   return [ref, w] as const
 }
 
-export function ScheduleDayModes({ events, timeline, mode, now, isToday, onOpen, onOpenTickets, selectedId, compact = false, date, freeBetween }: {
+export function ScheduleDayModes({ events, timeline, mode, now, isToday, onOpen, selectedId, compact = false, date, freeBetween }: {
   events: PlanStubModel[]
   timeline: DayTimeline
   mode: ScheduleMode
   now?: Date
   isToday: boolean
   onOpen: (id: string) => void
-  onOpenTickets: () => void
   selectedId: string | null
   compact?: boolean
   /** The day, so "2 hr free" opens Discover on it. */
@@ -173,6 +172,20 @@ export function ScheduleDayModes({ events, timeline, mode, now, isToday, onOpen,
     placeLabels()
   }
   const labelBottom = K ? 0 : Math.max(0, ...items.map(it => (labelAt.get(it.id) ?? 0) + labelH(it.id)))
+  /** The stop a tap landed on: the nearest name or line to the tap's height. A keyboard press has no height (detail 0). */
+  const stopAt = (event: React.MouseEvent<HTMLButtonElement>): string => {
+    if (event.detail === 0 || items.length === 1) return items[0]!.id
+    // The phone's page zoom (.88) scales the box on screen but not the drawing's own pixels: measure in the drawing's.
+    const box = event.currentTarget.getBoundingClientRect(), scale = box.height / (event.currentTarget.offsetHeight || box.height)
+    const y = (event.clientY - box.top) / scale
+    const gap = (it: Item) => {
+      const top = labelAt.get(it.id) ?? Y(it.startMinute) - 11
+      const toName = y < top ? top - y : Math.max(0, y - (top + labelH(it.id)))
+      const toLine = y < Y(it.startMinute) ? Y(it.startMinute) - y : Math.max(0, y - Y(it.endMinute))
+      return Math.min(toName, toLine) * 1000 + toName // overlapping lines: the nearer name decides
+    }
+    return items.reduce((best, it) => gap(it) < gap(best) ? it : best).id
+  }
   let H = Math.max(Y(last) + 16, labelBottom + 6)
   const hours: number[] = []
   for (let m = first; m <= last; m += 60) if (!folds.some(f => m > f.from && m < f.to)) hours.push(m)
@@ -309,7 +322,7 @@ export function ScheduleDayModes({ events, timeline, mode, now, isToday, onOpen,
         const label = labelAt.get(it.id) ?? Y(it.startMinute) - 11
         return (
           <div key={it.id}>
-            <button type="button" className={`sqm-plan${it.stub.preview ? ' sqm-preview' : ''}`} data-event-id={it.id} style={style} onClick={() => K ? onOpen(it.id) : onOpenTickets()}
+            <button type="button" className={`sqm-plan${it.stub.preview ? ' sqm-preview' : ''}`} data-event-id={it.id} style={style} onClick={() => onOpen(it.id)}
               tabIndex={K ? 0 : -1} aria-hidden={K ? undefined : true}
               aria-label={`${it.stub.title}, ${tm}${it.stub.preview ? ', not planned yet' : ''}${it.stub.overlap ? `, ${it.stub.overlap.text}` : ''}`}>
               <span className="sqm-kc" aria-hidden="true">
@@ -330,16 +343,18 @@ export function ScheduleDayModes({ events, timeline, mode, now, isToday, onOpen,
             <i className="sqm-ring" style={{ left: lane(it.lane) - 5, top: Y(it.startMinute) - 5, borderColor: col }} />
             {/* A closed ring marks a known end. A plan with no listed end keeps an open tail. */}
             {!it.stub.endAssumed && <i className="sqm-ring sqm-ring-end" style={{ left: lane(it.lane) - 4, top: Y(it.endMinute) - 4, borderColor: col }} />}
-            <span className={`sqm-label${(labelLines.get(it.id) ?? 1) > 1 ? ' sqm-wrap' : ''}`} style={{ left: LX, top: label, maxWidth: LW }} aria-hidden="true">
+            <span className={`sqm-label${sel ? ' sqm-label-on' : ''}${(labelLines.get(it.id) ?? 1) > 1 ? ' sqm-wrap' : ''}`} style={{ left: LX, top: label, maxWidth: LW }} aria-hidden="true">
               <em style={{ color: dark }}>{tm}</em> {it.stub.title}
             </span>
           </div>
         )
       })}
 
-      {/* Trail is an overview: the whole day is one big tap target that opens it as tickets. */}
-      {!K && <button type="button" className="sqm-dayhit" onClick={onOpenTickets}
-        aria-label={`${items.length} ${items.length === 1 ? 'plan' : 'plans'}: ${items.map(it => `${it.stub.title} ${span(it.startMinute, it.endMinute)}${it.stub.overlap ? ` (${it.stub.overlap.text})` : ''}`).join(', ')}. Show as tickets`} />}
+      {/* The whole day is one thumb-sized button (Nov 30, one view, no tabs). A tap opens the ticket of the stop under
+          the finger, read from where the names and lines are drawn. From the keyboard it opens the first ticket, and the
+          ticket steps to the day's other plans. */}
+      {!K && <button type="button" className="sqm-dayhit" onClick={event => onOpen(stopAt(event))}
+        aria-label={`${items.length} ${items.length === 1 ? 'plan' : 'plans'}: ${items.map(it => `${it.stub.title} ${span(it.startMinute, it.endMinute)}${it.stub.overlap ? ` (${it.stub.overlap.text})` : ''}`).join(', ')}. Open a ticket`} />}
 
       {showNow && <>
         <i className="sqm-now" style={{ top: Y(nowMin!), left: K ? 56 : TX - 12, ...(K ? {} : { width: LX - TX + 6 }) }} />

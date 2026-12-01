@@ -71,7 +71,7 @@ export function ClashSheet({ clashes, onClose, onRemove, onRemoveMany, trail }: 
                 <figure className="sq-clash-ruler sq-clash-trail" aria-label={`${clash.summary}. Overlap ${clash.overlaps.map(o => o.label).join(' and ')}.`}>
                   <ScheduleDayModes mode="trail" events={trail.events.filter(e => clash.plans.some(p => p.id === e.id))}
                     timeline={clashTimeline(trail.timeline, clash.plans.map(p => p.id))}
-                    now={trail.now} isToday={trail.isToday} date={trail.date} selectedId={null} onOpen={() => {}} onOpenTickets={() => {}} />
+                    now={trail.now} isToday={trail.isToday} date={trail.date} selectedId={null} onOpen={() => {}} />
                 </figure>
               ) : (
                 <figure className={`sq-clash-ruler sq-clash-strip${clash.overlaps.length > 1 ? ' sq-clash-strip-many' : ''}`} aria-label={`${clash.summary}. Overlap ${clash.overlaps.map(o => o.label).join(' and ')}.`}>
