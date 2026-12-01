@@ -31,6 +31,22 @@ export type CampusEvent = {
   /** How to attend, set by the host on Post: 'set' (be there for all of it) or 'dropin' (stop by
    *  any time). Absent means 'set', which is what every event from before this field means. */
   attend?: AttendMode
+  /** The source gave a start and no end (Nov 30, Cyn). The end is assumed, ASSUMED_LENGTH_MINUTES after the
+   *  start, so planning and fit can count it, and screens say "end not given" with a fading tail. Only imported
+   *  listings carry it: a host posting on SideQuest always gives an end. */
+  endAssumed?: true
+}
+
+/** How long an event with no published end is taken to last (Nov 30, Cyn: "assume reasonably that they take 2 hours"). */
+export const ASSUMED_LENGTH_MINUTES = 120
+
+/** The assumed end for a start with no published end: two hours on, kept on the same day. */
+export function assumedEnd(start: string): string | null {
+  const minutes = toMinutes(start)
+  if (minutes === null) return null
+  const end = Math.min(minutes + ASSUMED_LENGTH_MINUTES, 23 * 60 + 59)
+  if (end <= minutes) return null
+  return `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`
 }
 
 export const HOST_KINDS = ['student-org', 'department'] as const
@@ -232,6 +248,7 @@ export function isCatalogEvent(value: unknown): value is CampusEvent {
   if (event.tags !== undefined && normalizeTags(event.tags) === null) return false
   if (event.hostKind !== undefined && !isHostKind(event.hostKind)) return false
   if (event.attend !== undefined && !isAttendMode(event.attend)) return false
+  if (event.endAssumed !== undefined && event.endAssumed !== true) return false
   return firstFieldError(catalogDraftErrors(event as EventDraft)) === null
 }
 
@@ -365,6 +382,8 @@ export type EventRow = {
   // text[]; null on events posted before the tags column existed (20261125020000_event_tags.sql).
   tags?: string[] | null
   tags_by?: string | null
+  /** Only on browser-local sample rows (the review build): the end is assumed. The database never has it. */
+  end_assumed?: boolean | null
   /** Set by the import pipeline (PR #86); absent on events posted in SideQuest. */
   source?: string | null
   /** 'dropin', or null/absent for an event that starts at a set time
@@ -472,6 +491,7 @@ export function fromEventRow(row: EventRow): CampusEvent {
     ...(isEventSource(row.source) ? { source: row.source } : {}),
     // Anything but a stored 'dropin' reads as a set-time event, the strict rule.
     ...(row.attend === 'dropin' ? { attend: 'dropin' as const } : {}),
+    ...(row.end_assumed === true ? { endAssumed: true as const } : {}),
   }
 }
 

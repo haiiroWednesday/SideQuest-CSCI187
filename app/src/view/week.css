@@ -83,3 +83,7 @@
   .sq-wk-plan b { font-size: 12.5px; }
   .sq-wk-roomy small { display: block; font-size: 11px; }
 }
+/* No end from the source (Nov 30): the block runs the assumed two hours and fades out, an open tail with no
+   bottom edge, so it never reads as a known end. Tapped forward it shows whole, with "end not given". */
+.sq-wk-plan.sq-wk-tail:not(.sq-wk-front) { -webkit-mask-image: linear-gradient(to bottom, #000 45%, rgba(0, 0, 0, .55) 75%, transparent);
+  mask-image: linear-gradient(to bottom, #000 45%, rgba(0, 0, 0, .55) 75%, transparent); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }

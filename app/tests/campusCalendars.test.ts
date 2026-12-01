@@ -101,3 +101,13 @@ describe('club calendars in the catalog', () => {
     expect((await live.catalog.listUpcoming()).length).toBe(4)
   })
 })
+
+describe('a club listing with a start and no end (Nov 30)', () => {
+  it('is kept with two hours assumed, marked so screens say "end not given"', () => {
+    const feed = ics(ev('UID:open@x\nSUMMARY:Open Mic\nLOCATION:Benson\nDTSTART;TZID=America/Los_Angeles:20261203T190000'))
+    const [event] = eventsFromIcs(feed, source, NOW)
+    expect(event).toMatchObject({ title: 'Open Mic', start: '19:00', end: '21:00', endAssumed: true })
+    const stub = toStub(event, NOW, new Set(), null)
+    expect(stub).toMatchObject({ endAssumed: true, durationText: 'about 2 hr' })
+  })
+})
