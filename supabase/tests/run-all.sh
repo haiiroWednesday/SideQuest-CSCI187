@@ -32,7 +32,7 @@ declare -A PROPOSAL_TESTS=(
   [open_invites_review.sql]="$root/proposals/20261124010000_private_session_guard_REVIEW_ONLY.sql $OPEN_INVITES_SQL"
   [event_attend_review.sql]="$root/proposals/20261126000000_event_attend_REVIEW_ONLY.sql"
   [event_edit_key_review.sql]="$root/proposals/20261129000000_event_edit_key_REVIEW_ONLY.sql"
-  [events_require_scu_signin_review.sql]="$root/proposals/20261124010000_private_session_guard_REVIEW_ONLY.sql $root/proposals/20261129010000_events_require_scu_signin_REVIEW_ONLY.sql"
+  [events_require_scu_signin_review.sql]="$root/proposals/20261124010000_private_session_guard_REVIEW_ONLY.sql $root/proposals/20261130010000_events_require_scu_signin_REVIEW_ONLY.sql"
   [event_owner_edit_delete_review.sql]="$root/proposals/20261124010000_private_session_guard_REVIEW_ONLY.sql $root/proposals/20261130000000_event_owner_edit_delete_REVIEW_ONLY.sql"
 )
 # proposals with no behaviour test yet: applied once so a syntax or dependency error still fails

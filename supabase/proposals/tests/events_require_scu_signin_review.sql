@@ -1,5 +1,5 @@
 -- Scratch PostgreSQL only. Simulated claims, not JWT signature verification.
--- Run after the private session guard and 20261129010000_events_require_scu_signin_REVIEW_ONLY.sql.
+-- Run after the private session guard and 20261130010000_events_require_scu_signin_REVIEW_ONLY.sql.
 -- Checks: guests read but cannot post; an active SCU session posts under the same rules;
 -- non-SCU, unconfirmed, expired, revoked and anonymous-provider sessions cannot post.
 begin;
