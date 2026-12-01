@@ -71,8 +71,8 @@ test('the week sits in My Schedule: plans are in its key, and the timeline to ch
   await expect(page.getByRole('heading', { name: 'My Schedule', level: 1 })).toBeVisible()
   await expect(page.locator('.sq-wk-plan').first()).toBeAttached()
   await expect(page.locator('.sq-mbar-key')).toContainText('plans')
-  // A block carries no name until it is tapped forward; the timeline under the week names every plan.
-  await expect(page.locator('.sq-wk-plan b')).toHaveCount(0)
+  // Every plan carries its name in the week (Nov 30, Professor Kandel); overlaps are in week-overlap.spec.ts.
+  await expect(page.locator('.sq-wk-plan b').first()).not.toBeEmpty()
   await expect(page.locator('.sq-schedule-week ~ * .sq-ticket, .sq-schedule-week ~ * [class*=trail]').first()).toBeAttached()
 })
 
@@ -202,7 +202,8 @@ test('busy time is drawn, moved and stretched on the open day, and My Schedule p
   const box = (await page.locator('.sq-wk-open .sq-wk-busy').first().boundingBox())!
   await dragDay(page, { x: box.x + box.width / 2, y: box.y + 3 }, await cellY(page, '18:00'))
   expect(await busy(page)).toEqual(['6–9pm'])
-  // A single tap on open time marks one hour.
+  // A single tap on open time marks one hour. The day is taller since plans carry names, so bring noon on screen.
+  await page.evaluate(y => scrollBy(0, y - innerHeight / 2), (await cellY(page, '12:00')).y)
   const noon = await cellY(page, '12:00')
   await page.mouse.click(noon.x, noon.y)
   expect(await busy(page)).toContain('12–1pm')
@@ -220,7 +221,9 @@ test('a tap on a My Schedule plan brings it to the front with its full title, an
   const front = page.locator('.sq-wk-open .sq-wk-front')
   await expect(front).toHaveCount(1)
   await expect(front.locator('small')).toHaveText(/\d/)
-  expect(await front.evaluate(e => getComputedStyle(e).zIndex)).toBe('6')
+  // Drawn above every other plan, however many overlap.
+  const z = await page.locator('.sq-wk-open .sq-wk-plan').evaluateAll(els => els.map(e => Number(getComputedStyle(e).zIndex)))
+  expect(Number(await front.evaluate(e => getComputedStyle(e).zIndex))).toBe(Math.max(...z))
   expect(Math.abs((await front.boundingBox())!.y - top)).toBeLessThan(2)
   await expect(page.locator('.sq-wk-plan-note')).toHaveCount(0)
   await shot('plan-in-front')

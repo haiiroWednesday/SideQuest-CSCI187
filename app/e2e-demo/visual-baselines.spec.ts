@@ -22,7 +22,7 @@ for (const width of WIDTHS) {
   test.describe(`approved looks at ${width}px`, () => {
     test.beforeEach(async ({}, testInfo) => { test.skip(!shots(testInfo), 'No approved baselines yet (see DESIGN_DECISIONS.md)') })
 
-    test('When: the week of busy and free time (P2 colours, maroon plan rims)', async ({ page }) => {
+    test('When: the week of busy and free time (P2 colours, plans named in their category colours)', async ({ page }) => {
       await open(page, 'discover', width)
       await settle(page)
       await expect(page.locator('.sq-week')).toHaveScreenshot(`week-${width}.png`, { maxDiffPixelRatio: 0.01 })

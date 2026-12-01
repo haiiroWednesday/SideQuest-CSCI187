@@ -1,13 +1,16 @@
 // VIEW: the week of busy and free time (Nov 27, Cyn: the prototype she picked, in P2).
 // The day leaves head seven columns. The open day is wide and editable: drag on empty time to add busy
 // time, drag a window to move it, drag its top or bottom edge to stretch it. Other days open with a tap.
-// Busy time you add is stone, busy time from Google Calendar is Google blue, My Schedule plans are paper with a
-// maroon rim. A tap on a plan brings it to the front with its full title (Nov 27, Cyn: overlapping plans need
-// to be readable); plans are walls, so they never move.
+// Busy time you add is stone, busy time from Google Calendar is Google blue. My Schedule plans carry their name
+// and their category's colour, the same colours as Discover (Nov 30: plans need words, and
+// not all white). Overlapping plans are laid out like Google Calendar's. A tap on a plan still brings it to the
+// front with its full title and time; plans are walls, so they never move.
 // The grid is pointer-only and hidden from screen readers; the typed times and lists beside it do the
 // same jobs by keyboard. The controller owns the five-minute steps; this view only reports cells.
 import { useRef, useState } from 'react'
 import { CELL, CELLS, DAY_START, NIGHT_CELLS, TAP_CELLS, span, type MarkModel, type MarkRun, type WeekDay } from '../controller/freeMarks'
+import { weekPlanLayout, type PlanBox } from '../controller/weekPlanLayout'
+import { categoryStyle } from './categoryColors'
 import { usePhoneViewport } from './useMobileDetailFocus'
 import './week.css'
 
@@ -58,8 +61,8 @@ export function WeekBusy({ model, onDate, onReshape, freeMode }: {
           </button>
         ))}
       </div>
-      {/* A drawn chart: a block's label is clipped on purpose (a tap brings the block forward in full, and every
-          plan is named in the timeline under it), so the cut-off-text checks leave it alone. */}
+      {/* A drawn chart: a long name is clipped where its block ends, as in Google Calendar (a tap brings the block
+          forward in full, and every plan is named in the timeline under it), so the cut-off-text checks leave it alone. */}
       <div className="sq-week-grid" aria-hidden="true" data-polish-ok>
         {!phone && <Hours />}
         {model.week.map(day => day.selected
@@ -89,36 +92,28 @@ function Lines() {
 }
 const at = (first: number, last: number): React.CSSProperties => ({ top: pct(first) + '%', height: `calc(${pct(last + 1) - pct(first)}% - 2px)` })
 
-// Plans that overlap step in from the left, like a calendar: each later one sits on top, a little to the right,
-// so every plan's title row stays readable.
-function lanes(plans: WeekDay['plans']) {
-  const sorted = [...plans].sort((a, b) => a.first - b.first || b.last - a.last)
-  const out: { plan: WeekDay['plans'][number]; lane: number; of: number }[] = []
-  let cluster: typeof out = [], ends: number[] = [], reach = -1
-  const close = () => { cluster.forEach(c => { c.of = ends.length }); cluster = []; ends = [] }
-  for (const plan of sorted) {
-    if (plan.first > reach) close()
-    let lane = ends.findIndex(e => e < plan.first)
-    if (lane < 0) { lane = ends.length; ends.push(plan.last) } else ends[lane] = plan.last
-    const item = { plan, lane, of: 1 }
-    cluster.push(item); out.push(item)
-    reach = Math.max(reach, plan.last)
-  }
-  close()
-  return out
+// Where each plan sits when plans overlap is the controller's (Google Calendar's way, Nov 30). This turns its
+// fractions of the day's width into CSS, past the hours inset on a phone.
+function box(b: PlanBox, front: boolean): React.CSSProperties {
+  if (front) return { left: 'calc(var(--wk-inset, 0px) + 1px)', right: '1px' }
+  const span = '(100% - var(--wk-inset, 0px))'
+  return { left: `calc(var(--wk-inset, 0px) + ${span} * ${b.left.toFixed(4)} + 1px)`, width: `calc(${span} * ${b.width.toFixed(4)} - 2px)`, right: 'auto' }
 }
 
 function Blocks({ day, hidden, freeMode, labels, front = null }: { day: WeekDay; hidden: number; freeMode: boolean; labels: boolean; front?: string | null }) {
   return <>
     {view.first === 0 && <i className="sq-wk-night" style={{ height: pct(NIGHT_CELLS) + '%' }} />}
     {day.past > view.first && <i className="sq-wk-past" style={{ height: pct(day.past) + '%' }} />}
-    {lanes(day.plans).map(({ plan: p, lane, of }) => (
-      <span key={p.id} data-plan={p.id} className={'sq-wk-plan' + (front === p.id ? ' sq-wk-front' : '')}
-        style={{ ...at(p.first, p.last), left: front === p.id ? 'calc(var(--wk-inset, 0px) + 1px)' : `calc(var(--wk-inset, 0px) + ${Math.min(lane, 3) * (of > 2 ? 18 : 26)}% + 1px)`, zIndex: front === p.id ? 6 : 1 + lane }}>
-        {/* A block is a shape of time. Its name shows when it is tapped forward, and in the timeline under the week. */}
-        {front === p.id && <><b>{p.title}</b><small>{p.label}</small></>}
-      </span>
-    ))}
+    {weekPlanLayout(day.plans).map(b => {
+      const p = b.plan, up = front === p.id
+      const size = b.clear < 6 ? ' sq-wk-short' : b.clear >= 15 ? ' sq-wk-roomy' : ''
+      return (
+        <span key={p.id} data-plan={p.id} data-cat={p.category} className={'sq-wk-plan' + (up ? ' sq-wk-front' : '') + size + (b.width < 0.45 ? ' sq-wk-thin' : '')}
+          style={{ ...at(p.first, p.last), ...categoryStyle(p.category), ...box(b, up), zIndex: up ? 60 : 1 + b.layer, '--h': (b.clear * CELL) / 60 } as React.CSSProperties}>
+          <b>{p.title}</b><small>{p.label}</small>
+        </span>
+      )
+    })}
     {day.mine.filter(r => r.first !== hidden).map(r => (
       <span key={'m' + r.first} className={'sq-wk-busy' + (freeMode ? ' sq-wk-busy-free' : '')} style={at(r.first, r.last)}>
         {labels && r.last - r.first >= 7 && <small>{r.label}</small>}

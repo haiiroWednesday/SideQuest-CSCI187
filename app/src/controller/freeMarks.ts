@@ -9,6 +9,7 @@
 import { clockSpan, clockText, hhmmOf, toMinutes, type LegacyCampusEvent } from '../model/events'
 import type { FitEdge } from './presentFitWhy'
 import { campusNow } from '../model/eventCatalog'
+import { categoryOfPlan, type EventCategory } from './eventCategory'
 
 /** Minutes in one step of the bar. Drags and typed times land on these. */
 export const CELL = 5
@@ -42,7 +43,7 @@ export type MarkWindow = { date: string; start: string; end: string; label: stri
 export type MarkCell = { i: number; state: CellState; label: string }
 export type MarkRun = { first: number; last: number; left: number; width: number; label: string; start: string; end: string }
 /** One day of the week view: what is drawn in its column. Runs are five-minute steps from DAY_START. */
-export type WeekPlan = { id: string; title: string; first: number; last: number; label: string }
+export type WeekPlan = { id: string; title: string; first: number; last: number; label: string; category: EventCategory }
 export type WeekDay = { date: string; dow: string; day: number; today: boolean; selected: boolean; past: number;
   mine: MarkRun[]; google: MarkRun[]; plans: WeekPlan[]; free: MarkRun[] }
 export type MarkModel = {
@@ -317,7 +318,8 @@ function weekDay(input: MarkInput, day: MarkDay, mode: MarkMode, drawn: FreeMark
     .filter(e => planned.has(e.id) && e.date === day.date && e.start && e.end)
     .flatMap(e => {
       const cells = cellsTouching(toMin(e.start!), toMin(e.end!))
-      return cells.length ? [{ id: e.id, title: e.title, first: cells[0], last: cells[cells.length - 1], label: span(toMin(e.start!), toMin(e.end!)) }] : []
+      return cells.length ? [{ id: e.id, title: e.title, first: cells[0], last: cells[cells.length - 1], label: span(toMin(e.start!), toMin(e.end!)),
+        category: categoryOfPlan({ title: e.title, host: (e as { host?: string | null }).host, description: e.description, location: e.location }) }] : []
     })
   const pastCount = [...past].length
   return {
