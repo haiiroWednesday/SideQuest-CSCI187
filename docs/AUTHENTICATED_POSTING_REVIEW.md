@@ -23,3 +23,9 @@ Turned on in sidequest-staging (Supabase project `vhrlnlgmkvolzhcqyrsa`) after D
 Still open: one real signed-in post through the hosted UI, seen from a second browser, as step 4 asks. Sign-in emails send the default link. A typed 6-digit code needs `{{ .Token }}` in the Magic link template, and Supabase only allows template edits once custom SMTP is configured.
 
 Rollback is in the header of `supabase/proposals/20261130010000_events_require_scu_signin_REVIEW_ONLY.sql`, then set `SIDEQUEST_POST_AUTH_REQUIRED=false` on Render.
+
+### Later the same day: owner edit and delete
+
+`supabase/proposals/20261130000000_event_owner_edit_delete_REVIEW_ONLY.sql` was applied to sidequest-staging. It first ran as a single rolled-back statement, using claims from the newest active SCU session. In that run a signed-in post succeeded and `sidequest_my_event_ids()` listed it. Editing it changed 1 row and deleting it removed 1 row. Editing another event changed 0 rows. As `anon`, titles, `attend` and `tags` were readable and `posted_by` was refused. After the real apply, `posted_by` exists, `anon` has no SELECT on it, and `sidequest_my_event_ids` exists. `GET /api/events` returns 182 events, and a guest's `GET /api/events/mine` returns 401.
+
+Still open: one real edit and delete through the hosted UI by the account that posted.

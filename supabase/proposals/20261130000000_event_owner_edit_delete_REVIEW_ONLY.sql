@@ -1,3 +1,6 @@
+-- APPLIED to sidequest-staging on December 1, 2026, by hand, with Cynthia's go-ahead. A rolled-back dry run
+-- passed first: post, listed as mine, edit 1 row, delete 1 row, edit someone else's 0 rows, guests read
+-- titles, attend and tags but not posted_by.
 -- REVIEW ONLY: posting needs a signed-in SCU account, and posters can edit and delete their own events.
 -- Guests still read. Apply this file first and 20261129010000_events_require_scu_signin (#124) after it.
 -- Do not apply until Daven approves. Requires 20261124010000_private_session_guard_REVIEW_ONLY.sql
