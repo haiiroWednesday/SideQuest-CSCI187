@@ -49,7 +49,6 @@ for (const width of [390, 1280]) {
     await expect(block.locator('small')).toHaveText('7pm, end not given')
 
     // The trail: a start ring, no end ring, and a line that fades out.
-    await page.getByRole('button', { name: 'Trail' }).click()
     const trailPlan = page.locator('.sqm-plan[data-event-id="' + TREE + '"]')
     await expect(trailPlan).toHaveAttribute('aria-label', /7pm, end not given/)
     expect(await trailPlan.evaluate(e => getComputedStyle(e).backgroundImage)).toContain('linear-gradient')

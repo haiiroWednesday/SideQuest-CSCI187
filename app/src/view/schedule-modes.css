@@ -126,3 +126,40 @@
 
 /* The colour key sits just above the trail it explains (Cyn, Nov 30). */
 .sqm-days > .sqm-key { grid-column: 1 / -1; margin: 2px 0 12px; }
+
+/* Laptop: the week and the opened day side by side, one screen, no tabs (Cyn, Nov 30, option 1).
+   The week keeps the left; every other part of the page (the day's trail, notes, Done) stacks on the right. */
+@media (min-width: 1100px) {
+  .sq-schedule-split.sq-split-on { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(340px, 1fr); column-gap: 40px; align-items: start; }
+  .sq-split-on > .sq-schedule-week { grid-column: 1; grid-row: 1 / span 40; min-width: 0; }
+  .sq-split-on > :not(.sq-schedule-week) { grid-column: 2; min-width: 0; }
+  .sq-split-on .sq-board-schedule { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain;
+    padding: 6px 6px 18px 0; }
+  /* The free list moves under the week as one row of slips, so the week can take the whole left half. */
+  .sq-split-on .sq-marks-cols { grid-template-columns: minmax(0, 1fr); }
+  .sq-split-on .sq-marks-right { display: flex; flex-wrap: wrap; gap: 6px 10px; border: 0; padding: 10px 0 0; margin: 0; }
+  .sq-split-on .sq-board-schedule .sq-trail { margin-top: 0; }
+  /* "Today" is already marked on the week beside it, so the day's own heading keeps only its date stamp on screen.
+     A screen reader still hears the word. */
+  .sq-split-on .sqm-dayhead .sq-quiet-day { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* The stop whose ticket is open under the day keeps its name underlined, so the two read as one. */
+.sqm-label.sqm-label-on { text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--sq-red-deep, #751728); text-underline-offset: 4px; }
+/* Earlier, Later and Close step through the day's tickets: 50px tall, 44px or more under the phone's .88 zoom. */
+.sqm-openhead-acts { display: flex; gap: 4px; }
+.sqm-openhead .sqm-openhead-acts button { min-height: 50px; min-width: 50px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.sqm-openhead .sqm-openhead-acts button:focus-visible { outline: 3px solid var(--sq-focus); outline-offset: -3px; border-radius: 8px; }
+
+/* Plans whose event left the catalog: one quiet note under the trail. */
+.sq-missing-note { margin: 18px 0 8px; padding: 10px 14px; border: 1.2px dashed rgba(60, 40, 30, .28); border-radius: 10px; font: 400 14px/1.45 var(--font-sans); color: #5a463d; }
+.sq-missing-note p { margin: 0 0 4px; }
+.sq-missing-note b { font-weight: 700; color: var(--sq-ink); }
+.sq-missing-note ul { list-style: none; margin: 0; padding: 0; }
+.sq-missing-note li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; border-top: 1px solid rgba(60, 40, 30, .12); }
+.sq-missing-note li:first-child { border-top: 0; }
+
+@media (min-width: 1100px) {
+  /* The week fills its half and fits the screen: hour rows shrink to the window's height. */
+  .sq-split-on .sq-week { max-width: none; --sq-week-hh: clamp(24px, calc((100vh - 250px) / var(--sq-week-hours, 16)), 46px); }
+}
