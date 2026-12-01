@@ -187,6 +187,20 @@ function sampleBusy(): BusyRange[] {
   ]
 }
 const seedBusy = new URLSearchParams(location.search).has('google') ? sampleBusy() : undefined
+// Dec 1, Cyn: the demo shows Connect Google in Bring in busy time. Allowing reloads with ?google (the sample week
+// with Google's busy time); Disconnect reloads without it. The hash keeps the page (My Schedule).
+const withGoogle = (on: boolean) => {
+  const params = new URLSearchParams(location.search)
+  if (on) params.set('google', ''); else params.delete('google')
+  const query = params.toString().replace(/=(?=&|$)/g, '')
+  return `${location.pathname}${query ? `?${query}` : ''}${location.hash || '#schedule'}`
+}
+const demoGoogle = {
+  connected: seedBusy !== undefined,
+  count: seedBusy?.filter(range => range.source === 'calendar').length ?? 0,
+  connect: () => { window.location.assign(withGoogle(true)) },
+  disconnect: () => { window.location.assign(withGoogle(false)) },
+}
 // ?login shows the sign-in screen with a stand-in for the server, so the review can walk every state:
 // any @scu.edu address gets "a code", 123456 signs in, anything else is refused. Nothing is sent or saved.
 function DemoApp({ kit }: { kit: NonNullable<Parameters<typeof App>[0]>['designKit'] }) {
@@ -212,7 +226,7 @@ function DemoApp({ kit }: { kit: NonNullable<Parameters<typeof App>[0]>['designK
     }),
     signOut: async () => { setSignedIn(false) },
   } : undefined
-  return <App catalog={catalog} now={now} designReview designKit={kit} initialFoodNotices={initialFoodNotices} seedBusy={seedBusy} emailAuth={emailAuth} signedIn={signedIn} googleConnect={wantGoogleSetup ? () => { window.location.assign(`${location.pathname}?google#schedule`) } : undefined} />
+  return <App catalog={catalog} now={now} designReview designKit={kit} initialFoodNotices={initialFoodNotices} seedBusy={seedBusy} emailAuth={emailAuth} signedIn={signedIn} googleConnect={wantGoogleSetup ? () => { window.location.assign(`${location.pathname}?google#schedule`) } : undefined} demoGoogle={demoGoogle} />
 }
 // Groups, open invites and friends going (sample groups included) load here only, never in main.tsx.
 void import('./view/DesignReview').then(({ kit }) => {

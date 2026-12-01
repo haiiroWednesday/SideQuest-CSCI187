@@ -1,6 +1,7 @@
 // VIEW: the "Greetings from" postcard on each event. Landmarks fill the letters with their
 // drawing; other buildings get a maroon glass card with the building's name. A host photo would show plain.
 import { useId, useState } from 'react'
+import { venueWord } from '../controller/postcardPlace'
 import libraryUrl from './assets/fronts/library.webp'
 import missionUrl from './assets/fronts/mission-church.webp'
 import adobeUrl from './assets/fronts/adobe-lodge.webp'
@@ -18,25 +19,6 @@ const LANDMARK: [RegExp, string, string][] = [
   [/ricard/i, 'RICARD', ricardUrl],
   [/de saisset|saisset/i, 'DE SAISSET', saissetUrl],
 ]
-
-// Campus buildings by name, so the postcard names the building and not the first word of the venue
-// ("Williman Room, Benson Memorial Center" is Benson; "Meet at the North Garage" is the garage).
-const BUILDINGS: [RegExp, string][] = [
-  [/\bbenson\b/i, 'BENSON'], [/\bdowd\b/i, 'DOWD'], [/\bmalley\b/i, 'MALLEY'], [/\bscdi\b|sobrato campus/i, 'SCDI'],
-  [/\bnobili\b/i, 'NOBILI'], [/\blucas\b/i, 'LUCAS'], [/\bkenna\b/i, 'KENNA'], [/\blocatelli\b/i, 'LOCATELLI'],
-  [/\bdaly\b/i, 'DALY'], [/\bswig\b/i, 'SWIG'], [/music and dance/i, 'MUSIC'], [/\bleavey\b/i, 'LEAVEY'],
-  [/\bbannan\b/i, 'BANNAN'], [/\bgraham\b/i, 'GRAHAM'], [/\bvari\b/i, 'VARI'], [/o'?connor/i, "O'CONNOR"],
-  [/forge garden/i, 'FORGE'], [/\bkennedy\b/i, 'KENNEDY'], [/palm drive/i, 'PALM DRIVE'], [/\bgarage\b/i, 'GARAGE'],
-]
-const FILLER = /\b(meet|at|the|in|on|near|outside|by|front|of|for|and|hall|building|center|centre|room|lawn|patio|lounge|lobby|floor|2nd|\d+\w*)\b/gi
-
-function venueWord(location: string): string {
-  const known = BUILDINGS.find(([re]) => re.test(location))
-  if (known) return known[1]
-  const w = location.replace(/[,·].*$/, '').replace(FILLER, ' ').trim().split(/\s+/)
-  const pick = w.find(x => x.length >= 3) ?? w[0] ?? 'CAMPUS'
-  return pick.toUpperCase().slice(0, 10)
-}
 
 export type StampFormat = 'square' | 'flyer' | 'wide'
 const SIZES: Record<StampFormat, [number, number]> = { square: [100, 100], flyer: [90, 120], wide: [126, 88] }

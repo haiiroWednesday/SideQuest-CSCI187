@@ -279,3 +279,9 @@
   :root[data-quiet] .sq-trail .sqm-dayhead .sq-bubble small { font-size: 10px !important; }
   :root[data-quiet] .sq-trail .sqm-dayhead .sq-bubble b { font-size: 26px !important; }
 }
+
+/* Dec 1, Cyn: the "plans" key was a plain white box, but plans in the week are tinted blocks with a coloured
+   edge, one colour per category. The key now shows three such blocks (arts, learning, social), the same colours. */
+.sq-mbar-key .sq-key-busy { border: 0; border-radius: 2px;
+  background: linear-gradient(90deg, #b8327a 0 2px, #f7dcea 2px 7px, transparent 7px 8px, #2f6fbf 8px 10px, #dce8f7 10px 15px,
+    transparent 15px 16px, #e8961c 16px 18px, #fcebd0 18px 22px); }
