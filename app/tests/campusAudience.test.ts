@@ -30,6 +30,9 @@ describe('which imported listings belong in a campus app for students', () => {
     expect(verdict('Admitted Students Reception', 'Admission', 'The Ritz, Los Angeles')).toEqual({ keep: false, reason: 'off-campus' })
     expect(verdict('Resume Clinic', 'Career Center', 'Virtual')).toEqual({ keep: false, reason: 'off-campus' })
     expect(verdict('Coffee Social', 'OML', '1234 Main St, 94086')).toEqual({ keep: false, reason: 'off-campus' })
+    // Away games in the athletics feed name a California city.
+    expect(verdict("Men's Tennis vs Pacific", 'Bronco Athletics', 'Stockton, Calif.')).toEqual({ keep: false, reason: 'off-campus' })
+    expect(verdict("Men's Basketball vs Towson", 'Bronco Athletics', 'Santa Clara, Calif., Leavey Center')).toEqual({ keep: true })
   })
 
   it('sets aside whole SCU groups that post only for staff, and applicant sessions (checked on the live feed, Nov 30)', () => {

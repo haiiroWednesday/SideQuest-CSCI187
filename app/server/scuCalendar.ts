@@ -7,8 +7,9 @@ import {
 import { isValidDate } from '../src/model/events'
 import { isScuCalendarId, parseScuCalendarSource, scuCalendarId, SCU_CALENDAR_SOURCE_LABEL } from '../src/model/scuCalendarId'
 import { campusAudience, type SetAsideReason } from '../src/model/campusAudience'
+import { listingTags } from '../src/model/listingTags'
 
-export const SCU_CALENDAR_FEED = 'https://events.scu.edu/live/json/v2/events/end_date/%2B45%20days/response_fields/location,group_title,status,thumbnail'
+export const SCU_CALENDAR_FEED = 'https://events.scu.edu/live/json/v2/events/end_date/%2B45%20days/response_fields/location,group_title,status,thumbnail,summary,description,cost,has_registration,event_types'
 const REFRESH_MS = 5 * 60_000
 // How long the last good read keeps serving while refreshes fail. Ended events are filtered at read
 // time, so an old copy only risks showing a late cancellation. On Nov 30 a 15-minute limit emptied
@@ -17,6 +18,8 @@ const MAX_SNAPSHOT_AGE_MS = 6 * 60 * 60_000
 const MAX_PAGES = 12
 const MAX_PAGE_BYTES = 2_000_000
 const MAX_ROWS_PER_PAGE = 1000
+/** How much of SCU's own description shows on the card; the rest is on the linked listing. */
+const ABOUT_MAX = 600
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:00(?:Z|[+-]\d{2}:\d{2})$/
 
 type Fields = Record<string, unknown>
@@ -81,16 +84,26 @@ function eventFrom(row: Fields, id: string, source: string, setAside?: SetAside)
     endTime = start.date === end.date ? end.time : null
   }
   if (endTime === null) return null
+  // SCU's own words about the event, shortened, before the link to the full listing.
+  const said = plainText(row.summary) || plainText(row.description)
+  const intro = said ? (said.length > ABOUT_MAX ? `${said.slice(0, ABOUT_MAX).replace(/\s+\S*$/, '')}…` : said)
+    : 'See the official SCU listing for event details and any registration requirements.'
   const result = validateCatalogDraft({
     title: plainText(row.title), hostName: plainText(row.group_title), location: plainText(row.location),
-    description: `See the official SCU listing for event details and any registration requirements.${SCU_CALENDAR_SOURCE_LABEL}${source}`,
+    description: `${intro}${SCU_CALENDAR_SOURCE_LABEL}${source}`,
     date: start.date, start: start.time, end: endTime,
   })
   if (!result.draft) return null
   // Staff-only sessions, alumni gatherings and events in other cities are not campus events for students (Nov 30).
   const audience = campusAudience(result.draft)
   if (!audience.keep) { setAside?.set(audience.reason, (setAside.get(audience.reason) ?? 0) + 1); return null }
-  return { id, ...result.draft, ...(noEnd ? { endAssumed: true as const } : {}) }
+  // Free food, guest speaker, off campus and RSVP, only where the listing itself says so (Nov 30).
+  const tags = listingTags({
+    title: result.draft.title, text: `${plainText(row.summary)}\n${plainText(row.description)}`, location: result.draft.location,
+    cost: plainText(row.cost), hasRegistration: row.has_registration === 1 || row.has_registration === true,
+    eventTypes: Array.isArray(row.event_types) ? row.event_types.filter((type): type is string => typeof type === 'string') : [],
+  })
+  return { id, ...result.draft, ...(tags.length ? { tags, tagsBy: 'listing' as const } : {}), ...(noEnd ? { endAssumed: true as const } : {}) }
 }
 
 /** The listing's picture at PHOTO_SIZE square, only from SCU's own image service. */

@@ -3,6 +3,7 @@
 const PREFIX = 'da2f880c-2a83-8d1a-8c05-'
 export const CAMPUS_CALENDAR_SOURCE_LABEL = '\nCalendar: '
 const EMBED = 'https://calendar.google.com/calendar/embed'
+const ATHLETICS = 'https://santaclarabroncos.com'
 
 /** 48 bits of a SHA-256 hex digest, so the same occurrence keeps the same ID between reads. */
 export function campusCalendarId(digestHex: string): string {
@@ -17,7 +18,19 @@ export function isCampusCalendarId(id: string): boolean {
 export function parseCampusCalendarSource(value: string): string | null {
   let url: URL
   try { url = new URL(value.trim()) } catch { return null }
+  if (url.origin === ATHLETICS && !url.username && !url.password && !url.hash) {
+    // The schedule itself, or one game's page by its numbers and nothing else.
+    if (url.pathname === '/calendar' && !url.search) return url.href
+    const keys = [...url.searchParams.keys()]
+    const game = url.pathname === '/calendar.aspx' && /^\d{1,9}$/.test(url.searchParams.get('game_id') ?? '')
+      && keys.every(key => key === 'game_id' || (key === 'sport_id' && /^\d{1,4}$/.test(url.searchParams.get(key) ?? '')))
+      && new Set(keys).size === keys.length
+    return game ? url.href : null
+  }
   if (url.origin + url.pathname !== EMBED || url.username || url.password || url.hash) return null
   const src = url.searchParams.get('src') ?? ''
   return /^[A-Za-z0-9._-]{1,180}@(?:group|resource)\.calendar\.google\.com$/.test(src) ? url.href : null
 }
+
+/** What the link under a calendar listing is called. */
+export const campusCalendarSourceName = (href: string) => href.startsWith(`${ATHLETICS}/`) ? 'Bronco Athletics game page' : 'Club calendar'

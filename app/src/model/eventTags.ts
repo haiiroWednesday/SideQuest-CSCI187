@@ -30,15 +30,16 @@ export function normalizeTags(value: unknown): EventTag[] | null {
 }
 
 /**
- * Who set an event's tags. Tags are never guessed from words in a title or description
- * (Up-To lists a paid dinner and a food-bank shift as "Free food" that way). A host sets them
- * on Post; an imported event's tags are set by the reviewer who checked it.
+ * Who set an event's tags. A host sets them on Post; a reviewer may set an imported event's; and an
+ * imported listing's own facts set them (listingTags.ts, Nov 30): SCU's registration flag, cost and event
+ * types, and exact phrases like "lunch provided". A lone word never sets a tag (Up-To lists a paid dinner and
+ * a food-bank shift as "Free food" that way).
  */
-export type TagSource = 'host' | 'reviewer'
+export type TagSource = 'host' | 'reviewer' | 'listing'
 export function isTagSource(value: unknown): value is TagSource {
-  return value === 'host' || value === 'reviewer'
+  return value === 'host' || value === 'reviewer' || value === 'listing'
 }
-export const TAG_SOURCE_TEXT: Record<TagSource, string> = { host: 'set by the host', reviewer: 'checked by a reviewer' }
+export const TAG_SOURCE_TEXT: Record<TagSource, string> = { host: 'set by the host', reviewer: 'checked by a reviewer', listing: 'from the SCU listing' }
 
 /** Where an event came from, said on the opened card. Imports (PR #86) set 'scu-calendar' after review. */
 export type EventSource = 'host' | 'scu-calendar'
