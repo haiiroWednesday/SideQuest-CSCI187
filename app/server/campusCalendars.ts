@@ -42,9 +42,9 @@ export const CLUB_CALENDARS: readonly CampusCalendarSource[] = [
   { kind: 'google', id: 'scu-engineering-clubs-calendar', name: 'Engineering student clubs', calendarId: 'c_5ec131520d2017819f002b564c8d93508b150f6e89002ccd86726536fdf4d6a3@group.calendar.google.com' },
   { kind: 'athletics', id: 'scu-bronco-athletics', name: 'Bronco Athletics',
     ics: 'https://santaclarabroncos.com/calendar.ashx/calendar.ics?sport_id=0', page: 'https://santaclarabroncos.com/calendar' },
-  // Found Dec 1 on SCU pages that embed them: the Diversity and Inclusion Student Center's room calendar (club
-  // meetings and socials in SCDI 2306) and the Forge Garden's volunteer calendar.
-  { kind: 'google', id: 'scu-disc-calendar', name: 'Diversity and Inclusion Student Center', calendarId: 'c_flijnm5mbj7lqf7s6179atv4vc@group.calendar.google.com' },
+  // Found Dec 1 on an SCU page that embeds it: the Forge Garden's volunteer calendar. The Diversity and Inclusion
+  // Student Center's calendar was added the same day and taken out again: its feed (1,565 entries back to 2019)
+  // ran the free server out of memory while ical.js read it.
   { kind: 'google', id: 'scu-forge-garden-calendar', name: 'Forge Garden', calendarId: 'k7km3664f0c04d6028io9nm6pk@group.calendar.google.com' },
   // A club calendar on Luma, read through Luma's public subscribe feed.
   { kind: 'ics', id: 'scu-mba-toastmasters-luma', name: 'SCU MBA Toastmasters',

@@ -190,7 +190,8 @@ describe('schedule pages and the new club calendars (Dec 1)', () => {
 
   it('lists every new source, each with a link the app accepts', () => {
     const ids = CLUB_CALENDARS.map(s => s.id)
-    expect(ids).toEqual(expect.arrayContaining(['scu-disc-calendar', 'scu-forge-garden-calendar', 'scu-mba-toastmasters-luma', 'scu-presents', 'scu-fitness-classes']))
+    expect(ids).not.toContain('scu-disc-calendar') // its feed ran the server out of memory (Dec 1)
+    expect(ids).toEqual(expect.arrayContaining(['scu-forge-garden-calendar', 'scu-mba-toastmasters-luma', 'scu-presents', 'scu-fitness-classes']))
     for (const s of CLUB_CALENDARS) if (s.kind !== 'page') expect(parseCampusCalendarSource(pageUrl(s)), s.id).not.toBeNull()
   })
 
