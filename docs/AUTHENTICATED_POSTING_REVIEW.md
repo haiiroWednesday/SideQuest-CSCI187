@@ -10,3 +10,16 @@ This proposal changes the M2 anonymous-posting behavior. Guests still browse; an
 5. Record exact deployed SHA and observed outcomes. Do not enable on hosted data based only on mocked tests.
 
 The existing session is held in tab memory. Public reads keep using the publishable key; only verified POST writes carry the user's bearer token. A failed verification or missing auth gateway cannot fall back to an anonymous insert. The visible login gate is a convenience, not a security boundary. Real hosted email and authenticated writes are not established by this branch.
+
+## Staging record, December 1, 2026
+
+Turned on in sidequest-staging (Supabase project `vhrlnlgmkvolzhcqyrsa`) after Daven gave the team admin access. Order, with what was observed at each step:
+
+1. Render staging set `SIDEQUEST_POST_AUTH_REQUIRED=true` and redeployed master at `1cc8ddb` (deploy finished 1:16 PM PT).
+   `GET /api/catalog` returned `{"shared":true,"postingRequiresSignIn":true}`. An anonymous `POST /api/events` returned 401, "Sign in with your SCU account to post an event." The Post tab shows the SCU sign-in screen.
+2. #124's SQL was dry-run inside a block that ends with an exception, so Postgres rolled it back. With claims built from the newest active SCU session, a signed-in insert was allowed. As `anon`, the insert was refused with "permission denied for table events".
+3. #124's SQL was applied as written. A read-only check afterward showed `Anyone may read posted events` (SELECT, anon and authenticated), `Anyone may submit a valid event` (INSERT, authenticated only), `events_insert_active_scu_session` (restrictive INSERT, authenticated), and zero INSERT column grants for `anon`. `GET /api/events` still returned all 184 events.
+
+Still open: one real signed-in post through the hosted UI, seen from a second browser, as step 4 asks. Sign-in emails send the default link. A typed 6-digit code needs `{{ .Token }}` in the Magic link template, and Supabase only allows template edits once custom SMTP is configured.
+
+Rollback is in the header of `supabase/proposals/20261130010000_events_require_scu_signin_REVIEW_ONLY.sql`, then set `SIDEQUEST_POST_AUTH_REQUIRED=false` on Render.

@@ -11,7 +11,7 @@ const EVENT_COLUMNS = 'id,title,host_name,description,location,event_date,start_
 const ACCESS_COLUMNS = ',organizer,contact,accessibility,host_kind'
 // Host-set tags (free food, guest speaker, ...), added by 20261125020000_event_tags.sql.
 const TAG_COLUMNS = ',tags,tags_by'
-// How to attend ('dropin' or NULL), added by supabase/proposals/20261126000000_event_attend_REVIEW_ONLY.sql (review only, not applied).
+// How to attend ('dropin' or NULL), added by supabase/proposals/20261126000000_event_attend_REVIEW_ONLY.sql (applied to sidequest-staging on December 1, 2026).
 const ATTEND_COLUMNS = ',attend'
 
 type PostgrestLikeError = { code?: string; message?: string } | null

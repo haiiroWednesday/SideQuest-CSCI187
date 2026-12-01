@@ -1,3 +1,5 @@
+-- APPLIED to sidequest-staging on December 1, 2026, by hand in the SQL editor, after Daven gave the
+-- team admin access. The staging server stopped logging "no attend column" on its next boot.
 -- REVIEW ONLY. A proposal, not a migration: it sits outside supabase/migrations so
 -- `supabase db push` cannot apply it. Apply it by hand once the team approves.
 -- Behaviour test: supabase/proposals/tests/event_attend_review.sql.
