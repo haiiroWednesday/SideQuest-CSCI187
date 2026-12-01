@@ -1,6 +1,6 @@
 import type { CatalogPublisherPort } from '../src/model/catalogChanged'
 import {
-  campusNow, compareEvents, EventCatalogError, isUpcoming, validateCatalogDraft,
+  assumedEnd, campusNow, compareEvents, EventCatalogError, isUpcoming, validateCatalogDraft,
   type CampusEvent, type EventCatalogPort,
   type EventDraft,
 } from '../src/model/eventCatalog'
@@ -63,25 +63,34 @@ type SetAside = Map<SetAsideReason, number>
 function eventFrom(row: Fields, id: string, source: string, setAside?: SetAside): CampusEvent | null {
   if (row.status !== 1 || row.is_all_day || row.is_canceled || row.is_online) return null
   if (LINK_AS_PLACE.test(plainText(row.location))) return null
-  // A null raw timestamp means the organizer did not publish that time.
-  if (row.date_ts === null || row.date2_ts === null) return null
-  if (typeof row.date_iso !== 'string' || typeof row.date2_iso !== 'string' ||
-      !TIMESTAMP.test(row.date_iso) || !TIMESTAMP.test(row.date2_iso) ||
-      !isValidDate(row.date_iso.slice(0, 10)) || !isValidDate(row.date2_iso.slice(0, 10))) return null
-  const startsAt = new Date(row.date_iso), endsAt = new Date(row.date2_iso)
-  if (!Number.isFinite(+startsAt) || !Number.isFinite(+endsAt) || endsAt <= startsAt) return null
-  const start = campusNow(startsAt), end = campusNow(endsAt)
-  if (start.date !== end.date) return null
+  // A null raw timestamp means the organizer did not publish that time. No start: left out. A start with no
+  // end (a Mass, a concert, a tree lighting): kept, with the end assumed two hours on (Nov 30, Cyn).
+  if (row.date_ts === null) return null
+  if (typeof row.date_iso !== 'string' || !TIMESTAMP.test(row.date_iso) || !isValidDate(row.date_iso.slice(0, 10))) return null
+  const startsAt = new Date(row.date_iso)
+  if (!Number.isFinite(+startsAt)) return null
+  const start = campusNow(startsAt)
+  const noEnd = row.date2_ts === null || row.date2_iso === null || row.date2_iso === undefined
+  let endTime: string | null
+  if (noEnd) endTime = assumedEnd(start.time)
+  else {
+    if (typeof row.date2_iso !== 'string' || !TIMESTAMP.test(row.date2_iso) || !isValidDate(row.date2_iso.slice(0, 10))) return null
+    const endsAt = new Date(row.date2_iso)
+    if (!Number.isFinite(+endsAt) || endsAt <= startsAt) return null
+    const end = campusNow(endsAt)
+    endTime = start.date === end.date ? end.time : null
+  }
+  if (endTime === null) return null
   const result = validateCatalogDraft({
     title: plainText(row.title), hostName: plainText(row.group_title), location: plainText(row.location),
     description: `See the official SCU listing for event details and any registration requirements.${SCU_CALENDAR_SOURCE_LABEL}${source}`,
-    date: start.date, start: start.time, end: end.time,
+    date: start.date, start: start.time, end: endTime,
   })
   if (!result.draft) return null
   // Staff-only sessions, alumni gatherings and events in other cities are not campus events for students (Nov 30).
   const audience = campusAudience(result.draft)
   if (!audience.keep) { setAside?.set(audience.reason, (setAside.get(audience.reason) ?? 0) + 1); return null }
-  return { id, ...result.draft }
+  return { id, ...result.draft, ...(noEnd ? { endAssumed: true as const } : {}) }
 }
 
 /** The listing's picture at PHOTO_SIZE square, only from SCU's own image service. */

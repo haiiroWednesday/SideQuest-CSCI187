@@ -238,7 +238,8 @@ export function EventStub({ stub, selected = false, dim = false, onSelect, child
     <>
       <span className="sq-stub-time">
         <b>{stub.start.time}<i>{stub.start.ampm}</i></b>
-        <small>to {stub.endText}</small>
+        {/* No end from the source: say so, and the length below reads "about 2 hr" (Nov 30). */}
+        <small>{stub.endAssumed ? 'end not given' : <>to {stub.endText}</>}</small>
         {/* A drop-in event says so where a set-time event says its length, in the same type. */}
         <em>{stub.dropIn
           ? <span className="sq-dur-part">{stub.dropIn.label}<span className="sq-visually-hidden"> any time</span></span>
@@ -253,7 +254,7 @@ export function EventStub({ stub, selected = false, dim = false, onSelect, child
         </span>
         {stub.live && (stub.live.kind === 'now'
           // Happening now: a painted NOW mark, with the end time beside it.
-          ? <NowMark until={stub.endText} />
+          ? <NowMark until={stub.endAssumed ? undefined : stub.endText} />
           : <span className={`sq-live sq-live-${stub.live.kind}`}>{stub.live.text}</span>)}
         {stub.fitMark && <FitMark mark={stub.fitMark} id={fitId} />}
         <StubTags labels={stub.tagLabels} source={stub.tagSourceText} />

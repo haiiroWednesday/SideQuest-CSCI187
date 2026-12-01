@@ -45,7 +45,7 @@ describe('official SCU calendar', () => {
     const { catalog, fetcher, posted, refresh, publish } = setup()
     const pagination = { total: 12, perPage: 10 }
     fetcher.mockResolvedValueOnce(page([
-      row(), { ...row(2), date2_ts: null }, { ...row(3), is_all_day: 1 },
+      row(), { ...row(2), date_ts: null }, { ...row(3), is_all_day: 1 },
       { ...row(4), is_canceled: 1 }, { ...row(5), is_online: 1 },
       { ...row(6), url: 'https://unrelated.test/event/6' }, { ...row(9), url: row(90).url },
       row(7), { ...row(8), date2_iso: '2026-12-03T20:50:00Z' },
@@ -172,5 +172,21 @@ describe('official SCU calendar: online meetings typed as places', () => {
     await refresh()
     expect((await catalog.listUpcoming()).map(event => event.title)).toEqual(['Student post', 'Glean Team'])
     expect(info).toHaveBeenCalledWith(expect.stringMatching(/1 campus events; set aside .*staff-only.*alumni|alumni.*staff-only/))
+  })
+
+  it('keeps a listing with a start and no end, assuming two hours, and says the end is assumed (Nov 30)', async () => {
+    const { catalog, fetcher, refresh } = setup()
+    fetcher.mockResolvedValueOnce(page([
+      { ...row(41), title: 'Christmas Tree Lighting', group_title: 'Mission and Ministry', location: 'Outside the Mission Church', date2_ts: null, date2_iso: null },
+      { ...row(42), title: 'Late Concert', group_title: 'Arts &amp; Sciences', location: 'Mission Santa Clara', date_iso: '2026-12-03T06:30:00Z', date2_ts: null, date2_iso: null },
+      { ...row(43), title: 'No start either', date_ts: null, date2_ts: null, date2_iso: null },
+    ]))
+    await refresh()
+    const listed = (await catalog.listUpcoming()).filter(event => event.endAssumed)
+    expect(listed.map(event => [event.title, event.start, event.end])).toEqual([
+      ['Christmas Tree Lighting', '12:00', '14:00'],
+      // 10:30pm: two hours would cross midnight, so it is kept to the same day.
+      ['Late Concert', '22:30', '23:59'],
+    ])
   })
 })
