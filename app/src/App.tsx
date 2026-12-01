@@ -18,6 +18,7 @@ import { useBrowseDetail } from './view/useBrowseDetail'
 import { useSharedSchedule } from './view/useSharedSchedule'
 import { useSomeday } from './view/useSomeday'
 import { GooglePanel } from './view/GooglePanel'
+import { GoogleDemoPanel, type DemoGoogle } from './view/GoogleDemoPanel'
 import type { GoogleClient } from './controller/googleClient'
 import type { BusyRange } from './controller/personalClient'
 import { useBusyMarks } from './view/useBusyMarks'
@@ -98,7 +99,7 @@ const pageFromHash = () => {
   return ['#post', '#create-heading'].includes(window.location.hash) ? 'post' : 'discover'
 }
 
-export default function App({ catalog, now, groupSession, emailAuth, realtimeEnabled = false, designReview = false, designKit, quiet = false, signedIn = false, personalStore = null, googleClient = null, initialFoodNotices = [], seedBusy, googleConnect }: {
+export default function App({ catalog, now, groupSession, emailAuth, realtimeEnabled = false, designReview = false, designKit, quiet = false, signedIn = false, personalStore = null, googleClient = null, initialFoodNotices = [], seedBusy, googleConnect, demoGoogle }: {
   catalog?: ConnectedCatalog
   /** Design review: "food left, come now" notices already shared by hosts. */
   initialFoodNotices?: FoodNotice[]
@@ -114,6 +115,8 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   /** Starts the Google Calendar connection from the setup pop-up. The review build passes a stand-in today.
    *  The live app passes the real one once a SideQuest session survives Google's consent round trip (#94). */
   googleConnect?: () => void
+  /** Review build only: a stand-in Google connection for the demo (GoogleDemoPanel). */
+  demoGoogle?: DemoGoogle
   /** Design review build: shows the switch between Discover layouts. */
   designReview?: boolean
   /** Design review build only: the groups preview, loaded by demo.tsx with a dynamic import. */
@@ -147,10 +150,13 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const [googleAsk, setGoogleAsk] = useState(0)
   // Signed out, Google Calendar starts with signing in, since the connection belongs to an account.
   const canSignIn = Boolean(routes.login)
-  const connectGoogle = useMemo(() => googleConnect ?? (googleClient
+  const connectGoogle = useMemo(() => googleConnect ?? (googleClient || demoGoogle
     ? () => { window.location.hash = '#schedule'; setGoogleAsk(n => n + 1) }
-    : canSignIn ? () => { window.location.hash = '#login' } : undefined), [googleConnect, googleClient, canSignIn])
+    : canSignIn ? () => { window.location.hash = '#login' } : undefined), [googleConnect, googleClient, demoGoogle, canSignIn])
   const accountOffers = useMemo(() => ({ googleConnect: connectGoogle }), [connectGoogle])
+  // The review build's stand-in Google panel is reached from Account and My Schedule only; first-run setup keeps
+  // its approved look and offers Google only when the build passes googleConnect (?gsetup).
+  const setupGoogle = demoGoogle && !googleConnect ? undefined : connectGoogle
   // The ask is used once: leaving My Schedule forgets it, so coming back later does not reopen the panel.
   useEffect(() => { if (page !== 'schedule') setGoogleAsk(0) }, [page])
   const groupClient = useMemo(() => groupSession
@@ -199,7 +205,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const myFree = designReview ? freeWindows({ ...markInput, when: 'week' }) : []
   const marker: MarkerProps = {
     model: markModel,
-    googleImport: !googleClient ? (canSignIn && !designReview ? <p className="sq-google-signin"><a href={routes.login}>Sign in</a> to bring in busy time from Google Calendar.</p> : null) : <GooglePanel client={googleClient} importOnly hasImportedBusy={busyMarks.importedBusyWindows.length > 0}
+    googleImport: !googleClient ? (designReview && demoGoogle ? <GoogleDemoPanel google={demoGoogle} /> : canSignIn && !designReview ? <p className="sq-google-signin"><a href={routes.login}>Sign in</a> to bring in busy time from Google Calendar.</p> : null) : <GooglePanel client={googleClient} importOnly hasImportedBusy={busyMarks.importedBusyWindows.length > 0}
       week={{ from: markModel.days[0].date, to: markModel.days[markModel.days.length - 1].date }}
       onImported={async () => { await busyMarks.refreshCalendar(); setShowAll(false) }}
       onDisconnected={busyMarks.clearCalendar} />,
@@ -472,7 +478,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
           Not over a ticket that was just opened for you (a new post, a saved edit, a pick on the map). */}
       {look && !setupDone && page === 'discover' && !mapPick && !events.loading && busyMarks.ready && !hasTold({ ...markInput, when: 'week' }) && !Object.keys(busyMarks.calendar ?? {}).length && (
         <SetupOnce onSkip={() => { markSetupSeen(); setSetupDone(true) }}
-          google={connectGoogle ? <GoogleSetupButton onConnect={() => { markSetupSeen(); setSetupDone(true); connectGoogle() }} /> : null}
+          google={setupGoogle ? <GoogleSetupButton onConnect={() => { markSetupSeen(); setSetupDone(true); setupGoogle() }} /> : null}
           onAddBusy={() => { markSetupSeen(); setSetupDone(true); window.location.hash = '#schedule' }} />
       )}
       {designReview && designKit
