@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { CLUB_CALENDARS, createCampusCalendarCatalog, eventsFromIcs, icsUrl } from '../server/campusCalendars'
+import { athleticsTitle, CLUB_CALENDARS, createCampusCalendarCatalog, eventsFromIcs, icsUrl } from '../server/campusCalendars'
 import { createEventCatalog } from '../src/model/eventCatalog'
 import { createInMemoryEventTable } from '../src/model/inMemoryEventTable'
 import { isCampusCalendarId, parseCampusCalendarSource } from '../src/model/campusCalendarId'
@@ -109,5 +109,68 @@ describe('a club listing with a start and no end (Nov 30)', () => {
     expect(event).toMatchObject({ title: 'Open Mic', start: '19:00', end: '21:00', endAssumed: true })
     const stub = toStub(event, NOW, new Set(), null)
     expect(stub).toMatchObject({ endAssumed: true, durationText: 'about 2 hr' })
+  })
+})
+
+// Nov 30, Cyn: "we need to connect a lot more sources". Bronco Athletics publishes every sport's schedule as one
+// .ics feed. Home games are kept, under a plain title, with the game's own page linked.
+describe('Bronco Athletics home games', () => {
+  const athletics = CLUB_CALENDARS.find(s => s.kind === 'athletics')!
+  const GAMES = ics(
+    ev('UID:vcal_1-santaclarabroncos.com\nSUMMARY:Santa Clara University Men\'s Basketball vs Fresno State\nLOCATION:Santa Clara\\, Calif., Leavey Center\nDTSTART:20261203T030000Z\nDTEND:20261203T050000Z\nURL:https://santaclarabroncos.com/calendar.aspx?game_id=11201&amp;sport_id=3\nDESCRIPTION:Free pizza for the first 100 fans\\nTickets: https://example.com/t'),
+    ev('UID:vcal_2-santaclarabroncos.com\nSUMMARY:Santa Clara University Men\'s Basketball at GCU\nLOCATION:Phoenix\nDTSTART:20261206T010000Z\nDTEND:20261206T030000Z'),
+    ev('UID:vcal_3-santaclarabroncos.com\nSUMMARY:[W] Santa Clara University Women\'s Soccer vs Denver - Senior Night\nLOCATION:Santa Clara\\, Calif., Stevens Stadium - Buck Shaw Field\nDTSTART:20261201T020000Z\nDTEND:20261201T040000Z\nURL:https://evil.example/calendar.aspx?game_id=5'),
+    ev('UID:vcal_4-santaclarabroncos.com\nSUMMARY:Santa Clara University Men\'s Tennis vs Pacific Invitational\nLOCATION:Stockton\\, Calif.\nDTSTART;VALUE=DATE:20261205\nDTEND;VALUE=DATE:20261206'),
+  )
+
+  it('keeps home games only, with a plain title, the venue, and the game page', () => {
+    const events = eventsFromIcs(GAMES, athletics, NOW).sort((a, b) => a.date.localeCompare(b.date))
+    expect(events.map(e => [e.title, e.location, e.date, e.start, e.end])).toEqual([
+      ['Women\'s Soccer vs Denver - Senior Night', 'Stevens Stadium - Buck Shaw Field', '2026-11-30', '18:00', '20:00'],
+      ['Men\'s Basketball vs Fresno State', 'Leavey Center', '2026-12-02', '19:00', '21:00'],
+    ])
+    expect(events.every(e => e.hostName === 'Bronco Athletics' && e.tags === undefined)).toBe(true) // a game's text never sets a tag
+    const basketball = toStub(events[1], NOW, new Set(), null)
+    expect(basketball.sourceName).toBe('Bronco Athletics game page')
+    expect(basketball.sourceUrl).toBe('https://santaclarabroncos.com/calendar.aspx?game_id=11201&sport_id=3')
+    // Only the numbers of a feed's link are kept, on the athletics site itself.
+    expect(toStub(events[0], NOW, new Set(), null).sourceUrl).toBe('https://santaclarabroncos.com/calendar.aspx?game_id=5')
+  })
+
+  it('accepts only the schedule or a game page as an athletics link', () => {
+    expect(parseCampusCalendarSource('https://santaclarabroncos.com/calendar')).toBe('https://santaclarabroncos.com/calendar')
+    expect(parseCampusCalendarSource('https://santaclarabroncos.com/calendar.aspx?game_id=1&sport_id=2')).not.toBeNull()
+    for (const bad of ['https://santaclarabroncos.com/calendar.aspx?game_id=1&next=https://x.example', 'http://santaclarabroncos.com/calendar',
+      'https://santaclarabroncos.com/news', 'https://santaclarabroncos.com.evil.example/calendar', 'https://santaclarabroncos.com/calendar.aspx?game_id=x']) {
+      expect(parseCampusCalendarSource(bad), bad).toBeNull()
+    }
+  })
+
+  it('shortens a long promotion only when the title would not fit', () => {
+    expect(athleticsTitle('[L] Santa Clara University Women\'s Volleyball vs Pacific')).toBe('Women\'s Volleyball vs Pacific')
+    const long = `Santa Clara University Women's Basketball vs Seattle - ${'Giveaway '.repeat(14)}`
+    expect(athleticsTitle(long)).toBe('Women\'s Basketball vs Seattle')
+  })
+
+  it('does not list a game twice when the SCU calendar already lists it under its own title', async () => {
+    const base = createEventCatalog(createInMemoryEventTable(), () => NOW)
+    await base.create({ title: 'Bronco Men\'s Basketball vs. Fresno State', hostName: 'SCU Athletics', description: 'x', location: 'Leavey Event Center', date: '2026-12-02', start: '19:00', end: '21:00' })
+    // A club meeting in Benson at the same hour as a game elsewhere stays.
+    await base.create({ title: 'Chess Club', hostName: 'Chess', description: 'x', location: 'Benson', date: '2026-11-30', start: '18:00', end: '19:00' })
+    const fetcher = vi.fn(async () => new Response(GAMES, { status: 200, headers: { 'content-type': 'text/calendar' } }))
+    const live = createCampusCalendarCatalog(base, { publish: () => {} }, { sources: [athletics], fetcher: fetcher as unknown as typeof fetch, clock: () => NOW.getTime(), log: () => {} })
+    await live.refresh()
+    expect(fetcher).toHaveBeenCalledWith('https://santaclarabroncos.com/calendar.ashx/calendar.ics?sport_id=0', expect.anything())
+    const titles = (await live.catalog.listUpcoming()).map(e => e.title)
+    expect(titles.filter(t => /Fresno State/.test(t))).toEqual(['Bronco Men\'s Basketball vs. Fresno State'])
+    expect(titles).toContain('Women\'s Soccer vs Denver - Senior Night')
+  })
+})
+
+describe('a club calendar note that names food or an RSVP', () => {
+  it('sets those tags from the listing, marked as from the listing', () => {
+    const feed = ics(ev('UID:pizza@x\nSUMMARY:ACM general meeting\nLOCATION:Benson\nDESCRIPTION:Pizza will be provided! Please RSVP on the form.\nDTSTART;TZID=America/Los_Angeles:20261203T190000\nDTEND;TZID=America/Los_Angeles:20261203T200000'))
+    const [event] = eventsFromIcs(feed, source, NOW)
+    expect(event).toMatchObject({ tags: ['free-food', 'registration'], tagsBy: 'listing' })
   })
 })

@@ -8,7 +8,7 @@ import type { EventCategory, EventCategorySelection } from '../model/eventCatego
 import { campusNow } from '../model/eventCatalog'
 import { calendarDay, eventDuration, eventPhase, minutesUntilStart } from '../model/eventTiming'
 import { isScuCalendarId, parseScuCalendarSource, scuCalendarId, SCU_CALENDAR_SOURCE_LABEL } from '../model/scuCalendarId'
-import { CAMPUS_CALENDAR_SOURCE_LABEL, isCampusCalendarId, parseCampusCalendarSource } from '../model/campusCalendarId'
+import { CAMPUS_CALENDAR_SOURCE_LABEL, campusCalendarSourceName, isCampusCalendarId, parseCampusCalendarSource } from '../model/campusCalendarId'
 import { displayDate, displayTime } from './findEvents'
 import { googleCalendarDraftUrl } from './calendarExport'
 import type { FitMarkModel } from './presentFitMark'
@@ -207,7 +207,7 @@ export function toStub(event: ScreenEvent, now: Date, planned: ReadonlySet<strin
     host,
     location: event.location,
     description: (sourceUrl ? description.slice(0, sourceIndex).trim() : description) || null,
-    ...(sourceUrl ? { sourceUrl, sourceName: club ? 'Club calendar' : 'Official SCU event listing' } : {}),
+    ...(sourceUrl ? { sourceUrl, sourceName: club ? campusCalendarSourceName(sourceUrl) : 'Official SCU event listing' } : {}),
     organizer: event.organizer?.trim() || null,
     contact: event.contact?.trim() || null,
     accessibility: event.accessibility?.trim() || null,

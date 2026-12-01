@@ -113,9 +113,10 @@
       "id": "scu-athletics",
       "name": "Bronco Athletics composite calendar",
       "page": "https://santaclarabroncos.com/calendar",
-      "adapter": null,
-      "access": "research-only",
-      "coverage": "Observed home volleyball and basketball in November 24 central feed; official athletics schedule is a cross-check, especially for end-time estimates and away games."
+      "adapter": "sidearm-ics",
+      "feed": "https://santaclarabroncos.com/calendar.ashx/calendar.ics?sport_id=0",
+      "access": "public-ics-verified-live",
+      "coverage": "Read live by server/campusCalendars.ts since Nov 30: every sport's public .ics schedule, home games only (location starts \"Santa Clara, Calif.\"), each linked to its game page. A game the SCU calendar also lists at the same venue and start is shown once."
     },
     {
       "id": "qlusion",
