@@ -56,9 +56,27 @@ function officialOccurrence(row: Fields): { id: string; source: string } | null 
 /** A meeting link typed into the place field (a Zoom or Teams URL, sometimes with its passcode) is an online event. */
 const LINK_AS_PLACE = /https?:\/\/|www\.|zoom\.us|teams\.microsoft|meet\.google/i
 
+/**
+ * SideQuest is for students. SCU's calendar also carries staff training, faculty senates, the Osher
+ * institute (members 50 and over) and alumni chapters as far away as Boston. Those groups are left out
+ * (Cyn, Nov 30: Ask SideQuest suggested a Christmas reception at an alumna's home in Sacramento).
+ */
+export const NOT_FOR_STUDENTS = new Set([
+  'Osher', 'Human Resources', 'Governance', 'Faculty Development', 'Academic Technology',
+  'Technology Training', 'Advancement Services', 'Alumni Association',
+])
+/** Opening hours and appointment slots are listed like events but are nothing to plan an hour around. */
+const HOURS_NOT_EVENT = /\b(reading room open|by appointment only|office hours?|advising hours|peer advisor hours|drop-in advising)\b/i
+/** A place that names only a video call ("Virtual via Zoom") is an online event with no place to walk to. */
+const ONLINE_WORDS = /\b(zoom|virtual|remote|online|webinar|teams)\b/i
+const ROOM_WORDS = /\b(in[- ]?person|hall|room|center|centre|building|library|commons|benson|church|field|gym|lawn)\b/i
+export const onlineOnlyPlace = (place: string) => ONLINE_WORDS.test(place) && !ROOM_WORDS.test(place)
+
 function eventFrom(row: Fields, id: string, source: string): CampusEvent | null {
   if (row.status !== 1 || row.is_all_day || row.is_canceled || row.is_online) return null
   if (LINK_AS_PLACE.test(plainText(row.location))) return null
+  if (NOT_FOR_STUDENTS.has(plainText(row.group_title))) return null
+  if (HOURS_NOT_EVENT.test(plainText(row.title)) || onlineOnlyPlace(plainText(row.location))) return null
   // A null raw timestamp means the organizer did not publish that time.
   if (row.date_ts === null || row.date2_ts === null) return null
   if (typeof row.date_iso !== 'string' || typeof row.date2_iso !== 'string' ||

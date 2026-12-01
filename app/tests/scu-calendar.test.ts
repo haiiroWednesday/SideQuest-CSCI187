@@ -156,4 +156,19 @@ describe('official SCU calendar: online meetings typed as places', () => {
     const places = (await catalog.listUpcoming()).map(event => event.location)
     expect(places).toEqual(['Library', 'Benson Center, Williman Room'])
   })
+  it('keeps only what students can go to: no staff, faculty, Osher or alumni groups, opening hours, or video-only places', async () => {
+    const { catalog, fetcher, refresh } = setup()
+    fetcher.mockResolvedValueOnce(page([
+      { ...row(31), group_title: 'Alumni Association', title: 'Sacramento: Annual Christmas Reception', location: 'At the Home of Susan Bitar ’91' },
+      { ...row(32), group_title: 'Human Resources', title: 'New Employee Welcome' },
+      { ...row(33), group_title: 'Osher', title: 'IN-PERSON ONLY: The Civil War', location: 'Guadalupe Hall Room 150/151' },
+      { ...row(34), group_title: 'Archives &amp; Special Collections', title: 'Reading Room Open' },
+      { ...row(35), group_title: 'Sustainability', title: 'Repair Café', location: 'Virtual via Zoom' },
+      { ...row(36), group_title: 'Global Engagement', title: 'Christmas Tree Decorations', location: 'Varsi Hall, Global Engagement' },
+      { ...row(37), group_title: 'Library', title: 'Study break', location: 'Zoom or in person: Learning Commons' },
+    ]))
+    await refresh()
+    const titles = (await catalog.listUpcoming()).filter(event => event.id !== postedEvent.id).map(event => event.title)
+    expect(titles.sort()).toEqual(['Christmas Tree Decorations', 'Study break'])
+  })
 })

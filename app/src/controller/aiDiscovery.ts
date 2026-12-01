@@ -1,6 +1,6 @@
 // Controller: interpret server-verified AI suggestions; Views never call a model SDK.
 import { isAiDiscoverResult, type AiDiscoverResult, type AiEventSuggestion } from '../model/aiDiscovery'
-import { formatEventDate, formatEventTime } from '../presentation/formatEvents'
+import { formatEventDay, formatEventTime } from '../presentation/formatEvents'
 
 export type { AiDiscoverResult } from '../model/aiDiscovery'
 
@@ -43,5 +43,5 @@ export async function requestAiDiscovery(
 
 // Match the app's existing campus-friendly date/time presentation convention.
 export function aiSuggestionDetails(item: AiEventSuggestion): string {
-  return `${formatEventDate(item.date)} · ${formatEventTime(item.start)}–${formatEventTime(item.end)} · ${item.location}`
+  return `${formatEventDay(item.date)} · ${formatEventTime(item.start)}–${formatEventTime(item.end)} · ${item.location}`
 }
