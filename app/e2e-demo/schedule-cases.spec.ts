@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { noSidewaysScroll, shooter } from './helpers'
 
-// Specific schedules, typed in as data, each drawn in Trail and Tickets and photographed. Wisteria left the schedule on Nov 24.
+// Specific schedules, typed in as data, each drawn as the day's trail and an opened ticket, and photographed. Wisteria left the schedule on Nov 24.
 // Demo day: Tuesday 24 Nov 2026, 10:40am in Santa Clara.
 const NOW = new Date('2026-11-24T18:40:00Z')
 const D = (n: number) => new Date(Date.UTC(2026, 10, 24 + n)).toISOString().slice(0, 10)
@@ -73,40 +73,38 @@ for (const c of CASES) for (const width of [390, 1280]) {
     // The badge counts clashes (each case here has one), not the plans inside it.
     if (c.conflicts) await expect(page.getByText('1 clash', { exact: true }).first()).toBeVisible()
     else await expect(page.getByText(/\d+ clash/)).toHaveCount(0)
-    await expect(page.getByRole('group', { name: 'Schedule view' }).getByRole('button')).toHaveText(['Trail', 'Tickets'])
-    for (const mode of ['Trail', 'Tickets']) {
-      const toggle = page.getByRole('group', { name: 'Schedule view' }).getByRole('button', { name: mode, exact: true })
-      await toggle.click()
-      await expect(toggle).toHaveAttribute('aria-pressed', 'true')
-      if (mode === 'Trail') await expect(page.locator('.sqm-trail').first()).toBeVisible()
-      // Every plan is drawn once in the day view.
-      // The timeline shows the day opened in the week (Nov 28), so each plan is looked for on its own day.
-      for (const e of c.events) {
-        if (e[0] >= 0 && e[0] < 7) await page.locator('.sq-dayleaf').nth(e[0]).click()
-        await expect(page.locator(`.sqm-plan[aria-label^="${e[3]},"]`).first()).toBeAttached()
-      }
-      if (mode === 'Trail') {
-        // Stations stand out: each ring is wider than the line it sits on.
-        const sizes = await page.locator('.sqm-trail').first().evaluate(el => ({
-          ring: el.querySelector('.sqm-ring')?.getBoundingClientRect().width ?? 0,
-          line: el.querySelector('.sqm-plan')?.getBoundingClientRect().width ?? 0 }))
-        expect(sizes.ring).toBeGreaterThan(sizes.line)
-      }
-      await noSidewaysScroll(page)
-      await page.locator('.sqm-bar, .sq-schedule-modes, [class*=sqm]').first().scrollIntoViewIfNeeded().catch(() => {})
-      await shot(mode.toLowerCase(), true)
+    // One view, no Trail/Tickets tabs (Nov 30): the trail is the day, and a stop opens its ticket.
+    await expect(page.getByRole('group', { name: 'Schedule view' })).toHaveCount(0)
+    await expect(page.locator('.sqm-trail').first()).toBeVisible()
+    // Every plan is drawn once in the day view, on its own day (the timeline shows the day opened in the week).
+    for (const e of c.events) {
+      if (e[0] >= 0 && e[0] < 7) await page.locator('.sq-dayleaf').nth(e[0]).click()
+      await expect(page.locator(`.sqm-plan[aria-label^="${e[3]},"]`).first()).toBeAttached()
     }
+    // Stations stand out: each ring is wider than the line it sits on.
+    const sizes = await page.locator('.sqm-trail').first().evaluate(el => ({
+      ring: el.querySelector('.sqm-ring')?.getBoundingClientRect().width ?? 0,
+      line: el.querySelector('.sqm-plan')?.getBoundingClientRect().width ?? 0 }))
+    expect(sizes.ring).toBeGreaterThan(sizes.line)
+    await noSidewaysScroll(page)
+    await page.locator('.sqm-days').first().scrollIntoViewIfNeeded().catch(() => {})
+    await shot('trail', true)
+    await page.locator('.sqm-label-btn').first().click()
+    await expect(page.locator('.sqm-open .sq-stub')).toBeVisible()
+    await noSidewaysScroll(page)
+    await shot('ticket', true)
   })
 }
 
 test('mobile schedule colour key is reachable by keyboard', async ({ page }) => {
   await seed(page, CASES[0].events, 390)
-  const tickets = page.getByRole('button', { name: 'Tickets', exact: true })
   const key = page.getByRole('list', { name: 'Colour key' })
   await expect(key.getByRole('listitem').first()).toBeVisible()
-  await tickets.focus()
-  await page.keyboard.press('Tab')
+  // The key heads the day, just before its first button, so Tab moves from the key to the day.
+  await key.focus()
   await expect(key).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.locator('.sqm-dayhead').first()).toBeFocused()
 })
 
 // The big date stamp left Discover by owner decision (Nov 25). Its tests, one per weekday and month-name
@@ -139,12 +137,12 @@ for (const width of [390, 1280]) test(`schedule: a saved event that is gone (${w
   await page.goto('/demo.html#schedule')
   await page.addStyleTag({ content: '[class*=toast],.sq-look{visibility:hidden!important}' })
   const section = page.getByRole('region', { name: 'No longer listed' })
-  await expect(section.getByRole('heading', { name: 'No longer listed' })).toBeVisible()
+  // A quiet note under the trail (Nov 30), not a big ticket or a number at the top of the page.
+  await expect(section.getByText('No longer listed.')).toBeVisible()
   await expect(section.getByText('It may have been cancelled or moved.')).toBeVisible()
+  await expect(page.locator('.sq-stats').getByText('no longer listed')).toHaveCount(0)
   // A confirmed missing record is never reported as a connection problem.
   await expect(page.getByText(/could not be loaded/)).toHaveCount(0)
-  const paper = await section.locator('.sq-stub-missing').evaluate(el => getComputedStyle(el).backgroundColor)
-  expect(paper).not.toBe('rgba(0, 0, 0, 0)')
   await noSidewaysScroll(page)
   await section.scrollIntoViewIfNeeded()
   await shot('gone', false)
@@ -161,8 +159,7 @@ for (const width of [390, 820, 1280]) test(`schedule: a picked ticket keeps its 
     [0, '10:00', '12:00', 'Study Jam', 'Learning Commons', 'Library, 2nd floor'],
     [0, '10:30', '11:30', 'Poetry Reading', 'Poetry Club', 'Library'],
   ], width)
-  await page.getByRole('group', { name: 'Schedule view' }).getByRole('button', { name: 'Tickets', exact: true }).click()
-  await page.locator('.sqm-dayblock').getByText('Poetry Reading').first().click()
+  await page.locator('.sqm-label-btn', { hasText: 'Poetry Reading' }).first().click()
   const open = page.locator('.sqm-open')
   await expect(open.locator('.sqm-openhead')).toContainText('PICKED')
   await open.scrollIntoViewIfNeeded()
@@ -190,8 +187,7 @@ for (const [width, height] of [[1280, 720], [390, 700]] as const) test(`schedule
     [0, '16:00', '17:00', 'Study Jam', 'Learning Commons', 'Library, 2nd floor'],
   ], width)
   await page.setViewportSize({ width, height })
-  await page.getByRole('group', { name: 'Schedule view' }).getByRole('button', { name: 'Tickets', exact: true }).click()
-  await page.locator('.sqm-dayblock').getByText('Study Jam').first().click()
+  await page.locator('.sqm-label-btn', { hasText: 'Study Jam' }).first().click()
   const open = page.locator('.sqm-open')
   await expect(open.locator('.sqm-openhead')).toContainText('PICKED')
   await expect(open.getByRole('button', { name: /^Remove .* from plans$/ })).toBeInViewport({ timeout: 3000 })

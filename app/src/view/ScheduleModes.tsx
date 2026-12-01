@@ -309,7 +309,7 @@ export function ScheduleDayModes({ events, timeline, mode, now, isToday, onOpen,
         const label = labelAt.get(it.id) ?? Y(it.startMinute) - 11
         return (
           <div key={it.id}>
-            <button type="button" className={`sqm-plan${it.stub.preview ? ' sqm-preview' : ''}`} data-event-id={it.id} style={style} onClick={() => K ? onOpen(it.id) : onOpenTickets()}
+            <button type="button" className={`sqm-plan${it.stub.preview ? ' sqm-preview' : ''}`} data-event-id={it.id} style={style} onClick={() => onOpen(it.id)}
               tabIndex={K ? 0 : -1} aria-hidden={K ? undefined : true}
               aria-label={`${it.stub.title}, ${tm}${it.stub.preview ? ', not planned yet' : ''}${it.stub.overlap ? `, ${it.stub.overlap.text}` : ''}`}>
               <span className="sqm-kc" aria-hidden="true">
@@ -330,16 +330,16 @@ export function ScheduleDayModes({ events, timeline, mode, now, isToday, onOpen,
             <i className="sqm-ring" style={{ left: lane(it.lane) - 5, top: Y(it.startMinute) - 5, borderColor: col }} />
             {/* A closed ring marks a known end. A plan with no listed end keeps an open tail. */}
             {!it.stub.endAssumed && <i className="sqm-ring sqm-ring-end" style={{ left: lane(it.lane) - 4, top: Y(it.endMinute) - 4, borderColor: col }} />}
-            <span className={`sqm-label${(labelLines.get(it.id) ?? 1) > 1 ? ' sqm-wrap' : ''}`} style={{ left: LX, top: label, maxWidth: LW }} aria-hidden="true">
+            {/* Each stop is its own tap target: it opens that plan's ticket under the day (Nov 30, one view, no tabs). */}
+            <button type="button" className={`sqm-label sqm-label-btn${(labelLines.get(it.id) ?? 1) > 1 ? ' sqm-wrap' : ''}`} style={{ left: LX, top: label, maxWidth: LW }}
+              tabIndex={K ? -1 : 0} aria-hidden={K ? true : undefined} aria-expanded={K ? undefined : sel} onClick={() => onOpen(it.id)}
+              aria-label={`${it.stub.title}, ${tm}${it.stub.preview ? ', not planned yet' : ''}${it.stub.overlap ? `, ${it.stub.overlap.text}` : ''}`}>
               <em style={{ color: dark }}>{tm}</em> {it.stub.title}
-            </span>
+            </button>
           </div>
         )
       })}
 
-      {/* Trail is an overview: the whole day is one big tap target that opens it as tickets. */}
-      {!K && <button type="button" className="sqm-dayhit" onClick={onOpenTickets}
-        aria-label={`${items.length} ${items.length === 1 ? 'plan' : 'plans'}: ${items.map(it => `${it.stub.title} ${span(it.startMinute, it.endMinute)}${it.stub.overlap ? ` (${it.stub.overlap.text})` : ''}`).join(', ')}. Show as tickets`} />}
 
       {showNow && <>
         <i className="sqm-now" style={{ top: Y(nowMin!), left: K ? 56 : TX - 12, ...(K ? {} : { width: LX - TX + 6 }) }} />
