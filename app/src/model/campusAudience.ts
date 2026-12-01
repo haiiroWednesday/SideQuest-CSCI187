@@ -38,6 +38,9 @@ const OTHER_CITY = /\b(?:san jos[eé]|san francisco|oakland|berkeley|palo alto|s
 const OTHER_ZIP = /\b9[0-6]\d{3}\b/
 const CAMPUS_ZIP = /\b950(?:50|53)\b/
 const ONLINE = /\b(?:online|virtual|webinar|livestream|zoom)\b/i
+/** "Stockton, Calif." or "Fresno, CA": a California address. One in Santa Clara stays (the campus's own city). */
+const CA_ADDRESS = /,\s*(?:calif\.?|california|ca)\b/i
+const OWN_CITY = /\bsanta clara\b/i
 
 export function campusAudience(listing: ImportedListing): AudienceVerdict {
   const { title, hostName, location } = listing
@@ -50,7 +53,7 @@ export function campusAudience(listing: ImportedListing): AudienceVerdict {
   // A known campus place wins: "Benson Center, Santa Clara, CA 95053" is on campus.
   if (placeIndexFor(location) >= 0) return { keep: true }
   const zip = location.match(OTHER_ZIP)
-  if (OTHER_CITY.test(location) || ONLINE.test(location) || (zip && !CAMPUS_ZIP.test(zip[0]))) return { keep: false, reason: 'off-campus' }
+  if (OTHER_CITY.test(location) || ONLINE.test(location) || (zip && !CAMPUS_ZIP.test(zip[0])) || (CA_ADDRESS.test(location) && !OWN_CITY.test(location))) return { keep: false, reason: 'off-campus' }
   // A room number or a name we do not know yet ("Room 207", "Shapell Lounge B") is most likely on campus.
   return { keep: true }
 }
