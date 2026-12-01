@@ -1,6 +1,6 @@
 // VIEW: the "Greetings from" postcard on each event. Landmarks fill the letters with their
 // drawing; other buildings get a maroon glass card with the building's name. A host photo would show plain.
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import libraryUrl from './assets/fronts/library.webp'
 import missionUrl from './assets/fronts/mission-church.webp'
 import adobeUrl from './assets/fronts/adobe-lodge.webp'
@@ -94,4 +94,12 @@ export function Greetings({ location, small = false, format, sky = false }: { lo
         textLength={Math.min(W - pad * 4, word.length * wordSize * .5)} lengthAdjust="spacingAndGlyphs">{word}</text>
     </svg>
   )
+}
+
+/** A host's photo, or the "Greetings from" card when the photo fails to load (Nov 30: a cold server
+ *  answered one photo late and the ticket showed a broken-image box). */
+export function PhotoOrGreetings({ src, alt, location, format, sky }: { src: string; alt: string; location: string; format?: StampFormat; sky?: boolean }) {
+  const [broken, setBroken] = useState(false)
+  if (broken) return <Greetings location={location} format={format} sky={sky} />
+  return <img className="sq-greet sq-photo" src={src} alt={alt} loading="lazy" decoding="async" onError={() => setBroken(true)} />
 }
