@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
-import { athleticsTitle, CLUB_CALENDARS, createCampusCalendarCatalog, eventsFromIcs, icsUrl } from '../server/campusCalendars'
+import ICAL from 'ical.js'
+import { athleticsTitle, CLUB_CALENDARS, createCampusCalendarCatalog, eventsFromIcs, icsUrl, pageUrl, type AthleticsCalendarSource, type GoogleCalendarSource } from '../server/campusCalendars'
 import { createEventCatalog } from '../src/model/eventCatalog'
 import { createInMemoryEventTable } from '../src/model/inMemoryEventTable'
 import { isCampusCalendarId, parseCampusCalendarSource } from '../src/model/campusCalendarId'
 import { toStub } from '../src/controller/screenModels'
 
-const source = CLUB_CALENDARS[0]
+const source = CLUB_CALENDARS[0] as GoogleCalendarSource
 const NOW = new Date('2026-11-30T08:00:00Z') // Nov 30, midnight in Santa Clara
 const TZ = `BEGIN:VTIMEZONE
 TZID:America/Los_Angeles
@@ -52,6 +53,33 @@ describe('club calendar listings', () => {
     expect(events.every(e => isCampusCalendarId(e.id) && e.hostName === source.name)).toBe(true)
     expect(new Set(events.map(e => e.id)).size).toBe(events.length)
     expect(eventsFromIcs(FEED, source, NOW).map(e => e.id)).toEqual(events.map(e => e.id)) // stable between reads
+  })
+
+  it('moves only the series a moved week belongs to, even when another series meets at the same time (Dec 1)', () => {
+    const twin = ics(
+      ev('UID:weekly@x\nSUMMARY:Creative Writing Club\nLOCATION:Room 155\nDTSTART;TZID=America/Los_Angeles:20261130T123000\nDTEND;TZID=America/Los_Angeles:20261130T143000\nRRULE:FREQ=WEEKLY;COUNT=2'),
+      ev('UID:weekly@x\nRECURRENCE-ID;TZID=America/Los_Angeles:20261207T123000\nSUMMARY:Creative Writing Club\nLOCATION:Library 201\nDTSTART;TZID=America/Los_Angeles:20261207T150000\nDTEND;TZID=America/Los_Angeles:20261207T160000'),
+      ev('UID:chess@x\nSUMMARY:Chess Club\nLOCATION:Benson\nDTSTART;TZID=America/Los_Angeles:20261130T123000\nDTEND;TZID=America/Los_Angeles:20261130T143000\nRRULE:FREQ=WEEKLY;COUNT=2'),
+    )
+    const rows = eventsFromIcs(twin, source, NOW).map(e => [e.title, e.date, e.start, e.location]).sort((a, b) => `${a[1]}${a[2]}${a[0]}`.localeCompare(`${b[1]}${b[2]}${b[0]}`))
+    expect(rows).toEqual([
+      ['Chess Club', '2026-11-30', '12:30', 'Benson'],
+      ['Creative Writing Club', '2026-11-30', '12:30', 'Room 155'],
+      ['Chess Club', '2026-12-07', '12:30', 'Benson'], // untouched by the writing club's move
+      ['Creative Writing Club', '2026-12-07', '15:00', 'Library 201'],
+    ])
+  })
+
+  it('reads a large room calendar without holding every moved week on every series (Dec 1 staging outage)', () => {
+    // The DISC room calendar has about 1,000 series and 560 moved weeks. Each series once kept its own copy of
+    // all 560, which ran the 512 MB server out of memory. 300 by 200 is enough to show the copies are gone.
+    const series = Array.from({ length: 300 }, (_, i) => ev(`UID:s${i}@x\nSUMMARY:Club ${i}\nLOCATION:Benson\nDTSTART;TZID=America/Los_Angeles:20250106T090000\nDTEND;TZID=America/Los_Angeles:20250106T100000\nRRULE:FREQ=WEEKLY;COUNT=2`))
+    const moved = Array.from({ length: 200 }, (_, i) => ev(`UID:s${i}@x\nRECURRENCE-ID;TZID=America/Los_Angeles:20250113T090000\nSUMMARY:Club ${i}\nLOCATION:Benson\nDTSTART;TZID=America/Los_Angeles:20250113T110000\nDTEND;TZID=America/Los_Angeles:20250113T120000`))
+    const related = vi.spyOn(ICAL.Event.prototype, 'relateException')
+    try {
+      expect(eventsFromIcs(ics(...series, ...moved), source, NOW)).toEqual([]) // all in the past
+      expect(related.mock.calls.length).toBeLessThanOrEqual(moved.length)
+    } finally { related.mockRestore() }
   })
 
   it('refuses a cut-off feed rather than showing part of it', () => {
@@ -115,7 +143,7 @@ describe('a club listing with a start and no end (Nov 30)', () => {
 // Nov 30, Cyn: "we need to connect a lot more sources". Bronco Athletics publishes every sport's schedule as one
 // .ics feed. Home games are kept, under a plain title, with the game's own page linked.
 describe('Bronco Athletics home games', () => {
-  const athletics = CLUB_CALENDARS.find(s => s.kind === 'athletics')!
+  const athletics = CLUB_CALENDARS.find((s): s is AthleticsCalendarSource => s.kind === 'athletics')!
   const GAMES = ics(
     ev('UID:vcal_1-santaclarabroncos.com\nSUMMARY:Santa Clara University Men\'s Basketball vs Fresno State\nLOCATION:Santa Clara\\, Calif., Leavey Center\nDTSTART:20261203T030000Z\nDTEND:20261203T050000Z\nURL:https://santaclarabroncos.com/calendar.aspx?game_id=11201&amp;sport_id=3\nDESCRIPTION:Free pizza for the first 100 fans\\nTickets: https://example.com/t'),
     ev('UID:vcal_2-santaclarabroncos.com\nSUMMARY:Santa Clara University Men\'s Basketball at GCU\nLOCATION:Phoenix\nDTSTART:20261206T010000Z\nDTEND:20261206T030000Z'),
@@ -172,5 +200,32 @@ describe('a club calendar note that names food or an RSVP', () => {
     const feed = ics(ev('UID:pizza@x\nSUMMARY:ACM general meeting\nLOCATION:Benson\nDESCRIPTION:Pizza will be provided! Please RSVP on the form.\nDTSTART;TZID=America/Los_Angeles:20261203T190000\nDTEND;TZID=America/Los_Angeles:20261203T200000'))
     const [event] = eventsFromIcs(feed, source, NOW)
     expect(event).toMatchObject({ tags: ['free-food', 'registration'], tagsBy: 'listing' })
+  })
+})
+
+describe('schedule pages and the new club calendars (Dec 1)', () => {
+  it('reads a schedule page through its parser, and a missing optional page does not stop it', async () => {
+    const page = { kind: 'page' as const, id: 'p', name: 'Page', pages: [{ url: 'https://example.test/a' }, { url: 'https://example.test/b', optional: true as const }],
+      read: ([a, b]: (string | null)[]) => [{ id: 'da2f880c-2a83-8d1a-8c05-000000000001', title: `${a} ${b ?? 'none'}`, hostName: 'Page', description: 'x', location: 'Benson', date: '2026-11-30', start: '20:00', end: '21:00' }] }
+    const fetcher = vi.fn(async (url: string) => url.endsWith('/a')
+      ? new Response('first', { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } })
+      : new Response('gone', { status: 404, headers: { 'content-type': 'text/html' } }))
+    const live = createCampusCalendarCatalog(createEventCatalog(createInMemoryEventTable(), () => NOW), { publish: () => {} },
+      { sources: [page], fetcher: fetcher as unknown as typeof fetch, clock: () => NOW.getTime(), log: () => {} })
+    expect(await live.refresh()).toBe(true)
+    expect((await live.catalog.listUpcoming()).map(e => e.title)).toEqual(['first none'])
+  })
+
+  it('lists every new source, each with a link the app accepts', () => {
+    const ids = CLUB_CALENDARS.map(s => s.id)
+    expect(ids).toEqual(expect.arrayContaining(['scu-disc-calendar', 'scu-forge-garden-calendar', 'scu-mba-toastmasters-luma', 'scu-presents', 'scu-fitness-classes']))
+    for (const s of CLUB_CALENDARS) if (s.kind !== 'page') expect(parseCampusCalendarSource(pageUrl(s)), s.id).not.toBeNull()
+  })
+
+  it('knows the Forge Garden by its street address, so its volunteer hours are not called off campus', () => {
+    const forge = CLUB_CALENDARS.find((s): s is GoogleCalendarSource => s.id === 'scu-forge-garden-calendar')!
+    const [event] = eventsFromIcs(ics(ev('UID:glean@x\nSUMMARY:Glean Team Volunteering\nLOCATION:1051 Sherman St\\, Santa Clara\\, CA 95050\\, USA\nDTSTART;TZID=America/Los_Angeles:20261203T130000\nDTEND;TZID=America/Los_Angeles:20261203T140000')), forge, NOW)
+    expect(event).toMatchObject({ title: 'Glean Team Volunteering', hostName: 'Forge Garden' })
+    expect(event!.tags).toBeUndefined()
   })
 })
