@@ -8,6 +8,7 @@ import { isValidDate } from '../src/model/events'
 import { isScuCalendarId, parseScuCalendarSource, scuCalendarId, SCU_CALENDAR_SOURCE_LABEL } from '../src/model/scuCalendarId'
 import { campusAudience, type SetAsideReason } from '../src/model/campusAudience'
 import { listingTags } from '../src/model/listingTags'
+import { gameTitle } from '../src/model/gameTitle'
 
 export const SCU_CALENDAR_FEED = 'https://events.scu.edu/live/json/v2/events/end_date/%2B45%20days/response_fields/location,group_title,status,thumbnail,summary,description,cost,has_registration,event_types'
 const REFRESH_MS = 5 * 60_000
@@ -57,6 +58,7 @@ function officialOccurrence(row: Fields): { id: string; source: string } | null 
   return { id: scuCalendarId(source.occurrenceId), source: source.href }
 }
 
+const ATHLETICS_GROUP = /^bronco athletics$/i
 /** A meeting link typed into the place field (a Zoom or Teams URL, sometimes with its passcode) is an online event. */
 const LINK_AS_PLACE = /https?:\/\/|www\.|zoom\.us|teams\.microsoft|meet\.google/i
 
@@ -89,7 +91,8 @@ function eventFrom(row: Fields, id: string, source: string, setAside?: SetAside)
   const intro = said ? (said.length > ABOUT_MAX ? `${said.slice(0, ABOUT_MAX).replace(/\s+\S*$/, '')}…` : said)
     : 'See the official SCU listing for event details and any registration requirements.'
   const result = validateCatalogDraft({
-    title: plainText(row.title), hostName: plainText(row.group_title), location: plainText(row.location),
+    // SCU's calendar carries the home games too, under the athletics feed's long titles.
+    title: ATHLETICS_GROUP.test(plainText(row.group_title)) ? gameTitle(plainText(row.title)) : plainText(row.title), hostName: plainText(row.group_title), location: plainText(row.location),
     description: `${intro}${SCU_CALENDAR_SOURCE_LABEL}${source}`,
     date: start.date, start: start.time, end: endTime,
   })

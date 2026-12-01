@@ -33,6 +33,17 @@ describe('tags an imported listing states about itself', () => {
     expect(tags({ location: 'Room 207' })).toEqual([])
   })
 
+  // Missed on the live SCU feed on Nov 30, before these phrases were added.
+  it('food named as the event, or handed out, and speakers named as a panel or conversation', () => {
+    expect(tags({ title: 'Coffee and Donuts', text: 'Come for sweet treats and conversation.' })).toEqual(['free-food'])
+    expect(tags({ title: 'Snack Break for Students', text: 'Take a break from studying and grab a snack at the Library.' })).toEqual(['free-food'])
+    expect(tags({ title: 'Music@Noon', text: 'Take a lunch break to enjoy this fresh series!' })).toEqual([])
+    expect(tags({ title: 'Lunch Time Conversation with Teaching Professor Renee Billingslea' })).toEqual(['guest-speaker'])
+    expect(tags({ text: 'Join the College for this panel featuring local dance artists.' })).toEqual(['guest-speaker'])
+    expect(tags({ title: 'Study group', text: 'Start a conversation with your classmates.' })).toEqual([])
+    expect(tags({ title: 'Solar workshop', text: 'Install a solar panel on the roof.' })).toEqual([])
+  })
+
   it('several tags together come in the filter order', () => {
     expect(tags({ text: 'A panel discussion with alumni. Light refreshments. Please register online.' }))
       .toEqual(['free-food', 'guest-speaker', 'registration'])

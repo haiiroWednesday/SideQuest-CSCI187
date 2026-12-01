@@ -12,6 +12,7 @@ import { CAMPUS_CALENDAR_SOURCE_LABEL, campusCalendarId, isCampusCalendarId } fr
 import { campusAudience } from '../src/model/campusAudience'
 import { listingTags } from '../src/model/listingTags'
 import { placeIndexFor } from '../src/model/walkEstimate'
+import { gameTitle } from '../src/model/gameTitle'
 
 /** A club's public Google Calendar. */
 export type GoogleCalendarSource = { kind: 'google'; id: string; name: string; calendarId: string }
@@ -49,12 +50,7 @@ function gamePage(source: AthleticsCalendarSource, url: unknown): string {
 
 // "Santa Clara, Calif., Leavey Center": a home game, at a campus venue. Away games name another city.
 const HOME = /^\s*santa clara,\s*calif\.?,\s*/i
-/** "[W] Santa Clara University Men's Basketball vs Towson" → "Men's Basketball vs Towson". */
-/** A promotion after " - " is dropped only when the whole title would not fit. */
-export function athleticsTitle(summary: string): string {
-  const title = summary.replace(/^\s*\[[A-Z]\]\s*/, '').replace(/^santa clara university\s+/i, '')
-  return title.length <= 120 ? title : title.split(' - ')[0]!
-}
+export { gameTitle as athleticsTitle } from '../src/model/gameTitle'
 
 async function readIcs(fetcher: typeof fetch, url: string): Promise<string> {
   const response = await fetcher(url, { redirect: 'follow', headers: { Accept: 'text/calendar' }, signal: AbortSignal.timeout(20_000) })
@@ -116,7 +112,7 @@ export function eventsFromIcs(text: string, source: CampusCalendarSource, now: D
     const athletics = source.kind === 'athletics'
     if (athletics && !HOME.test(clean(location))) return // an away game
     const draft: EventDraft = athletics ? {
-      title: athleticsTitle(clean(summary)), hostName: source.name, location: clean(location).replace(HOME, ''),
+      title: gameTitle(clean(summary)), hostName: source.name, location: clean(location).replace(HOME, ''),
       description: `A Bronco home game, from the Santa Clara Athletics schedule. Check the game page for tickets and times.${CAMPUS_CALENDAR_SOURCE_LABEL}${gamePage(source, url)}`,
       date: s.date, start: s.time, end: endClock,
     } : {
