@@ -42,9 +42,10 @@ export const CLUB_CALENDARS: readonly CampusCalendarSource[] = [
   { kind: 'google', id: 'scu-engineering-clubs-calendar', name: 'Engineering student clubs', calendarId: 'c_5ec131520d2017819f002b564c8d93508b150f6e89002ccd86726536fdf4d6a3@group.calendar.google.com' },
   { kind: 'athletics', id: 'scu-bronco-athletics', name: 'Bronco Athletics',
     ics: 'https://santaclarabroncos.com/calendar.ashx/calendar.ics?sport_id=0', page: 'https://santaclarabroncos.com/calendar' },
-  // Found Dec 1 on an SCU page that embeds it: the Forge Garden's volunteer calendar. The Diversity and Inclusion
-  // Student Center's calendar was added the same day and taken out again: its feed (1,565 entries back to 2019)
-  // ran the free server out of memory while ical.js read it.
+  // Found Dec 1 on SCU pages that embed them: the Diversity and Inclusion Student Center's room calendar (club
+  // meetings and socials in SCDI 2306) and the Forge Garden's volunteer calendar. DISC's feed keeps every entry
+  // back to 2019, so only its upcoming ones are read (upcomingOnly).
+  { kind: 'google', id: 'scu-disc-calendar', name: 'Diversity and Inclusion Student Center', calendarId: 'c_flijnm5mbj7lqf7s6179atv4vc@group.calendar.google.com' },
   { kind: 'google', id: 'scu-forge-garden-calendar', name: 'Forge Garden', calendarId: 'k7km3664f0c04d6028io9nm6pk@group.calendar.google.com' },
   // A club calendar on Luma, read through Luma's public subscribe feed.
   { kind: 'ics', id: 'scu-mba-toastmasters-luma', name: 'SCU MBA Toastmasters',
@@ -103,10 +104,40 @@ async function readText(fetcher: typeof fetch, url: string, type: 'text/calendar
 
 const clean = (value: unknown) => typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : ''
 
+const EVENT_BLOCK = /BEGIN:VEVENT\r?\n[\s\S]*?END:VEVENT\r?\n?/g
+/** A property's value from one VEVENT block, with folded lines joined first. */
+const field = (block: string, name: string) => new RegExp(`^${name}(?:;[^:\\r\\n]*)?:([^\\r\\n]*)`, 'm').exec(block.replace(/\r?\n[ \t]/g, ''))?.[1] ?? ''
+const ymdOf = (value: string) => /(\d{8})/.exec(value)?.[1] ?? ''
+
+/**
+ * The feed with only the entries that can still be listed: a one-off dated from yesterday to the end of the
+ * window, a series whose rule has not ended, and that series' moved or cancelled dates. Done on the raw text,
+ * before ical.js builds anything. A club calendar keeps every past year (DISC's held 1,565 entries back to 2019),
+ * and building all of them ran the free server out of memory on Dec 1.
+ */
+export function upcomingOnly(text: string, now: Date, horizonDays = HORIZON_DAYS): string {
+  const day = (offset: number) => new Date(now.getTime() + offset * 86_400_000).toISOString().slice(0, 10).replace(/-/g, '')
+  const from = day(-1), to = day(horizonDays + 1)
+  const series = new Set<string>()
+  const keep = (block: string) => {
+    if (field(block, 'RECURRENCE-ID')) return false // decided below, with its series
+    const start = ymdOf(field(block, 'DTSTART')), rule = field(block, 'RRULE')
+    if (!start || start > to) return false
+    if (!rule) return start >= from
+    const until = /UNTIL=(\d{8})/.exec(rule)?.[1]
+    if (until && until < from) return false
+    series.add(field(block, 'UID'))
+    return true
+  }
+  const kept = new Set<string>()
+  for (const [block] of text.matchAll(EVENT_BLOCK)) if (keep(block)) kept.add(block)
+  return text.replace(EVENT_BLOCK, block => kept.has(block) || (field(block, 'RECURRENCE-ID') && series.has(field(block, 'UID'))) ? block : '')
+}
+
 /** One public calendar's events in the next 45 days, as catalog events. Pure apart from the clock. */
 export function eventsFromIcs(text: string, source: FeedSource, now: Date): CampusEvent[] {
   if (!text.trimEnd().endsWith('END:VCALENDAR')) throw new Error('Incomplete calendar feed')
-  const calendar = new ICAL.Component(ICAL.parse(text))
+  const calendar = new ICAL.Component(ICAL.parse(upcomingOnly(text, now)))
   if (calendar.name !== 'vcalendar') throw new Error('Not a calendar feed')
   for (const zone of calendar.getAllSubcomponents('vtimezone')) ICAL.TimezoneService.register(zone)
   const masters = new Map<string, ICAL.Event>()
