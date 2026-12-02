@@ -187,6 +187,8 @@ export type MarkerProps = {
   onUnbusy: (run: Pick<MarkRun, 'first' | 'last'>) => void
   /** A drag on the day bar. `from` is the busy stretch that was picked up, or null for a new one. */
   onReshape: (from: { first: number; last: number } | null, first: number, last: number) => void
+  /** Removes a plan from My Schedule from its × on the week (Dec 2 playtest); the toast offers Undo. */
+  onUnplan?: (id: string) => void
   /** Typed new times for one busy time. */
   onEditBusy?: (run: MarkRun, start: string, end: string) => boolean
   /** Busy time from a sentence, the mic or a calendar file. Returns how many stretches landed. */

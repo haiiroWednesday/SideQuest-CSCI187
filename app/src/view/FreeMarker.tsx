@@ -11,7 +11,7 @@ import { TimePick } from './Pickers'
 import './gaps.css'
 import './marks.css'
 
-export function FreeMarker({ model, fitText, onDate, onAddBusy, onUnbusy, onReshape, onEditBusy, googleImport, googleAsk = 0, onBringIn, onClear, onClearBusy = null, onMode, social = false }: {
+export function FreeMarker({ model, fitText, onDate, onAddBusy, onUnbusy, onReshape, onUnplan, onEditBusy, googleImport, googleAsk = 0, onBringIn, onClear, onClearBusy = null, onMode, social = false }: {
   model: MarkModel
   fitText: string | null
   onDate: (date: string) => void
@@ -21,6 +21,7 @@ export function FreeMarker({ model, fitText, onDate, onAddBusy, onUnbusy, onResh
   onAddBusy: (start: string, end: string) => boolean
   onUnbusy: (run: Pick<MarkRun, 'first' | 'last'>) => void
   onReshape: (from: { first: number; last: number } | null, first: number, last: number) => void
+  onUnplan?: (id: string) => void
   /** New typed times for a busy time you already have. Returns false when they make no sense. */
   onEditBusy?: (run: MarkRun, start: string, end: string) => boolean
   /** Busy time brought in from a sentence, the mic or a calendar file, after the student ticks it. */
@@ -84,7 +85,7 @@ export function FreeMarker({ model, fitText, onDate, onAddBusy, onUnbusy, onResh
             <button type="button" aria-pressed={freeMode} onClick={() => onMode('free')}>Free</button>
           </div>
         )}
-        <WeekBusy model={model} onDate={onDate} onReshape={onReshape} onRemove={onUnbusy} freeMode={freeMode} />
+        <WeekBusy model={model} onDate={onDate} onReshape={onReshape} onRemove={onUnbusy} onUnplan={onUnplan} freeMode={freeMode} />
         <p className="sq-mbar-key"><span><i className="sq-key-busy" aria-hidden="true" />plans</span> {freeMode
           ? <span><i className="sq-key-free" aria-hidden="true" />free, drag to add</span>
           : <><span><i className="sq-key-mine" aria-hidden="true" />busy, drag to add</span>{model.google.length > 0 && <> <span><i className="sq-key-google" aria-hidden="true" />Google Calendar</span></>} <span><i className="sq-key-free" aria-hidden="true" />free</span></>}</p>

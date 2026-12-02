@@ -16,7 +16,7 @@ for (const width of [390, 1280]) {
     // The week key: plans are drawn as tinted blocks with a coloured edge, never a plain white box.
     const plansKey = page.locator('.sq-mbar-key .sq-key-busy')
     expect(await plansKey.evaluate(e => getComputedStyle(e).backgroundImage)).toContain('linear-gradient')
-    await expect(page.locator('.sq-wk-google')).toHaveCount(0)
+    await expect(page.locator('.sq-wk-busy-g')).toHaveCount(0)
 
     const bringIn = async () => {
       const edit = page.getByRole('button', { name: /^Edit busy times$/ })
@@ -41,12 +41,12 @@ for (const width of [390, 1280]) {
     // Back on My Schedule: Google's busy time is in the week, in Google blue, and the key names it.
     await page.addStyleTag({ content: '[class*=toast]{visibility:hidden!important}' })
     await expect(page.locator('.sq-mbar-key')).toContainText('Google Calendar')
-    expect(await page.locator('.sq-wk-google').count()).toBeGreaterThan(0)
-    expect(await page.locator('.sq-wk-google').first().evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgb(66, 133, 244)')
+    expect(await page.locator('.sq-wk-busy-g').count()).toBeGreaterThan(0)
+    expect(await page.locator('.sq-wk-busy-g').first().evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgb(66, 133, 244)')
     await shot('week-with-google')
     await bringIn()
     await expect(page.locator('.sq-google-demo .sq-google-note')).toHaveText('Connected. 3 busy times from Google this week, in blue.')
     await Promise.all([page.waitForURL(/demo\.html#schedule$/), page.locator('.sq-google-demo').getByRole('button', { name: 'Disconnect' }).click()])
-    await expect(page.locator('.sq-wk-google')).toHaveCount(0)
+    await expect(page.locator('.sq-wk-busy-g')).toHaveCount(0)
   })
 }

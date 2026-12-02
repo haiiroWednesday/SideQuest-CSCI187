@@ -169,13 +169,13 @@ test('three plans in a chain show as one list of tickets, compared against the g
   await expect(trail).toHaveAttribute('aria-label', /Overlap 2:30–3pm and 3:15–3:30pm/)
   await expect(sheet.getByRole('button', { name: 'Keep all' })).toBeVisible()
   const plan = (title: string) => planOf(sheet, title)
-  await expect(sheet.locator('.sq-clash-plan .sq-stub')).toHaveCount(3)
-  // The same rows under all three, each worked out against the group.
-  for (const title of ['Office hours', 'Boba run']) expect(await labels(plan(title))).toEqual(await labels(plan('Hackathon kickoff')))
-  expect((await facts(plan('Hackathon kickoff'))).slice(0, 2)).toEqual(['Ends: first', 'Overlap: 30 min'])
-  expect((await facts(plan('Office hours'))).slice(0, 2)).toEqual(['Ends: 30 min later', 'Overlap: 45 min'])
-  expect((await facts(plan('Boba run'))).slice(0, 2)).toEqual(['Ends: 1 hr later', 'Overlap: 15 min'])
-  await expect(sheet.getByRole('button', { name: /^Keep this one/ })).toHaveCount(3)
+  // Dec 2, Cyn: the kickoff and the boba run fit end to start, so they are one choice. Two ways through, not three.
+  await expect(sheet.locator('.sq-clash-plan')).toHaveCount(2)
+  await expect(sheet.locator('.sq-clash-path .sq-stub')).toHaveCount(2)
+  await expect(sheet.locator('.sq-clash-keep')).toHaveText([
+    'Keep these two: Hackathon kickoff and Boba run, and remove Office hours',
+    'Keep this one: Office hours, and remove Hackathon kickoff and Boba run',
+  ])
   await expect(sheet.getByRole('button', { name: /^Remove/ })).toHaveCount(0)
   await noSidewaysScroll(page)
   await shot('three')
@@ -196,12 +196,36 @@ test('keeping an event removes its direct conflict and preserves a compatible ev
   ], 1280)
   await page.getByRole('button', { name: /^1 clash/ }).click()
   const sheet = page.getByRole('dialog')
-  const firstPlan = planOf(sheet, 'Hackathon kickoff')
-  await expect(firstPlan.locator('[data-differs=overlap] dd')).toHaveText('2 min')
-  await firstPlan.getByRole('button', { name: /Keep this one/ }).click()
+  // The kickoff and the boba run fit together, so they are kept as one choice and only Office hours goes.
+  await planOf(sheet, 'Hackathon kickoff').getByRole('button', { name: /Keep these two/ }).click()
   await expect(sheet).toHaveCount(0)
   await expect(page.locator('main').getByText('Office hours')).toHaveCount(0)
   await expect(page.getByRole('button', { name: /2 plans: Hackathon kickoff.*Boba run/ })).toBeVisible()
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sidequest.planned-event-ids.v1') ?? '[]')))
     .toEqual([id(0), id(2)])
 })
+
+// Dec 2, Cyn's Thursday: four plans, two of which fit after noon Mass. Three ways through.
+for (const width of [390, 1280]) {
+  test(`four plans where Mass fits before two others offer three choices (${width}px)`, async ({ page }, info) => {
+    const shot = shooter(page, info)
+    await seed(page, [
+      ['12:00', '14:00', 'Weekday Noon Mass', 'Center for Spirituality and Faith', 'Mission Santa Clara de Asis'],
+      ['13:00', '19:00', 'The Four (Revisited)', 'de Saisset', 'de Saisset Museum'],
+      ['14:00', '15:00', 'Tree Trackers', 'Sustainability', 'SCDI Courtyard'],
+      ['14:15', '17:30', 'coherence auditions', 'Arts & Sciences', 'Mayer Rehearsal Hall'],
+    ], width)
+    await page.getByRole('button', { name: /^1 clash/ }).click()
+    const sheet = page.getByRole('dialog')
+    await expect(sheet.locator('.sq-clash-keep')).toHaveText([
+      /^Keep these two: Weekday Noon Mass and Tree Trackers, and remove The Four \(Revisited\) and coherence auditions$/,
+      /^Keep these two: Weekday Noon Mass and coherence auditions, and remove The Four \(Revisited\) and Tree Trackers$/,
+      /^Keep this one: The Four \(Revisited\), and remove /,
+    ])
+    await noSidewaysScroll(page)
+    await shot('four-three-ways')
+    await sheet.locator('.sq-clash-keep').first().click()
+    await expect(page.locator('.sq-toast', { hasText: 'Removed “The Four (Revisited)” and “coherence auditions” from My Schedule.' })).toBeAttached()
+    await expect(page.getByRole('button', { name: /clash/ })).toHaveCount(0)
+  })
+}

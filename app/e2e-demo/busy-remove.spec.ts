@@ -41,6 +41,18 @@ test('a busy window on the week shows a × on hover, removes with one click, and
   expect(await listed(page)).toBe(1)
 })
 
+test('Cmd+Z (Ctrl+Z) brings back a busy window removed by mistake (1280px)', async ({ page }) => {
+  await open(page, 'discover/when', 1280)
+  await draw(page)
+  const mid = await cellY(page, '19:00')
+  await page.mouse.move(mid.x, mid.y)
+  await expect(page.locator('.sq-wk-tag')).toHaveText(/^Busy /)
+  await page.locator('.sq-wk-x').click()
+  await expect(page.locator('.sq-wk-open .sq-wk-busy')).toHaveCount(0)
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(page.locator('.sq-wk-open .sq-wk-busy')).toHaveCount(1)
+})
+
 test.describe('on a phone', () => {
   test.use({ hasTouch: true })
   test('a tap picks the window and shows its ×; a drag never removes it (390px)', async ({ page }, info) => {
@@ -80,3 +92,26 @@ test('a laptop keeps only the editor button under the week (1280px)', async ({ p
   await expect(page.locator('.sq-edit-busy-top')).toBeHidden()
   await expect(page.locator('.sq-edit-busy')).toHaveCount(1)
 })
+
+// Dec 2 playtest: removing a plan was hard to find. A plan tapped to the front shows the same ×.
+for (const width of [390, 1280]) {
+  test(`a plan tapped on the week shows a ×; removing it offers Undo, and Cmd+Z works too (${width}px)`, async ({ page }, info) => {
+    const shot = shooter(page, info)
+    await open(page, 'schedule', width)
+    const plans = page.locator('.sq-wk-open .sq-wk-plan')
+    const before = await plans.count()
+    expect(before).toBeGreaterThan(0)
+    const first = plans.first()
+    const title = await first.locator('b').textContent()
+    await first.scrollIntoViewIfNeeded()
+    await first.click()
+    const x = first.locator('.sq-wk-x')
+    await expect(x).toBeVisible()
+    await shot('plan-x')
+    await x.click()
+    await expect(plans).toHaveCount(before - 1)
+    await page.keyboard.press('ControlOrMeta+z')
+    await expect(plans).toHaveCount(before)
+    await expect(page.locator('.sq-wk-open .sq-wk-plan b', { hasText: title! })).toHaveCount(1)
+  })
+}

@@ -53,3 +53,5 @@
 
 /* Each clash is drawn by the trail itself (Nov 26), on the sheet's paper, the way My Schedule draws a day. */
 .sq-clash-ruler.sq-clash-trail { background: none !important; border: 0 !important; padding: 6px 0 4px !important; margin: 10px 0 8px; }
+/* Dec 2: a choice of two plans stacks both tickets, with a little room between them. */
+.sq-clash-chooser .sq-clash-path .sq-clash-plans { gap: 10px; }
