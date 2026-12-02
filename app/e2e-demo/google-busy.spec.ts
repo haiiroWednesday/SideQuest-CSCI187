@@ -41,10 +41,10 @@ for (const width of [390, 1280]) {
     const bar = page.locator('.sq-marks')
     await bar.scrollIntoViewIfNeeded()
     // Today: noon to 1pm came from Google. The open day of the week shows it (Nov 27, D7).
-    await expect(page.locator('.sq-wk-open .sq-wk-google')).toHaveCount(1)
+    await expect(page.locator('.sq-wk-open .sq-wk-busy-g')).toHaveCount(1)
     await expect(page.locator('.sq-mbar-key')).toContainText('Google Calendar')
     const colour = (sel: string) => page.locator(sel).first().evaluate(e => getComputedStyle(e).backgroundColor)
-    expect(await colour('.sq-wk-open .sq-wk-google')).toBe('rgb(66, 133, 244)')
+    expect(await colour('.sq-wk-open .sq-wk-busy-g')).toBe('rgb(66, 133, 244)')
     // Plans are named and wear their category's tint, never Google blue (Nov 30).
     const plan = page.locator('.sq-wk-open .sq-wk-plan').first()
     expect(await colour('.sq-wk-open .sq-wk-plan')).toBe(await plan.evaluate(e => { const p = document.createElement('i'); p.style.color = getComputedStyle(e).getPropertyValue('--cat-tint'); document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c }))
@@ -58,17 +58,17 @@ for (const width of [390, 1280]) {
     await expect(list.locator('.sq-google-tag')).toHaveCount(2)
     await expect(list.locator('.sq-busy-tag:not(.sq-google-tag)')).toHaveCount(1)
     await expect(list).toContainText('11:15')
-    expect(await colour('.sq-wk-open .sq-wk-busy')).toBe('rgb(205, 194, 181)')
+    expect(await colour('.sq-wk-open .sq-wk-busy:not(.sq-wk-busy-g)')).toBe('rgb(205, 194, 181)')
     await shot('google-tomorrow')
 
     // White on Google blue passes APCA for small bold text (Lc 60 or more).
-    for (const tag of await page.locator('.sq-google-tag, .sq-wk-google small').all()) {
+    for (const tag of await page.locator('.sq-google-tag, .sq-wk-busy-g small').all()) {
       const [fg, bg] = await tag.evaluate(e => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor])
       const back = bg === 'rgba(0, 0, 0, 0)' ? await tag.evaluate(e => getComputedStyle(e.parentElement!).backgroundColor) : bg
       expect(Math.abs(apca(fg, back)), `${fg} on ${back}`).toBeGreaterThanOrEqual(60)
     }
     // Everything else on the section still meets WCAG 2 AA contrast.
-    const axe = await new AxeBuilder({ page }).include('.sq-marks').exclude('.sq-google-tag').exclude('.sq-wk-google')
+    const axe = await new AxeBuilder({ page }).include('.sq-marks').exclude('.sq-google-tag').exclude('.sq-wk-busy-g')
       .withTags(['wcag2a', 'wcag2aa']).options({ rules: { 'color-contrast': { enabled: true } } }).analyze()
     expect(axe.violations.map(v => v.id)).toEqual([])
     await noSidewaysScroll(page)
@@ -79,9 +79,9 @@ for (const width of [390, 1280]) {
     await page.locator('.sq-dayleaf').nth(1).click()
     await editBusy(page)
     const list = page.getByRole('list', { name: /Your busy times/ })
-    await expect(page.locator('.sq-wk-open .sq-wk-google')).toHaveCount(2)
+    await expect(page.locator('.sq-wk-open .sq-wk-busy-g')).toHaveCount(2)
     await list.getByRole('button', { name: /Free again 9/ }).click()
     await expect(list.locator('.sq-google-tag')).toHaveCount(1)
-    await expect(page.locator('.sq-wk-open .sq-wk-google')).toHaveCount(1)
+    await expect(page.locator('.sq-wk-open .sq-wk-busy-g')).toHaveCount(1)
   })
 }
