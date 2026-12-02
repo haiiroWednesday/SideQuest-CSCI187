@@ -42,7 +42,7 @@ test('Google consent preserves the signed-in tab and refreshes its busy times', 
   await page.goto(app + '/#access_token=' + session + '&type=magiclink')
   const open = async () => {
     await page.goto(app + '/#schedule')
-    await page.getByRole('button', { name: 'Edit busy times' }).click()
+    await page.getByRole('button', { name: 'Edit busy times', exact: true }).click()
     await page.getByRole('button', { name: 'Bring in a week of busy time' }).click()
   }
   await open()

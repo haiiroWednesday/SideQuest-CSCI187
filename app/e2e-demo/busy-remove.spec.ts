@@ -1,0 +1,76 @@
+import { expect, test } from '@playwright/test'
+import { editBusy, open, shooter } from './helpers'
+
+// Dec 1 playtest: busy time drawn on the week could only be removed from the list under it, and that list sat
+// past the fold. Now the window itself shows a × (on hover, or after a tap on a phone), removal offers Undo,
+// and "Edit busy times" also opens from the top of Your week. Demo day: Tuesday 24 Nov, 10:40am, free 6 to 9pm.
+const STEPS = 204
+const openDay = (page: import('@playwright/test').Page) => page.locator('.sq-wk-open')
+const cellY = async (page: import('@playwright/test').Page, hhmm: string) => {
+  const box = (await openDay(page).boundingBox())!
+  const [h, m] = hhmm.split(':').map(Number), i = (h * 60 + m - 420) / 5
+  return { x: box.x + box.width / 2, y: box.y + ((i + .5) / STEPS) * box.height }
+}
+const draw = async (page: import('@playwright/test').Page) => {
+  await openDay(page).scrollIntoViewIfNeeded()
+  const from = await cellY(page, '18:30'), to = await cellY(page, '19:25')
+  await page.mouse.move(from.x, from.y); await page.mouse.down()
+  for (let k = 1; k <= 6; k++) await page.mouse.move(from.x, from.y + ((to.y - from.y) * k) / 6)
+  await page.mouse.up()
+  await expect(page.locator('.sq-wk-open .sq-wk-busy')).toHaveCount(1)
+}
+const listed = async (page: import('@playwright/test').Page) => (await editBusy(page), await page.locator('.sq-busy-time .sq-slip-x').count())
+
+test('a busy window on the week shows a × on hover, removes with one click, and Undo brings it back (1280px)', async ({ page }, info) => {
+  const shot = shooter(page, info)
+  await open(page, 'discover/when', 1280)
+  await draw(page)
+  // Dragging and resting elsewhere show no ×.
+  await expect(page.locator('.sq-wk-x')).toHaveCount(0)
+  const mid = await cellY(page, '19:00')
+  await page.mouse.move(mid.x, mid.y)
+  await expect(page.locator('.sq-wk-x')).toBeVisible()
+  await shot('hover-x')
+  await page.locator('.sq-wk-x').click()
+  await expect(page.locator('.sq-wk-open .sq-wk-busy')).toHaveCount(0)
+  // The toast's entrance waits on the frozen review clock, so check it is there rather than painted.
+  const toast = page.locator('.sq-toast', { hasText: 'Busy time removed.' })
+  await expect(toast).toBeAttached()
+  await toast.getByRole('button', { name: 'Undo', includeHidden: true }).dispatchEvent('click')
+  await expect(page.locator('.sq-wk-open .sq-wk-busy')).toHaveCount(1)
+  expect(await listed(page)).toBe(1)
+})
+
+test.describe('on a phone', () => {
+  test.use({ hasTouch: true })
+  test('a tap picks the window and shows its ×; a drag never removes it (390px)', async ({ page }, info) => {
+    const shot = shooter(page, info)
+    await open(page, 'discover/when', 390)
+    await draw(page)
+    await expect(page.locator('.sq-wk-x')).toHaveCount(0)
+    const mid = await cellY(page, '19:00')
+    await page.touchscreen.tap(mid.x, mid.y)
+    await expect(page.locator('.sq-wk-x')).toBeVisible()
+    const x = (await page.locator('.sq-wk-x').boundingBox())!
+    // The visible circle is 28px; the hit area around it reaches 44px.
+    expect(x.width).toBeGreaterThanOrEqual(24)
+    await shot('tap-x')
+    await page.locator('.sq-wk-x').tap()
+    await expect(page.locator('.sq-wk-open .sq-wk-busy')).toHaveCount(0)
+    await page.locator('.sq-toast', { hasText: 'Busy time removed.' }).getByRole('button', { name: 'Undo', includeHidden: true }).dispatchEvent('click')
+    await expect(page.locator('.sq-wk-open .sq-wk-busy')).toHaveCount(1)
+  })
+})
+
+for (const width of [390, 1280]) {
+  test(`"Edit busy times" opens from the top of Your week (${width}px)`, async ({ page }, info) => {
+    const shot = shooter(page, info)
+    await open(page, 'discover/when', width)
+    await shot('top-link')
+    await page.locator('.sq-edit-busy-top').click()
+    await expect(page.locator('.sq-edit-busy')).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.locator('#sq-edit-busy')).toBeInViewport()
+    await expect(page.locator('#sq-edit-busy :focus')).toHaveCount(1)
+    await shot('editor-open')
+  })
+}

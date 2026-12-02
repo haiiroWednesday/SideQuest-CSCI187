@@ -19,7 +19,7 @@ for (const width of [390, 1280]) {
     await expect(page.locator('.sq-wk-google')).toHaveCount(0)
 
     const bringIn = async () => {
-      const edit = page.getByRole('button', { name: /Edit busy times/ })
+      const edit = page.getByRole('button', { name: /^Edit busy times$/ })
       if (await edit.getAttribute('aria-expanded') !== 'true') await edit.click()
       await page.getByRole('button', { name: /Bring in a week of busy time/ }).click()
     }

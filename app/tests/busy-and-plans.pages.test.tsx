@@ -33,7 +33,7 @@ const plannedIds = () => JSON.parse(localStorage.getItem(PLANNED_IDS_KEY) ?? '[]
 
 /** Types a busy time under "Edit busy times" (the "Mark busy" shortcut on free slips was cut on Nov 27). */
 const busy3to6 = async () => {
-  const edit = await screen.findByRole('button', { name: /Edit busy times/ })
+  const edit = await screen.findByRole('button', { name: /^Edit busy times$/ })
   if (edit.getAttribute('aria-expanded') !== 'true') fireEvent.click(edit)
   const pick = (label: RegExp, hour: string) => {
     fireEvent.click(screen.getByRole('button', { name: label }))
@@ -55,7 +55,7 @@ describe('Discover: showing all events and clearing busy time are two different 
     // Typed times and the list of busy times open from one line under the week, in My Schedule (Nov 28).
     await go('#schedule')
     await busy3to6()
-    const editBusy = () => fireEvent.click(screen.getByRole('button', { name: /Edit busy times/ }))
+    const editBusy = () => fireEvent.click(screen.getByRole('button', { name: /^Edit busy times$/ }))
     expect(screen.getByRole('button', { name: 'Free again 3–6pm' })).toBeTruthy()
     // The free-time filter is a chip beside the kinds on the Events step (C5, Nov 27).
     await go('#discover/events')
@@ -125,7 +125,7 @@ describe('Google busy import through My Schedule', () => {
     render(<App catalog={{ catalog: port(), shared: true }} personalStore={store} googleClient={google} now={now} />)
     const open = async () => {
       await go('#schedule')
-      fireEvent.click(await screen.findByRole('button', { name: /Edit busy times/ }))
+      fireEvent.click(await screen.findByRole('button', { name: /^Edit busy times$/ }))
       fireEvent.click(await screen.findByRole('button', { name: /Bring in a week/ }))
     }
     await open()

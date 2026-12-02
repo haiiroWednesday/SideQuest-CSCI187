@@ -105,7 +105,50 @@ describe('the week', () => {
   it('keeps the grid out of the screen reader; the typed list does the same jobs', () => {
     render2({ [day]: range('15:00', '16:00') })
     expect(document.querySelector('.sq-week-grid')?.getAttribute('aria-hidden')).toBe('true')
-    fireEvent.click(screen.getByRole('button', { name: /Edit busy times/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Edit busy times$/ }))
+    expect(screen.getByRole('list', { name: /Your busy times/ })).toBeTruthy()
+  })
+})
+
+// Dec 1 playtest: busy time could only be removed from the list under the week.
+describe('removing a busy window from the week', () => {
+  const day = '2026-11-24'
+  const range = (from: string, to: string) => Array.from({ length: cell(to) - cell(from) }, (_, i) => cell(from) + i)
+  const y = (hhmm: string) => row(hhmm) * 5 + 2
+  function show() {
+    const onUnbusy = vi.fn(), onReshape = vi.fn()
+    const model = presentMarks({ events: [], plannedIds: [], now: NOW, marks: { [day]: range('15:00', '16:00') }, open: {}, mode: 'busy' })
+    render(<FreeMarker model={model} fitText={null} onDate={() => {}} onWhen={() => {}} onAddBusy={() => true}
+      onUnbusy={onUnbusy} onReshape={onReshape} onClear={null} />)
+    const bar = document.querySelector('.sq-wk-open') as HTMLElement
+    bar.getBoundingClientRect = () => ({ top: 0, height: (CELLS - NIGHT_CELLS) * 5, left: 0, width: 120, bottom: (CELLS - NIGHT_CELLS) * 5, right: 120, x: 0, y: 0, toJSON: () => ({}) })
+    bar.setPointerCapture = () => {}
+    return { bar, onUnbusy, onReshape }
+  }
+  it('shows no × until the window is tapped, then removes exactly that window', () => {
+    const { bar, onUnbusy, onReshape } = show()
+    expect(document.querySelector('.sq-wk-x')).toBeNull()
+    fireEvent.pointerDown(bar, { button: 0, clientY: y('15:30'), pointerId: 1 })
+    fireEvent.pointerUp(bar, { clientY: y('15:30'), pointerId: 1 })
+    expect(onReshape).not.toHaveBeenCalled()
+    const x = document.querySelector('.sq-wk-x') as HTMLElement
+    expect(x).not.toBeNull()
+    fireEvent.click(x)
+    expect(onUnbusy).toHaveBeenCalledWith({ first: cell('15:00'), last: cell('16:00') - 1 })
+  })
+  it('never removes anything by dragging, and a tap on empty time hides the ×', () => {
+    const { bar, onUnbusy, onReshape } = show()
+    fireEvent.pointerDown(bar, { button: 0, clientY: y('15:30'), pointerId: 1 })
+    fireEvent.pointerMove(bar, { clientY: y('17:30'), pointerId: 1 })
+    fireEvent.pointerUp(bar, { clientY: y('17:30'), pointerId: 1 })
+    expect(onReshape).toHaveBeenCalledTimes(1)
+    expect(onUnbusy).not.toHaveBeenCalled()
+    expect(document.querySelector('.sq-wk-x')).toBeNull()
+  })
+  it('opens "Edit busy times" from the top of Your week, under its own spoken name', () => {
+    show()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit busy times, jump to the editor' }))
+    expect(screen.getByRole('button', { name: /^Edit busy times$/ }).getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByRole('list', { name: /Your busy times/ })).toBeTruthy()
   })
 })
