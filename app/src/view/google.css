@@ -27,3 +27,12 @@
 .sq-google-ask p { margin: 0 0 8px; line-height: 1.35; }
 .sq-google-ask-label { font: 700 12px/1.2 Urbanist, system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #7a6a62; }
 .sq-google-ask-q { font: 700 18px/1.25 Urbanist, system-ui, sans-serif; color: #302421; }
+
+/* Dec 2: the one-tab Google read. White card with a Google-blue edge, the welcome sheet's promise, its blue button. */
+.sq-google-read { background: #fff; border-left: 5px solid #4285f4; padding: 18px 20px 16px; display: grid; gap: 12px; }
+.sq-google-read h2 { margin: 0; }
+.sq-google-read .sq-setup-kept { margin: 0; }
+.sq-google-block { background: #dce8fd; border-left-color: #4285f4; color: #17346b; }
+.sq-google-plain { margin: 0; font: 500 16px/1.4 var(--font-sans); color: #4a3c36; }
+.sq-google-after { margin: 0; font: 500 14px/1.35 var(--font-sans); color: #6a5c55; }
+.sq-google-read .sq-setup-google:disabled { filter: saturate(.4); cursor: progress; }

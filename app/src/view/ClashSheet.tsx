@@ -12,6 +12,7 @@ import { useGoing } from './FriendsGoing'
 import './clash.css'
 import './clash-chooser.css'
 
+const COUNT = ['', 'one', 'two', 'three', 'four', 'five', 'six']
 const listed = (names: readonly string[]) => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
 
 /** The day's own trail, so the sheet draws each clash exactly as My Schedule draws it (Cyn, Nov 26: the clash
@@ -62,8 +63,10 @@ export function ClashSheet({ clashes, onClose, onRemove, onRemoveMany, trail }: 
         </header>
 
         {clashes.map(clash => {
-          const rows = rowsBelowTickets(whatDiffers(clash.plans.map(p => ({ ...p.facts, going: goingCell(going?.going(p.id)) }))))
-          const pair = clash.plans.length === 2
+          // Friends going across a choice's plans, each name once.
+          const goingFor = (ids: readonly string[]) => goingCell({ friends: [...new Set(ids.flatMap(id => going?.going(id)?.friends ?? []))] } as Parameters<typeof goingCell>[0])
+          const rows = rowsBelowTickets(whatDiffers(clash.choices.map(c => ({ ...c.facts, going: goingFor(c.ids) }))))
+          const pair = clash.choices.length === 2
           return (
             <section key={clash.key} className="sq-clash-group" aria-label={clash.summary}>
               {many && <h3 className="sq-clash-when">{clash.summary}</h3>}
@@ -93,11 +96,12 @@ export function ClashSheet({ clashes, onClose, onRemove, onRemoveMany, trail }: 
               )}
 
               <ul className={`sq-clash-choices ${pair ? 'sq-clash-pair' : 'sq-clash-list'}`} style={{ '--rows': rows.length } as CSSProperties}>
-                {clash.plans.map((p, i) => (
-                  <li key={p.id} className="sq-clash-plan">
-                    {/* The shared ticket, inside the list shape every ticket sits in, so it is drawn the same way here. */}
+                {clash.choices.map((c, i) => (
+                  <li key={c.ids.join('+')} className={`sq-clash-plan${c.plans.length > 1 ? ' sq-clash-path' : ''}`}>
+                    {/* The shared ticket, inside the list shape every ticket sits in, so it is drawn the same way here.
+                        A choice of two plans stacks both tickets, earliest first. */}
                     <ul className="sq-stubs sq-stubs-one sq-clash-plans" role="presentation">
-                      <li role="presentation"><EventStub compact stub={p.stub} /></li>
+                      {c.plans.map(p => <li key={p.id} role="presentation"><EventStub compact stub={p.stub} /></li>)}
                     </ul>
                     {rows.length > 0 && (
                       <dl className="sq-clash-differs">
@@ -110,7 +114,7 @@ export function ClashSheet({ clashes, onClose, onRemove, onRemoveMany, trail }: 
                       </dl>
                     )}
                     <p className="sq-clash-act">
-                      <button type="button" className="sq-text-button sq-ink-act sq-clash-keep" onClick={() => keepPlan(p.conflictingIds)}>Keep this one<span className="sq-visually-hidden">: {p.title}, and remove {listed(p.removes)}</span></button>
+                      <button type="button" className="sq-text-button sq-ink-act sq-clash-keep" onClick={() => keepPlan(c.removeIds)}>{c.plans.length === 1 ? 'Keep this one' : `Keep these ${COUNT[c.plans.length] ?? c.plans.length}`}<span className="sq-visually-hidden">: {listed(c.plans.map(p => p.title))}, and remove {listed(c.removes)}</span></button>
                     </p>
                   </li>
                 ))}

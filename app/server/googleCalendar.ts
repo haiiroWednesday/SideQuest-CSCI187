@@ -283,17 +283,18 @@ export function createGoogleCalendarService(deps: CalendarDeps) {
     },
 
     /** Google's return for a one-time read. Null when the state is not a guest read.
-     *  Reads the week, revokes the token, and keeps the blocks for one pickup. */
+     *  Reads the week, revokes the token, and keeps the blocks for one pickup. Every result lands on a
+     *  #google/read… route, which the app itself handles in the tab the read started from (Dec 2). */
     async finishGuest(query: URLSearchParams): Promise<{ hash: string; pickup?: string } | null> {
       const cfg = need()
       const state = query.get('state') ?? ''
       const row = guestPending.get(state)
       if (!row) return null
       guestPending.delete(state) // single use
-      if (row.until <= clock()) return { hash: 'google/failed' }
-      if (query.get('error')) return { hash: 'google/declined' }
+      if (row.until <= clock()) return { hash: 'google/read-failed' }
+      if (query.get('error')) return { hash: 'google/read-declined' }
       const code = query.get('code')
-      if (!code || code.length > 2048) return { hash: 'google/failed' }
+      if (!code || code.length > 2048) return { hash: 'google/read-failed' }
       let access = ''
       try {
         const data = await tokenRequest({
@@ -301,16 +302,16 @@ export function createGoogleCalendarService(deps: CalendarDeps) {
           client_id: cfg.clientId, client_secret: cfg.clientSecret, redirect_uri: cfg.redirectUri,
         })
         access = String(data.access_token ?? '')
-        if (!access || !String(data.scope ?? '').split(/\s+/).includes(SCOPE_FREEBUSY)) return { hash: 'google/declined' }
+        if (!access || !String(data.scope ?? '').split(/\s+/).includes(SCOPE_FREEBUSY)) return { hash: 'google/read-declined' }
         const blocks = await readBusy(access, row.from, row.to, '')
         const now = clock()
         sweep(now)
-        if (pickups.size > 5000) return { hash: 'google/failed' }
+        if (pickups.size > 5000) return { hash: 'google/read-failed' }
         const pickup = b64url(randomBytes(32))
         pickups.set(pickup, { blocks, until: now + PICKUP_MS })
         return { hash: 'google/read', pickup }
       } catch {
-        return { hash: 'google/failed' }
+        return { hash: 'google/read-failed' }
       } finally {
         // Nothing is kept: the access token is revoked whether the read worked or not.
         if (access) await http(REVOKE, {

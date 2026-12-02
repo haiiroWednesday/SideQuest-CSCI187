@@ -55,9 +55,9 @@ export function SetupOnce({ onAddBusy, onSkip, google = null }: {
 }
 
 /** The Google Calendar answer in setup, in Google's own blue (the colour its busy time has in the week). */
-export function GoogleSetupButton({ onConnect }: { onConnect: () => void }) {
+export function GoogleSetupButton({ onConnect, disabled = false }: { onConnect: () => void; disabled?: boolean }) {
   return (
-    <button type="button" className="sq-setup-google" onClick={onConnect}>
+    <button type="button" className="sq-setup-google" onClick={onConnect} disabled={disabled}>
       {/* Cyn's C5 + C6 (Nov 30): a hand-drawn page of day dots, one gold, with a small clock on its corner. Original, not Google's icon. */}
       <svg className="sq-setup-cal" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M4.8 6.3c4.6-.4 9.2-.3 13.8.2.1 2.2.1 4.3 0 6.3" /><path d="M4.8 6.3c-.3 4.4-.2 8.8.2 13 2.3.2 4.6.3 6.9.2" />

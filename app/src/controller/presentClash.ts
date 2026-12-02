@@ -131,6 +131,19 @@ export type ClashPlan = {
   /** This plan's own facts, ready for whatDiffers. Who is going is added by the page that knows your groups. */
   facts: ClashFacts
 }
+/**
+ * One way through the clash: the plans you would keep together, none of them overlapping (Cyn, Dec 2).
+ * Plans that only touch end to start belong to one choice, so a noon Mass and a 2pm walk are kept as a pair.
+ */
+export type ClashChoice = {
+  ids: string[]
+  plans: ClashPlan[]
+  /** Every other plan in the clash, which keeping this choice removes. */
+  removeIds: string[]
+  removes: string[]
+  /** The choice's own facts, ready for whatDiffers: one plan's own, or the pair's as one afternoon. */
+  facts: ClashFacts
+}
 export type ClashModel = {
   /** Stable key: the date plus the earliest start. */
   key: string
@@ -140,6 +153,8 @@ export type ClashModel = {
   /** "3pm", when the clash begins. */
   startText: string
   plans: ClashPlan[]
+  /** What you can keep. One per plan when every plan overlaps every other, fewer when some fit together. */
+  choices: ClashChoice[]
   /** Where the plans overlap each other, on the same ruler. */
   overlaps: { left: number; width: number; label: string }[]
   ticks: { left: number; label: string }[]
@@ -154,6 +169,28 @@ const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 export const MAX_TICK_GAPS = 4
 
 type Timed = { e: ScreenEvent; a: number; b: number }
+
+/** The most plans one clash is searched through for paths, and the most paths the sheet offers. */
+export const MAX_PATH_PLANS = 10
+export const MAX_CHOICES = 4
+
+/**
+ * The largest sets of plans that fit together: no two overlap, and no other plan in the clash would fit
+ * beside them. Indexes into the clash's plans, earliest first. A clash where every plan overlaps every
+ * other gives one set per plan.
+ */
+export function fittingSets(spans: readonly { a: number; b: number }[]): number[][] {
+  const n = spans.length
+  const fits = (i: number, j: number) => spans[i].b <= spans[j].a || spans[j].b <= spans[i].a
+  const sets: number[][] = []
+  for (let mask = 1; mask < 1 << n; mask++) {
+    const inside = [...Array(n).keys()].filter(i => mask & (1 << i))
+    if (inside.some((i, k) => inside.slice(k + 1).some(j => !fits(i, j)))) continue
+    const roomFor = [...Array(n).keys()].some(j => !(mask & (1 << j)) && inside.every(i => fits(i, j)))
+    if (!roomFor) sets.push(inside)
+  }
+  return sets.sort((x, y) => x[0] - y[0] || y.length - x.length || spans[x[x.length - 1]].b - spans[y[y.length - 1]].b)
+}
 
 /** Every clash among these plans, earliest first. Plans without clean times are left out. */
 export function presentClashes(events: readonly ScreenEvent[], now: Date = new Date()): ClashModel[] {
@@ -212,6 +249,29 @@ export function presentClashes(events: readonly ScreenEvent[], now: Date = new D
         },
       }
     })
+    // Cyn, Dec 2: a clash of four showed four "Keep this one" when two of them fit together. When some
+    // plans fit together the sheet offers each way through instead, and keeping one removes the rest.
+    const sets = g.length <= MAX_PATH_PLANS ? fittingSets(g) : []
+    const paired = sets.some(set => set.length > 1) && sets.length <= MAX_CHOICES
+    const choices: ClashChoice[] = paired
+      ? sets.map(set => {
+        const kept = set.map(i => plans[i])
+        const rest = plans.filter((_, i) => !set.includes(i))
+        const between = set.slice(1).map((i, k) => walkBetween(g[set[k]].e.location, g[i].e.location))
+        const walks = between.map(w => w.status === 'ready' ? w.minutes : null)
+        const walk = kept.length === 1 ? kept[0].facts.walk
+          : walks.every(w => w !== null) ? (walks.every(w => w === 0) ? 'Same building' : `${walks.join(' + ')} min between`) : null
+        return {
+          ids: kept.map(p => p.id), plans: kept,
+          removeIds: rest.map(p => p.id), removes: rest.map(p => p.title),
+          facts: {
+            endMin: Math.max(...set.map(i => g[i].b)), lengthMin: set.reduce((n, i) => n + g[i].b - g[i].a, 0),
+            // Overlap belongs to one plan against the rest. A choice never overlaps itself, so the row is left out.
+            overlap: '', walk, tags: [...new Set(kept.flatMap(p => p.facts.tags))],
+          },
+        }
+      })
+      : plans.map(p => ({ ids: [p.id], plans: [p], removeIds: p.conflictingIds, removes: p.removes, facts: p.facts }))
     const [y, m, d] = date.split('-').map(Number)
     const dayLabel = date === today.date ? 'Today' : `${DOW[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${m}/${d}`
     const ticks: { left: number; label: string }[] = []
@@ -220,7 +280,7 @@ export function presentClashes(events: readonly ScreenEvent[], now: Date = new D
       key: `${date}-${g[0].a}`, date, dayLabel,
       startText: clock(Math.min(...g.map(t => t.a))),
       summary: `${g.length} plans, ${span(Math.min(...g.map(t => t.a)), Math.max(...g.map(t => t.b)))}`,
-      plans, ticks,
+      plans, choices, ticks,
       overlaps: merged.map(o => ({ left: pct(o.a), width: pct(o.b) - pct(o.a), label: span(o.a, o.b) })),
     }
   })

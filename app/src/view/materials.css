@@ -583,3 +583,5 @@
   .sq-trail-none a { display: inline-block; padding: 16px 6px; margin: -16px -6px; }
   .sq-post-panel > .sq-post-back { padding-block: 16px !important; margin-block: 6px -16px !important; }
 }
+/* Dec 2: the link back from Post is a full tap target. */
+.sq-post-panel > .sq-post-back { min-height: 50px; align-items: center; }

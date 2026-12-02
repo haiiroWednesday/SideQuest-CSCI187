@@ -95,3 +95,12 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, .3); touch-action: manipulation; }
 .sq-wk-x::before { content: ''; position: absolute; inset: -8px; } /* a 44px target around the 28px circle */
 .sq-wk-x:hover { background: #a32035; }
+
+/* Dec 2: Google's busy time as one blue window, and a time tag that shows on tap or hover without a drag. */
+.sq-wk-busy.sq-wk-busy-g { background: #4285f4; box-shadow: inset 0 0 0 1px #2a66cc; }
+.sq-wk-busy.sq-wk-busy-g small { color: #fff; }
+.sq-wk-busy.sq-wk-busy-g.sq-wk-picked { box-shadow: inset 0 0 0 3px #17346b; }
+.sq-wk-tag { position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 45; padding: 4px 9px; white-space: nowrap; pointer-events: none;
+  background: #302421; color: #fff; font: 700 14px/1.2 var(--font-sans); box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
+/* A plan clips its overflow, so its × sits inside the top right corner. */
+.sq-wk-plan .sq-wk-x { top: 3px; right: 3px; width: 26px; height: 26px; font-size: 17px; line-height: 26px; }

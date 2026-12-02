@@ -85,8 +85,10 @@ describe('the week', () => {
   it('draws your busy time in stone and Google Calendar time in Google blue', () => {
     const busy = [...range('12:00', '13:00'), ...range('15:00', '16:00')]
     render2({ [day]: busy }, { [day]: range('12:00', '13:00') })
-    expect(document.querySelectorAll('.sq-wk-open .sq-wk-google')).toHaveLength(1)
+    // Dec 2: Google's window is drawn once, in blue, so its label, time tag and × stay on top.
+    expect(document.querySelectorAll('.sq-wk-open .sq-wk-google')).toHaveLength(0)
     expect(document.querySelectorAll('.sq-wk-open .sq-wk-busy')).toHaveLength(2)
+    expect(document.querySelectorAll('.sq-wk-open .sq-wk-busy-g')).toHaveLength(1)
   })
   it('moves a busy window by dragging its middle, and stretches it by its bottom edge', () => {
     const { bar, onReshape } = render2({ [day]: range('15:00', '16:00') })
@@ -133,6 +135,8 @@ describe('removing a busy window from the week', () => {
     expect(onReshape).not.toHaveBeenCalled()
     const x = document.querySelector('.sq-wk-x') as HTMLElement
     expect(x).not.toBeNull()
+    // The tap also shows the time, so nobody has to drag the window to read it (Dec 2).
+    expect(document.querySelector('.sq-wk-tag')?.textContent).toBe('Busy 3–4pm')
     fireEvent.click(x)
     expect(onUnbusy).toHaveBeenCalledWith({ first: cell('15:00'), last: cell('16:00') - 1 })
   })

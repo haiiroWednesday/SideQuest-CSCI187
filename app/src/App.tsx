@@ -20,7 +20,7 @@ import { useSomeday } from './view/useSomeday'
 import { GooglePanel } from './view/GooglePanel'
 import { GoogleReadPanel } from './view/GoogleReadPanel'
 import { GoogleDemoPanel, type DemoGoogle } from './view/GoogleDemoPanel'
-import { createGoogleClient, type GoogleClient } from './controller/googleClient'
+import { createGoogleClient, type GoogleClient, type BusyBlock } from './controller/googleClient'
 import type { BusyRange } from './controller/personalClient'
 import { useBusyMarks } from './view/useBusyMarks'
 import type { PersonalStorePort } from './controller/personalClient'
@@ -151,10 +151,21 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const [googleAsk, setGoogleAsk] = useState(0)
   // Signed out, Google Calendar is a one-time read that needs no account (Dec 1, Cyn).
   const guestGoogle = useMemo(() => !googleClient && !designReview ? createGoogleClient(async () => null) : null, [googleClient, designReview])
-  // Signed out, Google Calendar is the one-time read on the same panel, so no sign-in comes first.
-  const connectGoogle = useMemo(() => googleConnect ?? (googleClient || demoGoogle || guestGoogle
-    ? () => { window.location.hash = '#schedule'; setGoogleAsk(n => n + 1) }
-    : undefined), [googleConnect, googleClient, demoGoogle, guestGoogle])
+  // The week Google is asked about: the days the day bar shows (set below, once the marks are read).
+  const googleWeek = useRef({ from: '', to: '' })
+  // Dec 2 playtest: a guest's read leaves for Google's consent in this same tab and comes back to #google/read,
+  // where the week is brought in at once (below). No second tab, no "Bring it in" to miss.
+  const startGuestGoogle = useCallback(async () => {
+    if (!guestGoogle) return
+    window.location.assign(await guestGoogle.guestReadUrl(googleWeek.current.from, googleWeek.current.to))
+  }, [guestGoogle])
+  // Signed out, the welcome sheet and Account go straight to Google; if Google can't be reached, the panel
+  // in My Schedule opens instead and says so. Signed in, they open that panel, which runs the connection.
+  const connectGoogle = useMemo(() => googleConnect ?? (guestGoogle
+    ? () => { void startGuestGoogle().catch(() => { window.location.hash = '#schedule'; setGoogleAsk(n => n + 1) }) }
+    : googleClient || demoGoogle
+      ? () => { window.location.hash = '#schedule'; setGoogleAsk(n => n + 1) }
+      : undefined), [googleConnect, googleClient, demoGoogle, guestGoogle, startGuestGoogle])
   const accountOffers = useMemo(() => ({ googleConnect: connectGoogle }), [connectGoogle])
   // The review build's stand-in Google panel is reached from Account and My Schedule only; first-run setup keeps
   // its approved look and offers Google only when the build passes googleConnect (?gsetup).
@@ -176,6 +187,37 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const [setupDone, setSetupDone] = useState(setupSeen)
   // One toast for a change the page made itself (busy time cleared), with Undo.
   const [notice, setNotice] = useState<{ key: string; text: string; undo?: () => void; bird?: boolean } | null>(null)
+  // Dec 2, Cyn: Cmd+Z (Ctrl+Z) does what the showing toast's Undo does: busy time or a plan. Typing keeps its own undo.
+  const undoRef = useRef<{ run: () => void; notice: boolean } | null>(null)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'z' || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return
+      const t = e.target as HTMLElement | null
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
+      const last = undoRef.current
+      if (!last) return
+      e.preventDefault(); undoRef.current = null; last.run()
+      if (last.notice) setNotice(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  // Back from Google in this same tab (Dec 2): the week comes in at once, in Google blue, with Undo.
+  // The hash is read once and replaced first, so a second effect run (StrictMode) finds nothing to do.
+  const bringInRef = useRef<(blocks: BusyBlock[]) => void>(() => undefined)
+  useEffect(() => {
+    const hash = window.location.hash
+    if (!guestGoogle || !hash.startsWith('#google/read')) return
+    window.location.replace('#schedule')
+    const retry = 'Google didn’t finish. Try Connect Google Calendar again.'
+    if (hash !== '#google/read') {
+      setNotice({ key: `google-${Date.now()}`, text: hash === '#google/read-declined' ? 'Nothing was shared with SideQuest.' : retry })
+      return
+    }
+    void guestGoogle.guestPickup()
+      .then(blocks => blocks.length ? bringInRef.current(blocks) : setNotice({ key: `google-${Date.now()}`, text: 'Google shows no busy time this week.' }))
+      .catch(() => setNotice({ key: `google-${Date.now()}`, text: retry }))
+  }, [guestGoogle])
   const events = useEventCatalog(connection.catalog)
   // SCU listings carry their host's picture; re-read which ones after every catalog read.
   useEffect(() => { if (connection.shared) void loadLivePhotos() }, [connection.shared, events.revision])
@@ -201,15 +243,26 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const setDrawn = (next: FreeMarks) => { setShowAll(false); if (freeMode) busyMarks.setOpen(next); else setMarks(next) }
   const drawInput = { ...markInput, marks: drawn }
   const markModel = presentMarks({ ...markInput, date: markDate })
+  googleWeek.current = { from: markModel.days[0]?.date ?? '', to: markModel.days[markModel.days.length - 1]?.date ?? '' }
   // Design review: open invites and finding a time for a group. Your free stretches (free/busy only) feed both.
   const [groupFit, setGroupFit] = useState<GroupFit | null>(null)
   const nowFn = useCallback(() => now?.() ?? new Date(), [now])
   const myFree = designReview ? freeWindows({ ...markInput, when: 'week' }) : []
+  // Busy time brought in from a file, a sentence or Google, with Undo.
+  const bringIn = (blocks: BusyBlock[], text: string) => {
+    const before = marks
+    setShowAll(false); setMarks(addBusyBlocks(markInput, blocks))
+    setNotice({ key: `busy-in-${Date.now()}`, text, undo: () => setMarks(before) })
+    return blocks.length
+  }
+  bringInRef.current = blocks => {
+    bringIn(blocks, `Brought in ${blocks.length} busy ${blocks.length === 1 ? 'time' : 'times'} from Google Calendar, in blue.`)
+    busyMarks.noteVisitCalendar(blocks)
+  }
   const marker: MarkerProps = {
     model: markModel,
     googleImport: !googleClient ? (designReview && demoGoogle ? <GoogleDemoPanel google={demoGoogle} /> : guestGoogle
-      ? <GoogleReadPanel client={guestGoogle} week={{ from: markModel.days[0].date, to: markModel.days[markModel.days.length - 1].date }}
-        onImported={blocks => { const landed = marker.onBringIn?.(blocks) ?? 0; busyMarks.noteVisitCalendar(blocks); return landed }} />
+      ? <GoogleReadPanel client={guestGoogle} onStart={startGuestGoogle} />
       : null) : <GooglePanel client={googleClient} importOnly hasImportedBusy={busyMarks.importedBusyWindows.length > 0}
       week={{ from: markModel.days[0].date, to: markModel.days[markModel.days.length - 1].date }}
       onImported={async () => { await busyMarks.refreshCalendar(); setShowAll(false) }}
@@ -237,12 +290,8 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
     // Nov 25, Cyn: "just keep the busy one". The Busy/Free switch is no longer offered (onMode left out).
     onEditBusy: (r, start, end) => { const next = editBusy({ ...drawInput, date: markModel.date }, r, start, end); if (next) setDrawn(next); return next !== null },
     // Busy time from a sentence, the mic or a calendar file: laid down in one change, with Undo.
-    onBringIn: blocks => {
-      const before = marks
-      setShowAll(false); setMarks(addBusyBlocks(markInput, blocks))
-      setNotice({ key: `busy-in-${Date.now()}`, text: `Added ${blocks.length} busy ${blocks.length === 1 ? 'time' : 'times'}.`, undo: () => setMarks(before) })
-      return blocks.length
-    },
+    onUnplan: id => { void plans.remove(id) },
+    onBringIn: blocks => bringIn(blocks, `Added ${blocks.length} busy ${blocks.length === 1 ? 'time' : 'times'}.`),
     social: designReview,
   }
   const [eventTags, setEventTags] = useState<EventTag[]>([])
@@ -361,6 +410,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   if (plans.message && !showWarning) toasts.push({ key: `message-${feedbackRevision}`, tone: 'success', text: look ? plans.message.replace(/^(Removed from My Schedule)\. The original event has not been deleted\.$/, '$1') : plans.message, action: added ? toSchedule : undefined, undo })
   if (showWarning && plans.warning) toasts.push({ key: `warning-${feedbackRevision}`, tone: 'warning', text: plans.warning, action: { label: 'Check My Schedule', href: routes.schedule }, undo })
   if (notice) toasts.push({ key: notice.key, tone: 'success', text: notice.text, undo: notice.undo, bird: notice.bird })
+  undoRef.current = notice?.undo ? { run: notice.undo, notice: true } : plans.message && undo ? { run: undo, notice: false } : null
   if (plans.error && !(page === 'schedule' && plans.schedule.blocked)) toasts.push({ key: `error-${feedbackRevision}`, tone: 'error', text: plans.error,
     action: plans.schedule.blocked ? { label: 'Recover valid plans', onClick: plans.recover } : undefined })
   else if (page !== 'schedule' && plans.lookupError) toasts.push({ key: `lookup-${feedbackRevision}`, tone: 'error', text: plans.lookupError,

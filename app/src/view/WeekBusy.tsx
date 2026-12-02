@@ -35,12 +35,14 @@ const duration = (cells: number) => {
   return `${h ? `${h} hr` : ''}${h && r ? ' ' : ''}${r ? `${r} min` : ''}`
 }
 
-export function WeekBusy({ model, onDate, onReshape, onRemove, freeMode }: {
+export function WeekBusy({ model, onDate, onReshape, onRemove, onUnplan, freeMode }: {
   model: MarkModel
   onDate: (date: string) => void
   onReshape: Reshape
   /** Removes one busy window you added (the page offers Undo). */
   onRemove?: Remove
+  /** Removes a plan from My Schedule (the page offers Undo). */
+  onUnplan?: (id: string) => void
   freeMode: boolean
 }) {
   const phone = usePhoneViewport()
@@ -72,7 +74,7 @@ export function WeekBusy({ model, onDate, onReshape, onRemove, freeMode }: {
       <div className="sq-week-grid" aria-hidden="true" data-polish-ok>
         {!phone && <Hours />}
         {model.week.map(day => day.selected
-          ? <OpenDay key={day.date} day={day} model={model} onReshape={onReshape} onRemove={onRemove} freeMode={freeMode} wide hours={phone} />
+          ? <OpenDay key={day.date} day={day} model={model} onReshape={onReshape} onRemove={onRemove} onUnplan={onUnplan} freeMode={freeMode} wide hours={phone} />
           : <ClosedDay key={day.date} day={day} onOpen={() => onDate(day.date)} freeMode={freeMode} labels={!phone} />)}
       </div>
       {!early && <button type="button" className="sq-text-button sq-week-nightbtn" aria-pressed={night} onClick={() => setNight(on => !on)}>
@@ -106,7 +108,7 @@ function box(b: PlanBox, front: boolean): React.CSSProperties {
   return { left: `calc(var(--wk-inset, 0px) + ${span} * ${b.left.toFixed(4)} + 1px)`, width: `calc(${span} * ${b.width.toFixed(4)} - 2px)`, right: 'auto' }
 }
 
-function Blocks({ day, hidden, freeMode, labels, front = null, picked = -1, onRemove }: { day: WeekDay; hidden: number; freeMode: boolean; labels: boolean; front?: string | null; picked?: number; onRemove?: Remove }) {
+function Blocks({ day, hidden, freeMode, labels, front = null, picked = -1, onRemove, onUnplan }: { day: WeekDay; hidden: number; freeMode: boolean; labels: boolean; front?: string | null; picked?: number; onRemove?: Remove; onUnplan?: (id: string) => void }) {
   return <>
     {view.first === 0 && <i className="sq-wk-night" style={{ height: pct(NIGHT_CELLS) + '%' }} />}
     {day.past > view.first && <i className="sq-wk-past" style={{ height: pct(day.past) + '%' }} />}
@@ -117,19 +119,31 @@ function Blocks({ day, hidden, freeMode, labels, front = null, picked = -1, onRe
         <span key={p.id} data-plan={p.id} data-cat={p.category} className={'sq-wk-plan' + (up ? ' sq-wk-front' : '') + size + (b.width < 0.45 ? ' sq-wk-thin' : '') + (p.assumed ? ' sq-wk-tail' : '')}
           style={{ ...at(p.first, p.last), ...categoryStyle(p.category), ...box(b, up), zIndex: up ? 60 : 1 + b.layer, '--h': (b.clear * CELL) / 60 } as React.CSSProperties}>
           <b>{p.title}</b><small>{p.label}</small>
+          {/* Dec 2 playtest: Remove was hard to find. A plan tapped to the front gets the same × as busy time. */}
+          {up && onUnplan && (
+            <button type="button" className="sq-wk-x" title={`Remove ${p.title} from My Schedule`} tabIndex={-1}
+              onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onUnplan(p.id) }}>×</button>
+          )}
         </span>
       )
     })}
-    {day.mine.filter(r => r.first !== hidden).map(r => (
-      <span key={'m' + r.first} className={'sq-wk-busy' + (freeMode ? ' sq-wk-busy-free' : '') + (picked === r.first ? ' sq-wk-picked' : '')} style={at(r.first, r.last)}>
+    {day.mine.filter(r => r.first !== hidden).map(r => {
+      // Dec 2: busy time brought in from Google is drawn once, in Google blue, so its label and × stay reachable.
+      const fromGoogle = day.google.some(g => g.first <= r.first && g.last >= r.last)
+      return (
+      <span key={'m' + r.first} className={'sq-wk-busy' + (fromGoogle ? ' sq-wk-busy-g' : '') + (freeMode ? ' sq-wk-busy-free' : '') + (picked === r.first ? ' sq-wk-picked' : '')} style={at(r.first, r.last)}>
         {labels && r.last - r.first >= 7 && <small>{r.label}</small>}
+        {/* Dec 2: a tap or a resting mouse shows the time, however short the window, so nobody drags to find it. */}
+        {picked === r.first && <span className="sq-wk-tag">{fromGoogle ? 'Google · ' : 'Busy '}{r.label}</span>}
         {onRemove && picked === r.first && (
           <button type="button" className="sq-wk-x" title={`Remove busy ${r.label}`} tabIndex={-1}
             onPointerDown={e => e.stopPropagation()} onClick={() => onRemove({ first: r.first, last: r.last })}>×</button>
         )}
       </span>
-    ))}
-    {day.google.filter(r => { const m = day.mine.find(x => x.first === hidden); return !m || r.last < m.first || r.first > m.last }).map(r => (
+      )
+    })}
+    {day.google.filter(r => { const m = day.mine.find(x => x.first === hidden); return !m || r.last < m.first || r.first > m.last })
+      .filter(r => !day.mine.some(m => r.first <= m.first && r.last >= m.last)).map(r => (
       <span key={'g' + r.first} className="sq-wk-google" style={at(r.first, r.last)}>
         {labels && r.last - r.first >= 7 && <small>{r.label}</small>}
       </span>
@@ -150,7 +164,7 @@ function ClosedDay({ day, onOpen, freeMode, labels }: { day: WeekDay; onOpen: ()
   )
 }
 
-function OpenDay({ day, model, onReshape, onRemove, freeMode, wide, hours = false }: { day: WeekDay; model: MarkModel; onReshape: Reshape; onRemove?: Remove; freeMode: boolean; wide: boolean; hours?: boolean }) {
+function OpenDay({ day, model, onReshape, onRemove, onUnplan, freeMode, wide, hours = false }: { day: WeekDay; model: MarkModel; onReshape: Reshape; onRemove?: Remove; onUnplan?: (id: string) => void; freeMode: boolean; wide: boolean; hours?: boolean }) {
   const col = useRef<HTMLDivElement>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
   const [front, setFront] = useState<string | null>(null)
@@ -213,7 +227,7 @@ function OpenDay({ day, model, onReshape, onRemove, freeMode, wide, hours = fals
       onPointerLeave={e => { if (!drag && e.pointerType === 'mouse') setPicked(-1) }}>
       <Lines />
       {hours && <Hours />}
-      <Blocks day={day} hidden={hidden} freeMode={freeMode} labels={wide} front={front} picked={drag ? -1 : picked} onRemove={onRemove} />
+      <Blocks day={day} hidden={hidden} freeMode={freeMode} labels={wide} front={front} picked={drag ? -1 : picked} onRemove={onRemove} onUnplan={onUnplan} />
       {drag && <span className={'sq-wk-busy sq-wk-ghost' + (freeMode ? ' sq-wk-busy-free' : '')} style={at(drag.first, drag.last)}>
         <small>{span(DAY_START + drag.first * CELL, DAY_START + (drag.last + 1) * CELL)}</small>
       </span>}

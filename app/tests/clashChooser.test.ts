@@ -163,3 +163,22 @@ describe('a clash, ready for the chooser', () => {
     for (const p of long.plans) expect(p.left + p.width).toBeLessThanOrEqual(100)
   })
 })
+
+describe('ways through a clash (Cyn, Dec 2)', () => {
+  it('pairs plans that fit end to start, so four plans give three choices', async () => {
+    const { presentClashes, fittingSets } = await import('../src/controller/presentClash')
+    // Mass 12–2, The Four 1–7, Tree Trackers 2–3, auditions 2:15–5:30.
+    expect(fittingSets([{ a: 720, b: 840 }, { a: 780, b: 1140 }, { a: 840, b: 900 }, { a: 855, b: 1050 }])).toEqual([[0, 2], [0, 3], [1]])
+    const ev = (id: string, start: string, end: string) => ({ id, title: id, date: '2030-11-08', start, end, location: '' })
+    const [clash] = presentClashes([ev('mass', '12:00', '14:00'), ev('four', '13:00', '19:00'), ev('tree', '14:00', '15:00'), ev('aud', '14:15', '17:30')], new Date('2030-11-08T08:00:00-08:00'))
+    expect(clash.plans).toHaveLength(4)
+    expect(clash.choices.map(c => c.ids)).toEqual([['mass', 'tree'], ['mass', 'aud'], ['four']])
+    expect(clash.choices[0].removeIds).toEqual(['four', 'aud'])
+    expect(clash.choices[2].removeIds).toEqual(['mass', 'tree', 'aud'])
+  })
+
+  it('keeps one choice per plan when every plan overlaps every other', async () => {
+    const { fittingSets } = await import('../src/controller/presentClash')
+    expect(fittingSets([{ a: 0, b: 60 }, { a: 30, b: 90 }, { a: 45, b: 80 }])).toEqual([[0], [1], [2]])
+  })
+})
