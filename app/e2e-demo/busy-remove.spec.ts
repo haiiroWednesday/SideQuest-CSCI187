@@ -115,3 +115,16 @@ for (const width of [390, 1280]) {
     await expect(page.locator('.sq-wk-open .sq-wk-plan b', { hasText: title! })).toHaveCount(1)
   })
 }
+
+test('a tapped plan keeps its name clear of the × (Dec 2)', async ({ page }) => {
+  await open(page, 'schedule', 1280)
+  const plan = page.locator('.sq-wk-open .sq-wk-plan').first()
+  await plan.scrollIntoViewIfNeeded()
+  await plan.click()
+  const x = await plan.locator('.sq-wk-x').boundingBox()
+  const name = await plan.locator('b').evaluate(b => { const r = document.createRange(); r.selectNodeContents(b); return [...r.getClientRects()].map(c => ({ left: c.left, right: c.right, top: c.top, bottom: c.bottom })) })
+  for (const line of name) {
+    const overlaps = line.right > x!.x && line.left < x!.x + x!.width && line.bottom > x!.y && line.top < x!.y + x!.height
+    expect(overlaps).toBe(false)
+  }
+})
