@@ -62,15 +62,21 @@ test.describe('on a phone', () => {
   })
 })
 
-for (const width of [390, 1280]) {
-  test(`"Edit busy times" opens from the top of Your week (${width}px)`, async ({ page }, info) => {
-    const shot = shooter(page, info)
-    await open(page, 'discover/when', width)
-    await shot('top-link')
-    await page.locator('.sq-edit-busy-top').click()
-    await expect(page.locator('.sq-edit-busy')).toHaveAttribute('aria-expanded', 'true')
-    await expect(page.locator('#sq-edit-busy')).toBeInViewport()
-    await expect(page.locator('#sq-edit-busy :focus')).toHaveCount(1)
-    await shot('editor-open')
-  })
-}
+test('"Edit busy times" opens from the top of Your week on a phone (390px)', async ({ page }, info) => {
+  const shot = shooter(page, info)
+  await open(page, 'discover/when', 390)
+  await shot('top-link')
+  const top = page.locator('.sq-edit-busy-top')
+  expect((await top.boundingBox())!.height).toBeGreaterThanOrEqual(43.5)
+  await top.click()
+  await expect(page.locator('.sq-edit-busy')).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.locator('#sq-edit-busy')).toBeInViewport()
+  await expect(page.locator('#sq-edit-busy :focus')).toHaveCount(1)
+  await shot('editor-open')
+})
+
+test('a laptop keeps only the editor button under the week (1280px)', async ({ page }) => {
+  await open(page, 'discover/when', 1280)
+  await expect(page.locator('.sq-edit-busy-top')).toBeHidden()
+  await expect(page.locator('.sq-edit-busy')).toHaveCount(1)
+})

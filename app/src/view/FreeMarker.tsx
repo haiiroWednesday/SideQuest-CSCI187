@@ -69,7 +69,7 @@ export function FreeMarker({ model, fitText, onDate, onAddBusy, onUnbusy, onResh
           <h2 id="sq-week-title">Your week</h2>
         </div>
         {/* Dec 1 playtest: the editor sits under the week, past the fold on a phone. This opens it from the top,
-            and the editor itself stays where it always is. */}
+            and the editor itself stays where it always is. Phone only (gaps.css): a laptop keeps its word budget. */}
         {!freeMode && <button type="button" className="sq-text-button sq-edit-busy-top" aria-label="Edit busy times, jump to the editor" onClick={openEditor}>Edit busy times</button>}
       </div>
 

@@ -175,7 +175,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
             {quiet && <RoseBird act="rest" />}
             <b>Nothing planned yet.</b>
             {/* Dec 1 playtest: with nothing planned, the busy-time editor was the thing people missed. */}
-            <p className="sq-empty-hint">Mark class and work under <strong>Edit busy times</strong> in Your week, and Discover shows only what fits.</p>
+            <p className="sq-empty-hint">Mark class and work under “Edit busy times” in Your week, and Discover shows only what fits.</p>
             {routes?.discover && <a className="sq-plan-button sq-plan-link" href={routes.discover}>Browse Discover →</a>}
           </div>
         ) : screen.status === 'blocked' ? (
