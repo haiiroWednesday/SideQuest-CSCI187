@@ -495,6 +495,7 @@
 .sq-done summary { cursor: pointer; font: italic 400 26px var(--font-display); color: var(--sq-muted); margin-bottom: 12px; }
 .sq-empty-card { margin-top: 26px; display: grid; justify-items: start; gap: 16px; padding: 46px 40px; border: 2px dashed var(--sq-rule-strong); border-radius: 30px; background: var(--sq-ticket-bg); }
 .sq-empty-card b { font: 400 54px/1 var(--font-display); }
+.sq-empty-card .sq-empty-hint { margin: 0; max-width: 36ch; font: 600 16px/1.45 var(--font-sans); color: var(--sq-ink); }
 .sq-plan-link { width: auto; text-decoration: none; padding: 18px 32px; }
 @media (max-width: 1160px) {
   .sq-board-schedule { grid-template-columns: minmax(0, 1fr) 340px; }

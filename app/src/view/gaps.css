@@ -32,3 +32,7 @@
 .sq-gaps-pick .sq-free-label { display: none; }
 .sq-picked { background: var(--sq-gold, #e8aa24) !important; opacity: .9; }
 .sq-picked-label { top: auto !important; bottom: -2px; font-style: normal !important; font-weight: 700; color: #8a5a10 !important; }
+/* Dec 1 playtest: on a phone the busy-time editor sits far below the fold, so "Edit busy times" also opens from the
+   top of Your week. A laptop shows the editor's own button just under the week, and keeps its word budget. */
+.sq-gaps-head .sq-edit-busy-top { margin-left: auto; min-height: 50px; } /* 44px or more on screen under the phone zoom */
+@media (min-width: 700px) { .sq-gaps-head .sq-edit-busy-top { display: none; } }

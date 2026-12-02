@@ -40,6 +40,15 @@ export function FreeMarker({ model, fitText, onDate, onAddBusy, onUnbusy, onResh
   const [until, setUntil] = useState('')
   const [typedError, setTypedError] = useState(false)
   const [editing, setEditing] = useState(false)
+  const openEditor = () => {
+    setEditing(true)
+    // After the panel renders: bring it into view and put the keyboard on its first control.
+    requestAnimationFrame(() => {
+      const panel = document.getElementById('sq-edit-busy')
+      panel?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+      panel?.querySelector<HTMLElement>('button, input')?.focus({ preventScroll: true })
+    })
+  }
   const day = model.days.find(d => d.selected)!
   const dayName = day.today ? 'today' : `${day.dow} ${day.day}`
   const freeMode = model.mode === 'free'
@@ -59,6 +68,9 @@ export function FreeMarker({ model, fitText, onDate, onAddBusy, onUnbusy, onResh
         <div>
           <h2 id="sq-week-title">Your week</h2>
         </div>
+        {/* Dec 1 playtest: the editor sits under the week, past the fold on a phone. This opens it from the top,
+            and the editor itself stays where it always is. Phone only (gaps.css): a laptop keeps its word budget. */}
+        {!freeMode && <button type="button" className="sq-text-button sq-edit-busy-top" aria-label="Edit busy times, jump to the editor" onClick={openEditor}>Edit busy times</button>}
       </div>
 
       <div className="sq-marks-cols">
@@ -72,7 +84,7 @@ export function FreeMarker({ model, fitText, onDate, onAddBusy, onUnbusy, onResh
             <button type="button" aria-pressed={freeMode} onClick={() => onMode('free')}>Free</button>
           </div>
         )}
-        <WeekBusy model={model} onDate={onDate} onReshape={onReshape} freeMode={freeMode} />
+        <WeekBusy model={model} onDate={onDate} onReshape={onReshape} onRemove={onUnbusy} freeMode={freeMode} />
         <p className="sq-mbar-key"><span><i className="sq-key-busy" aria-hidden="true" />plans</span> {freeMode
           ? <span><i className="sq-key-free" aria-hidden="true" />free, drag to add</span>
           : <><span><i className="sq-key-mine" aria-hidden="true" />busy, drag to add</span>{model.google.length > 0 && <> <span><i className="sq-key-google" aria-hidden="true" />Google Calendar</span></>} <span><i className="sq-key-free" aria-hidden="true" />free</span></>}</p>

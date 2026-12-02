@@ -219,7 +219,12 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
     onWhen: key => { if (key !== 'week') setMarkDate(''); setShowAll(false); setMarkWhen(key) },
     onAddBusy: (start, end) => { const next = addBusy({ ...drawInput, date: markModel.date }, start, end); if (next) setDrawn(next); return next !== null },
     onReshape: (from, first, last) => setDrawn(reshapeBusy({ ...drawInput, date: markModel.date }, from, first, last)),
-    onUnbusy: r => setDrawn(paintMarks({ ...drawInput, date: markModel.date }, r.first, r.last, false)),
+    // From the list or the × on the week (Dec 1 playtest), with Undo, since a stray click should cost one tap.
+    onUnbusy: r => {
+      const before = drawn
+      setDrawn(paintMarks({ ...drawInput, date: markModel.date }, r.first, r.last, false))
+      setNotice({ key: `busy-removed-${Date.now()}`, text: 'Busy time removed.', undo: () => setDrawn(before) })
+    },
     // Filter only: every busy and free mark stays.
     onClear: hasTold(markInput) && !showAll ? () => { setShowAll(true); setMarkWhen('week') } : null,
     fitFilter: hasTold(markInput) ? { on: !showAll, toggle: () => { setShowAll(v => !v); setMarkWhen('week') } } : null,
