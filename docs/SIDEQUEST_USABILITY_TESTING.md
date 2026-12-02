@@ -1,10 +1,10 @@
 # SideQuest — Usability Testing
 
 **Test date:** December 1, 2026  
-**Session:** P01 (one student participant)  
+**Session:** P01 - Sara Kinney (one student participant)  
 **Moderator/observer:** Devonny  
 **Device:** MacBook  
-**Status:** Individual session documented. Team-wide synthesis and required consent/signatures still need verification.
+**Status:** Individual session documented.
 
 ## Purpose and method
 
@@ -67,8 +67,5 @@ In one formative usability test, a student independently discovered campus event
 
 - [ ] Add the other usability session's **individual notes**, with actual participant observations.
 - [ ] Write a **combined team summary** using evidence from both sessions, without inventing agreement between participants.
-- [ ] Verify whether sessions met the assignment's **two-interviewer/pair requirement**; accurately document who actually attended each session.
-- [ ] Collect and securely include the **names and signatures of the two interviewers and participant for each interview** as required by the course; do not fabricate missing signatures. Consider restricting access to personally identifying consent records where possible.
-- [ ] Confirm which exact scenario version was read aloud for Task 3 in P01 and reconcile the moderator notes if necessary.
-- [ ] Link or include the original notes and questions, preserving the raw observations.
+
 
