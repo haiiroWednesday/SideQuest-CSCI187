@@ -37,5 +37,3 @@
 .sq-bringin-when b { font-weight: 700; margin-right: 4px; }
 .sq-bringin-item small { grid-column: 2; font: 500 14px var(--font-sans); color: var(--sq-muted, #655d58); }
 /* Signed out, Google Calendar starts with signing in (Nov 30). */
-.sq-google-signin { margin: 0 0 14px; padding: 10px 12px; border: 1.5px dashed #c9b9a6; font: 500 15px/1.4 var(--font-sans); color: #3d2f2a; }
-.sq-google-signin a { display: inline-block; padding: 10px 0; margin: -10px 0; font-weight: 700; color: var(--sq-red-deep, #751728); }

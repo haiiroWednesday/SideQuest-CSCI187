@@ -22,9 +22,14 @@ if (!link && googleReturnMessage(window.location.hash) !== null) {
   createRoot(root).render(
     <main className="sq-google" aria-labelledby="sq-google-return-title">
       <h1 id="sq-google-return-title">Return to SideQuest</h1>
-      <p>Google authorization has returned. Go back to your original SideQuest tab and choose Check Google connection.</p>
-      <p>You can close this tab. If you closed the original tab, sign in to SideQuest again.</p>
-      <a href="/#login">Open SideQuest</a>
+      {window.location.hash === '#google/read' ? <>
+        <p>Your busy times from Google are ready. Go back to your SideQuest tab and choose Bring it in.</p>
+        <p>You can close this tab. SideQuest has already let go of Google.</p>
+      </> : <>
+        <p>Google authorization has returned. Go back to your original SideQuest tab and choose Check Google connection.</p>
+        <p>You can close this tab. If you closed the original tab, sign in to SideQuest again.</p>
+      </>}
+      <a href="/#schedule">Open SideQuest</a>
     </main>,
   )
 } else {

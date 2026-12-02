@@ -11,9 +11,11 @@ export function useBusyMarks(store?: PersonalStorePort | null, seed?: readonly B
   const account = useMemo(() => store ? createAccountBusyController(store) : null, [store])
   const [marks, setLocal] = useState<FreeMarks>(() => !store && seed ? rangesToMarks(seed) : {})
   const [importedBusyWindows, setImportedBusyWindows] = useState<BusyRange[]>([])
+  // Signed out, a one-time Google read lasts for this visit, like the rest of the busy time.
+  const [visitCalendar, setVisitCalendar] = useState<BusyRange[]>([])
   const [ready, setReady] = useState(!store)
   const calendar = useMemo(() => account ? calendarMarksOf(importedBusyWindows)
-    : calendarWithin(calendarMarksOf(seed ?? []), marks), [account, importedBusyWindows, seed, marks])
+    : calendarWithin(calendarMarksOf([...(seed ?? []), ...visitCalendar]), marks), [account, importedBusyWindows, seed, visitCalendar, marks])
   const revision = useRef(0)
   const [open, setOpen] = useState<FreeMarks>({})
   const [mode, setMode] = useState<MarkMode>('busy')
@@ -57,5 +59,10 @@ export function useBusyMarks(store?: PersonalStorePort | null, seed?: readonly B
     ++revision.current
     setImportedBusyWindows([])
   }, [account])
-  return { ready, calendar, importedBusyWindows, refreshCalendar, clearCalendar, marks, setMarks, open, setOpen, mode, setMode, error }
+  /** Signed out: marks these blocks as Google's, so the week draws them in Google blue. */
+  const noteVisitCalendar = useCallback((rows: { date: string; start: string; end: string }[]) => {
+    if (account) return
+    setVisitCalendar(before => [...before, ...rows.map(row => ({ ...row, source: 'calendar' as const, id: `google-${row.date}-${row.start}-${row.end}` }))])
+  }, [account])
+  return { ready, calendar, importedBusyWindows, refreshCalendar, clearCalendar, noteVisitCalendar, marks, setMarks, open, setOpen, mode, setMode, error }
 }

@@ -28,8 +28,9 @@ export function sendError(res: ServerResponse, error: unknown, fallback: string)
 }
 
 /** Redirects inside SideQuest only. The target is always a fixed hash route. */
-export function redirectHome(res: ServerResponse, hash: string): void {
+export function redirectHome(res: ServerResponse, hash: string, extra: Record<string, string> = {}): void {
   res.writeHead(303, {
+    ...extra,
     Location: '/#' + hash,
     'Cache-Control': 'no-store, private',
     'Referrer-Policy': 'no-referrer',

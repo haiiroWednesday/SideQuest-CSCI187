@@ -32,7 +32,7 @@ describe('Bring in busy time, asked to connect Google', () => {
 })
 
 describe('Account leads to Google Calendar', () => {
-  it('signed out, the row says to sign in first and runs the offered connect', async () => {
+  it('signed out, the row offers busy time too (Google needs no account, Dec 1) and runs the offered connect', async () => {
     const { AccountButton } = await import('../src/view/AccountPanel')
     const { AccountContext } = await import('../src/view/accountContext')
     const { fireEvent } = await import('@testing-library/react')
@@ -40,7 +40,7 @@ describe('Account leads to Google Calendar', () => {
     render(<AccountContext.Provider value={{ googleConnect: () => { asked++ } }}><AccountButton routes={{ discover: '#discover', schedule: '#schedule', login: '#login' } as never} /></AccountContext.Provider>)
     fireEvent.click(screen.getByRole('button', { name: 'Account' }))
     const row = screen.getByRole('button', { name: /Google Calendar/ })
-    expect(row.textContent).toContain('Sign in first')
+    expect(row.textContent).toContain('Bring in busy time')
     fireEvent.click(row)
     expect(asked).toBe(1)
   })

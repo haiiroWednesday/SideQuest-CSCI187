@@ -126,7 +126,7 @@ function AccountPanel({ routes, picture, email, signedIn, onClose }: { routes: S
               <a className="sq-acct-row" href={routes.schedule} onClick={onClose}><i aria-hidden="true"><Icon name="schedule" /></i><span>Busy times</span><b aria-hidden="true">→</b></a>
             )}
             {googleConnect && (
-              <button type="button" className="sq-acct-row" onClick={() => { onClose(); googleConnect() }}><i aria-hidden="true" className="sq-acct-g">G</i><span>Google Calendar<small>{signedIn ? 'Bring in busy time' : 'Sign in first'}</small></span><b aria-hidden="true">→</b></button>
+              <button type="button" className="sq-acct-row" onClick={() => { onClose(); googleConnect() }}><i aria-hidden="true" className="sq-acct-g">G</i><span>Google Calendar<small>Bring in busy time</small></span><b aria-hidden="true">→</b></button>
             )}
             {routes.groups && (
               <a className="sq-acct-row" href={routes.groups} onClick={onClose}><i aria-hidden="true"><Icon name="groups" /></i><span>Groups</span><b aria-hidden="true">→</b></a>
