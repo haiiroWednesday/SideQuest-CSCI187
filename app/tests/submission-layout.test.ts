@@ -29,8 +29,6 @@ describe('final submission organization', () => {
       'docs/06-Demo-Video/README.md',
       'engineering/kandel-rubric-evidence.json',
       'engineering/auth/verification-code.html',
-      'engineering/diagrams/FINAL_PROJECT_CRC.drawio',
-      'engineering/diagrams/FINAL_PROJECT_ER.drawio',
     ]) expect(existsSync(join(root, path)), path).toBe(true)
     const index = readFileSync(join(root, 'docs/README.md'), 'utf8')
     for (const section of sections) expect(index).toContain(section + '/')

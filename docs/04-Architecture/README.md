@@ -1,6 +1,6 @@
 # 04 | Architecture
 
-The diagrams describe the release candidate code and evidenced database contracts. Hosted activation and disposable-stack testing are distinguished; review-only group and Google connection tables are excluded from the deployed schema claim.
+**Current repository drawings; replacement artwork and independent schema verification outstanding.** These are the existing submission previews. Groups: built, switched off, not deployed on the recorded staging configuration. Groups are excluded from the CRC and ER scope; the architecture overview will use an explicit disabled component when the replacement artwork is supplied.
 
 ## Architecture overview
 
@@ -18,7 +18,7 @@ CRC roles map to TypeScript modules, functions and interfaces. [Responsibilities
 
 ![ER diagram](ER-Diagram.png)
 
-Public event storage and the tested personal account schema are represented; see [schema evidence and limitations](../../engineering/diagrams/submission/ER-Diagram.md).
+The public event storage and disposable-tested personal account schema are represented. Master migrations establish the events table and tags; PR #173 records the staged attend column and authenticated posting policies. The presence of the four personal tables on this exact staging project, and any posted_by column, still requires independent database-owner confirmation. Do not describe the current ER as a verified inventory of hosted tables. See [schema evidence and limitations](../../engineering/diagrams/submission/ER-Diagram.md).
 
 ## Editable source
 

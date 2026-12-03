@@ -54,9 +54,9 @@ The [final submission folder](docs/) contains six numbered deliverable folders. 
 | Final rubric and extra credit | [Release acceptance ledger](engineering/FINAL_RUBRIC_ACCEPTANCE_2026-12-02.md) |
 | Developer setup | [Application README](app/README.md) · [Supabase setup](engineering/SUPABASE_LOCAL_SETUP.md) |
 
-Historical editable drawings: [milestone CRC](engineering/diagrams/FINAL_PROJECT_CRC.drawio) and [milestone ER](engineering/diagrams/FINAL_PROJECT_ER.drawio). Use the numbered submission diagrams for the current candidate.
+The canonical editable source is the [three-page submission drawing](docs/04-Architecture/Editable-Diagrams.drawio). Superseded final drawing drafts are available in [Git history](https://github.com/haiiroWednesday/SideQuest-CSCI187/tree/061f9bd55a27fbaa97ec8300018ec10c97a67bd4/engineering/diagrams), not in the current checkout.
 
-The older milestone diagrams and release plans are retained under [engineering/](engineering/README.md) for historical reference. Draft diagrams and review-only SQL should not be interpreted as deployed functionality.
+The older milestone diagrams and release plans are retained under [engineering/](engineering/README.md) for historical reference. Review-only SQL and historical design records should not be interpreted as deployed functionality.
 
 ## For developers
 

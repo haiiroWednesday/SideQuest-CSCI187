@@ -1,6 +1,6 @@
 # CRC: responsibilities and collaborators
 
-CRC describes module roles rather than claiming every box is a TypeScript class. EventCatalogPort collaborates with table adapters; Discover uses fit rules; Schedule resolves event IDs and owns overlap rules; Someday owns separate private ideas. AccountData coordinates persistence and rollback; verified tokens authorize private API operations. Group-specific domain and gateway modules are implemented and disposable-tested but gated on the hosted release.
+CRC describes module roles rather than claiming every box is a TypeScript class. EventCatalogPort collaborates with table adapters; Discover uses fit rules; Schedule resolves event IDs and owns overlap rules; Someday owns separate private ideas. AccountData coordinates persistence and rollback; verified tokens authorize private API operations. Group-specific domain and gateway modules are built but switched off and not deployed on the recorded staging configuration. They are outside this CRC scope.
 
 ![CRC: responsibilities and collaborators](../../../docs/04-Architecture/CRC-Diagram.png)
 

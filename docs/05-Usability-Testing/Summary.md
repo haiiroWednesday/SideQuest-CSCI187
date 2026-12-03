@@ -25,7 +25,7 @@ The additional map task for P00 was assisted (SCDI name clarification; original 
 | Map access and terminology introduce friction | P00 returned to Discover from Schedule and needed SCDI clarification; P01 initially missed the marker and noticed inconsistent naming; P02 searched successfully but scanned for the start point. | Test direct map links from saved events, campus acronym aliases, clear marker labels and route-start instructions. |
 | Busy-time interaction and feedback need care | P01 wanted clearer persistence and earlier conflict feedback; P02 accidentally added a block by clicking blank space. | Verify explicit confirmation, undo/remove behavior, keyboard access and conflict visibility on the final candidate. |
 
-These are recommendations derived from observed behavior. Their presence does not prove the changes shipped or were retested. The earlier [one-session report](../../engineering/SIDEQUEST_USABILITY_TESTING.md) remains a historical record; the full team source uses P00 for that participant, correcting the earlier report's P01 label.
+These are recommendations derived from observed behavior. Their presence does not prove the changes shipped or were retested. The earlier [one-session report in Git history](https://github.com/haiiroWednesday/SideQuest-CSCI187/blob/061f9bd55a27fbaa97ec8300018ec10c97a67bd4/engineering/SIDEQUEST_USABILITY_TESTING.md) is superseded; the full team source uses P00 for that participant, correcting the earlier report's P01 label.
 
 ## Submission evidence still required
 

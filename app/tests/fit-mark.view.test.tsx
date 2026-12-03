@@ -89,5 +89,5 @@ describe('the mark on Discover', () => {
     expect(quick.getAttribute('aria-describedby')).toBe(mark.id)
     expect(document.querySelectorAll(`[id="${mark.id}"]`)).toHaveLength(1)
   })
-  // The "Our pick" card was removed Nov 27 (engineering/removed/stretch-advice). Its fit-mark test is kept there.
+  // The "Our pick" card was removed Nov 27 (https://github.com/haiiroWednesday/SideQuest-CSCI187/tree/061f9bd55a27fbaa97ec8300018ec10c97a67bd4/engineering/removed/stretch-advice). Its fit-mark test is kept there.
 })

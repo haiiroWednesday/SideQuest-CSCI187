@@ -80,3 +80,7 @@ Commit `5c7a0a6846a346d487f5393d6b2370c20671d74a` passed all five applicable wor
 ## Final submission source reconciliation
 
 The full [team usability guide](https://docs.google.com/document/d/1C-J3AY_VkKulx8Jr3m6lA3LfnVPXrBKy/edit) contains three December 1 laptop sessions; every one of the nine core task outcomes is marked independent, with documented navigation friction. The P00 additional map task involved assistance. The numbered [summary](../docs/05-Usability-Testing/Summary.md) and [individual notes](usability/Interview-Notes.md) supersede the earlier one-session evidence count; signed consent is still unverified. [Demo video](../docs/06-Demo-Video/README.md) links the actual Dec 2 v2 file; professor access and playback remain to be confirmed. Historical engineering documents remain preserved.
+
+## December 3 documentation cleanup
+
+Commit `061f9bd` passed all five applicable workflows. The six numbered sections remain the submission. Superseded final CRC/ER sources and their previews, the earlier single-session report and retired UI backup copies are now Git-history-only. The canonical editable drawing is [Editable-Diagrams.drawio](../docs/04-Architecture/Editable-Diagrams.drawio). Replacement PNGs/PDF have been described but are not available in the current materials; no substitute is represented as the requested new artwork. Groups remain excluded from CRC and ER. Confirm account tables and posted_by on the exact hosted database before treating them as deployed.
