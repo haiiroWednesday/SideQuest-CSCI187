@@ -1,5 +1,7 @@
 # Final-project CRC and architecture preview
 
+> **Superseded on December 3, 2026** by the [final diagrams](final/FINAL_DIAGRAMS.md). Kept as the November 20 draft.
+
 [Open the two-page editable CRC drawing](FINAL_PROJECT_CRC.drawio) in [diagrams.net](https://app.diagrams.net/) (File → Open From → Device). The drawing keeps the implemented/draft distinction on every responsibility card.
 
 ## Working code contracts on the November 20 integration branches

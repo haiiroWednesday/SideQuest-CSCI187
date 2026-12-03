@@ -1,10 +1,12 @@
 # SideQuest
 
-**Find campus events that fit your free time.** SideQuest helps Santa Clara University students discover upcoming activities, save plans, and post events.
+**Find campus events that fit your free time.** SideQuest shows Santa Clara University students what is happening on campus, checks which events fit around their classes, and keeps their plans in one week view.
 
-## Quick start
+Live site: <https://sidequest-csci187-rc121-staging.onrender.com> (Render, deployed from `master`). `GET /api/version` returns the commit it is running.
 
-Install [Node.js 22.12+](https://nodejs.org/) (Node 24 recommended) and Git, then run:
+## Run it
+
+Install [Node.js 22.12+](https://nodejs.org/) (24 recommended) and Git, then run:
 
 ```bash
 git clone https://github.com/haiiroWednesday/SideQuest-CSCI187.git
@@ -13,52 +15,52 @@ npm ci
 npm run dev
 ```
 
-Open the local URL shown in the terminal (usually `http://localhost:5173/`). You can try the app without database credentials.
+Open the address the terminal prints (usually `http://localhost:5173/`). With no settings, the app runs on browser-only storage and says so on screen.
 
-## What you can do
+To use the team database, copy `app/.env.example` to `app/.env.local` and fill in `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Keep every key on the server. Never put one in Git or in a `VITE_` variable. See the [Supabase setup guide](docs/SUPABASE_LOCAL_SETUP.md).
 
-- **Discover:** Browse upcoming campus events and filter by a date and free-time window. An event matches only when its **entire duration** fits.
-- **Post an event:** Enter a title, host name, description, location, date, and start/end times.
-- **My Schedule:** Save or remove plans, revisit them after refreshing, and see scheduling conflicts.
+## Test it
 
-Event times use **America/Los_Angeles**. Events must start and end on the same day. The current MVP does not include accounts, reservations, calendar imports, public event editing, or cross-device Schedule syncing.
-
-## Where events are saved
-
-**By default, posts are saved in your browser only.** Other students cannot see them. My Schedule is also stored on the current device.
-
-To share posts between users, configure the Node server with `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Keep both variables on the **server**, never in the browser or Git. Follow the [Supabase setup guide](docs/SUPABASE_LOCAL_SETUP.md) for the configuration steps.
-
-**Verification note:** The repository includes automated tests against isolated fixtures, but a completed acceptance test against the team's actual Supabase instance has not yet been recorded. See [integration verification](docs/M2_INTEGRATION_VERIFICATION.md).
-
-## Test the app
-
-From the `app/` directory:
+From `app/`:
 
 ```bash
-npm test
-npm run test:coverage
-npm run build
+npm test                         # Vitest: models, controllers, views, server
+npm run build                    # type-check, build, scan the browser bundle for keys
 npx playwright install chromium
-npm run test:e2e
+npm run test:e2e                 # real-browser tests on isolated test services
+npm run test:coverage            # coverage report in app/coverage/index.html
 ```
 
-`npm run test:coverage` measures Vitest statement, branch, function and line coverage for production code under `app/src/` and `app/server/`. Inspect `app/coverage/index.html` for uncovered paths or download the CI coverage artifact. The report excludes Playwright and SQL execution, and no numerical coverage threshold is enforced.
+Stop any running dev server before `npm run test:e2e`. The browser tests start their own isolated services and never touch the team database. SQL policy tests run in CI against a throwaway PostgreSQL (`supabase/tests/run-all.sh`).
 
-Stop any running development or production server before the Playwright tests. They start isolated test services and must not connect to the team's live database. For production startup and detailed setup, see the [app README](app/README.md).
+CI runs on every push and pull request: unit tests and build, browser tests on Chromium, Firefox and WebKit, SQL tests, a disposable real Supabase stack (sign-in, posting, row-level security) and screenshot checks of every approved screen.
 
-## Project documentation
+## What students can do
 
-- [Requirements](REQUIREMENTS.md) and [technical specifications](SPECIFICATIONS.md)
-- [CRC diagram](docs/diagrams/M2_CRC_PREVIEW.md) ([editable file](docs/diagrams/M2_CRC.drawio)) and [ER diagram](docs/diagrams/M2_ER_PREVIEW.md) ([editable file](docs/diagrams/M2_STORAGE_ER.drawio))
-- [Diagram-to-code guide](docs/M2_IMPLEMENTATION_DIAGRAMS.md) and [M2 integration verification](docs/M2_INTEGRATION_VERIFICATION.md)
-- **Final-project draft:** [architecture & status ledger](docs/FINAL_PROJECT_ARCHITECTURE_TRACEABILITY.md), [final CRC preview](docs/diagrams/FINAL_PROJECT_CRC_PREVIEW.md) ([editable source](docs/diagrams/FINAL_PROJECT_CRC.drawio)), and [final ER preview](docs/diagrams/FINAL_PROJECT_ER_PREVIEW.md) ([editable source](docs/diagrams/FINAL_PROJECT_ER.drawio)). These describe the November 20 unmerged feature branches and proposed future SQL, **not deployed accounts or collaboration**.
-- [Team setup](TEAM_SETUP_GUIDE.md) and [MVP playbook](docs/MVP_TEAM_PLAYBOOK.md)
+- **Discover:** see upcoming events by day. Events come from student posts, SCU's official calendar, club calendars, Bronco Athletics, SCU Presents, Campus Recreation classes, the Leavey undergraduate newsletter and IEEE meetings on campus. Off-campus, staff-only and alumni events are left out. Filter by kind.
+- **Ask SideQuest:** describe what you want in plain words ("something active tonight"). The AI suggests real listed events, and the normal fit rule still decides what fits.
+- **Busy time:** drag on the week, type times, say a sentence ("class MWF 10 to 11"), or bring in a week from Google Calendar. You check every block before it is added. Discover then shows only events that fit.
+- **My Schedule:** plan an event, see your week with clashes side by side, and open a day. Plans of a signed-in student follow them across devices.
+- **Map and Walk there:** see events and your plans on the SCU campus map and get a walking route along campus paths. The paths come from OpenStreetMap and are not checked on foot, so times are estimates.
+- **Post an event:** sign in with an `@scu.edu` email code, pick a campus building and room, and post. Only the account that posted an event can edit or delete it.
+- **Report a post:** a signed-in student can report a student post as not real or wrong. Enough reports hide it with no one approving (off until its SQL is applied).
+- **Live updates:** a new post appears in every open browser without a reload (WebSockets).
+- **Install:** add it to a phone's home screen.
 
-### Final-project integration candidate (November 23, 2026)
+Event times use `America/Los_Angeles`. An event starts and ends on the same day.
 
-The current **unmerged review candidate** is [PR #81](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/81), built on [PR #78](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/78) and the earlier integrated feature branches. It includes enhanced Discover categories and strict-fit explanations, AI-assisted search of the **public** catalog (only when a server-side provider is configured), Someday, the day Schedule timeline, a Google Calendar **draft** handoff, official SCU map links, an opt-in device-location handoff to Google Maps walking directions, and public event-change WebSocket notifications when a shared catalog is configured. The React UI uses the existing MVC boundaries with replaceable event storage and notification adapters.
+**Switched off on the live site:** Groups (friend groups, invites, shared answers) and Someday (undated ideas). Their code and tests are kept. See [Deferred](REQUIREMENTS.md#deferred-agreed-not-built-yet).
 
-**Availability:** Browser-local events and Schedule work without credentials. Optional group email authentication, private group planning and SQL migrations remain **disabled or undeployed** pending team approval and real three-account security verification. Realtime updates and AI responses have passed isolated simulated-provider tests; public HTTPS, a live AI-provider response and real shared-Supabase acceptance are **not yet verified**. Google Maps calculates walking routes after the user explicitly opens it; SideQuest does not certify campus walkway edges or accessible entrances.
+## How it is built
 
-See the [five-point extra-credit evidence plan](docs/FINAL_EXTRA_CREDIT_EXECUTION_PLAN_2026-11-20.md), [as-built architecture, locked Nov 30](docs/diagrams/FINAL_AS_BUILT_PORTS_ADAPTERS.md), [deployment gate](docs/FINAL_RELEASE_DEPLOYMENT_GATE.md), [accessibility acceptance](docs/FINAL_ACCESSIBILITY_ACCEPTANCE_2026-11-23.md) and [security acceptance](docs/FINAL_GROUP_SECURITY_STAGING_READONLY.md). All status claims need to be checked again against the exact final release commit.
+React + TypeScript + Vite in the browser, one Node server for the API and WebSockets, Supabase (PostgreSQL with row-level security) for data. The browser talks only to the Node server, which holds every key.
+
+The code follows MVC: Views (`app/src/view/`) call Controllers (`app/src/controller/`), which use Models (`app/src/model/`). Storage, live notices, sign-in, Google and AI sit behind swappable ports on the server (`app/server/`).
+
+## Documents
+
+- [Requirements](REQUIREMENTS.md) and [specifications](SPECIFICATIONS.md)
+- [Final diagrams](docs/diagrams/final/FINAL_DIAGRAMS.md): architecture, CRC and ER, with the editable [draw.io file](docs/diagrams/final/Editable-Diagrams.drawio)
+- [Design decisions](docs/DESIGN_DECISIONS.md) and [usability testing](docs/SIDEQUEST_USABILITY_TESTING.md)
+- [Google Calendar setup](docs/GOOGLE_SETUP.md), [app setup and production start](app/README.md), [team setup](TEAM_SETUP_GUIDE.md)
+- Earlier milestones: [M1 requirements](docs/M1_HISTORICAL_REQUIREMENTS.md), [M2 diagrams](docs/M2_IMPLEMENTATION_DIAGRAMS.md)

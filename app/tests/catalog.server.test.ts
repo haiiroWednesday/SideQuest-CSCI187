@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { createServer, type Server } from 'node:http'
-import { createCatalogApi, POSTS_PER_MINUTE } from '../server/api'
+import { createCatalogApi, POSTS_PER_MINUTE, releaseCommit } from '../server/api'
 import { createEventCatalog } from '../src/model/eventCatalog'
 import { createInMemoryEventTable } from '../src/model/inMemoryEventTable'
 import { createSupabaseEventCatalogFromEnv } from '../src/model/supabaseEventTable'
@@ -30,6 +30,17 @@ describe('same-origin server API', () => {
     const unconfigured = await setup(false)
     expect(await (await fetch(unconfigured.url + '/api/catalog')).json()).toEqual({ shared: false })
     expect((await unconfigured.post(draft)).status).toBe(503)
+  })
+  it('says which commit it runs, and only a plain commit hash', async () => {
+    expect(releaseCommit({ RENDER_GIT_COMMIT: '381137D0106195aa8b5ef8833d7e98bc07cf2428' })).toBe('381137d0106195aa8b5ef8833d7e98bc07cf2428')
+    expect(releaseCommit({ SIDEQUEST_RELEASE_COMMIT: '381137d' })).toBe('381137d')
+    expect(releaseCommit({})).toBeNull()
+    expect(releaseCommit({ RENDER_GIT_COMMIT: '<script>' })).toBeNull()
+    expect(releaseCommit({ RENDER_GIT_COMMIT: 'abc12' })).toBeNull()
+    const { url } = await setup(false)
+    const response = await fetch(url + '/api/version')
+    expect(response.status).toBe(200)
+    expect(Object.keys(await response.json())).toEqual(['commit'])
   })
   it('posts and reads through separate HTTP clients, including Unicode descriptions', async () => {
     const { url, table } = await setup()

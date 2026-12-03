@@ -1,5 +1,7 @@
 # Final-project ER diagram: current SQL versus proposed group data
 
+> **Superseded on December 3, 2026** by the [final diagrams](final/FINAL_DIAGRAMS.md). Kept as the November 20 draft.
+
 [Open the two-page editable ER drawing](FINAL_PROJECT_ER.drawio) in [diagrams.net](https://app.diagrams.net/) (File → Open From → Device). The editable drawing shows Chen-style entity and attribute forms for the current implementation and explicitly marked proposed group relationships on the second page.
 
 ## Page 1: current shared SQL storage contract
