@@ -16,8 +16,8 @@ No installation is required. Open the site on a phone or laptop. Guests can brow
 - **My Schedule:** Mark busy times, save events, identify scheduling conflicts, and adjust plans.
 - **Google Calendar:** Bring in busy times with consent where the connected service is available.
 - **Map:** Find campus venues and use walking directions or estimates where supported.
-- **Post:** Publish campus events through the shared catalog. Editing or deleting a shared post requires the owning SCU account and the corresponding database configuration.
-- **Someday:** Keep undated ideas and link them to real events. Text editing and confirmed deletion are included in the current PR #179 release candidate.
+- **Post:** Publish campus events through the shared catalog. Shared owner editing and deletion remain gated and are not claimed as shipped.
+- **Someday:** Keep undated ideas and link them to real events. Text editing and confirmed deletion are included in PR #179; Someday is intentionally hidden from the production-design primary navigation.
 
 Scheduled events must fit within free time; host-marked drop-in events use a minimum 20-minute overlap. Imported events without a published end may carry an explicitly estimated duration. Event times use America/Los_Angeles.
 
@@ -27,7 +27,20 @@ React and TypeScript with MVC and replaceable ports and adapters; a Node server 
 
 The hosted staging service was documented in [release PR #131](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/131). [PR #173](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/173) records subsequent staging authentication and event ownership changes. Private group planning remains outside the demonstrated release scope pending approval. The deployed revision and enabled services may differ from the current repository head.
 
-## Project documentation
+## Final submission documents
+
+| Section | Document |
+| --- | --- |
+| 01 Proposal and interviews | [Proposal and interview summary](docs/01-Proposal-and-Interviews.md) |
+| 02 User requirements | [Current requirements](docs/02-User-Requirements.md) |
+| 03 Specifications | [Technical specifications](docs/03-Specifications.md) |
+| 04 Architecture | [Architecture, CRC and ER](docs/04-Architecture/README.md) |
+| 05 Usability testing | [Summary, questions and evidence status](docs/05-Usability-Testing/Summary.md) |
+| 06 Demo video | [Video and recording checklist](docs/06-Demo-Video.md) |
+
+The numbered requirements and specifications mirror the root compatibility documents; update both together. Historical engineering documents remain available below. Missing evidence is explicitly identified rather than presented as completed.
+
+## Engineering references
 
 | Deliverable | Link |
 | --- | --- |
