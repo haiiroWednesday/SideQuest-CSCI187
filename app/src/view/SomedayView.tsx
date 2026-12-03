@@ -25,13 +25,15 @@ export type SomedayViewProps = {
   onAddLinked?: (title: string, note: string, eventId: string | null) => boolean
   onLink: (id: string, eventId: string | null) => void
   onStatus: (id: string, status: IntentionStatus) => void
+  onEdit: (id: string, title: string, note: string) => Promise<boolean>
+  onRemove: (id: string) => Promise<boolean>
   onPlan: (eventId: string) => void
   onRecover: () => void
 }
 
 export function SomedayView({
   ideas, accountStorage = false, blocked, error, events, plannedIds, routes,
-  onAdd, onAddLinked, onLink, onStatus, onPlan, onRecover,
+  onAdd, onAddLinked, onLink, onStatus, onEdit, onRemove, onPlan, onRecover,
 }: SomedayViewProps) {
   const quiet = useQuiet()
   const [title, setTitle] = useState('')
@@ -186,6 +188,7 @@ export function SomedayView({
                         <span className="sq-someday-status">{idea.status}</span>
                       </div>
                       {idea.note && <p>{idea.note}</p>}
+                      <IdeaTextActions idea={idea} onEdit={onEdit} onRemove={onRemove} />
                       <label htmlFor={'sq-idea-event-' + idea.id}>Connect to a real campus event</label>
                       <select id={'sq-idea-event-' + idea.id}
                         value={event?.id ?? ''}
@@ -228,6 +231,57 @@ export function SomedayView({
       <footer className="sq-footer">
         <span>SideQuest</span><span>Santa Clara · California</span>
       </footer>
+    </div>
+  )
+}
+
+// The saved card's text editor does not touch its event, status or public catalog.
+function IdeaTextActions({ idea, onEdit, onRemove }: {
+  idea: Intention
+  onEdit: SomedayViewProps['onEdit']
+  onRemove: SomedayViewProps['onRemove']
+}) {
+  const [editing, setEditing] = useState(false)
+  const [title, setTitle] = useState(idea.title)
+  const [note, setNote] = useState(idea.note)
+  const [saving, setSaving] = useState(false)
+  const [feedback, setFeedback] = useState('')
+  const invalid = !title.trim() || title.trim().length > MAX_IDEA_TITLE || note.trim().length > MAX_IDEA_NOTE
+  const save = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (invalid || saving) return
+    setSaving(true)
+    try {
+      if (await onEdit(idea.id, title, note)) {
+        setEditing(false)
+        setFeedback('Idea updated.')
+      }
+    } finally { setSaving(false) }
+  }
+  const remove = async () => {
+    if (saving || !window.confirm('Delete this Someday idea? This cannot be undone. Your scheduled events will stay saved.')) return
+    setSaving(true)
+    try { await onRemove(idea.id) } finally { setSaving(false) }
+  }
+  return (
+    <div>
+      {editing ? (
+        <form className="sq-someday-form" onSubmit={save}>
+          <label>Activity or place<input value={title} required aria-invalid={(!title.trim() || title.trim().length > MAX_IDEA_TITLE) || undefined} onChange={e => setTitle(e.target.value)} /></label>
+          <label>Note (optional)<textarea rows={3} value={note} aria-invalid={note.trim().length > MAX_IDEA_NOTE || undefined} onChange={e => setNote(e.target.value)} /></label>
+          <p className="sq-someday-counter">{title.trim().length}/{MAX_IDEA_TITLE} title characters · {note.trim().length}/{MAX_IDEA_NOTE} note characters</p>
+          <div className="sq-someday-actions">
+            <button type="submit" className="sq-someday-add" disabled={invalid || saving}>{saving ? 'Saving…' : 'Save changes'}</button>
+            <button type="button" disabled={saving} onClick={() => setEditing(false)}>Cancel</button>
+          </div>
+        </form>
+      ) : (
+        <div className="sq-someday-actions">
+          <button type="button" disabled={saving} onClick={() => { setTitle(idea.title); setNote(idea.note); setFeedback(''); setEditing(true) }}>Edit idea</button>
+          <button type="button" disabled={saving} onClick={() => void remove()}>{saving ? 'Deleting…' : 'Delete idea'}</button>
+        </div>
+      )}
+      {feedback && <p role="status">{feedback}</p>}
     </div>
   )
 }
