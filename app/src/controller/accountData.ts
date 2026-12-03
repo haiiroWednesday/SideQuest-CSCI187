@@ -101,7 +101,7 @@ export function createAccountSomedayController(store: PersonalStorePort) {
     if (shown && !confirmed.has(id)) confirmed.set(id, shown)
     items = next.items
     pendingUpdates.set(id, (pendingUpdates.get(id) ?? 0) + 1)
-    const saved = Promise.resolve().then(send)
+    const saved = send()
       .then(row => {
         confirmed.set(row.id, row)
         // The server's row is the truth once the newest edit to it is saved.
