@@ -75,8 +75,9 @@ export type AccountSomedayStep = { now: SomedayResult; saved: Promise<SomedayRes
 export function createAccountSomedayController(store: PersonalStorePort) {
   let items: Intention[] = []
   let pending = 0
-  // Ideas saved while a reload is in flight; the reload's older answer must not drop them.
+  // Preserve changes made during the newest reload. Older reload responses must not replace it.
   let savedDuringLoad: Set<string> | null = null
+  let loadRevision = 0
   const ok = (): SomedayResult => ({ items: [...items], blocked: false, error: null })
   const refused = (error: string): SomedayResult => ({ items: [...items], blocked: false, error })
   const isPending = (id: string) => id.startsWith('pending-')
@@ -100,6 +101,7 @@ export function createAccountSomedayController(store: PersonalStorePort) {
     const shown = items.find(item => item.id === id)
     if (shown && !confirmed.has(id)) confirmed.set(id, shown)
     items = next.items
+    savedDuringLoad?.add(id)
     pendingUpdates.set(id, (pendingUpdates.get(id) ?? 0) + 1)
     const saved = send()
       .then(row => {
@@ -114,6 +116,7 @@ export function createAccountSomedayController(store: PersonalStorePort) {
         return refused(problem(error, 'Your change was not saved. Try again.'))
       })
       .finally(() => {
+        savedDuringLoad?.add(id)
         const remaining = (pendingUpdates.get(id) ?? 1) - 1
         if (remaining > 0) pendingUpdates.set(id, remaining)
         else pendingUpdates.delete(id)
@@ -124,15 +127,23 @@ export function createAccountSomedayController(store: PersonalStorePort) {
   return {
     initial: (): SomedayResult => ({ items: [], blocked: false, error: null }),
     async load(): Promise<SomedayResult> {
+      const revision = ++loadRevision
       const saved = savedDuringLoad = new Set<string>()
       try {
         const fresh = (await store.listIdeas()).filter(row => !deleted.has(row.id))
-        const keep = items.filter(item => isPending(item.id) || saved.has(item.id))
-        items = [...keep, ...fresh.filter(row => !keep.some(item => item.id === row.id))]
-        for (const row of fresh) confirmed.set(row.id, row)
+        if (revision !== loadRevision) return ok()
+        const keep = items.filter(item => isPending(item.id) || saved.has(item.id) || pendingUpdates.has(item.id))
+        const keptIds = new Set(keep.map(item => item.id))
+        const accepted = fresh.filter(row => !keptIds.has(row.id))
+        items = [...keep, ...accepted]
+        for (const row of accepted) confirmed.set(row.id, row)
         return ok()
+      } catch (error) {
+        if (revision !== loadRevision) return ok()
+        return refused(problem(error, 'Your Someday ideas could not be loaded. Try again.'))
+      } finally {
+        if (savedDuringLoad === saved) savedDuringLoad = null
       }
-      catch (error) { return refused(problem(error, 'Your Someday ideas could not be loaded. Try again.')) }
     },
     add(title: string, note: string, eventId: string | null = null): AccountSomedayStep {
       const temp = `pending-${++pending}`
