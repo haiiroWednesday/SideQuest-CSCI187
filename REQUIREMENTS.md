@@ -41,6 +41,7 @@
 ## R5: Keep Someday ideas
 - A student can save an idea that has no date ("try rock climbing"), describe it in their own words, and later link it to a real listed event.
 - An idea never becomes a public event.
+- A student can edit the title and note of an existing idea without changing its linked event or status, or permanently delete the idea after confirmation. Edits and deletions persist in the current storage mode; a failed save preserves the previous idea. Deleting an idea never removes a scheduled or public event.
 
 ## R6: Plan with friends
 - A student signs in with a scu.edu email code. No password is stored by SideQuest.
