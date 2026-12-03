@@ -78,6 +78,24 @@ export function addIntention(items: readonly Intention[], title: string, note: s
   }
 }
 
+/** Edit only the text; identity, linked event and status are preserved. */
+export function editIntention(items: readonly Intention[], id: string, title: string, note: string): SomedayChange {
+  const selected = items.find(item => item.id === id)
+  if (!selected) return { items: [...items], error: 'Idea not found.' }
+  const checked = addIntention([], title, note, id)
+  if (checked.error) return { items: [...items], error: checked.error }
+  const text = checked.items[0]
+  return {
+    items: items.map(item => item.id === id ? { ...item, title: text.title, note: text.note } : item),
+    error: null,
+  }
+}
+
+export function removeIntention(items: readonly Intention[], id: string): SomedayChange {
+  if (!items.some(item => item.id === id)) return { items: [...items], error: 'Idea not found.' }
+  return { items: items.filter(item => item.id !== id), error: null }
+}
+
 export function linkIntention(items: readonly Intention[], id: string, eventId: string | null): SomedayChange {
   if (!items.some(item => item.id === id)) return { items: [...items], error: 'Idea not found.' }
   if (eventId !== null && !eventId.trim()) return { items: [...items], error: 'Select a valid event.' }
