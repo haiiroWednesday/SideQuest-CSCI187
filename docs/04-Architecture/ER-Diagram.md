@@ -2,6 +2,8 @@
 
 The public event table is defined in [base migration](../../supabase/migrations/20261103000000_create_events.sql), supplemented by [tags migration](../../supabase/migrations/20261125020000_event_tags.sql) and the attend change reported in PR #173. The personal schema comes from [accounts review SQL](../../supabase/proposals/20261124000000_accounts_personal_tables_REVIEW_ONLY.sql), reported on staging and exercised in disposable tests. Profile ID references auth.users; plans have composite user/event primary key; busy and Someday rows belong to one user; Someday's event reference is nullable. Source-only imported records may be supplied by read-only catalog decorators; foreign-key persistence for every imported ID remains an acceptance target. Group tables and Google connections are review-only for hosted deployment and excluded from this core ER.
 
+![ER: public and personal persisted schema](ER-Diagram.png)
+
 [Editable three-page drawing](Editable-Diagrams.drawio)
 
 ```mermaid

@@ -2,6 +2,8 @@
 
 MVC separates React presentation, coordination and domain validation. Ports and adapters isolate event storage, notification delivery, photo retrieval and personal storage from outside providers. SCU and club calendars decorate the public catalog; WebSocket change IDs prompt authoritative HTTP reloads. Optional Google and AI calls stay server-side. [Full historical architectural detail](../diagrams/FINAL_AS_BUILT_PORTS_ADAPTERS.md).
 
+![SideQuest architecture](Architecture-Overview.png)
+
 [Editable three-page drawing](Editable-Diagrams.drawio)
 
 ```mermaid
