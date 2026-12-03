@@ -93,4 +93,33 @@ describe('Someday text edits and permanent removal', () => {
     deliver([created])
     expect((await stale).items).toEqual([])
   })
+  it('preserves an edit saved while a stale account read is pending', async () => {
+    const store = createMemoryPersonalTables().forUser(owner)
+    const created = await store.addIdea({ title: 'Jazz', note: '', source: 'typed' })
+    const controller = createAccountSomedayController(store)
+    await controller.load()
+    let deliver!: (items: Intention[]) => void
+    store.listIdeas = () => new Promise(resolve => { deliver = resolve })
+    const stale = controller.load()
+    const edited = await controller.edit(created.id, 'Concert', 'Saturday').saved!
+    expect(edited.items[0]).toMatchObject({ title: 'Concert', note: 'Saturday' })
+    deliver([created])
+    expect((await stale).items).toEqual(edited.items)
+  })
+
+  it('ignores an older account read that settles after a newer read', async () => {
+    const store = createMemoryPersonalTables().forUser(owner)
+    const created = await store.addIdea({ title: 'Jazz', note: '', source: 'typed' })
+    const controller = createAccountSomedayController(store)
+    await controller.load()
+    const pending: ((items: Intention[]) => void)[] = []
+    store.listIdeas = () => new Promise(resolve => { pending.push(resolve) })
+    const older = controller.load()
+    const newer = controller.load()
+    const current = { ...created, title: 'Updated on another device' }
+    pending[1]([current])
+    expect((await newer).items).toEqual([current])
+    pending[0]([created])
+    expect((await older).items).toEqual([current])
+  })
 })
