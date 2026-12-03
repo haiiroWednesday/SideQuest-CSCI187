@@ -19,12 +19,12 @@ The original personas are Jordan Smith (lightweight opportunity planner, primary
 
 ## Scope and evolution
 
-The M2 slice deliberately prioritized post, find, full-fit matching and local Schedule. The final candidate adds responsive Discover and Schedule, source-backed event intake, busy-time input, map support, optional AI and calendar adapters, and owner-scoped accounts. Someday and group planning remain distinct from public events. The production-design navigation hides Someday and hosted group deployment is gated. Original ambitions such as cost, weather, registration enforcement and full group availability comparison remain deferred; see the [current requirements](02-User-Requirements.md).
+The M2 slice deliberately prioritized post, find, full-fit matching and local Schedule. The final candidate adds responsive Discover and Schedule, source-backed event intake, busy-time input, map support, optional AI and calendar adapters, and owner-scoped accounts. Someday and group planning remain distinct from public events. The production-design navigation hides Someday and hosted group deployment is gated. Original ambitions such as cost, weather, registration enforcement and full group availability comparison remain deferred; see the [current requirements](../02-User-Requirements/README.md).
 
 ## Evidence and traceability
 
 - [Original P3 requirements](https://docs.google.com/document/d/11Yq8sW1aOphznZHP-zbul2OedCbLJtxczb-ZZDD3oR8/edit)
 - [Original P4 architecture](https://docs.google.com/document/d/11MKHb3f40Yl81Rx__Mna2lRFf5ooZZUD22QEUnmpiO4/edit)
-- [Original interview research synthesis](DEEP_RESEARCH_PRODUCT_STRATEGY_2026.md)
-- [Final usability testing](05-Usability-Testing/Summary.md)
-- [Final requirements](02-User-Requirements.md) and [technical specifications](03-Specifications.md)
+- [Original interview research synthesis](../../engineering/DEEP_RESEARCH_PRODUCT_STRATEGY_2026.md)
+- [Final usability testing](../05-Usability-Testing/Summary.md)
+- [Final requirements](../02-User-Requirements/README.md) and [technical specifications](../03-Specifications/README.md)

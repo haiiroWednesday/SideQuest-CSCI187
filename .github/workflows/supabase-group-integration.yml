@@ -7,7 +7,7 @@ on:
     paths:
       - 'app/**'
       - 'supabase/**'
-      - 'docs/auth/verification-code.html'
+      - 'engineering/auth/verification-code.html'
       - '.github/workflows/supabase-group-integration.yml'
   workflow_dispatch:
 
@@ -49,7 +49,7 @@ jobs:
           cp "$GITHUB_WORKSPACE"/supabase/proposals/20261124010000_private_session_guard_REVIEW_ONLY.sql supabase/migrations/
           cp "$GITHUB_WORKSPACE"/supabase/proposals/20261127000000_calendar_busy_refresh_REVIEW_ONLY.sql supabase/migrations/
           # Exercise the same reviewed email body intended for hosted Auth.
-          cp "$GITHUB_WORKSPACE/docs/auth/verification-code.html" supabase/templates/otp.html
+          cp "$GITHUB_WORKSPACE/engineering/auth/verification-code.html" supabase/templates/otp.html
           python - <<'PY'
           import pathlib, re
           p = pathlib.Path('supabase/config.toml')

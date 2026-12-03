@@ -2,7 +2,7 @@
 // The fake microphones answer on microtasks: the review build freezes the page clock, so timers never fire.
 // A sentence becomes a list; nothing lands on the day bar until "Add"; one Undo lifts it all.
 // The calendar-file option is off the screen since Nov 27 (the reader and its unit tests stay:
-// model/icsBusy.ts, tests/icsBusy.test.ts; the old browser tests are in docs/removed/calendar-file).
+// model/icsBusy.ts, tests/icsBusy.test.ts; the old browser tests are in engineering/removed/calendar-file).
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { editBusy, noSidewaysScroll, open, shooter } from './helpers'

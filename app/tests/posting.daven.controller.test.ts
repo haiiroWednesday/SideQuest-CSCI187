@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 // Event posting controller tests. Test owner: Daven.
-// Covers the behaviors in docs/MVP_TEAM_PLAYBOOK.md §5 step 7: empty title and
+// Covers the behaviors in engineering/MVP_TEAM_PLAYBOOK.md §5 step 7: empty title and
 // host name, invalid date, end <= start, duplicate IDs, hostName surviving
 // create/read, and server failure. Also checks that the form limits match the
 // database migration.

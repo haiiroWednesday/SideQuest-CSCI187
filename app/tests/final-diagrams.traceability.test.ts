@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest'
 // the drawings in diagrams.net or reviewing the real SQL/auth implementation.
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const read = (path: string) => readFileSync(join(root, path), 'utf8')
-const crc = read('docs/diagrams/FINAL_PROJECT_CRC.drawio')
-const er = read('docs/diagrams/FINAL_PROJECT_ER.drawio')
+const crc = read('engineering/diagrams/FINAL_PROJECT_CRC.drawio')
+const er = read('engineering/diagrams/FINAL_PROJECT_ER.drawio')
 
 function diagrams(xml: string): string[] {
   return [...xml.matchAll(/<diagram\b[^>]*>[\s\S]*?<\/diagram>/g)].map(match => match[0])
@@ -57,7 +57,7 @@ describe('final CRC / ER drawing source and course evidence', () => {
     expect(crcPages[1]).toContain('GroupPlanService')
     expect(crcPages[1]).toContain('authorization')
 
-    const guide = read('docs/FINAL_PROJECT_ARCHITECTURE_TRACEABILITY.md')
+    const guide = read('engineering/FINAL_PROJECT_ARCHITECTURE_TRACEABILITY.md')
     const readme = read('README.md')
     for (const name of ['FINAL_PROJECT_CRC.drawio', 'FINAL_PROJECT_ER.drawio']) {
       expect(guide).toContain(name)
@@ -68,7 +68,7 @@ describe('final CRC / ER drawing source and course evidence', () => {
     expect(guide).toContain('Email-code sign-in and verified token gateway')
     expect(guide).toContain('feature OFF by default')
     expect(guide).toContain('NOT IMPLEMENTED')
-    expect(read('docs/diagrams/FINAL_PROJECT_ER_PREVIEW.md')).toContain('not yet deployed')
-    expect(read('docs/diagrams/FINAL_PROJECT_CRC_PREVIEW.md')).toContain('not connected yet')
+    expect(read('engineering/diagrams/FINAL_PROJECT_ER_PREVIEW.md')).toContain('not yet deployed')
+    expect(read('engineering/diagrams/FINAL_PROJECT_CRC_PREVIEW.md')).toContain('not connected yet')
   })
 })

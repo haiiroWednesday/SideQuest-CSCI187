@@ -1,6 +1,6 @@
 # SideQuest: Technical Specifications
 
-**Updated December 2, 2026.** Read the release-scope note in REQUIREMENTS.md before interpreting optional functionality. Implements [REQUIREMENTS.md](../REQUIREMENTS.md). Sections S1 to S5 started as the M2 contract and are updated where the final project changed them. Features agreed but not built are listed in [REQUIREMENTS.md, Deferred](../REQUIREMENTS.md#deferred-agreed-not-built-yet) and in S12 below. Historic walking-skeleton specifications are retained at [docs/M1_HISTORICAL_SPECIFICATIONS.md](M1_HISTORICAL_SPECIFICATIONS.md).
+**Updated December 2, 2026.** Read the release-scope note in REQUIREMENTS.md before interpreting optional functionality. Implements [REQUIREMENTS.md](../../REQUIREMENTS.md). Sections S1 to S5 started as the M2 contract and are updated where the final project changed them. Features agreed but not built are listed in [REQUIREMENTS.md, Deferred](../../REQUIREMENTS.md#deferred-agreed-not-built-yet) and in S12 below. Historic walking-skeleton specifications are retained at [engineering/M1_HISTORICAL_SPECIFICATIONS.md](../../engineering/M1_HISTORICAL_SPECIFICATIONS.md).
 
 ## Technology and runtime
 - React + TypeScript + Vite UI, Node.js **22.12+** (24 recommended).
@@ -79,11 +79,11 @@ The base migration below is historical; do not infer current hosted grants from 
 2. Second browser, same Supabase project: event posted in A appears in B; plans remain device-local and removing a plan doesn't delete public data.
 3. Boundary/negative cases: already-past posts, posted descriptions 500/501/1000 accepted and 1001 rejected, stored 2,000-character descriptions still readable and plannable, per-field posting limits N/N+1, symbol-only names rejected and Unicode names accepted, invalid times and dates, duplicate plans, 100/101 plan limit, overlapping and back-to-back events, unknown plan IDs, network timeouts and denied/corrupted storage.
 4. Architecture review: Views import only Controller APIs for domain operations; Models never import React or Views; database operations stay in Models.
-5. Verify code, current CRC/ER, README and tests against the [M2 Part 1 acceptance requirements](https://docs.google.com/document/d/1_LlAb9mtASfutgVjKdjjt7Esh7g0ab6J4FmCzREJDEU/edit), including actual shared-data behavior. See the [lecture 01–16 audit](COURSE_LECTURES_01_TO_16_COMPLIANCE_AUDIT.md).
+5. Verify code, current CRC/ER, README and tests against the [M2 Part 1 acceptance requirements](https://docs.google.com/document/d/1_LlAb9mtASfutgVjKdjjt7Esh7g0ab6J4FmCzREJDEU/edit), including actual shared-data behavior. See the [lecture 01–16 audit](../../engineering/COURSE_LECTURES_01_TO_16_COMPLIANCE_AUDIT.md).
 
 ## Current implementation diagrams and Node API
 
-**Current M2 implementation diagrams:** [CRC (.drawio)](diagrams/M2_CRC.drawio), [ER (.drawio)](diagrams/M2_STORAGE_ER.drawio), and [combined editable file](diagrams/M2_IMPLEMENTATION.drawio). [Code-to-diagram evidence](M2_IMPLEMENTATION_DIAGRAMS.md). These use the earlier P4/P5 visual conventions while representing the actual M2 Model: one `public.events` SQL table, with browser-local planned IDs outside SQL. The original P4 and P5 files remain untouched.
+**Current M2 implementation diagrams:** [CRC (.drawio)](../../engineering/diagrams/M2_CRC.drawio), [ER (.drawio)](../../engineering/diagrams/M2_STORAGE_ER.drawio), and [combined editable file](../../engineering/diagrams/M2_IMPLEMENTATION.drawio). [Code-to-diagram evidence](../../engineering/M2_IMPLEMENTATION_DIAGRAMS.md). These use the earlier P4/P5 visual conventions while representing the actual M2 Model: one `public.events` SQL table, with browser-local planned IDs outside SQL. The original P4 and P5 files remain untouched.
 
 The production Node server serves the built UI and API. GET `/api/catalog` returns only the shared-storage flag; GET `/api/events` lists upcoming records or looks up `?id=...`; POST `/api/events` accepts only the seven EventDraft fields. Public PUT/PATCH/DELETE are rejected. Read deadlines are 10 seconds. The server's upstream fetch aborts at 15 seconds. An uncertain insert is not automatically retried; users are told to check Discover before another submission.
 
@@ -126,7 +126,7 @@ Request bodies are limited to 16 KiB, browser cross-origin writes are rejected, 
 - Actual SideQuest internal walking directions need a reviewed accessible path graph, source provenance, campus entrances, route closures, measured weights, a UI map projection, and human on-campus verification. Without that evidence, show the official map/search fallback; do not invent route metrics or claim the external-integration bonus.
 
 ## S11 — Email-code accounts and gated group planning
-- `app/server/emailAuthApi.ts` and `app/server/supabaseEmailAuth.ts` request and verify passwordless email codes server-side. A successful code exchange is checked through Supabase Auth before a token/verified user ID is issued to the current browser tab. The reviewed [code-only template](auth/verification-code.html) is exercised in disposable Supabase with mandatory confirmation, six-digit codes and first-time signup. Hosted SMTP and template configuration still require authorized verification.
+- `app/server/emailAuthApi.ts` and `app/server/supabaseEmailAuth.ts` request and verify passwordless email codes server-side. A successful code exchange is checked through Supabase Auth before a token/verified user ID is issued to the current browser tab. The reviewed [code-only template](../../engineering/auth/verification-code.html) is exercised in disposable Supabase with mandatory confirmation, six-digit codes and first-time signup. Hosted SMTP and template configuration still require authorized verification.
 - `app/src/view/useGroupEmailAuth.ts` retains the access token only in tab memory, discards it at expiry and never stores refresh credentials. The `AuthenticatedApp` wrapper exposes login/navigation only when both a public build flag and server status allow it. All flags default to off.
 - `app/src/controller/groupClient.ts`, `app/server/groupApi.ts`, and `app/server/supabaseGroupAccess.ts` implement an opt-in, same-origin Bearer-authenticated group transport with strict payloads, generic errors, caller verification, stale revision rejection and If-note redaction for pending invitees and outsiders; accepted members and the organizer see optional If notes. An arbitrary plan link or submitted account ID grants no authority.
 - `app/src/view/GroupPlanningView.tsx` and `GroupPlanPanel.tsx` contain the corresponding list/create/response/revocation/confirmation interface. Invitations use the authenticated group gateway; consent and outsider-denial are tested in the disposable stack. Do not treat a fixture account as proof of hosted membership.
@@ -138,7 +138,7 @@ Request bodies are limited to 16 KiB, browser cross-origin writes are rejected, 
 - **"Also showing" (being explored):** an opened ticket may list other showings only when both events carry the same production-specific source page. Shared titles, venues and general calendar or listing URLs never link events.
 - **Cancelled showings:** `server/scuCalendar.ts` skips rows with `is_canceled`. Keeping them with a status needs a reviewed column on `public.events`.
 - **No published end time:** a valid same-day computational end is required; for eligible imports only, endAssumed marks the two-hour estimate. See S7. A verified-versus-estimated fit explanation remains outstanding.
-- The full list, with dates and reasons, is in [REQUIREMENTS.md](../REQUIREMENTS.md#deferred-agreed-not-built-yet).
+- The full list, with dates and reasons, is in [REQUIREMENTS.md](../../REQUIREMENTS.md#deferred-agreed-not-built-yet).
 
 ### Retired posting-policy workflow (November 28, 2026)
 

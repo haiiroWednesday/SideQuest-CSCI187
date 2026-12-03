@@ -139,7 +139,7 @@ for (const s of SCREENS) for (const width of [390, 1280]) {
   })
 }
 
-// House style for interface words: short, concrete, no filler (see docs/UX_CHECKS.md).
+// House style for interface words: short, concrete, no filler (see engineering/UX_CHECKS.md).
 const FILLER = [/\be\.g\./i, /\bplease\b/i, /successfully/i, /\bsimply\b/i, /\bjust\b/i, /Nothing [a-z ]+ yet\./i, /\bStart with\b/i, /\bClick here\b/i, /\bTap to\b/i, /[a-z]{3,} [a-z]+!$/]
 for (const s of SCREENS) {
   test(`words: ${s.name} has no filler`, async ({ page }) => {

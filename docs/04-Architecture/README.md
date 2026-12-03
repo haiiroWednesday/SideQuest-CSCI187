@@ -1,12 +1,25 @@
 # 04 | Architecture
 
-The submission diagrams describe the release candidate code and evidenced database contracts, with hosted activation distinguished from tested capabilities. The original [November 30 architecture](../diagrams/FINAL_AS_BUILT_PORTS_ADAPTERS.md) is historical staging evidence; [PR #173](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/173) records the later verified-posting configuration.
+The diagrams describe the release candidate code and evidenced database contracts. Hosted activation and disposable-stack testing are distinguished; review-only group and Google connection tables are excluded from the deployed schema claim.
 
-- [Architecture overview](Architecture-Overview.md) ([PNG](Architecture-Overview.png))
-- [CRC responsibilities and collaborators](CRC-Diagram.md) ([PNG](CRC-Diagram.png))
-- [ER storage contract](ER-Diagram.md) ([PNG](ER-Diagram.png))
-- [Editable diagrams](Editable-Diagrams.drawio)
+## Architecture overview
 
-The diagram source revision for this update is 5c7a0a6. Review-only group and Google SQL are not asserted as hosted tables. The older diagrams under ../diagrams remain historical, not the final submission schema.
+![Architecture overview](Architecture-Overview.png)
 
-The PNG previews use the same editable drawing's nodes and relationships. Numbered relationship keys preserve their meaning; routing may differ from diagrams.net's automatic layout.
+MVC separates presentation, coordination and domain rules. Ports and adapters isolate the catalog, event feeds, notifications and personal storage. The server checks authorization; WebSockets announce public changes and clients refetch authoritative data. [Detailed architecture explanation](../../engineering/diagrams/submission/Architecture-Overview.md).
+
+## CRC diagram
+
+![CRC diagram](CRC-Diagram.png)
+
+CRC roles map to TypeScript modules, functions and interfaces. [Responsibilities and collaborators](../../engineering/diagrams/submission/CRC-Diagram.md).
+
+## ER diagram
+
+![ER diagram](ER-Diagram.png)
+
+Public event storage and the tested personal account schema are represented; see [schema evidence and limitations](../../engineering/diagrams/submission/ER-Diagram.md).
+
+## Editable source
+
+[Editable three-page diagrams.net drawing](Editable-Diagrams.drawio) contains the same nodes and relationships as the PNG previews. The original source revision was 5c7a0a6. [Historical architecture](../../engineering/diagrams/FINAL_AS_BUILT_PORTS_ADAPTERS.md) and [PR #173](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/173) provide deployment context.

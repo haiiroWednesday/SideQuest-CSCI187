@@ -31,14 +31,14 @@ The hosted staging service was documented in [release PR #131](https://github.co
 
 | Section | Document |
 | --- | --- |
-| 01 Proposal and interviews | [Proposal and interview summary](docs/01-Proposal-and-Interviews.md) |
-| 02 User requirements | [Current requirements](docs/02-User-Requirements.md) |
-| 03 Specifications | [Technical specifications](docs/03-Specifications.md) |
+| 01 Proposal and interviews | [Proposal and interview summary](docs/01-Proposal-and-Interviews/README.md) |
+| 02 User requirements | [Current requirements](docs/02-User-Requirements/README.md) |
+| 03 Specifications | [Technical specifications](docs/03-Specifications/README.md) |
 | 04 Architecture | [Architecture, CRC and ER](docs/04-Architecture/README.md) |
 | 05 Usability testing | [Summary, questions and evidence status](docs/05-Usability-Testing/Summary.md) |
-| 06 Demo video | [Video and recording checklist](docs/06-Demo-Video.md) |
+| 06 Demo video | [Video and recording checklist](docs/06-Demo-Video/README.md) |
 
-The numbered requirements and specifications mirror the root compatibility documents; update both together. Historical engineering documents remain available below. Missing evidence is explicitly identified rather than presented as completed.
+The [final submission folder](docs/) contains six numbered deliverable folders. All supporting development records and historical documents are in [engineering/](engineering/README.md). The numbered requirements and specifications mirror the root compatibility documents; update both together. Missing evidence is explicitly identified rather than presented as completed.
 
 ## Engineering references
 
@@ -46,17 +46,17 @@ The numbered requirements and specifications mirror the root compatibility docum
 | --- | --- |
 | User requirements | [Requirements](REQUIREMENTS.md) |
 | Technical specifications | [Specifications](SPECIFICATIONS.md) |
-| System architecture | [Current architecture](docs/04-Architecture/Architecture-Overview.md) · [Editable diagrams](docs/04-Architecture/Editable-Diagrams.drawio) |
-| ER diagram | [Current ER](docs/04-Architecture/ER-Diagram.md) · [PNG](docs/04-Architecture/ER-Diagram.png) |
-| CRC reference | [Current CRC](docs/04-Architecture/CRC-Diagram.md) · [PNG](docs/04-Architecture/CRC-Diagram.png) |
-| Testing | [Testing and traceability](docs/TESTING_STANDARDS_AND_TRACEABILITY.md) · [GitHub Actions](https://github.com/haiiroWednesday/SideQuest-CSCI187/actions) |
+| System architecture | [Current architecture](docs/04-Architecture/README.md) · [Editable diagrams](docs/04-Architecture/Editable-Diagrams.drawio) |
+| ER diagram | [Current ER](docs/04-Architecture/ER-Diagram.png) · [PNG](docs/04-Architecture/ER-Diagram.png) |
+| CRC reference | [Current CRC](docs/04-Architecture/CRC-Diagram.png) · [PNG](docs/04-Architecture/CRC-Diagram.png) |
+| Testing | [Testing and traceability](engineering/TESTING_STANDARDS_AND_TRACEABILITY.md) · [GitHub Actions](https://github.com/haiiroWednesday/SideQuest-CSCI187/actions) |
 | Usability | [Combined three-session findings](docs/05-Usability-Testing/Summary.md) |
-| Final rubric and extra credit | [Release acceptance ledger](docs/FINAL_RUBRIC_ACCEPTANCE_2026-12-02.md) |
-| Developer setup | [Application README](app/README.md) · [Supabase setup](docs/SUPABASE_LOCAL_SETUP.md) |
+| Final rubric and extra credit | [Release acceptance ledger](engineering/FINAL_RUBRIC_ACCEPTANCE_2026-12-02.md) |
+| Developer setup | [Application README](app/README.md) · [Supabase setup](engineering/SUPABASE_LOCAL_SETUP.md) |
 
-Historical editable drawings: [milestone CRC](docs/diagrams/FINAL_PROJECT_CRC.drawio) and [milestone ER](docs/diagrams/FINAL_PROJECT_ER.drawio). Use the numbered submission diagrams for the current candidate.
+Historical editable drawings: [milestone CRC](engineering/diagrams/FINAL_PROJECT_CRC.drawio) and [milestone ER](engineering/diagrams/FINAL_PROJECT_ER.drawio). Use the numbered submission diagrams for the current candidate.
 
-The older milestone diagrams and release plans are retained under [docs/](docs/) for historical reference. Draft diagrams and review-only SQL should not be interpreted as deployed functionality.
+The older milestone diagrams and release plans are retained under [engineering/](engineering/README.md) for historical reference. Draft diagrams and review-only SQL should not be interpreted as deployed functionality.
 
 ## For developers
 

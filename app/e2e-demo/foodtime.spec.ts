@@ -48,7 +48,7 @@ for (const width of [390, 1280]) {
     await noSidewaysScroll(page)
   })
 
-  // "One pick per free stretch" left with the card it tested (Nov 27). The old test is in docs/removed/stretch-advice.
+  // "One pick per free stretch" left with the card it tested (Nov 27). The old test is in engineering/removed/stretch-advice.
 
   test(`leave-by notes on fitting cards, with a plain warning when you'd be late (${width}px)`, async ({ page }) => {
     await open(page, 'discover/when', width)

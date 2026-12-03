@@ -26,4 +26,4 @@ Source: [SideQuest team usability-testing guide](https://docs.google.com/documen
 3. "What happened that you did not expect?"
 4. "What would you change?"
 
-Report independent (I), partial/assisted (P), not completed (N), technical block (B) or not tested (NT) from actual observations. See [summary](Summary.md) and [individual notes](Interview-Notes.md).
+Report independent (I), partial/assisted (P), not completed (N), technical block (B) or not tested (NT) from actual observations. See [summary](Summary.md) and [individual notes](../../engineering/usability/Interview-Notes.md).

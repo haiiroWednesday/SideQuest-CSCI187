@@ -1,6 +1,6 @@
 # SideQuest: User Requirements (final project)
 
-**Updated December 2, 2026.** Final submission candidate; see the release scope below. This replaces the M2 MVP contract of November 4. The M2 version is kept in Git history, and the M1 requirements stay in [docs/M1_HISTORICAL_REQUIREMENTS.md](M1_HISTORICAL_REQUIREMENTS.md). Anything the team agreed on but has not built is listed under **Deferred**, with the reason. Nothing agreed has been dropped without a note there.
+**Updated December 2, 2026.** Final submission candidate; see the release scope below. This replaces the M2 MVP contract of November 4. The M2 version is kept in Git history, and the M1 requirements stay in [engineering/M1_HISTORICAL_REQUIREMENTS.md](../../engineering/M1_HISTORICAL_REQUIREMENTS.md). Anything the team agreed on but has not built is listed under **Deferred**, with the reason. Nothing agreed has been dropped without a note there.
 
 ## Release scope
 The core release is Discover, availability matching, My Schedule, map, and event posting. The hosted staging record in [PR #173](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/173) reports verified SCU posting enabled. Accounts depend on hosted email delivery. Someday is implemented but intentionally hidden from the main production-design navigation; private groups and shared owner editing/deletion require approved deployment and are not claimed as shipped. Optional external services depend on configuration. Tests against isolated infrastructure do not certify the hosted service.
@@ -87,4 +87,4 @@ These were agreed or decided earlier. They stay requirements for later work.
 
 ## Supporting documents
 
-See the [technical specifications](../SPECIFICATIONS.md), the [README](../README.md) and the [final architecture review](FABLE_WHOLE_PRODUCT_ARCHITECTURE_REVIEW_2026-11-09.md).
+See the [technical specifications](../../SPECIFICATIONS.md), the [README](../../README.md) and the [final architecture review](../../engineering/FABLE_WHOLE_PRODUCT_ARCHITECTURE_REVIEW_2026-11-09.md).
