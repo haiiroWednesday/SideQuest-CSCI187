@@ -46,18 +46,17 @@ test('Google consent preserves the signed-in tab and refreshes its busy times', 
     await page.getByRole('button', { name: 'Bring in a week of busy time' }).click()
   }
   await open()
-  await page.getByRole('button', { name: 'Connect Google', exact: true }).click()
   const consent = context.waitForEvent('page')
-  await page.getByRole('link', { name: 'Continue to Google (new tab)' }).click()
+  await page.getByRole('link', { name: 'Connect Google Calendar' }).click()
   const callback = await consent
   await expect(callback.getByRole('heading', { name: 'Return to SideQuest' })).toBeVisible()
   expect(await callback.evaluate(() => window.opener === null)).toBe(true)
   await callback.close()
-  await page.getByRole('button', { name: 'Check Google connection' }).click()
-  for (let n = 0; n < 2; n++) {
-    await page.getByRole('button', { name: 'Bring in this week' }).click()
-    await expect(page.getByText('Brought in 1 busy time.')).toBeVisible()
-  }
+  // Back in the SideQuest tab: it checks with the server by itself and brings the week in once.
+  await page.bringToFront()
+  await expect(page.getByText('Brought in 1 busy time.')).toBeVisible({ timeout: 10_000 })
+  await page.getByRole('button', { name: 'Bring in this week' }).click()
+  await expect(page.getByText('Brought in 1 busy time.')).toBeVisible()
   expect(imports).toBe(2)
   await expect(page.getByRole('list', { name: 'Imported Google busy times' }).getByRole('listitem')).toHaveCount(1)
   await expect(page.getByText('09:47–10:52', { exact: false }).first()).toBeVisible()

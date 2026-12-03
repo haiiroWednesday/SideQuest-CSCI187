@@ -4,7 +4,7 @@
 // Typing a time, the list of busy times and Bring in a week sit under "Edit busy times" for keyboards.
 // The controller owns the five-minute math; this view reports cells.
 import { BringInBusy } from './BringInBusy'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { MarkMode, MarkModel, MarkRun, MarkWindow, When } from '../controller/freeMarks'
 import { WeekBusy } from './WeekBusy'
 import { TimePick } from './Pickers'
@@ -41,6 +41,10 @@ export function FreeMarker({ model, fitText, onDate, onAddBusy, onUnbusy, onResh
   const [until, setUntil] = useState('')
   const [typedError, setTypedError] = useState(false)
   const [editing, setEditing] = useState(false)
+  // Dec 3: Account or the welcome sheet asking for Google opens the editor too, or Bring in busy time (which
+  // holds the Google panel) would open inside a closed section and nothing would show.
+  const canImport = Boolean(googleImport)
+  useEffect(() => { if (googleAsk && canImport) setEditing(true) }, [googleAsk, canImport])
   const openEditor = () => {
     setEditing(true)
     // After the panel renders: bring it into view and put the keyboard on its first control.

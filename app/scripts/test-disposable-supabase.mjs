@@ -137,9 +137,12 @@ async function signIn(identity, designed) {
   check(response.status() === 200, 'Real OTP verification failed.')
   const session = await response.json()
   check(session.userId === identity.id && typeof session.accessToken === 'string', 'Auth returned the wrong identity.')
-  // Accounts-enabled login lands on My Schedule, not Groups.
+  // Accounts-enabled login lands on Discover (Dec 3), not Groups. The first-visit sheet may ask there.
   // Exercise the real navigation before asserting the browser's authenticated group request.
-  await page.waitForURL(/#schedule$/)
+  await page.waitForURL(/#discover$/)
+  const setup = page.getByRole('dialog', { name: 'When are you busy?' })
+  // The sheet waits for events to load, so give it a moment to appear before going on.
+  if (await setup.waitFor({ timeout: 8000 }).then(() => true, () => false)) await setup.getByRole('button', { name: 'Not now', exact: true }).click()
   const [req] = await Promise.all([
     page.waitForRequest(r => new URL(r.url()).pathname === '/api/groups' && r.method() === 'GET'),
     page.getByRole('navigation', { name: 'SideQuest primary' }).getByRole('link', { name: 'Groups', exact: true }).click(),

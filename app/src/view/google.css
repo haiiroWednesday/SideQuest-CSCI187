@@ -36,3 +36,22 @@
 .sq-google-plain { margin: 0; font: 500 16px/1.4 var(--font-sans); color: #4a3c36; }
 .sq-google-after { margin: 0; font: 500 14px/1.35 var(--font-sans); color: #6a5c55; }
 .sq-google-read .sq-setup-google:disabled { filter: saturate(.4); cursor: progress; }
+
+/* Dec 3: the signed-in panel wears the guest panel's look. One blue brush button, plain text actions, no boxes. */
+.sq-google-read .sq-setup-google { max-width: 420px; }
+.sq-google a.sq-setup-google, .sq-google a.sq-setup-google:visited { color: #fff; text-decoration: none; }
+.sq-google .sq-setup-google:disabled { filter: saturate(.35); cursor: progress; }
+.sq-google-read .sq-google-check { min-height: 44px; font: 600 15px/1.3 var(--font-sans); }
+.sq-google-read .sq-google-row { margin: 0; gap: 4px 18px; }
+.sq-google-read .sq-text-button { margin-left: 0; }
+.sq-google-read .sq-google-cancel::after, .sq-google-read .sq-google-leave::after { content: none; }
+.sq-google-wait { display: grid; gap: 8px; }
+.sq-google-dot { display: inline-block; width: 9px; height: 9px; margin-right: 9px; border-radius: 50%; background: #4285f4;
+  vertical-align: 1px; animation: sq-google-pulse 1.4s ease-in-out infinite; }
+@keyframes sq-google-pulse { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .sq-google-dot { animation: none; } }
+.sq-google-on { display: flex; align-items: center; gap: 10px; }
+.sq-google-tick { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #4285f4;
+  color: #fff; font: 800 15px/1 var(--font-sans); flex: none; }
+.sq-google-confirm { display: grid; gap: 6px; }
+.sq-google-leave-go { min-height: 46px; padding: 10px 22px; }
