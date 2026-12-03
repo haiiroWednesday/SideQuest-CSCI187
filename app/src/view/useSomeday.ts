@@ -51,6 +51,25 @@ export function useSomeday(store?: PersonalStorePort | null) {
   }
   return {
     ...state, refresh, add, addLinked,
+    edit: async (id: string, title: string, note: string): Promise<boolean> => {
+      if (!account) {
+        const next = local.edit(id, title, note)
+        setState(next)
+        return next.error === null
+      }
+      const next = account.edit(id, title, note)
+      setState(next.now)
+      const result = next.saved ? await next.saved : next.now
+      if (live.current !== account) return false
+      setState(result)
+      return result.error === null
+    },
+    remove: async (id: string): Promise<boolean> => {
+      const result = account ? await account.remove(id) : local.remove(id)
+      if (live.current !== account) return false
+      setState(result)
+      return result.error === null
+    },
     link: (id: string, eventId: string | null) => { if (account) step(account.link(id, eventId)); else setState(local.link(id, eventId)) },
     setStatus: (id: string, status: IntentionStatus) => { if (account) step(account.setStatus(id, status)); else setState(local.setStatus(id, status)) },
     recover: () => {
