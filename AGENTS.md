@@ -4,20 +4,20 @@
 
 ## Source of truth
 
-- **[MVP playbook](docs/MVP_TEAM_PLAYBOOK.md)** — authoritative **M2 code contract**, architecture diagrams and tests, plus the separately identified [current P5 coursework ER](docs/MVP_TEAM_PLAYBOOK.md#p5-coursework-er-diagram--current-drawio-and-mermaid), classroom sketch and original Google Docs.
+- **[MVP playbook](engineering/MVP_TEAM_PLAYBOOK.md)** — authoritative **M2 code contract**, architecture diagrams and tests, plus the separately identified [current P5 coursework ER](engineering/MVP_TEAM_PLAYBOOK.md#p5-coursework-er-diagram--current-drawio-and-mermaid), classroom sketch and original Google Docs.
 - **[Team setup + coding agents](TEAM_SETUP_GUIDE.md)** — Git, VS Code, OpenCode/Cursor/Claude Code/Codex/Cline options, optional specialist agents, safe PR reviews.
-- **[Product research and roadmap](docs/DEEP_RESEARCH_PRODUCT_STRATEGY_2026.md)** — raw interviews, comparison research, validated extra-credit rubric, **future-only** features. Do not expand M2 automatically.
+- **[Product research and roadmap](engineering/DEEP_RESEARCH_PRODUCT_STRATEGY_2026.md)** — raw interviews, comparison research, validated extra-credit rubric, **future-only** features. Do not expand M2 automatically.
 
 - [P4 architecture Google Doc](https://docs.google.com/document/d/11MKHb3f40Yl81Rx__Mna2lRFf5ooZZUD22QEUnmpiO4/edit): Event, EventCatalog, Schedule, MVC responsibilities.
 - [Current editable P5 ER draw.io](https://drive.google.com/file/d/1gzbESV0y6hdACNoPJeH3hnO1zxFQ54Lv/view): USER, EVENT, AVAILABILITY_WINDOW and PLANS TO ATTEND for **P5 coursework**. This is **not** the M2 implementation schema, even though it is the selected P5 drawing.
 - [README](README.md) and [TEAM_SETUP_GUIDE](TEAM_SETUP_GUIDE.md): how to run and test the actual app.
-- [Current M2 requirements](REQUIREMENTS.md) and [M2 specifications](SPECIFICATIONS.md) are authoritative for implemented features; archived M1 documents under `docs/M1_HISTORICAL_*.md` are assignment history.
-- [Lecture 01–16 compliance audit](docs/COURSE_LECTURES_01_TO_16_COMPLIANCE_AUDIT.md) maps course lectures to actual code, defects and remaining release checks.
+- [Current M2 requirements](REQUIREMENTS.md) and [M2 specifications](SPECIFICATIONS.md) are authoritative for implemented features; archived M1 documents under `engineering/M1_HISTORICAL_*.md` are assignment history.
+- [Lecture 01–16 compliance audit](engineering/COURSE_LECTURES_01_TO_16_COMPLIANCE_AUDIT.md) maps course lectures to actual code, defects and remaining release checks.
 
 ## M1 feedback integration notice
 
 - Earlier M1 code PRs #10 and #11 were closed unmerged and superseded by [PR #12](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/12), **merged into `master`** as commit `6e461fd`. Final PR-head CI passed **59 Vitest tests**, a Chromium smoke test, and the TypeScript/Vite build.
-- Read [M1 post-feedback QA](docs/M1_POST_FEEDBACK_QA.md) for the verified branch/CI and lecture-alignment checklist. M1 post-feedback changes are now on `master`. Do not expand the agreed M2 scope automatically.
+- Read [M1 post-feedback QA](engineering/M1_POST_FEEDBACK_QA.md) for the verified branch/CI and lecture-alignment checklist. M1 post-feedback changes are now on `master`. Do not expand the agreed M2 scope automatically.
 
 ## Agreed MVP scope
 
@@ -64,11 +64,11 @@ Follow the [shared coding conventions](TEAM_SETUP_GUIDE.md#shared-coding-convent
 
 **Default:** If a prompt conflicts with the agreed implementation contract or another teammate's file ownership, stop and explain the conflict. Do not invent features.
 
-**The P4 diagram is accepted.** Keep it unchanged. Current M2 source diagrams are [CRC](docs/diagrams/M2_CRC.drawio) and [ER](docs/diagrams/M2_STORAGE_ER.drawio), with a [combined file](docs/diagrams/M2_IMPLEMENTATION.drawio). Use the current [README](README.md), [specifications](SPECIFICATIONS.md) and [M2 verification](docs/M2_INTEGRATION_VERIFICATION.md), not historical M1 walkthroughs. Do not reuse a local server when running Playwright: browser tests POST events and a developer server may have real Supabase credentials.
+**The P4 diagram is accepted.** Keep it unchanged. Current M2 source diagrams are [CRC](engineering/diagrams/M2_CRC.drawio) and [ER](engineering/diagrams/M2_STORAGE_ER.drawio), with a [combined file](engineering/diagrams/M2_IMPLEMENTATION.drawio). Use the current [README](README.md), [specifications](SPECIFICATIONS.md) and [M2 verification](engineering/M2_INTEGRATION_VERIFICATION.md), not historical M1 walkthroughs. Do not reuse a local server when running Playwright: browser tests POST events and a developer server may have real Supabase credentials.
 
 ## Approved designs: do not regress them
 
-Cynthia owns the UI design. Every look she has approved is listed in [DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md) and pinned by the screenshot tests in `app/e2e-demo/visual-baselines.spec.ts`.
+Cynthia owns the UI design. Every look she has approved is listed in [DESIGN_DECISIONS.md](engineering/DESIGN_DECISIONS.md) and pinned by the screenshot tests in `app/e2e-demo/visual-baselines.spec.ts`.
 
 1. Read DESIGN_DECISIONS.md before any UI change.
 2. If a change alters an approved screen or card, show her before and after at 390 px and 1280 px and wait for her yes. Only then run `npx playwright test -c playwright.demo.config.ts e2e-demo/visual-baselines.spec.ts --update-snapshots` and add a dated line to DESIGN_DECISIONS.md.
@@ -79,6 +79,6 @@ Cynthia owns the UI design. Every look she has approved is listed in [DESIGN_DEC
 
 While the UI is still being finalized, two pages must follow every UI or feature change:
 
-1. **"SideQuest flow and demo"** (Claude artifact `59086d8a-926e-4464-aefd-9b324dcd8db1`, source in `docs/flow-demo/`). Each flow has one real screenshot per step, the repeats still to decide (C1, C2, …), and the Dec 2 demo order. After a UI change: rebuild the review build, retake the screenshots (`docs/flow-demo/update.sh` shows the steps), edit the flows and repeats at the bottom of `index.html` if a step was added, moved or cut, then republish. It is the demo script, so a screen missing here is a screen forgotten in the demo. Cynthia's picks, notes and Q&A facts on that page save by themselves into the page's own store: read them with `db_get` at `review/answers` on that artifact before asking her anything it already answers. The keys in `data.js` (C1…, w1…, the open-item keys) are saved with her answers, so never renumber or reuse one.
+1. **"SideQuest flow and demo"** (Claude artifact `59086d8a-926e-4464-aefd-9b324dcd8db1`, source in `engineering/flow-demo/`). Each flow has one real screenshot per step, the repeats still to decide (C1, C2, …), and the Dec 2 demo order. After a UI change: rebuild the review build, retake the screenshots (`engineering/flow-demo/update.sh` shows the steps), edit the flows and repeats at the bottom of `index.html` if a step was added, moved or cut, then republish. It is the demo script, so a screen missing here is a screen forgotten in the demo. Cynthia's picks, notes and Q&A facts on that page save by themselves into the page's own store: read them with `db_get` at `review/answers` on that artifact before asking her anything it already answers. The keys in `data.js` (C1…, w1…, the open-item keys) are saved with her answers, so never renumber or reuse one.
 2. **"SideQuest extra credit: five points, no shortcuts"** (artifact `5fb5c7be-5fed-400a-8c0d-20b3fbeed49d`). Check each item's status and wording (test counts, where Google time shows, what is built, tested or proven live). Never raise a status without the test or live proof behind it.
 3. The whole app is meant to be autism and ADHD friendly: one job per screen, little to read, pictures over words. New work is checked against the repeats list before it is added.

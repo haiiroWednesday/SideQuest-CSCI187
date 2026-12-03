@@ -1,8 +1,8 @@
 # SideQuest Code Walkthrough (historical M1 teaching example)
 
-> **Historical guide, not the current M2 implementation.** This document preserves the former M1 browser-only example. The actual M2 release **does implement** a shared EventCatalog adapter, Discover/full-fit search, and a device-local My Schedule. For current implementation and grading, start with the [root README](README.md), [technical specifications](SPECIFICATIONS.md), [M2 diagrams/code map](docs/M2_IMPLEMENTATION_DIAGRAMS.md), and [integration verification](docs/M2_INTEGRATION_VERIFICATION.md). Historical UI examples are preserved under `app/tests/fixtures/`; they are not used by the live application.
+> **Historical guide, not the current M2 implementation.** This document preserves the former M1 browser-only example. The actual M2 release **does implement** a shared EventCatalog adapter, Discover/full-fit search, and a device-local My Schedule. For current implementation and grading, start with the [root README](README.md), [technical specifications](SPECIFICATIONS.md), [M2 diagrams/code map](engineering/M2_IMPLEMENTATION_DIAGRAMS.md), and [integration verification](engineering/M2_INTEGRATION_VERIFICATION.md). Historical UI examples are preserved under `app/tests/fixtures/`; they are not used by the live application.
 
-> **Quick reading path:** Run the app, read the four-file map, follow the event-creation example, then visit the storage and testing sections. Keep this guide open beside VS Code. For M2 architecture and agreed scope, use [the MVP team playbook](docs/MVP_TEAM_PLAYBOOK.md).
+> **Quick reading path:** Run the app, read the four-file map, follow the event-creation example, then visit the storage and testing sections. Keep this guide open beside VS Code. For M2 architecture and agreed scope, use [the MVP team playbook](engineering/MVP_TEAM_PLAYBOOK.md).
 
 ## 1. Run SideQuest
 
@@ -285,7 +285,7 @@ Prefer a short note above a difficult function or a surprising decision. Avoid c
 
 ### Before you move to M2
 
-Read [`docs/MVP_TEAM_PLAYBOOK.md`](docs/MVP_TEAM_PLAYBOOK.md) for the **agreed M2 requirements**. The M1 walking skeleton used browser-local events. The M2 application adds a shared EventCatalog path and device-local Schedule, with browser-only catalog fallback when the server is not configured. Review the current requirements and implementation before assuming a planned feature is available.
+Read [`engineering/MVP_TEAM_PLAYBOOK.md`](engineering/MVP_TEAM_PLAYBOOK.md) for the **agreed M2 requirements**. The M1 walking skeleton used browser-local events. The M2 application adds a shared EventCatalog path and device-local Schedule, with browser-only catalog fallback when the server is not configured. Review the current requirements and implementation before assuming a planned feature is available.
 
 ---
 

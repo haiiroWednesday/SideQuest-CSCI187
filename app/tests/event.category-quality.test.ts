@@ -112,7 +112,7 @@ const sampleFloors = [
 
 describe('source-linked category quality floors', () => {
   it.each(sampleFloors)('preserves aggregate quality on $file', floor => {
-    const { records } = JSON.parse(readFileSync(new URL('../../docs/evidence/' + floor.file, import.meta.url), 'utf8')) as {
+    const { records } = JSON.parse(readFileSync(new URL('../../engineering/evidence/' + floor.file, import.meta.url), 'utf8')) as {
       records: { title: string; hostName: string; location: string; description: string; acceptable: EventCategory[] }[]
     }
     expect(records).toHaveLength(floor.n)
@@ -130,7 +130,7 @@ describe('source-linked category quality floors', () => {
 // Reference: 214/219 acceptable, 1 misleading, 4 missed.
 // Keep bounded aggregate CI tolerances; report all regressions during review.
 it('preserves combined source-linked benchmark quality', () => {
-  const records = sampleFloors.flatMap(floor => (JSON.parse(readFileSync(new URL('../../docs/evidence/' + floor.file, import.meta.url), 'utf8')) as { records: { title: string; hostName: string; location: string; description: string; acceptable: EventCategory[] }[] }).records)
+  const records = sampleFloors.flatMap(floor => (JSON.parse(readFileSync(new URL('../../engineering/evidence/' + floor.file, import.meta.url), 'utf8')) as { records: { title: string; hostName: string; location: string; description: string; acceptable: EventCategory[] }[] }).records)
   const results = records.map(row => ({ row, predicted: suggestedEventCategory(row) }))
   expect(results.filter(({ row, predicted }) => row.acceptable.includes(predicted)).length).toBeGreaterThanOrEqual(211)
   expect(results.filter(({ row, predicted }) => predicted !== 'other' && !row.acceptable.includes(predicted)).length).toBeLessThanOrEqual(3)

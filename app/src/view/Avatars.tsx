@@ -12,7 +12,7 @@ import roseLoop from './assets/hummingbird/hummingbird-rose-loop.webp'
 import greenLoop from './assets/hummingbird/hummingbird-green-loop.webp'
 import lilacLoop from './assets/hummingbird/hummingbird-lilac-loop.webp'
 
-/** Cyn's hummingbird kit (docs/design-assets/hummingbird): a still of the hover pose, and its 4-second loop. */
+/** Cyn's hummingbird kit (engineering/design-assets/hummingbird): a still of the hover pose, and its 4-second loop. */
 const BIRDS = {
   'hum-gold': { still: goldStill, loop: goldLoop },
   'hum-rose': { still: roseStill, loop: roseLoop },

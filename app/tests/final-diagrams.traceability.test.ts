@@ -3,72 +3,60 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-// Diagram validation is a source-integrity check, not a substitute for opening
-// the drawings in diagrams.net or reviewing the real SQL/auth implementation.
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const read = (path: string) => readFileSync(join(root, path), 'utf8')
-const crc = read('docs/diagrams/FINAL_PROJECT_CRC.drawio')
-const er = read('docs/diagrams/FINAL_PROJECT_ER.drawio')
+const folder = 'docs/04-Architecture'
+const source = read(folder + '/Editable-Diagrams.drawio')
+const pages = [...source.matchAll(/<diagram\b[^>]*>[\s\S]*?<\/diagram>/g)].map(match => match[0])
 
-function diagrams(xml: string): string[] {
-  return [...xml.matchAll(/<diagram\b[^>]*>[\s\S]*?<\/diagram>/g)].map(match => match[0])
-}
-
-describe('final CRC / ER drawing source and course evidence', () => {
-  it('keeps two separately editable pages in both diagrams.net files', () => {
-    for (const source of [crc, er]) {
-      expect(source.startsWith('<?xml')).toBe(true)
-      expect(source).toMatch(/<mxfile\b[^>]*pages="2"/)
-      const pages = diagrams(source)
-      expect(pages).toHaveLength(2)
-      expect(source).not.toContain('&amp;lt;br/')
-      expect(source).not.toContain('&amp;#xa;')
-      for (const page of pages) {
-        expect(page).toContain('<mxGraphModel')
-        expect(page).toContain('<mxGeometry')
-        const ids = [...page.matchAll(/<mxCell\b[^>]*\bid="([^"]+)"/g)].map(match => match[1])
-        expect(ids.length).toBeGreaterThanOrEqual(10)
-        expect(new Set(ids).size).toBe(ids.length)
-        const names = new Set(ids)
-        const refs = [...page.matchAll(/\b(?:source|target)="([^"]+)"/g)].map(match => match[1])
-        for (const id of refs) expect(names.has(id), `missing shape for edge endpoint ${id}`).toBe(true)
+describe('canonical final submission diagram evidence', () => {
+  it('keeps three separately editable drawings with valid edge endpoints', () => {
+    expect(pages).toHaveLength(3)
+    for (const [index, name] of ['Architecture-Overview', 'CRC-Diagram', 'ER-Diagram'].entries()) {
+      const pageName = ['Architecture', 'CRC', 'ER'][index]
+      const page = pages[index]
+      expect(page).toContain('name="' + pageName + '"')
+      expect(page).toContain('<mxGraphModel')
+      expect(page).toContain('<mxGeometry')
+      expect(page).not.toContain('&amp;lt;br/')
+      expect(page).not.toContain('&amp;#xa;')
+      const ids = [...page.matchAll(/<mxCell\b[^>]*\bid="([^"]+)"/g)].map(match => match[1])
+      expect(ids.length).toBeGreaterThanOrEqual(10)
+      expect(new Set(ids).size).toBe(ids.length)
+      const names = new Set(ids)
+      for (const match of page.matchAll(/\b(?:source|target)="([^"]+)"/g)) {
+        expect(names.has(match[1]), 'missing shape for edge endpoint ' + match[1]).toBe(true)
       }
+      const png = readFileSync(join(root, folder, name + '.png'))
+      expect([...png.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10])
     }
   })
 
-  it('does not claim deployed SQL for local Someday or account-related group plans', () => {
-    const erPages = diagrams(er)
-    expect(erPages[0]).toContain('public.events')
-    expect(erPages[0]).toContain('NOT SQL')
-    expect(erPages[0]).toContain('localStorage')
-    expect(erPages[1]).toContain('PROPOSED')
-    expect(erPages[1]).toContain('group_participants')
-    expect(erPages[1]).toContain('auth.users')
-    const migration = read('supabase/migrations/20261103000000_create_events.sql')
-    expect(migration).toContain('create table public.events')
-    expect(migration).not.toContain('create table public.group_plans')
-    expect(migration).not.toContain('create table public.group_participants')
+  it('excludes inactive group classes and tables from the submitted CRC and ER', () => {
+    for (const page of pages.slice(1)) {
+      expect(page).not.toMatch(/GroupPlanService|GroupPlanningView|group_plans|group_participants/i)
+    }
+    const migrations = read('supabase/migrations/20261103000000_create_events.sql')
+    expect(migrations).toContain('create table public.events')
+    expect(migrations).not.toContain('create table public.group_plans')
+    expect(migrations).not.toContain('create table public.group_participants')
+    const groupProposal = read('supabase/proposals/20261120000000_group_plan_storage_REVIEW_ONLY.sql')
+    expect(groupProposal).toContain('group_plans')
+    expect(groupProposal).toContain('group_participants')
+    expect(pages[1]).toContain('EventCatalog')
+    expect(pages[2]).toContain('events')
+    expect(pages[2]).toContain('auth.users')
+    for (const field of ['event_id', 'title', 'host_name', 'description', 'location', 'event_date', 'start_time', 'end_time', 'created_at', 'tags', 'attend']) {
+      expect(pages[2]).toContain(field)
+    }
   })
 
-  it('documents implementation boundaries and links the editable sources', () => {
-    const crcPages = diagrams(crc)
-    expect(crcPages[0]).toContain('EventCatalog')
-    expect(crcPages[0]).toContain('Someday')
-    expect(crcPages[1]).toContain('GroupPlanService')
-    expect(crcPages[1]).toContain('authorization')
-
-    const guide = read('docs/FINAL_PROJECT_ARCHITECTURE_TRACEABILITY.md')
-    const readme = read('README.md')
-    for (const name of ['FINAL_PROJECT_CRC.drawio', 'FINAL_PROJECT_ER.drawio']) {
-      expect(guide).toContain(name)
-      expect(readme).toContain(name)
-    }
-    expect(guide).toContain('NOT IMPLEMENTED')
-    expect(guide).toContain('NOT MIGRATED')
-    expect(guide).toContain('Email-code sign-in and verified token gateway')
-    expect(guide).toContain('feature OFF by default')
-    expect(guide).toContain('NOT IMPLEMENTED')
-    expect(read('docs/diagrams/FINAL_PROJECT_ER_PREVIEW.md')).toContain('not yet deployed')
-    expect(read('docs/diagrams/FINAL_PROJECT_CRC_PREVIEW.md')).toContain('not connected yet')
+  it('links the canonical drawing and distinguishes fixture schema from hosted deployment', () => {
+    expect(read('README.md')).toContain(folder + '/Editable-Diagrams.drawio')
+    const guide = read(folder + '/README.md')
+    expect(guide).toContain('Groups is shown in grey because access is disabled')
+    expect(guide).toContain('composite key (user_id, event_id)')
+    expect(guide).toContain('confirmed by the database owner')
+    expect(read('engineering/FINAL_PROJECT_ARCHITECTURE_TRACEABILITY.md')).toContain('review-only')
   })
 })

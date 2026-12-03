@@ -1,6 +1,6 @@
 # SideQuest: Technical Specifications
 
-**Updated November 26, 2026.** Implements [REQUIREMENTS.md](REQUIREMENTS.md). Sections S1 to S5 started as the M2 contract and are updated where the final project changed them. Features agreed but not built are listed in [REQUIREMENTS.md, Deferred](REQUIREMENTS.md#deferred-agreed-not-built-yet) and in S12 below. Historic walking-skeleton specifications are retained at [docs/M1_HISTORICAL_SPECIFICATIONS.md](docs/M1_HISTORICAL_SPECIFICATIONS.md).
+**Updated December 3, 2026.** Read the release-scope note in REQUIREMENTS.md before interpreting optional functionality. Implements [REQUIREMENTS.md](REQUIREMENTS.md). Sections S1 to S5 started as the M2 contract and are updated where the final project changed them. Features agreed but not built are listed in [REQUIREMENTS.md, Deferred](REQUIREMENTS.md#deferred-agreed-not-built-yet) and in S12 below. Historic walking-skeleton specifications are retained at [engineering/M1_HISTORICAL_SPECIFICATIONS.md](engineering/M1_HISTORICAL_SPECIFICATIONS.md).
 
 ## Technology and runtime
 - React + TypeScript + Vite UI, Node.js **22.12+** (24 recommended).
@@ -9,7 +9,7 @@
 - Start in `app/` with `npm ci && npm run dev`; verify with `npm test`, `npm run build` and `npm run test:e2e` **after stopping any existing development server**. Playwright never reuses a potentially live-connected server.
 
 ## S1 — Shared event data and posting (R1)
-**Current public M2 event contract**: `CampusEvent` with `id`, `title`, `hostName`, `description`, `location`, `date`, `start`, `end`. IDs are store-generated UUIDs; date is `YYYY-MM-DD` and start/end `HH:mm` Santa Clara wall time. The event must begin before it ends on the same day.
+**Current base public event contract**: `CampusEvent` with `id`, `title`, `hostName`, `description`, `location`, `date`, `start`, `end`. Posted IDs are store-generated UUIDs; imported occurrences use stable source-derived IDs. Optional fields include attendance mode, provenance, tags and endAssumed.  date is `YYYY-MM-DD` and start/end `HH:mm` Santa Clara wall time. The event must begin before it ends on the same day.
 
 - `app/src/view/PostEventForm.tsx` exposes the posting workflow; View components render the fields, errors, and optional posted-events list. Controllers provide validation results and field limits. Splitting the View into smaller components does not change the posting contract.
 - `app/src/controller/postEvent.ts`: mediates posting, handles results, errors, and the choice between configured shared catalog and explicitly labeled local fallback.
@@ -52,6 +52,8 @@ Only full scheduled events match, except host-marked drop-in events (S7). **Free
 - **Missing events:** a successful lookup that returns no event means the record is gone from the catalog. My Schedule then says the event may have been cancelled or moved, and keeps the saved ID until the student removes it. A failed or timed-out lookup is reported as a connection problem with retry, never as a missing event.
 
 ## S5 — Persistence, permissions, and failures (R1–R5)
+
+The base migration below is historical; do not infer current hosted grants from it. PR #173 records staged authenticated posting and anonymous POST rejection. Owner edit/delete is gated. Personal tables are documented in the review SQL and tested in disposable Supabase; use the current ER for the evidenced schema.
 - Proposed SQL migration: `supabase/migrations/20261103000000_create_events.sql` creates one `public.events` table with `id` UUID PK, `title`, `host_name`, `description`, `location`, `event_date`, `start_time`, `end_time`, `created_at`. It enables row-level security and grants anonymous SELECT and bounded INSERT, **not UPDATE/DELETE**.
 - `supabase/migrations/20261108000000_event_date_sanity_bound.sql` adds a `NOT VALID` CHECK `event_date < 2100-01-01`. It is only a sanity guard against absurd dates, not the posting rule.
 - `supabase/migrations/20261110000000_event_date_posting_horizon.sql` replaces the anonymous INSERT policy's `WITH CHECK (true)` with the posting rule: `event_date` from today through today + 1 year in `America/Los_Angeles`, inclusive. A rejected insert fails with an RLS violation. CI tests it as `anon` in `supabase/tests/event_date_posting_horizon.sql`.
@@ -77,27 +79,27 @@ Only full scheduled events match, except host-marked drop-in events (S7). **Free
 2. Second browser, same Supabase project: event posted in A appears in B; plans remain device-local and removing a plan doesn't delete public data.
 3. Boundary/negative cases: already-past posts, posted descriptions 500/501/1000 accepted and 1001 rejected, stored 2,000-character descriptions still readable and plannable, per-field posting limits N/N+1, symbol-only names rejected and Unicode names accepted, invalid times and dates, duplicate plans, 100/101 plan limit, overlapping and back-to-back events, unknown plan IDs, network timeouts and denied/corrupted storage.
 4. Architecture review: Views import only Controller APIs for domain operations; Models never import React or Views; database operations stay in Models.
-5. Verify code, current CRC/ER, README and tests against the [M2 Part 1 acceptance requirements](https://docs.google.com/document/d/1_LlAb9mtASfutgVjKdjjt7Esh7g0ab6J4FmCzREJDEU/edit), including actual shared-data behavior. See the [lecture 01–16 audit](docs/COURSE_LECTURES_01_TO_16_COMPLIANCE_AUDIT.md).
+5. Verify code, current CRC/ER, README and tests against the [M2 Part 1 acceptance requirements](https://docs.google.com/document/d/1_LlAb9mtASfutgVjKdjjt7Esh7g0ab6J4FmCzREJDEU/edit), including actual shared-data behavior. See the [lecture 01–16 audit](engineering/COURSE_LECTURES_01_TO_16_COMPLIANCE_AUDIT.md).
 
 ## Current implementation diagrams and Node API
 
-**Current M2 implementation diagrams:** [CRC (.drawio)](docs/diagrams/M2_CRC.drawio), [ER (.drawio)](docs/diagrams/M2_STORAGE_ER.drawio), and [combined editable file](docs/diagrams/M2_IMPLEMENTATION.drawio). [Code-to-diagram evidence](docs/M2_IMPLEMENTATION_DIAGRAMS.md). These use the earlier P4/P5 visual conventions while representing the actual M2 Model: one `public.events` SQL table, with browser-local planned IDs outside SQL. The original P4 and P5 files remain untouched.
+**Current M2 implementation diagrams:** [CRC (.drawio)](engineering/diagrams/M2_CRC.drawio), [ER (.drawio)](engineering/diagrams/M2_STORAGE_ER.drawio), and [combined editable file](engineering/diagrams/M2_IMPLEMENTATION.drawio). [Code-to-diagram evidence](engineering/M2_IMPLEMENTATION_DIAGRAMS.md). These use the earlier P4/P5 visual conventions while representing the actual M2 Model: one `public.events` SQL table, with browser-local planned IDs outside SQL. The original P4 and P5 files remain untouched.
 
 The production Node server serves the built UI and API. GET `/api/catalog` returns only the shared-storage flag; GET `/api/events` lists upcoming records or looks up `?id=...`; POST `/api/events` accepts only the seven EventDraft fields. Public PUT/PATCH/DELETE are rejected. Read deadlines are 10 seconds. The server's upstream fetch aborts at 15 seconds. An uncertain insert is not automatically retried; users are told to check Discover before another submission.
 
 Request bodies are limited to 16 KiB, browser cross-origin writes are rejected, and a per-process 20/minute/IP posting guard applies. The hosting edge should supply durable rate limiting before a real public deployment. This does not add authentication or verified organizer identity.
 
-## S6 — Someday personal intentions (new final-project draft)
+## S6 — Someday personal intentions (implemented; hidden in production-design navigation)
 - `model/someday.ts`: separate personal Intention records have stable local IDs, plain-language title and note, explicit status, and nullable linked Event ID. An Idea may exist without an event date, and linking does not RSVP or invite others.
 - `controller/someday.ts`: rejects invalid or corrupt local records and refuses to overwrite unreadable storage without explicit user confirmation. The 100-idea limit prevents new records at capacity.
 - `view/SomedayView.tsx`: create an idea, connect it to a real currently listed Event by ID, defer or revisit it, and use the existing Schedule controller to plan the event. The public Event remains untouched.
-- State is browser-local only. Shared invitations, group permissions and cross-device synchronization require separate reviewed data models and live authorization tests before release.
+- Guest state is browser-local; authenticated accounts use owner-scoped personal storage, as described in S4. Someday is intentionally hidden from production-design primary navigation. Group invitations use separate gated permissions.
 
 ## S7 — Explain strict event fit (new final-project draft)
 - `model/fitAssessment.ts` reports confirmed full fit, time overlap without confirmed attendance flexibility, non-overlap or unknown end time. An event cannot become a strict M2 match merely because its interval partly overlaps.
 - Drop-in events (Nov 25): when the host marks an event `attend: 'dropin'`, `model/attend.ts` lets it fit a free stretch it shares at least `MIN_DROP_IN_MINUTES` (20) with. Set-time events keep the full-fit rule above. The same rule drives the Discover list, the fit mark, near-miss reasons and Our pick. The column is a review-only proposal (`supabase/proposals/20261126000000_event_attend_REVIEW_ONLY.sql`); without it the adapter reads legacy events as set-time and rejects new drop-in posts rather than changing their meaning. Before every insert the adapter completes a read-only schema probe; failed probes block every write, and unavailable optional columns block posts that supply them. Concurrent probes share one in-flight result. Read projections expire after 60 seconds; new posts recheck immediately, so approved migrations can be detected without a server restart once PostgREST exposes the columns. An insertion is attempted at most once.
 - `controller/presentDiscover.ts` keeps the exact existing `findEvents` filtering/count and additionally prepares up to five same-date nonmatching events with reasons. `DiscoverView` displays them separately, with no eligible-plan claim.
-- Existing catalog records still require valid start and end times. Unknown-end evaluation is additive groundwork for source import and is not evidence that undated or incomplete official events have been ingested.
+- Imports with a verified start and no published end may carry endAssumed=true and a 120-minute assumed duration capped at 23:59 (model/eventCatalog.ts). The UI says end not given. The fit calculation currently uses the assumed interval; the explanation must not be presented as verified full attendance. No unverified start is admitted.
 
 ## S8 — Suggested category filters (new final-project draft)
 - `model/eventCategories.ts` defines six broad campus-activity groups plus Other. Suggestions use English title and description keywords, organizer context and specialized campus venues from the existing map registry. Clear activity evidence takes precedence; conflicting weak signals, multipurpose venues without other evidence, and unknown events fall into Other. They are **not organizer-approved labels** and are not written to the public Event table.
@@ -112,7 +114,7 @@ Request bodies are limited to 16 KiB, browser cross-origin writes are rejected, 
 - `controller/calendarExport.ts` derives a Google Calendar event-draft link from existing verified CampusEvent title, description, location, date and start/end in `America/Los_Angeles`. It does not require OAuth, read a calendar, issue an API request or mutate attendance.
 - California wall clock resolves to UTC only when unique. Spring DST gaps and autumn repeated local times return no link rather than silently creating a draft at the wrong instant.
 - Event details and expanded Schedule event text expose a separate `Open Google Calendar draft` link with safe encoded fields. The student must review and manually save the draft in Google Calendar; opening it does not register them for the campus event.
-- Reference: [Google Calendar event-draft link guidance](https://developers.google.com/workspace/calendar/api/concepts/inviting-attendees-to-events). Real Calendar free/busy, calendar synchronization and secure OAuth remain independent, approval-gated features.
+- The separate optional OAuth/free-busy adapter supports consent-based busy-time import; real provider acceptance remains separate from the tested database refresh. Reference: [Google Calendar event-draft link guidance](https://developers.google.com/workspace/calendar/api/concepts/inviting-attendees-to-events). Calendar capabilities depend on server configuration and user consent; a draft link never implies synchronization.
 
 ## S10 — SCU campus map and route-foundation
 **Current:** the in-app map shows the student's own plans and posts (`controller/presentMap.ts`). An opened ticket's My day and Walk there rows open SideQuest's own `#day/` and `#walk/` screens. The external links below remain in the opened ticket as a fallback (see Deferred).
@@ -122,21 +124,25 @@ Request bodies are limited to 16 KiB, browser cross-origin writes are rejected, 
 - Discover event details and Schedule's expanded full text offer those external map entrypoints, with keyboard access on phone and desktop. Nonphysical/unspecified venues do not receive misleading Google Maps searches.
 - Actual SideQuest internal walking directions need a reviewed accessible path graph, source provenance, campus entrances, route closures, measured weights, a UI map projection, and human on-campus verification. Without that evidence, show the official map/search fallback; do not invent route metrics or claim the external-integration bonus.
 
-## S11 — Optional group login, coordination UI and private SQL proposal (new final-project draft)
-- `app/server/emailAuthApi.ts` and `app/server/supabaseEmailAuth.ts` request and verify passwordless email codes server-side. A successful code exchange is checked through Supabase Auth before a token/verified user ID is issued to the current browser tab. The email template must send `{{ .Token }}`; real delivery and signup policy are not configured here.
+## S11 — Email-code accounts and gated group planning
+- `app/server/emailAuthApi.ts` and `app/server/supabaseEmailAuth.ts` request and verify passwordless email codes server-side. A successful code exchange is checked through Supabase Auth before a token/verified user ID is issued to the current browser tab. The proposed [code-only template](engineering/auth/verification-code.html) was exercised on separate PR #179, not this master-based submission branch. Hosted SMTP and template configuration still require authorized verification.
 - `app/src/view/useGroupEmailAuth.ts` retains the access token only in tab memory, discards it at expiry and never stores refresh credentials. The `AuthenticatedApp` wrapper exposes login/navigation only when both a public build flag and server status allow it. All flags default to off.
 - `app/src/controller/groupClient.ts`, `app/server/groupApi.ts`, and `app/server/supabaseGroupAccess.ts` implement an opt-in, same-origin Bearer-authenticated group transport with strict payloads, generic errors, caller verification, stale revision rejection and If-note redaction for pending invitees and outsiders; accepted members and the organizer see optional If notes. An arbitrary plan link or submitted account ID grants no authority.
-- `app/src/view/GroupPlanningView.tsx` and `GroupPlanPanel.tsx` contain the corresponding list/create/response/revocation/confirmation interface. The current invitation form uses technical account UUIDs pending a consent-based member discovery or invite-claim system.
-- `supabase/proposals/` contains **review-only** schema/RPC files, verified under simulated PostgreSQL Auth subjects. They are outside real migrations, deny table access by default, and cannot be called operational for students without reviewed Auth, real session tests, account lifecycle and SQL deployment.
+- `app/src/view/GroupPlanningView.tsx` and `GroupPlanPanel.tsx` contain the corresponding list/create/response/revocation/confirmation interface. Invitations use the authenticated group gateway; consent and outsider-denial are tested in the disposable stack. Do not treat a fixture account as proof of hosted membership.
+- `supabase/proposals/` contains **review-only** schema/RPC files, verified under simulated PostgreSQL Auth subjects. They are outside automatic hosted migrations. Real disposable Supabase tests exercise account and group lifecycle, RLS, session revocation, concurrent revisions and outsider denial; hosted group deployment remains gated.
 - Since this feature is disabled by default, none of the proposed account/group work changes the established M2 public EventCatalog or device-local Schedule/Someday semantics. No WebSocket collaboration or verified shared-plan deployment is claimed.
 
 ## S12 — Deferred items and their guardrails
 - **Showings stay separate records.** `public.events` keeps one row per scheduled showing. No `event_series` table exists. Discover stays grouped by day, and every showing is fit-checked on its own (S3).
 - **"Also showing" (being explored):** an opened ticket may list other showings only when both events carry the same production-specific source page. Shared titles, venues and general calendar or listing URLs never link events.
 - **Cancelled showings:** `server/scuCalendar.ts` skips rows with `is_canceled`. Keeping them with a status needs a reviewed column on `public.events`.
-- **No published end time:** `end` stays required. Unknown-end evaluation in `model/fitAssessment.ts` is groundwork only.
+- **No published end time:** a valid same-day computational end is required; for eligible imports only, endAssumed marks the two-hour estimate. See S7. A verified-versus-estimated fit explanation remains outstanding.
 - The full list, with dates and reasons, is in [REQUIREMENTS.md](REQUIREMENTS.md#deferred-agreed-not-built-yet).
 
 ### Retired posting-policy workflow (November 28, 2026)
 
 The standalone ADA/504 posting fields, mandatory room confirmation, hidden host defaults and policy-specific CI activation are removed. Basic posting, optional tags, attendance, existing stored metadata and application accessibility remain supported. The withdrawn review-only SQL is in `supabase/archive/` and must not be applied. This does not waive university advertising requirements.
+
+## December 3 scope update
+
+The signed-in Google Calendar panel uses one consent button and refreshes status after the student returns (PR #181). Report-post support is implemented in PR #182, with reviewed SQL and its own feature flag; it is off on staging and not claimed as a live feature. Hidden Someday and Groups are excluded from active-feature diagrams. Additional Someday CRUD and first-time code-email testing in PR #179 are separate unmerged work.

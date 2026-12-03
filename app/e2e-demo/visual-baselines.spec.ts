@@ -1,4 +1,4 @@
-// Screenshot baselines for every look Cynthia has approved (docs/DESIGN_DECISIONS.md).
+// Screenshot baselines for every look Cynthia has approved (engineering/DESIGN_DECISIONS.md).
 // A failing baseline is a regression until she says otherwise. Update baselines only after she has seen
 // before and after at 390 px and 1280 px and said yes:
 //   npx playwright test -c playwright.demo.config.ts e2e-demo/visual-baselines.spec.ts --update-snapshots
