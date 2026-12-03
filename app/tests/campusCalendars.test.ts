@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import ICAL from 'ical.js'
-import { athleticsTitle, CLUB_CALENDARS, createCampusCalendarCatalog, eventsFromIcs, icsUrl, pageUrl, upcomingOnly, type AthleticsCalendarSource, type GoogleCalendarSource } from '../server/campusCalendars'
+import { athleticsTitle, CLUB_CALENDARS, createCampusCalendarCatalog, eventsFromIcs, icsUrl, pageUrl, upcomingOnly, type AthleticsCalendarSource, type CampusCalendarSource, type GoogleCalendarSource } from '../server/campusCalendars'
 import { createEventCatalog } from '../src/model/eventCatalog'
 import { createInMemoryEventTable } from '../src/model/inMemoryEventTable'
 import { isCampusCalendarId, parseCampusCalendarSource } from '../src/model/campusCalendarId'
@@ -116,6 +116,32 @@ describe('club calendars in the catalog', () => {
     expect(publish).toHaveBeenCalledOnce() // nothing changed, nobody is told
   })
 
+  it('reads a custom source through the same size and type checks, and no more often than it asks', async () => {
+    const base = createEventCatalog(createInMemoryEventTable(), () => NOW)
+    let at = NOW.getTime()
+    const fetcher = vi.fn(async (url: unknown) => String(url).endsWith('.json')
+      ? new Response('{"data":[]}', { status: 200, headers: { 'content-type': 'application/vnd.api+json' } })
+      : new Response('<p>hi</p>', { status: 200, headers: { 'content-type': 'text/plain' } }))
+    const read = vi.fn()
+    const custom: CampusCalendarSource = { kind: 'custom', id: 'custom-test', name: 'Custom', everyMs: 60 * 60_000,
+      load: async (reader) => { read(await reader('https://example.com/list.json', 'application/json')); return [] } }
+    const live = createCampusCalendarCatalog(base, { publish: () => {} }, { sources: [custom], fetcher: fetcher as unknown as typeof fetch, clock: () => at, log: () => {} })
+    expect(await live.refresh()).toBe(true)
+    expect(read).toHaveBeenCalledWith('{"data":[]}')
+    at += 10 * 60_000
+    await live.refresh()
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    at += 60 * 60_000
+    await live.refresh()
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    const log = vi.fn()
+    const wrongType: CampusCalendarSource = { kind: 'custom', id: 'custom-html', name: 'Wrong type',
+      load: async (reader) => { await reader('https://example.com/page', 'text/html'); return [] } }
+    const strict = createCampusCalendarCatalog(base, { publish: () => {} }, { sources: [wrongType], fetcher: fetcher as unknown as typeof fetch, clock: () => at, log })
+    expect(await strict.refresh()).toBe(false)
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('Wrong type'))
+  })
+
   it('keeps the last good read when a later read fails, and reports the failure', async () => {
     const base = createEventCatalog(createInMemoryEventTable(), () => NOW)
     let fail = false
@@ -218,8 +244,8 @@ describe('schedule pages and the new club calendars (Dec 1)', () => {
 
   it('lists every new source, each with a link the app accepts', () => {
     const ids = CLUB_CALENDARS.map(s => s.id)
-    expect(ids).toEqual(expect.arrayContaining(['scu-disc-calendar', 'scu-forge-garden-calendar', 'scu-mba-toastmasters-luma', 'scu-presents', 'scu-fitness-classes']))
-    for (const s of CLUB_CALENDARS) if (s.kind !== 'page') expect(parseCampusCalendarSource(pageUrl(s)), s.id).not.toBeNull()
+    expect(ids).toEqual(expect.arrayContaining(['scu-disc-calendar', 'scu-forge-garden-calendar', 'scu-mba-toastmasters-luma', 'scu-presents', 'scu-fitness-classes', 'scu-leavey-undergrad-news', 'ieee-vtools-scu']))
+    for (const s of CLUB_CALENDARS) if (s.kind !== 'page' && s.kind !== 'custom') expect(parseCampusCalendarSource(pageUrl(s)), s.id).not.toBeNull()
   })
 
   it('knows the Forge Garden by its street address, so its volunteer hours are not called off campus', () => {
