@@ -53,6 +53,15 @@ export function createHttpEventCatalog(fetcher: typeof fetch = (...args) => fetc
         throw new EventCatalogError('unavailable', 'Could not confirm the delete. Check Discover before trying again.')
       }
     },
+    async reportPost(id: string, reason: 'not_real' | 'wrong_details') {
+      if (!isCatalogId(id)) throw new EventCatalogError('invalid', 'Only students’ posts can be reported.')
+      const data = await request(`/api/events/report?id=${encodeURIComponent(id)}`, {
+        method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json', ...await ownerHeaders('report an event') }, body: JSON.stringify({ reason }),
+      })
+      if (!data || typeof data !== 'object' || !('reported' in data) || data.reported !== id) {
+        throw new EventCatalogError('unavailable', 'Could not confirm your report. Try again.')
+      }
+    },
     async ownIds() {
       const data = await request('/api/events/mine', { redirect: 'error', headers: await ownerHeaders('see your events') })
       const ids = data && typeof data === 'object' && 'ids' in data && Array.isArray(data.ids) ? data.ids : null

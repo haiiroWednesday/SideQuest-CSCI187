@@ -18,7 +18,9 @@ export type { CampusEvent, CatalogFieldErrors, EventCatalogPort, EventDraft } fr
 // fallback, and the UI must say so on screen.
 export const browserCatalogStorage = browserStorage()
 
-export type ConnectedCatalog = { catalog: EventCatalogPort; shared: boolean; postingRequiresSignIn?: boolean }
+export type ConnectedCatalog = { catalog: EventCatalogPort; shared: boolean; postingRequiresSignIn?: boolean
+  /** The server takes reports on students' posts (server/eventReports.ts). */
+  reporting?: boolean }
 
 /** Bind protected posting to the current tab's session provider, not stored identity. */
 export function bindPostingSession(connection: ConnectedCatalog, getToken?: () => Promise<string | null>): ConnectedCatalog {
@@ -62,7 +64,8 @@ export async function connectServerEventCatalog(): Promise<ConnectedCatalog> {
     if (!config || typeof config !== 'object' || !('shared' in config) || typeof config.shared !== 'boolean') throw new Error('invalid configuration')
     // A configured protected catalog must not fall back to device-only posting.
     if ('postingRequiresSignIn' in config && config.postingRequiresSignIn === true) {
-      return bindPostingSession({ catalog: createHttpEventCatalog(), shared: true, postingRequiresSignIn: true })
+      return bindPostingSession({ catalog: createHttpEventCatalog(), shared: true, postingRequiresSignIn: true,
+        ...('reporting' in config && config.reporting === true ? { reporting: true } : {}) })
     }
     return connectBrowserEventCatalog({ shared: config.shared })
   } catch {

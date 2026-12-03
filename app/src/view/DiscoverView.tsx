@@ -1,5 +1,7 @@
 // VIEW: draw the Discover screen the Controller prepared. No storage, matching,
 // clock reads, date or time comparisons, or Model imports belong here.
+import { ReportPost } from './ReportPost'
+import type { ReportReason } from '../controller/reportPost'
 import { RoseBird } from './RoseBird'
 import { TagFilters, FoodLeftNote, LeaveNote, StubTags, FoodNowControl } from './TimeAdvice'
 import { discoverStepRoute, type DiscoverStep } from '../controller/discoverSteps'
@@ -313,6 +315,11 @@ export type DiscoverViewProps = {
   /** The host's "food left" control on their own live event; null where it doesn't apply. */
   foodControlFor?: (eventId: string) => 'available' | 'shared' | 'too-soon' | null
   onShareFood?: (eventId: string) => void
+  /** When set and it returns true for an event, its opened ticket offers "Report this event" (Dec 3). */
+  canReportEvent?: (eventId: string) => boolean
+  onReport?: (eventId: string, reason: ReportReason) => Promise<string | null>
+  /** Already reported from this tab: the opened post says thank you. */
+  reportedEvent?: (eventId: string) => boolean
 }
 
 const LAYOUT_NAMES: [DiscoverLayout, string][] = [['panel', 'Side panel'], ['flip-row', 'Flip across'], ['flip-down', 'Flip down'], ['lift', 'Lift up']]
@@ -320,7 +327,7 @@ const LAYOUT_NAMES: [DiscoverLayout, string][] = [['panel', 'Side panel'], ['fli
 export function DiscoverView({
   screen: listed, onRetry, onPlan, onRemove, onFreeWindowChange, onCategoryChange, routes, sourceNote, aiSearchEnabled = false,
   detail, onSelectEvent, onRetryDetail, openId = null, layoutSwitcher = false, marker,
-  onTagsChange, foodNotices = [], leaveNotes, foodControlFor, onShareFood,
+  onTagsChange, foodNotices = [], leaveNotes, foodControlFor, onShareFood, canReportEvent, onReport, reportedEvent,
 }: DiscoverViewProps) {
   const quiet = useQuiet()
   // With the day bar, every ticket on a day the student has told us about carries its fit mark.
@@ -462,6 +469,7 @@ export function DiscoverView({
     return <>
       {food && onShareFood && <FoodNowControl state={food} onShare={() => onShareFood(stub.id)} />}
       {stub.sourceText && <p className="sq-source-line">{stub.sourceText}</p>}
+      {onReport && canReportEvent?.(stub.id) && <ReportPost key={stub.id} reported={reportedEvent?.(stub.id)} onReport={reason => onReport(stub.id, reason)} />}
     </>
   }
   const detailFor = (stub: StubModel) => (

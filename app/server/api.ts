@@ -5,9 +5,13 @@ import { AuthCheckLimitError, createVerifiedTokenGuard } from './verifiedTokens'
 import { EventCatalogError, BASE_FIELD_ORDER, DRAFT_FIELD_ORDER, EDITING_OFF_ERROR, NOT_OWNED_ERROR, NOT_YOUR_EVENT_ERROR, isCatalogId, isEditKey, type EventCatalogPort, type EventDraft } from '../src/model/eventCatalog'
 import { readCatalogWithDeadline, CatalogReadTimeoutError } from '../src/controller/catalogReads'
 import type { CatalogPublisherPort } from '../src/model/catalogChanged'
+import { isOfficialListing, isReportReason } from '../src/model/postTrust'
+import type { ReportGateway } from './eventReports'
 
 export const MAX_POST_BYTES = 16_384
 export const POSTS_PER_MINUTE = 20
+/** Reports one connection may send a minute: enough to flag a few fakes, too few to flood. */
+export const REPORTS_PER_MINUTE = 10
 /** The poster's edit key travels in this header, never in the URL, so it stays out of access logs. */
 export const EDIT_KEY_HEADER = 'x-sidequest-edit-key'
 class HttpError extends Error {
@@ -20,7 +24,7 @@ export type PostingGateway = {
   userFor(token: string): Promise<string | null>
   catalogFor(token: string): EventCatalogPort
 }
-export function createCatalogApi(catalog: EventCatalogPort | null, clock: () => number = Date.now, publisher?: CatalogPublisherPort, posting?: { gateway: PostingGateway | null }) {
+export function createCatalogApi(catalog: EventCatalogPort | null, clock: () => number = Date.now, publisher?: CatalogPublisherPort, posting?: { gateway: PostingGateway | null; reports?: ReportGateway | null }) {
   const sessions = createVerifiedTokenGuard(clock, { ttlMs: 0 })
   const limits = new Map<string, { count: number; until: number }>()
   const reply = (res: ServerResponse, status: number, value: unknown) => {
@@ -50,6 +54,21 @@ export function createCatalogApi(catalog: EventCatalogPort | null, clock: () => 
     }
     return Object.fromEntries(DRAFT_FIELD_ORDER.filter(key => data[key] !== undefined).map(key => [key, data[key]])) as EventDraft
   }
+  /** A small JSON object body (a report). An empty body reads as {}. */
+  async function smallJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+    let size = 0
+    const chunks: Buffer[] = []
+    for await (const chunk of req) {
+      size += Buffer.byteLength(chunk)
+      if (size > 1024) throw new HttpError(413, 'This report is too large.')
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
+    }
+    if (!size) return {}
+    let value: unknown
+    try { value = JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { throw new HttpError(400, 'Unsupported report.') }
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new HttpError(400, 'Unsupported report.')
+    return value as Record<string, unknown>
+  }
   /** The caller's verified SCU session token, checked against Supabase Auth. Throws an HttpError otherwise. */
   async function verifiedToken(req: IncomingMessage, action: string): Promise<string> {
     if (!posting?.gateway) throw new HttpError(503, 'Verified posting is not configured on this server.')
@@ -71,7 +90,32 @@ export function createCatalogApi(catalog: EventCatalogPort | null, clock: () => 
     try { url = new URL(req.url ?? '/', 'http://sidequest.local') } catch { reply(res, 400, { error: 'Invalid request URL.' }); return true }
     if (!url.pathname.startsWith('/api/')) return false
     try {
-      if (url.pathname === '/api/catalog' && req.method === 'GET') { reply(res, 200, { shared: catalog !== null, ...(posting ? { postingRequiresSignIn: true } : {}) }); return true }
+      if (url.pathname === '/api/catalog' && req.method === 'GET') { reply(res, 200, { shared: catalog !== null, ...(posting ? { postingRequiresSignIn: true } : {}), ...(posting?.reports && posting.gateway ? { reporting: true } : {}) }); return true }
+      if (url.pathname === '/api/events/report') {
+        // A signed-in student reports a post. The database records the reporter from the session and weighs
+        // the reports; this server never says who reported or how many reports a post has.
+        if (req.method !== 'POST') throw new HttpError(405, 'Only sending a report is supported here.')
+        if (!catalog || !posting?.reports) throw new HttpError(404, 'Reporting is not turned on.')
+        const origin = req.headers.origin
+        if (origin && new URL(origin).host !== req.headers.host) throw new HttpError(403, 'Report events from the SideQuest site.')
+        const id = url.searchParams.get('id') ?? ''
+        if ([...url.searchParams.keys()].some(key => key !== 'id') || !isCatalogId(id)) throw new HttpError(400, 'Unsupported report.')
+        const token = await verifiedToken(req, 'report an event')
+        const body = await smallJson(req)
+        const reason = body.reason === undefined ? 'not_real' : body.reason
+        if (!isReportReason(reason) || Object.keys(body).some(key => key !== 'reason')) throw new HttpError(400, 'Unsupported report.')
+        const now = clock(), key = `report:${clientIp(req)}`
+        const limit = limits.get(key) ?? { count: 0, until: now + 60_000 }
+        if (limit.until <= now) { limit.count = 0; limit.until = now + 60_000 }
+        if (limit.count >= REPORTS_PER_MINUTE) throw new HttpError(429, 'Too many reports. Wait a minute before trying again.')
+        limit.count++; limits.set(key, limit)
+        const event = await readCatalogWithDeadline(() => catalog.getById(id))
+        if (!event || isOfficialListing(event)) throw new HttpError(404, 'Only students’ posts can be reported.')
+        await posting.reports.report(token, id, reason)
+        reply(res, 200, { reported: id })
+        try { publisher?.publish(id) } catch { /* Open browsers catch up on their next refresh. */ }
+        return true
+      }
       if (url.pathname === '/api/events/mine') {
         // Which upcoming events the signed-in account posted, so the app can offer Edit and Delete.
         if (req.method !== 'GET') throw new HttpError(405, 'Only reading your events is supported here.')

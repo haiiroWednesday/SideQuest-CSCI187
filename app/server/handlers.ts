@@ -22,6 +22,7 @@ import { createSupabaseGroupGatewayFromEnv } from './supabaseGroupAccess'
 import { withScuCalendar, type EventPhotoSource } from './scuCalendar'
 import { createEventPhotoApi } from './eventPhotos'
 import { withCampusCalendars } from './campusCalendars'
+import { createSupabaseReportGatewayFromEnv, withHiddenPosts, type ReportGateway } from './eventReports'
 
 export type RequestHandler = (req: IncomingMessage, res: ServerResponse) => Promise<boolean>
 export type NamedHandler = { name: string; handle: RequestHandler }
@@ -34,6 +35,8 @@ export type ServerHandlerOptions = {
   catalog?: EventCatalogPort | null
   /** Host pictures for SCU listings, when the SCU feed is on. */
   photos?: EventPhotoSource
+  /** Where students' reports go, when reporting is on (server/eventReports.ts). */
+  reports?: ReportGateway
 }
 
 /** Shared catalog composition and lifecycle for production and development. */
@@ -42,7 +45,10 @@ export function createServerCatalog(env: Env, publisher: CatalogPublisherPort) {
   const scu = withScuCalendar(createCheckedSupabaseEventCatalogFromEnv(env), env.SIDEQUEST_SCU_FEED_ENABLED, publisher)
   const clubs = withCampusCalendars(scu.catalog, env.SIDEQUEST_CLUB_CALENDARS_ENABLED, publisher)
   const stops = [scu.stop, clubs.stop].filter((stop): stop is () => void => typeof stop === 'function')
-  return { catalog: clubs.catalog, photos: scu.photos, stop: stops.length ? () => { for (const stop of stops) stop() } : undefined }
+  // Posts enough students reported are left out (server/eventReports.ts), once the reports SQL is applied.
+  const reportGateway = createSupabaseReportGatewayFromEnv(env)
+  const checked = clubs.catalog && reportGateway ? withHiddenPosts(clubs.catalog, reportGateway) : null
+  return { catalog: checked?.catalog ?? clubs.catalog, photos: scu.photos, reports: checked?.reports, stop: stops.length ? () => { for (const stop of stops) stop() } : undefined }
 }
 
 /** Every API handler, in the order both servers try them. Static files are not here. */
@@ -73,6 +79,7 @@ export function createServerHandlers(env: Env, options: ServerHandlerOptions = {
         return scoped
       },
     } : null,
+    reports: options.reports ?? null,
   } : undefined
   const api = createCatalogApi(catalog, Date.now, options.publisher, posting)
   // Built on the first /api/google/ request, once per environment.
