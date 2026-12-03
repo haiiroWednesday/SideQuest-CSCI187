@@ -8,7 +8,7 @@ import { CELL, CELLS, DAY_START, undoChange, type FreeMarks } from './freeMarks'
 import type { SomedayResult } from './someday'
 import type { EventCatalogPort } from '../model/eventCatalog'
 import { PLANNED_IDS_KEY, type PlanStorage } from '../model/schedule'
-import { addIntention, linkIntention, setIntentionStatus, type Intention, type IntentionStatus } from '../model/someday'
+import { addIntention, editIntention, removeIntention, linkIntention, setIntentionStatus, type Intention, type IntentionStatus } from '../model/someday'
 import { hhmmOf, toMinutes } from '../model/events'
 import { PersonalStoreError, type BusyDraft, type BusyRange, type PersonalStorePort } from '../model/personalData'
 
@@ -87,8 +87,12 @@ export function createAccountSomedayController(store: PersonalStorePort) {
   const confirmed = new Map<string, Intention>()
   const newest = new Map<string, number>()
   let edits = 0
+  const pendingUpdates = new Map<string, number>()
+  const deleting = new Set<string>()
+  // A stale read that started before deletion must never resurrect the idea.
+  const deleted = new Set<string>()
   function update(id: string, check: (list: readonly Intention[]) => { items: Intention[]; error: string | null }, send: () => Promise<Intention>): AccountSomedayStep {
-    if (isPending(id)) return { now: refused('Still saving this idea. Try again in a moment.'), saved: null }
+    if (isPending(id) || deleting.has(id)) return { now: refused('Still saving this idea. Try again in a moment.'), saved: null }
     const next = check(items)
     if (next.error) return { now: refused(next.error), saved: null }
     const edit = ++edits
@@ -96,7 +100,8 @@ export function createAccountSomedayController(store: PersonalStorePort) {
     const shown = items.find(item => item.id === id)
     if (shown && !confirmed.has(id)) confirmed.set(id, shown)
     items = next.items
-    const saved = send()
+    pendingUpdates.set(id, (pendingUpdates.get(id) ?? 0) + 1)
+    const saved = Promise.resolve().then(send)
       .then(row => {
         confirmed.set(row.id, row)
         // The server's row is the truth once the newest edit to it is saved.
@@ -108,6 +113,11 @@ export function createAccountSomedayController(store: PersonalStorePort) {
         if (newest.get(id) === edit && back) items = items.map(item => item.id === id ? back : item)
         return refused(problem(error, 'Your change was not saved. Try again.'))
       })
+      .finally(() => {
+        const remaining = (pendingUpdates.get(id) ?? 1) - 1
+        if (remaining > 0) pendingUpdates.set(id, remaining)
+        else pendingUpdates.delete(id)
+      })
     return { now: ok(), saved }
   }
 
@@ -116,7 +126,7 @@ export function createAccountSomedayController(store: PersonalStorePort) {
     async load(): Promise<SomedayResult> {
       const saved = savedDuringLoad = new Set<string>()
       try {
-        const fresh = await store.listIdeas()
+        const fresh = (await store.listIdeas()).filter(row => !deleted.has(row.id))
         const keep = items.filter(item => isPending(item.id) || saved.has(item.id))
         items = [...keep, ...fresh.filter(row => !keep.some(item => item.id === row.id))]
         for (const row of fresh) confirmed.set(row.id, row)
@@ -141,6 +151,25 @@ export function createAccountSomedayController(store: PersonalStorePort) {
         })
         .catch(error => { items = items.filter(item => item.id !== temp); return refused(problem(error, 'This idea was not saved. Try again.')) })
       return { now: ok(), saved }
+    },
+    edit: (id: string, title: string, note: string) => update(id,
+      list => editIntention(list, id, title, note),
+      () => store.updateIdea(id, { title: title.trim(), note: note.trim() })),
+    async remove(id: string): Promise<SomedayResult> {
+      if (isPending(id) || pendingUpdates.has(id) || deleting.has(id)) return refused('Still saving this idea. Try again in a moment.')
+      const next = removeIntention(items, id)
+      if (next.error) return refused(next.error)
+      deleting.add(id)
+      try {
+        await store.removeIdea(id)
+        deleted.add(id)
+        confirmed.delete(id)
+        newest.delete(id)
+        items = items.filter(item => item.id !== id)
+        return ok()
+      } catch (error) {
+        return refused(problem(error, 'Your idea could not be deleted. Try again.'))
+      } finally { deleting.delete(id) }
     },
     link: (id: string, eventId: string | null) => update(id, list => linkIntention(list, id, eventId),
       () => store.updateIdea(id, { eventId, status: eventId ? 'ready' : 'saved' })),
