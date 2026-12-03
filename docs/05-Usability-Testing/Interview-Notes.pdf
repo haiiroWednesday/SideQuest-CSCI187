@@ -1,0 +1,82 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+6 0 obj
+<< /Length 3868 >>
+stream
+0.12 0.17 0.22 rg
+BT /F2 21 Tf 42 750 Td (SideQuest | Usability observations) Tj ET
+BT /F1 10 Tf 42 730 Td (CSCI 187  /  December 1, 2026  /  Anonymized transcription) Tj ET
+0.13 0.46 0.44 RG 42 716 m 570 716 l S
+BT /F1 10 Tf 42 699 Td (I = independent completion. P00's additional map task was assisted.) Tj ET
+0.13 0.46 0.44 rg
+BT /F2 12 Tf 42 675 Td (P00 | Devonny Grajeda | MacBook) Tj ET
+0.12 0.17 0.22 rg
+BT /F1 9.5 Tf 42 659 Td (Find an event [I]: Browsed tickets; noticed multiple category selection; appreciated date and) Tj ET
+BT /F1 9.5 Tf 42 647 Td (color labels and detailed event information.) Tj ET
+BT /F1 9.5 Tf 42 632 Td (Save a plan [I]: Used Plan It and found the saved Bucky's Closet event in My Schedule;) Tj ET
+BT /F1 9.5 Tf 42 620 Td (appreciated visible times and confirmation.) Tj ET
+BT /F1 9.5 Tf 42 605 Td (Find venue [I; backtracking]: Expected a map link in the saved event; returned to Discover and) Tj ET
+BT /F1 9.5 Tf 42 593 Td (opened a different Bucky's Closet listing to reach the map.) Tj ET
+BT /F1 9.5 Tf 42 578 Td (Additional map task [Assisted \(recorded I/P\)]: Searched SCDI; moderator clarified the expanded) Tj ET
+BT /F1 9.5 Tf 42 566 Td (building name. Found markers and explored routes. Requested smaller tickets and popups.) Tj ET
+0.13 0.46 0.44 rg
+BT /F2 12 Tf 42 544 Td (P01 | Sembiyan Arunkumar | Laptop) Tj ET
+0.12 0.17 0.22 rg
+BT /F1 9.5 Tf 42 528 Td (Find an event [I]: Scrolled the list and opened event details without AI or filters. Did not) Tj ET
+BT /F1 9.5 Tf 42 516 Td (notice category filters or associated colors; found the list long and See what fits vague.) Tj ET
+BT /F1 9.5 Tf 42 504 Td (Noted AI field tab behavior and overnight wording.) Tj ET
+BT /F1 9.5 Tf 42 489 Td (Save a plan [I]: Used the add-to-schedule button intuitively and located the event in My) Tj ET
+BT /F1 9.5 Tf 42 477 Td (Schedule.) Tj ET
+BT /F1 9.5 Tf 42 462 Td (Find venue [I]: Initially missed the event map marker; clicked Mission Church. Found building) Tj ET
+BT /F1 9.5 Tf 42 450 Td (interactions intuitive but noted inconsistent church naming and event ordering.) Tj ET
+BT /F1 9.5 Tf 42 435 Td (Additional busy-time task [I]: Used bottom time controls rather than direct dragging. Unsure) Tj ET
+BT /F1 9.5 Tf 42 423 Td (whether times saved; wanted a conflict warning before selecting an event.) Tj ET
+0.13 0.46 0.44 rg
+BT /F2 12 Tf 42 401 Td (P02 | Daven Baloca | Laptop) Tj ET
+0.12 0.17 0.22 rg
+BT /F1 9.5 Tf 42 385 Td (Find an event [I]: Selected Arts and Performance, opened coffee and donuts ticket, identified) Tj ET
+BT /F1 9.5 Tf 42 373 Td (time and venue.) Tj ET
+BT /F1 9.5 Tf 42 358 Td (Save a plan [I]: Used Plan It and See My Schedule. Accidentally added busy time by clicking) Tj ET
+BT /F1 9.5 Tf 42 346 Td (blank space, then removed it.) Tj ET
+BT /F1 9.5 Tf 42 331 Td (Find venue [I]: Read venue from Schedule, opened map, searched location and chose route start) Tj ET
+BT /F1 9.5 Tf 42 319 Td (after reading instructions. Needed to scan map for a starting point.) Tj ET
+BT /F1 9.5 Tf 42 304 Td (Additional busy-time task [I]: Marked independent; no additional detailed observations) Tj ET
+BT /F1 9.5 Tf 42 292 Td (recorded.) Tj ET
+BT /F1 9.5 Tf 42 277 Td (The source has blank fields and a copied post-test prompt block; no additional outcomes were) Tj ET
+BT /F1 9.5 Tf 42 265 Td (inferred. This is a transcription, not an original signed interview record. Participant names) Tj ET
+BT /F1 9.5 Tf 42 253 Td (and signatures are not published in this copy.) Tj ET
+BT /F1 9 Tf 42 232 Td (Source: team usability-testing document \(linked in the accompanying Markdown\). Optional full-fit and) Tj ET
+BT /F1 9 Tf 42 221 Td (event-posting tasks have no recorded completion marks.) Tj ET
+0.13 0.46 0.44 RG 42 37 m 570 37 l S
+BT /F1 8 Tf 42 23 Td (SideQuest  /  Individual observations) Tj ET
+BT /F1 8 Tf 562 23 Td (1) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000321 00000 n 
+0000000396 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+4315
+%%EOF

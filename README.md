@@ -54,6 +54,8 @@ The numbered requirements and specifications mirror the root compatibility docum
 | Final rubric and extra credit | [Release acceptance ledger](docs/FINAL_RUBRIC_ACCEPTANCE_2026-12-02.md) |
 | Developer setup | [Application README](app/README.md) · [Supabase setup](docs/SUPABASE_LOCAL_SETUP.md) |
 
+Historical editable drawings: [milestone CRC](docs/diagrams/FINAL_PROJECT_CRC.drawio) and [milestone ER](docs/diagrams/FINAL_PROJECT_ER.drawio). Use the numbered submission diagrams for the current candidate.
+
 The older milestone diagrams and release plans are retained under [docs/](docs/) for historical reference. Draft diagrams and review-only SQL should not be interpreted as deployed functionality.
 
 ## For developers

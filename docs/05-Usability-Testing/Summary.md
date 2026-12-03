@@ -4,7 +4,7 @@
 
 The [team's full usability-testing document](https://docs.google.com/document/d/1C-J3AY_VkKulx8Jr3m6lA3LfnVPXrBKy/edit) records three laptop sessions on December 1, 2026: P00, P01 and P02, observed by Devonny Grajeda, Sembiyan Arunkumar and Daven Baloca respectively. The neutral moderated protocol asks students to think aloud and attempts three core tasks, with optional exercises only where safe and supported. The original document's combined findings table was blank; this is a synthesis of its three actual individual records, not invented completion data.
 
-[Task prompts](Interview-Questions.md) · [Individual observations](Interview-Notes.md) · [Consent evidence status](Consent-Forms.md)
+[Task prompts](Interview-Questions.md) · [Individual observations (PDF)](Interview-Notes.pdf) · [Text version](Interview-Notes.md) · [Consent evidence status](Consent-Forms.md)
 
 ## Recorded results
 
