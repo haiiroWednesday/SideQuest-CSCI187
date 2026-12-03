@@ -57,15 +57,18 @@ export function saveSomeday(storage: Pick<SomedayStorage, 'setItem'>, items: rea
   }
 }
 
-export function addIntention(items: readonly Intention[], title: string, note: string, id: string): SomedayChange {
+function validateIdeaText(title: string, note: string) {
   const cleanTitle = title.trim()
   const cleanNote = note.trim()
-  if (!cleanTitle || cleanTitle.length > MAX_IDEA_TITLE) {
-    return { items: [...items], error: 'Enter an idea between 1 and 120 characters.' }
-  }
-  if (cleanNote.length > MAX_IDEA_NOTE) {
-    return { items: [...items], error: 'Notes must be 500 characters or fewer.' }
-  }
+  const error = !cleanTitle || cleanTitle.length > MAX_IDEA_TITLE
+    ? 'Enter an idea between 1 and 120 characters.'
+    : cleanNote.length > MAX_IDEA_NOTE ? 'Notes must be 500 characters or fewer.' : null
+  return { cleanTitle, cleanNote, error }
+}
+
+export function addIntention(items: readonly Intention[], title: string, note: string, id: string): SomedayChange {
+  const { cleanTitle, cleanNote, error } = validateIdeaText(title, note)
+  if (error) return { items: [...items], error }
   if (!id.trim() || items.some(item => item.id === id)) {
     return { items: [...items], error: 'Could not create a unique idea.' }
   }
@@ -82,11 +85,10 @@ export function addIntention(items: readonly Intention[], title: string, note: s
 export function editIntention(items: readonly Intention[], id: string, title: string, note: string): SomedayChange {
   const selected = items.find(item => item.id === id)
   if (!selected) return { items: [...items], error: 'Idea not found.' }
-  const checked = addIntention([], title, note, id)
-  if (checked.error) return { items: [...items], error: checked.error }
-  const text = checked.items[0]
+  const { cleanTitle, cleanNote, error } = validateIdeaText(title, note)
+  if (error) return { items: [...items], error }
   return {
-    items: items.map(item => item.id === id ? { ...item, title: text.title, note: text.note } : item),
+    items: items.map(item => item.id === id ? { ...item, title: cleanTitle, note: cleanNote } : item),
     error: null,
   }
 }
