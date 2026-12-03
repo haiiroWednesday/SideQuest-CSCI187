@@ -3,6 +3,7 @@
 // The rules here mirror supabase/proposals/20261124000000_accounts_personal_tables_REVIEW_ONLY.sql,
 // so the server rejects a bad request before the database has to.
 // No React, View or Controller imports.
+import { isValidDate } from './events'
 import { MAX_PLANNED_EVENTS } from './schedule'
 import { MAX_IDEA_NOTE, MAX_IDEA_TITLE, MAX_INTENTIONS, type Intention, type IntentionStatus } from './someday'
 
@@ -46,7 +47,6 @@ export interface PersonalStorePort {
 }
 
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/
 
 const invalid = (message: string) => new PersonalStoreError('invalid', message)
@@ -116,7 +116,7 @@ export function checkBusyDraft(value: unknown): BusyDraft {
   const data = record(value)
   onlyKeys(data, ['date', 'start', 'end', 'source'])
   const { date, start, end } = data
-  if (typeof date !== 'string' || !DATE_PATTERN.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) throw invalid('Use a date like 2026-11-24.')
+  if (typeof date !== 'string' || !isValidDate(date)) throw invalid('Choose a valid calendar date, like 2026-11-24.')
   if (typeof start !== 'string' || typeof end !== 'string' || !TIME_PATTERN.test(start) || !TIME_PATTERN.test(end)) throw invalid('Use times like 09:30.')
   if (minutes(start) >= minutes(end)) throw invalid('Busy time must end after it starts, on the same day.')
   const source = data.source === undefined ? 'typed' : data.source
