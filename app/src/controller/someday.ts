@@ -1,6 +1,6 @@
 // CONTROLLER: persistent personal intentions with fail-closed browser storage.
 import {
-  SOMEDAY_KEY, addIntention, linkIntention, readSomeday, saveSomeday, setIntentionStatus,
+  SOMEDAY_KEY, addIntention, editIntention, removeIntention, linkIntention, readSomeday, saveSomeday, setIntentionStatus,
   type Intention, type IntentionStatus, type SomedayChange, type SomedayStorage,
 } from '../model/someday'
 import { deviceStorage } from '../model/deviceStorage'
@@ -39,6 +39,8 @@ export function createSomedayController(
     read,
     handlesStorageChange: (key: string | null) => key === null || key === SOMEDAY_KEY,
     add: (title: string, note: string) => change(items => addIntention(items, title, note, newId())),
+    edit: (id: string, title: string, note: string) => change(items => editIntention(items, id, title, note)),
+    remove: (id: string) => change(items => removeIntention(items, id)),
     link: (id: string, eventId: string | null) => change(items => linkIntention(items, id, eventId)),
     setStatus: (id: string, status: IntentionStatus) => change(items => setIntentionStatus(items, id, status)),
     recover: (): SomedayResult => saveSomeday(storage, [])
