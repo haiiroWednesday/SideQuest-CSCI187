@@ -7,6 +7,7 @@ on:
     paths:
       - 'app/**'
       - 'supabase/**'
+      - 'docs/auth/verification-code.html'
       - '.github/workflows/supabase-group-integration.yml'
   workflow_dispatch:
 
@@ -47,7 +48,8 @@ jobs:
           cp "$GITHUB_WORKSPACE"/supabase/proposals/20261124000000_accounts_personal_tables_REVIEW_ONLY.sql supabase/migrations/
           cp "$GITHUB_WORKSPACE"/supabase/proposals/20261124010000_private_session_guard_REVIEW_ONLY.sql supabase/migrations/
           cp "$GITHUB_WORKSPACE"/supabase/proposals/20261127000000_calendar_busy_refresh_REVIEW_ONLY.sql supabase/migrations/
-          printf '<p>SideQuest test code: {{ .Token }}</p>\n' > supabase/templates/otp.html
+          # Exercise the same reviewed email body intended for hosted Auth.
+          cp "$GITHUB_WORKSPACE/docs/auth/verification-code.html" supabase/templates/otp.html
           python - <<'PY'
           import pathlib, re
           p = pathlib.Path('supabase/config.toml')
@@ -69,12 +71,13 @@ jobs:
           setting('auth', 'enable_signup', 'true')
           setting('auth', 'jwt_expiry', '180')
           setting('auth.email', 'enable_signup', 'true')
-          setting('auth.email', 'enable_confirmations', 'false')
+          setting('auth.email', 'enable_confirmations', 'true')
+          setting('auth.email', 'otp_length', '6')
           setting('auth.email', 'max_frequency', '"1s"')
           setting('auth.rate_limit', 'email_sent', '100')
-          setting('auth.email.template.magic_link', 'subject', '"SideQuest test OTP"')
+          setting('auth.email.template.magic_link', 'subject', '"Your SideQuest verification code"')
           setting('auth.email.template.magic_link', 'content_path', '"./supabase/templates/otp.html"')
-          setting('auth.email.template.confirmation', 'subject', '"SideQuest test OTP"')
+          setting('auth.email.template.confirmation', 'subject', '"Your SideQuest verification code"')
           setting('auth.email.template.confirmation', 'content_path', '"./supabase/templates/otp.html"')
           setting('db.seed', 'enabled', 'false')
           p.write_text(s)

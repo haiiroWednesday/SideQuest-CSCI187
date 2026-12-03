@@ -41,7 +41,8 @@ const server = spawn(process.execPath, ['dist-server/index.js'], {
     NODE_ENV: 'production', PORT: '3317',
     SUPABASE_URL: supabase, SUPABASE_PUBLISHABLE_KEY: anon,
     SIDEQUEST_GROUPS_ENABLED: 'true', SIDEQUEST_AUTH_EMAIL_ENABLED: 'true',
-    SIDEQUEST_AUTH_ALLOW_SIGNUP: 'false', SIDEQUEST_PUBLIC_GROUP_LOGIN: 'true',
+    // Signup is enabled only in this disposable, loopback-only fixture.
+    SIDEQUEST_AUTH_ALLOW_SIGNUP: 'true', SIDEQUEST_PUBLIC_GROUP_LOGIN: 'true',
     SIDEQUEST_AUTH_ALLOWED_DOMAINS: 'scu.edu', SIDEQUEST_PUBLIC_ORIGIN: base,
     SIDEQUEST_ACCOUNTS_ENABLED: 'true',
   },
@@ -106,14 +107,36 @@ async function readCode(email) {
     const match = inbox.messages?.find(m => m.To?.some(t => t.Address === email))
     if (match) {
       const message = await json(await request(mail + '/api/v1/message/' + encodeURIComponent(match.ID)), 200, 'Mailpit message')
-      const code = (String(message.Text ?? '') + ' ' + String(message.HTML ?? '')).match(/SideQuest test code:\s*(\d{6,8})/)
-      check(code, 'OTP email did not contain the configured code.')
+      const code = (String(message.Text ?? '') + ' ' + String(message.HTML ?? '')).match(/Your SideQuest verification code:\s*(\d{6})(?!\d)/)
+      check(code, 'OTP email did not contain the configured six-digit code.')
+      check(!/\/auth\/v1\/verify\?/.test(String(message.HTML ?? '') + ' ' + String(message.Text ?? '')), 'OTP email unexpectedly contains a provider sign-in link.')
       return code[1]
     }
     await delay(500)
   }
   throw Error('No local OTP email arrived.')
 }
+// Exercise a previously unknown inbox through the actual SideQuest HTTP API.
+// The hosted signup flag is untouched; this server and mailbox are disposable.
+async function verifyFirstTimeCodeSignup() {
+  const email = 'sq-new-' + runId + '@scu.edu'
+  await expectStatus(await app('/api/auth/request-code', undefined, { email }), 200, 'Request first-time OTP')
+  const code = await readCode(email)
+  const before = await admin.auth.admin.listUsers({ page: 1, perPage: 100 })
+  check(!before.error, 'Could not inspect disposable account confirmation.')
+  const pending = before.data.users.find(user => user.email === email)
+  check(!pending?.email_confirmed_at, 'New account was confirmed before the code was verified.')
+  const wrong = (code[0] === '0' ? '1' : '0') + code.slice(1)
+  await expectStatus(await app('/api/auth/verify-code', undefined, { email, code: wrong }), 401, 'Reject incorrect first-time OTP')
+  const session = await json(await app('/api/auth/verify-code', undefined, { email, code }), 200, 'Verify first-time OTP')
+  check(typeof session.userId === 'string' && typeof session.accessToken === 'string', 'First-time sign-in did not issue an identity.')
+  const verified = await admin.auth.admin.getUserById(session.userId)
+  check(!verified.error && verified.data.user?.email === email && verified.data.user?.email_confirmed_at, 'Provider did not confirm the new inbox.')
+  await json(await app('/api/me', session.accessToken), 200, 'New account can access private data')
+  await expectStatus(await app('/api/auth/verify-code', undefined, { email, code }), 401, 'Reject used OTP')
+  pass('First-time SCU signup requires a real six-digit inbox code; wrong and reused codes are refused')
+}
+
 async function signIn(identity, designed) {
   const context = await browser.newContext()
   const page = await context.newPage()
@@ -485,6 +508,7 @@ try {
     await diagnoseLostPostResponse()
   } else {
     const expectQuiet = process.argv.includes('--expect-quiet')
+    if (!process.argv.includes('--catalog-only')) await verifyFirstTimeCodeSignup()
     const liveEvent = await verifyDatabaseCatalog({ browser, base, admin, app, json, pass, runId, expectQuiet })
     if (!process.argv.includes('--catalog-only')) await runAccountChecks(liveEvent, process.argv.includes('--ui-only'), expectQuiet)
     console.log('Completed ' + passed + ' real-stack acceptance checkpoints.')
