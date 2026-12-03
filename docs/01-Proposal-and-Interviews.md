@@ -2,6 +2,8 @@
 
 ## Project proposal
 
+The [original P0 final proposal](https://docs.google.com/document/d/1sz24aVNedVlzwqg5Iamuo0IYeSwjN80AHVI0s3glTpg/edit) identified students' weekend free time, fragmented discovery, feasibility and spontaneous friend coordination as the central problem. Its broader proposed filters (including weather), saved and rated past activities, and solo or group outings were design goals, not all delivered features. The team narrowed the working implementation to scheduled campus events and personal planning.
+
 SideQuest is a CSCI 187 campus event discovery and planning application for Santa Clara University. It helps students turn a free period into a feasible activity without having to search several services, compare times manually and lose track of the decision. Its core workflow is discover an event, check available time, save the event to My Schedule, and revisit or remove the plan. Students with verified SCU inboxes can contribute events where authenticated posting is enabled.
 
 ## Original interview evidence

@@ -46,11 +46,11 @@ The numbered requirements and specifications mirror the root compatibility docum
 | --- | --- |
 | User requirements | [Requirements](REQUIREMENTS.md) |
 | Technical specifications | [Specifications](SPECIFICATIONS.md) |
-| System architecture | [As-built architecture](docs/diagrams/FINAL_AS_BUILT_PORTS_ADAPTERS.md) · [Editable diagram](docs/diagrams/FINAL_AS_BUILT_PORTS_ADAPTERS.drawio) |
-| ER diagram | [ER draft and schema notes](docs/diagrams/FINAL_PROJECT_ER_PREVIEW.md) · [Editable diagram](docs/diagrams/FINAL_PROJECT_ER.drawio) |
-| CRC reference | [CRC draft](docs/diagrams/FINAL_PROJECT_CRC_PREVIEW.md) · [Editable diagram](docs/diagrams/FINAL_PROJECT_CRC.drawio) |
+| System architecture | [Current architecture](docs/04-Architecture/Architecture-Overview.md) · [Editable diagrams](docs/04-Architecture/Editable-Diagrams.drawio) |
+| ER diagram | [Current ER](docs/04-Architecture/ER-Diagram.md) · [PNG](docs/04-Architecture/ER-Diagram.png) |
+| CRC reference | [Current CRC](docs/04-Architecture/CRC-Diagram.md) · [PNG](docs/04-Architecture/CRC-Diagram.png) |
 | Testing | [Testing and traceability](docs/TESTING_STANDARDS_AND_TRACEABILITY.md) · [GitHub Actions](https://github.com/haiiroWednesday/SideQuest-CSCI187/actions) |
-| Usability | [Recorded usability findings](docs/SIDEQUEST_USABILITY_TESTING.md) |
+| Usability | [Combined three-session findings](docs/05-Usability-Testing/Summary.md) |
 | Final rubric and extra credit | [Release acceptance ledger](docs/FINAL_RUBRIC_ACCEPTANCE_2026-12-02.md) |
 | Developer setup | [Application README](app/README.md) · [Supabase setup](docs/SUPABASE_LOCAL_SETUP.md) |
 

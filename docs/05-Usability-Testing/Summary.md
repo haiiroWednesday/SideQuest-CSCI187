@@ -1,71 +1,34 @@
-# SideQuest — Usability Testing
+# 05 | Usability testing summary
 
-**Test date:** December 1, 2026  
-**Session:** P01 (one student participant)  
-**Moderator/observer:** Devonny  
-**Device:** MacBook  
-**Status:** Individual session documented.
+## Method and evidence
 
-## Purpose and method
+The [team's full usability-testing document](https://docs.google.com/document/d/1C-J3AY_VkKulx8Jr3m6lA3LfnVPXrBKy/edit) records three laptop sessions on December 1, 2026: P00, P01 and P02, observed by Devonny Grajeda, Sembiyan Arunkumar and Daven Baloca respectively. The neutral moderated protocol asks students to think aloud and attempts three core tasks, with optional exercises only where safe and supported. The original document's combined findings table was blank; this is a synthesis of its three actual individual records, not invented completion data.
 
-This formative usability session evaluated whether a student could discover campus events, save plans, and locate campus venues using SideQuest. The participant was given realistic scenarios rather than click-by-click instructions and was observed while completing the tasks. Brief neutral follow-up questions gathered feedback about what felt straightforward, what was unexpected, and what could be improved.
+[Task prompts](Interview-Questions.md) · [Individual observations](Interview-Notes.md) · [Consent evidence status](Consent-Forms.md)
 
-**Study limitation:** These findings reflect **one participant**, not all users. An additional building-search task was introduced during the session. The observer clarified the expanded name of a building after the participant searched for its acronym; that step was assisted and should not be counted as fully independent.
+## Recorded results
 
-## Task prompts
+| Core task | Independently completed | Qualification |
+| --- | ---: | --- |
+| Find an event | 3/3 | P01 did not notice category controls; P00 and P02 used categories. |
+| Save a plan | 3/3 | The Plan It flow was readily found. P02 accidentally added busy time in Schedule and removed it. |
+| Find venue | 3/3 | P00 backtracked through another listing; P01 initially missed the event marker; P02 scanned the map for a route start. |
 
-1. **Find a campus event:** “You have some free time this week and want to attend a creative or relaxing activity on campus. Find an event that interests you and tell me when and where it takes place.”
-2. **Keep a personal plan:** “You decide you would like to attend the event you just found. You want to remember it and be able to find it again later. Show me what you would do.”
-3. **Find the venue:** The participant was asked to identify the location of an event using SideQuest. The working task sheet included more than one version of this prompt; see the original moderator notes for the exact phrasing used in the session.
-4. **Additional map task:** “You're planning to attend an event at SCDI on campus, but you've never been there before. Use SideQuest to figure out where it is and how you would get there.”
+The additional map task for P00 was assisted (SCDI name clarification; original marked I/P). The additional busy-time tasks for P01 and P02 were marked independent; P01 doubted persistence and wanted earlier conflict feedback. The full-fit and event-posting optional tasks do not have completed marks in the source. No timing measures, mobile sessions or signed consent records have been verified. The three-person sample is formative and cannot establish a general success rate.
 
-**Optional tasks not recorded as attempted:** Finding an event within a specified free-time window; preparing an event listing. Do not mark these as completed without additional evidence.
+## Processed findings and follow-up
 
-### Post-test prompts
-
-- “Which part felt most straightforward?”
-- “When were you unsure what to do next?”
-- “What happened that you did not expect?”
-- “What would you change?”
-
-## Individual observation notes — P01
-
-| Task | Recorded outcome | Observations |
+| Finding | Recorded evidence | Recommended response / validation |
 | --- | --- | --- |
-| 1. Find a campus event | Completed independently | Participant scrolled event tickets, considered event categories, noticed that she could select more than one category, and used **Plan It**. She liked the date/day labeling and color coding. Opening event details showed more information than she expected. |
-| 2. Keep a personal plan | Completed independently | Participant used **Plan It**, saw confirmation that an event had been added, and located it in **My Schedule**. She described the planning action as straightforward and appreciated the times shown in her schedule. |
-| 3. Find a venue from a planned event | Completed independently, but with backtracking | Participant checked **My Schedule** and expanded detail information. She expected an easier way to get directions from her saved event. Instead, she returned to Discover, found another Bucky's Closet listing, and reached the map through that event. |
-| Additional map search: SCDI | Partially assisted | Participant searched for **SCDI**, while the map showed the expanded building name. The moderator clarified that the expanded name referred to SCDI. Participant was able to explore the map, view event markers, and examine movement between locations. She found some map popups and event tickets too large. |
+| Event details and personal planning work well for these participants | All three core discovery and save tasks were marked independent; P00 appreciated dates, details, feedback and schedule-conflict information. | Preserve the clear Plan It action and explicit saved-state feedback. |
+| Discovery controls and list density need clearer signaling | P01 missed filters/colors and found the list long; P00 requested more compact tickets and a single-day option. | Test more conspicuous filters, shorter day navigation and compact card layouts, without relying on color alone. |
+| Map access and terminology introduce friction | P00 returned to Discover from Schedule and needed SCDI clarification; P01 initially missed the marker and noticed inconsistent naming; P02 searched successfully but scanned for the start point. | Test direct map links from saved events, campus acronym aliases, clear marker labels and route-start instructions. |
+| Busy-time interaction and feedback need care | P01 wanted clearer persistence and earlier conflict feedback; P02 accidentally added a block by clicking blank space. | Verify explicit confirmation, undo/remove behavior, keyboard access and conflict visibility on the final candidate. |
 
-### Other feedback recorded
+These are recommendations derived from observed behavior. Their presence does not prove the changes shipped or were retested. The earlier [one-session report](../SIDEQUEST_USABILITY_TESTING.md) remains a historical record; the full team source uses P00 for that participant, correcting the earlier report's P01 label.
 
-- The participant appreciated schedule conflict information, including the option to keep a plan that overlaps with another.
-- She liked seeing available time and felt that the schedule could function as an everyday planner.
-- She found **Post an Event** less obvious, though the notes do not establish a completed event-posting task.
-- **Direct participant quote:** “This would be really good as an everyday planner.”
+## Submission evidence still required
 
-## Processed findings
-
-**1. Event discovery and saving were understandable in this session.** The participant found an event, used **Plan It**, and retrieved saved plans without assistance. Category controls, color-coded dates, event details, and schedule feedback appeared helpful.
-
-**2. Moving from a saved event to its map location introduced friction.** The participant expected directions from **My Schedule**, but instead returned to **Discover** to access the map through a different listing. A direct map or directions link from saved-event details is a potential improvement.
-
-**3. Campus wayfinding would benefit from more flexible search and compact overlays.** Searching **SCDI** did not immediately lead the participant to the expanded building name without observer clarification. The participant also reported that some map overlays and event cards occupied too much space. Building-acronym aliases and smaller overlays are candidates for further testing.
-
-## Summary paragraph
-
-In one formative usability test, a student independently discovered campus events, planned attendance, and located saved plans in SideQuest. She described **Plan It** as straightforward and responded positively to categories, color-coded dates, event details, and schedule-conflict information. The clearest friction occurred when she tried to find directions to a saved event: she expected a link from **My Schedule** but returned to **Discover** and accessed the map from another listing. In an additional map task, the student searched using the acronym **SCDI** and needed clarification to recognize the expanded building name. These observations suggest that discovery and personal planning were usable for this participant, while links between saved events and maps, building-name search, and map overlay size warrant refinement. No design changes are claimed as completed based on this test.
-
-## Recommended next steps
-
-1. Consider adding a direct **View on map / Directions** action from a saved event in **My Schedule**.
-2. Consider supporting campus-building acronyms (such as **SCDI**) as map search aliases.
-3. Evaluate smaller or dismissible map/event overlays with additional students.
-4. Compare these observations with the other team session before writing group-level conclusions.
-
-## Evidence status and completion checklist
-
-- [ ] Add the other usability session's **individual notes**, with actual participant observations.
-- [ ] Write a **combined team summary** using evidence from both sessions, without inventing agreement between participants.
-
-
+- Verify original signed consent forms and any individual original notes required by the instructor. The repository copies are anonymized; private records should be submitted via the approved course channel.
+- Confirm the tested deployment/build identifiers where available.
+- Record follow-up observations only if the team actually performs retesting.

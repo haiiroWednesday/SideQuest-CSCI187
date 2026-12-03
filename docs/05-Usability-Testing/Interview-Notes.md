@@ -1,22 +1,32 @@
 # Individual usability observations
 
-This is the available anonymized transcription of the recorded P01 session, not a scan of original signed notes.
+Source: [team usability-testing document](https://docs.google.com/document/d/1C-J3AY_VkKulx8Jr3m6lA3LfnVPXrBKy/edit). December 1, 2026. This anonymized transcription preserves the original participant IDs and observer names. I = recorded independent completion; the P00 additional map task involved moderator assistance. Optional full-fit and event-posting tasks have no recorded completion marks.
 
-## Individual observation notes — P01
+## P00 | Devonny Grajeda | MacBook
 
 | Task | Recorded outcome | Observations |
 | --- | --- | --- |
-| 1. Find a campus event | Completed independently | Participant scrolled event tickets, considered event categories, noticed that she could select more than one category, and used **Plan It**. She liked the date/day labeling and color coding. Opening event details showed more information than she expected. |
-| 2. Keep a personal plan | Completed independently | Participant used **Plan It**, saw confirmation that an event had been added, and located it in **My Schedule**. She described the planning action as straightforward and appreciated the times shown in her schedule. |
-| 3. Find a venue from a planned event | Completed independently, but with backtracking | Participant checked **My Schedule** and expanded detail information. She expected an easier way to get directions from her saved event. Instead, she returned to Discover, found another Bucky's Closet listing, and reached the map through that event. |
-| Additional map search: SCDI | Partially assisted | Participant searched for **SCDI**, while the map showed the expanded building name. The moderator clarified that the expanded name referred to SCDI. Participant was able to explore the map, view event markers, and examine movement between locations. She found some map popups and event tickets too large. |
+| Find an event | I | Browsed tickets; noticed multiple category selection; appreciated date and color labels and detailed event information. |
+| Save a plan | I | Used Plan It and found the saved Bucky's Closet event in My Schedule; appreciated visible times and confirmation. |
+| Find venue | I; backtracking | Expected a map link in the saved event; returned to Discover and opened a different Bucky's Closet listing to reach the map. |
+| Additional map task | Assisted (recorded I/P) | Searched SCDI; moderator clarified the expanded building name. Found markers and explored routes. Requested smaller tickets and popups. |
 
-### Other feedback recorded
+## P01 | Sembiyan Arunkumar | Laptop
 
-- The participant appreciated schedule conflict information, including the option to keep a plan that overlaps with another.
-- She liked seeing available time and felt that the schedule could function as an everyday planner.
-- She found **Post an Event** less obvious, though the notes do not establish a completed event-posting task.
-- **Direct participant quote:** “This would be really good as an everyday planner.”
+| Task | Recorded outcome | Observations |
+| --- | --- | --- |
+| Find an event | I | Scrolled the list and opened event details without AI or filters. Did not notice category filters or associated colors; found the list long and See what fits vague. Noted AI field tab behavior and overnight wording. |
+| Save a plan | I | Used the add-to-schedule button intuitively and located the event in My Schedule. |
+| Find venue | I | Initially missed the event map marker; clicked Mission Church. Found building interactions intuitive but noted inconsistent church naming and event ordering. |
+| Additional busy-time task | I | Used bottom time controls rather than direct dragging. Unsure whether times saved; wanted a conflict warning before selecting an event. |
 
+## P02 | Daven Baloca | Laptop
 
-Other session notes and original signed records have not been supplied or verified.
+| Task | Recorded outcome | Observations |
+| --- | --- | --- |
+| Find an event | I | Selected Arts and Performance, opened coffee and donuts ticket, identified time and venue. |
+| Save a plan | I | Used Plan It and See My Schedule. Accidentally added busy time by clicking blank space, then removed it. |
+| Find venue | I | Read venue from Schedule, opened map, searched location and chose route start after reading instructions. Needed to scan map for a starting point. |
+| Additional busy-time task | I | Marked independent; no additional detailed observations recorded. |
+
+The source has blank fields and a copied post-test prompt block; no additional outcomes were inferred. This is a transcription, not an original signed interview record. Participant names and signatures are not published in this copy.
