@@ -253,3 +253,24 @@ describe('the My Schedule tab and header', () => {
     expect(screen.queryByText('planned')).toBeNull()
   })
 })
+
+describe('Connect Google Calendar from the welcome sheet, signed in', () => {
+  // Dec 3 live demo: the sheet's Google answer jumped to My Schedule but the Google panel sat inside the closed
+  // "Edit busy times" section, so nothing showed. It must land on the open panel with the blue link ready.
+  it('opens My Schedule on the Google panel, ready to connect', async () => {
+    Element.prototype.scrollIntoView = vi.fn()
+    const store = createMemoryPersonalTables().forUser(id(9))
+    const google = createGoogleClient(async () => 'session')
+    vi.spyOn(google, 'status').mockResolvedValue({ ...GOOGLE_OFF, calendar: { enabled: true, connected: false, exportEnabled: false } })
+    vi.spyOn(google, 'connectUrl').mockResolvedValue('https://accounts.google.com/o/oauth2/v2/auth?x=1')
+    render(<App catalog={{ catalog: port(), shared: true }} personalStore={store} googleClient={google} now={now} quiet signedIn />)
+    const sheet = await screen.findByRole('dialog', { name: 'When are you busy?' })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Connect Google Calendar' }))
+    await waitFor(() => expect(location.hash).toBe('#schedule'))
+    expect(await screen.findByRole('heading', { name: 'Your week from Google Calendar' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Edit busy times$/ }).getAttribute('aria-expanded')).toBe('true')
+    const link = await screen.findByRole('link', { name: 'Connect Google Calendar' })
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(screen.queryByRole('dialog', { name: 'When are you busy?' })).toBeNull()
+  })
+})

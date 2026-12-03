@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { GooglePanel } from '../src/view/GooglePanel'
 import { GOOGLE_OFF, createGoogleClient, googleReturnMessage, type GoogleClient, type GoogleStatus } from '../src/controller/googleClient'
 
@@ -24,37 +24,59 @@ describe('Google panel', () => {
   it('says it is not turned on while the server flag is off', async () => {
     render(<GooglePanel client={client(GOOGLE_OFF)} week={week} />)
     expect(await screen.findByText('Not turned on for SideQuest yet.')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Connect Google' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Connect Google Calendar' })).toBeNull()
   })
 
-  it('keeps the signed-in tab in place and checks actual consent before enabling import', async () => {
+  it('opens consent in a new tab from one blue link, keeps this tab, and checks the server before importing', async () => {
     const c = client(on(false))
+    const onImported = vi.fn()
     const original = window.location.href
-    render(<GooglePanel client={c} week={week} />)
-    expect(await screen.findByText(/start and end only/)).toBeTruthy()
+    render(<GooglePanel client={c} week={week} onImported={onImported} />)
+    expect(await screen.findByText(/reads when you’re busy and nothing else/)).toBeTruthy()
+    // No boxed three-step flow: one link, ready before the tap so no popup blocker stops it.
+    expect(screen.queryByRole('button', { name: 'Check Google connection' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Continue to Google (new tab)' })).toBeNull()
     fireEvent.click(screen.getByLabelText('Also add my plans to Google'))
-    fireEvent.click(screen.getByRole('button', { name: 'Connect Google' }))
-    const consent = await screen.findByRole('link', { name: 'Continue to Google (new tab)' })
+    const consent = await screen.findByRole('link', { name: 'Connect Google Calendar' })
+    await waitFor(() => expect(c.connectUrl).toHaveBeenLastCalledWith(true))
     expect(consent.getAttribute('href')).toBe('https://accounts.google.com/o/oauth2/v2/auth?x=1')
     expect(consent.getAttribute('target')).toBe('_blank')
     expect(consent.getAttribute('rel')).toBe('noopener noreferrer')
+    fireEvent.click(consent)
     expect(window.location.href).toBe(original)
-    expect(c.connectUrl).toHaveBeenCalledWith(true)
+    expect(await screen.findByText(/Allow access in the Google tab/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Bring in this week' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Check Google connection' }))
-    expect(await screen.findByText(/requested Google access is not confirmed/)).toBeTruthy()
+    // Not confirmed yet: a tap on "I've allowed it" says so, nothing is imported.
+    fireEvent.click(screen.getByRole('button', { name: 'I’ve allowed it' }))
+    expect(await screen.findByText(/Google hasn’t confirmed yet/)).toBeTruthy()
+    // Connected without the export it asked for: still waiting.
     vi.mocked(c.status).mockResolvedValueOnce(on(true))
-    fireEvent.click(screen.getByRole('button', { name: 'Check Google connection' }))
-    await waitFor(() => {
-      expect(c.status).toHaveBeenCalledTimes(3)
-      expect((screen.getByRole('button', { name: 'Check Google connection' }) as HTMLButtonElement).disabled).toBe(false)
-    })
-    expect(screen.queryByRole('button', { name: 'Bring in this week' })).toBeNull()
-    vi.mocked(c.status).mockResolvedValueOnce({ ...on(true), calendar: { enabled: true, connected: true, exportEnabled: true } })
-    fireEvent.click(screen.getByRole('button', { name: 'Check Google connection' }))
-    expect(await screen.findByRole('button', { name: 'Bring in this week' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'I’ve allowed it' }))
+    await waitFor(() => expect(c.status).toHaveBeenCalledTimes(3))
+    expect(c.importBusy).not.toHaveBeenCalled()
+    // Coming back to the tab checks by itself; confirmed consent brings the week in at once.
+    vi.mocked(c.status).mockResolvedValue({ ...on(true), calendar: { enabled: true, connected: true, exportEnabled: true } })
+    window.dispatchEvent(new Event('focus'))
+    expect(await screen.findByText('Brought in 1 busy time.')).toBeTruthy()
+    expect(c.importBusy).toHaveBeenCalledWith('2026-11-24', '2026-11-30')
+    expect(onImported).toHaveBeenCalledOnce()
+    expect(screen.getByRole('button', { name: 'Bring in this week' })).toBeTruthy()
     expect(c.status).toHaveBeenLastCalledWith(true)
     expect(window.location.href).toBe(original)
+  })
+
+  it('checks quietly while you are away and says nothing until Google confirms', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const c = client(on(false))
+      render(<GooglePanel client={c} week={week} importOnly />)
+      fireEvent.click(await screen.findByRole('link', { name: 'Connect Google Calendar' }))
+      await vi.advanceTimersByTimeAsync(3100)
+      expect(screen.queryByText(/hasn’t confirmed/)).toBeNull()
+      vi.mocked(c.status).mockResolvedValue(on(true))
+      await vi.advanceTimersByTimeAsync(3100)
+      expect(await screen.findByText('Brought in 1 busy time.')).toBeTruthy()
+    } finally { vi.useRealTimers() }
   })
 
   it('uses the same separate-tab flow when upgrading to write permission', async () => {
@@ -63,13 +85,14 @@ describe('Google panel', () => {
     })) })
     render(<GooglePanel client={c} week={week} />)
     fireEvent.click(await screen.findByLabelText('Add my plans to Google'))
-    const consent = await screen.findByRole('link', { name: 'Continue to Google (new tab)' })
+    const consent = await screen.findByRole('link', { name: 'Continue with Google' })
     expect(consent.getAttribute('target')).toBe('_blank')
     expect(consent.getAttribute('href')).toContain('upgrade=1')
-    fireEvent.click(screen.getByRole('button', { name: 'Check Google connection' }))
-    expect(await screen.findByText(/requested Google access is not confirmed/)).toBeTruthy()
+    fireEvent.click(consent)
+    fireEvent.click(await screen.findByRole('button', { name: 'I’ve allowed it' }))
+    expect(await screen.findByText(/Google hasn’t confirmed yet/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(screen.queryByRole('link', { name: 'Continue to Google (new tab)' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Continue with Google' })).toBeNull()
     expect((screen.getByLabelText('Add my plans to Google') as HTMLInputElement).checked).toBe(false)
   })
 
@@ -78,14 +101,15 @@ describe('Google panel', () => {
     window.location.hash = '#google/connected'
     try {
       const c = client(on(false))
-      render(<GooglePanel client={c} week={week} />)
-      expect(await screen.findByRole('button', { name: 'Connect Google' })).toBeTruthy()
-      expect(screen.queryByText('Google Calendar is connected.')).toBeNull()
       vi.mocked(c.status).mockRejectedValueOnce(new Error('Sign in to SideQuest first.'))
-      fireEvent.click(screen.getByRole('button', { name: 'Check Google connection' }))
+      render(<GooglePanel client={c} week={week} />)
       expect(await screen.findByText('Sign in to SideQuest first.')).toBeTruthy()
-      expect(screen.queryByRole('button', { name: 'Connect Google' })).toBeNull()
+      expect(screen.queryByText('Google Calendar is connected.')).toBeNull()
+      expect(screen.queryByRole('link', { name: 'Connect Google Calendar' })).toBeNull()
       expect(screen.queryByRole('button', { name: 'Bring in this week' })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+      expect(await screen.findByRole('link', { name: 'Connect Google Calendar' })).toBeTruthy()
+      expect(screen.queryByText('Google Calendar is connected.')).toBeNull()
     } finally { window.location.hash = previous }
   })
 
@@ -99,9 +123,9 @@ describe('Google panel', () => {
     expect(onImported).toHaveBeenCalledOnce()
     fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
     expect(c.disconnect).not.toHaveBeenCalled()
-    fireEvent.click(screen.getAllByRole('button', { name: 'Disconnect' }).at(-1)!)
+    fireEvent.click(within(screen.getByRole('group', { name: 'Disconnect Google' })).getByRole('button', { name: 'Disconnect' }))
     expect(await screen.findByText('Google is disconnected.')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Connect Google' })).toBeTruthy()
+    expect(await screen.findByRole('link', { name: 'Connect Google Calendar' })).toBeTruthy()
   })
 
   it('can retry imported-row cleanup after the disconnected panel is reopened', async () => {
@@ -111,13 +135,13 @@ describe('Google panel', () => {
     const cleared = vi.fn()
     const first = render(<GooglePanel client={c} week={week} hasImportedBusy onDisconnected={cleared} />)
     fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }))
-    fireEvent.click(screen.getByRole('group', { name: 'Disconnect Google' }).querySelector('button')!)
+    fireEvent.click(within(screen.getByRole('group', { name: 'Disconnect Google' })).getByRole('button', { name: 'Disconnect' }))
     expect(await screen.findByText('Could not remove imported busy times.')).toBeTruthy()
     expect(cleared).not.toHaveBeenCalled()
     first.unmount()
     vi.mocked(c.status).mockResolvedValue(on(false))
     const second = render(<GooglePanel client={c} week={week} hasImportedBusy onDisconnected={cleared} />)
-    expect(await screen.findByRole('button', { name: 'Connect Google' })).toBeTruthy()
+    expect(await screen.findByRole('link', { name: 'Connect Google Calendar' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Remove imported Google busy times' }))
     await waitFor(() => expect(cleared).toHaveBeenCalledOnce())
     expect(c.disconnect).toHaveBeenCalledTimes(2)
@@ -130,9 +154,9 @@ describe('Google panel', () => {
     const cleared = vi.fn()
     render(<GooglePanel client={c} week={week} onDisconnected={cleared} />)
     fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }))
-    fireEvent.click(screen.getAllByRole('button', { name: 'Disconnect' }).at(-1)!)
+    fireEvent.click(within(screen.getByRole('group', { name: 'Disconnect Google' })).getByRole('button', { name: 'Disconnect' }))
     expect(await screen.findByText(/Provider revocation could not be confirmed/)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Connect Google' })).toBeTruthy()
+    expect(await screen.findByRole('link', { name: 'Connect Google Calendar' })).toBeTruthy()
     expect(cleared).toHaveBeenCalledOnce()
   })
 })

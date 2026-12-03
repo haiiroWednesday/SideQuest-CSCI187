@@ -456,11 +456,12 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
           onPlan={id => { void plans.add(id) }}
         />
       ) : (page === 'login' || (page === 'post' && connection.postingRequiresSignIn)) && emailAuth?.enabled && !account ? (
+        // Dec 3, Cyn: signing in lands on Discover, where the first-visit sheet asks about busy time and Google.
         <GroupEmailLoginView routes={routes} busy={emailAuth.busy} accounts={emailAuth.accounts === true}
           error={emailAuth.error} message={emailAuth.message}
           requestCode={emailAuth.requestCode} verifyCode={emailAuth.verifyCode}
           posting={page === 'post'}
-          onSuccess={() => { window.location.hash = page === 'post' ? '#post' : emailAuth.accounts ? '#schedule' : '#groups' }} />
+          onSuccess={() => { window.location.hash = page === 'post' ? '#post' : emailAuth.accounts ? '#discover' : '#groups' }} />
       ) : page === 'groups' && designReview && !groupSession ? (
         designKit ? <designKit.GroupsPage events={events.events} routes={routes} plannedCount={plans.schedule.ids.length} plannedIds={plans.schedule.ids} /> : null
       ) : page === 'groups' && groupSession && groupClient ? (
