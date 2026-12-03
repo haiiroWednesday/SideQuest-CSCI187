@@ -18,6 +18,8 @@ import { gameTitle } from '../src/model/gameTitle'
 import { listingIntro, plainText } from '../src/model/listingText'
 import { presentsEventsFromPage, SCU_PRESENTS_HOME } from './scuPresents'
 import { FINALS_FITNESS_SCHEDULE, FITNESS_SCHEDULE, fitnessEventsFromPages } from './fitnessClasses'
+import { LEAVEY_NEWS_SOURCE } from './leaveyNews'
+import { IEEE_EVENTS_SOURCE } from './ieeeEvents'
 
 /** A club's public Google Calendar. */
 export type GoogleCalendarSource = { kind: 'google'; id: string; name: string; calendarId: string }
@@ -33,8 +35,17 @@ export type SchedulePageSource = {
   /** Its shows can also be on the SCU calendar under another title: one at the same venue and start is the same. */
   sameVenueIsSame?: true
 }
-export type CampusCalendarSource = GoogleCalendarSource | AthleticsCalendarSource | IcsCalendarSource | SchedulePageSource
-type FeedSource = Exclude<CampusCalendarSource, SchedulePageSource>
+/** Reads a public page or feed for a custom source, with the same size and type checks as every source. */
+export type SourceReader = (url: string, type: 'text/html' | 'application/json', maxBytes?: number) => Promise<string>
+/** A source with its own reading steps (Dec 3): a newsletter's issues, or a public events API. */
+export type CustomCalendarSource = {
+  kind: 'custom'; id: string; name: string
+  load: (read: SourceReader, now: Date) => Promise<CampusEvent[]>
+  /** Read no more often than this: a big feed or a page of links is not re-read every ten minutes. */
+  everyMs?: number
+}
+export type CampusCalendarSource = GoogleCalendarSource | AthleticsCalendarSource | IcsCalendarSource | SchedulePageSource | CustomCalendarSource
+type FeedSource = Exclude<CampusCalendarSource, SchedulePageSource | CustomCalendarSource>
 
 /** Sources from app/data/campus-event-sources.json (#103). The Malley room calendar is left out:
  *  it lists room bookings ("room closed"), not events students can join. */
@@ -56,6 +67,9 @@ export const CLUB_CALENDARS: readonly CampusCalendarSource[] = [
   { kind: 'page', id: 'scu-fitness-classes', name: 'Campus Recreation fitness classes',
     pages: [{ url: FITNESS_SCHEDULE }, { url: FINALS_FITNESS_SCHEDULE, optional: true }],
     read: ([quarter, finals], now) => fitnessEventsFromPages(quarter!, finals ?? null, now) },
+  // Found Dec 3: event lines in the Leavey undergraduate newsletter's issues, and IEEE meetings held on campus.
+  LEAVEY_NEWS_SOURCE,
+  IEEE_EVENTS_SOURCE,
 ]
 
 const REFRESH_MS = 10 * 60_000
@@ -83,9 +97,10 @@ export { gameTitle as athleticsTitle } from '../src/model/gameTitle'
 
 const readIcs = (fetcher: typeof fetch, url: string) => readText(fetcher, url, 'text/calendar')
 
-async function readText(fetcher: typeof fetch, url: string, type: 'text/calendar' | 'text/html'): Promise<string> {
+async function readText(fetcher: typeof fetch, url: string, type: 'text/calendar' | 'text/html' | 'application/json', maxBytes = MAX_BYTES): Promise<string> {
   const response = await fetcher(url, { redirect: 'follow', headers: { Accept: type }, signal: AbortSignal.timeout(20_000) })
-  if (!response.ok || !response.body || !(response.headers.get('content-type') ?? '').toLowerCase().includes(type)) {
+  const got = (response.headers.get('content-type') ?? '').toLowerCase()
+  if (!response.ok || !response.body || !(type === 'application/json' ? got.includes('json') : got.includes(type))) {
     await response.body?.cancel().catch(() => {})
     throw new Error(`${type === 'text/html' ? 'Schedule page' : 'Calendar feed'} returned HTTP ${response.status}`)
   }
@@ -96,7 +111,7 @@ async function readText(fetcher: typeof fetch, url: string, type: 'text/calendar
       const { done, value } = await reader.read()
       if (done) break
       bytes += value.byteLength
-      if (bytes > MAX_BYTES) throw new Error('Calendar feed too large')
+      if (bytes > maxBytes) throw new Error('Calendar feed too large')
       text += decoder.decode(value, { stream: true })
     }
     return text + decoder.decode()
@@ -240,6 +255,7 @@ export function createCampusCalendarCatalog(base: EventCatalogPort, publisher: C
   const fresh = () => [...snapshots.values()].filter(s => clock() - s.at < MAX_SNAPSHOT_AGE_MS)
   const current = () => fresh().flatMap(s => s.events)
   const load = async (source: CampusCalendarSource): Promise<CampusEvent[]> => {
+    if (source.kind === 'custom') return source.load((url, type, max) => readText(fetcher, url, type, max), new Date(clock()))
     if (source.kind !== 'page') return eventsFromIcs(await readIcs(fetcher, icsUrl(source)), source, new Date(clock()))
     const pages = await Promise.all(source.pages.map(page => readText(fetcher, page.url, 'text/html')
       .catch(error => { if (page.optional) return null; throw error })))
@@ -251,6 +267,8 @@ export function createCampusCalendarCatalog(base: EventCatalogPort, publisher: C
     pending = (async () => {
       let allOk = true
       await Promise.all(sources.map(async source => {
+        const last = snapshots.get(source.id)
+        if (source.kind === 'custom' && source.everyMs && last && clock() - last.at < source.everyMs) return
         try { snapshots.set(source.id, { events: await load(source), at: clock(), sameVenueIsSame: source.kind === 'athletics' || source.kind === 'page' && source.sameVenueIsSame === true }) }
         catch (error) { allOk = false; log(`Could not read the ${source.name} calendar: ${error instanceof Error ? error.message : 'unknown error'}`) }
       }))
