@@ -1,10 +1,51 @@
 # SideQuest
 
-**Find campus opportunities that fit your free time.** SideQuest helps Santa Clara University students discover activities, manage plans and remember ideas for later.
+**Find campus events that fit your free time.**
 
-## Quick start
+SideQuest is a campus event discovery and planning application built for Santa Clara University students in CSCI 187.
 
-Install [Node.js 22.12+](https://nodejs.org/) (Node 24 recommended) and Git, then run:
+## Try SideQuest
+
+**[Open the live SideQuest application](https://sidequest-csci187-rc121-staging.onrender.com)**
+
+No installation is required. Open the site on a phone or laptop. Guests can browse campus events; posting shared events and accessing private account data require an authorized SCU account. The free staging service may take a moment to wake up.
+
+## What SideQuest does
+
+- **Discover:** Browse events from the SCU calendar and independent campus sources, filter by category and availability, and ask for suggestions in plain language.
+- **My Schedule:** Mark busy times, save events, identify scheduling conflicts, and adjust plans.
+- **Google Calendar:** Bring in busy times with consent where the connected service is available.
+- **Map:** Find campus venues and use walking directions or estimates where supported.
+- **Post:** Publish campus events through the shared catalog. Editing or deleting a shared post requires the owning SCU account and the corresponding database configuration.
+- **Someday:** Keep undated ideas and link them to real events. Text editing and confirmed deletion are included in the current PR #179 release candidate.
+
+Scheduled events must fit within free time; host-marked drop-in events use a minimum 20-minute overlap. Imported events without a published end may carry an explicitly estimated duration. Event times use America/Los_Angeles.
+
+## Implementation
+
+React and TypeScript with MVC and replaceable ports and adapters; a Node server integrates Supabase, campus calendar feeds, Google Calendar, AI-assisted discovery and WebSocket notifications. Provider credentials stay on the server.
+
+The hosted staging service was documented in [release PR #131](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/131). [PR #173](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/173) records subsequent staging authentication and event ownership changes. Private group planning remains outside the demonstrated release scope pending approval. The deployed revision and enabled services may differ from the current repository head.
+
+## Project documentation
+
+| Deliverable | Link |
+| --- | --- |
+| User requirements | [Requirements](REQUIREMENTS.md) |
+| Technical specifications | [Specifications](SPECIFICATIONS.md) |
+| System architecture | [As-built architecture](docs/diagrams/FINAL_AS_BUILT_PORTS_ADAPTERS.md) · [Editable diagram](docs/diagrams/FINAL_AS_BUILT_PORTS_ADAPTERS.drawio) |
+| ER diagram | [ER draft and schema notes](docs/diagrams/FINAL_PROJECT_ER_PREVIEW.md) · [Editable diagram](docs/diagrams/FINAL_PROJECT_ER.drawio) |
+| CRC reference | [CRC draft](docs/diagrams/FINAL_PROJECT_CRC_PREVIEW.md) · [Editable diagram](docs/diagrams/FINAL_PROJECT_CRC.drawio) |
+| Testing | [Testing and traceability](docs/TESTING_STANDARDS_AND_TRACEABILITY.md) · [GitHub Actions](https://github.com/haiiroWednesday/SideQuest-CSCI187/actions) |
+| Usability | [Recorded usability findings](docs/SIDEQUEST_USABILITY_TESTING.md) |
+| Final rubric and extra credit | [Release acceptance ledger](docs/FINAL_RUBRIC_ACCEPTANCE_2026-12-02.md) |
+| Developer setup | [Application README](app/README.md) · [Supabase setup](docs/SUPABASE_LOCAL_SETUP.md) |
+
+The older milestone diagrams and release plans are retained under [docs/](docs/) for historical reference. Draft diagrams and review-only SQL should not be interpreted as deployed functionality.
+
+## For developers
+
+Local development is optional for trying SideQuest. With Git and Node.js 22.12+ (Node 24 recommended):
 
 ```bash
 git clone https://github.com/haiiroWednesday/SideQuest-CSCI187.git
@@ -13,59 +54,4 @@ npm ci
 npm run dev
 ```
 
-Open the local URL shown in the terminal (usually http://localhost:5173/). No external credentials are required for the browser-local mode.
-
-## Student workflows
-
-- **Discover:** Browse upcoming events, filter by category and tags, and compare events with available time. Set-time events require the whole interval to fit; host-marked drop-ins require at least 20 shared minutes.
-- **My Schedule:** Save and remove events, mark busy times, and see overlaps in the weekly schedule. Removing a personal plan does not remove a public event.
-- **Someday:** Save undated ideas, edit their text, delete them after confirmation, or connect them to a real event without automatically registering or inviting anyone. Editing and deleting are introduced in PR #179 and require release CI before claiming availability on master.
-- **Post:** Create a campus listing with title, host, description, location, date and start/end times. Host event editing/deletion depends on the approved database ownership configuration.
-- **Map:** Explore campus buildings and event locations. Walking estimates and external directions have different data sources; unavailable routes and accessibility limitations must remain explicit.
-- **Optional connected services:** SCU and independent campus calendars, email-code sign-in, account storage, Google Calendar, AI-assisted discovery and public catalog WebSockets depend on server configuration. The public catalog and local workflows remain separate from private account data.
-
-Event times use America/Los_Angeles. Imported listings require a verified start. Current catalog code marks estimated ends separately when a source omits its end; the earlier requirements specify mandatory published ends. This policy needs reconciliation in the final specification. Do not describe an estimate as a verified end.
-
-## Storage and connected services
-
-Without a configured backend, posts, plans and Someday ideas stay in the current browser. With a shared catalog, events are served by a Node API backed by Supabase and optional read-only feed adapters. Where accounts are enabled, the server forwards a verified student token to owner-scoped personal storage. Do not assume every optional workflow is enabled on a given deployment.
-
-Use the [application setup guide](app/README.md), [environment template](app/.env.example), and [Supabase setup guide](docs/SUPABASE_LOCAL_SETUP.md). Configure SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and any optional provider credentials on the **server only**. Never commit .env.local, tokens or keys. Do not activate review-only SQL without the database owner's approval.
-
-## Build and test
-
-From app/:
-
-```bash
-npm run build
-npm start
-```
-
-Stop any running development or production server before running tests.
-
-```bash
-npm test
-npm run test:coverage
-npm run test:rubric
-npm run test:mutation:pilot
-npx playwright install --with-deps chromium firefox webkit
-npm run test:e2e
-```
-
-The browser suite uses isolated fixtures and must never touch the team's live database. The production build type-checks and scans the browser bundle for credential markers. Coverage is reported at app/coverage/index.html; a coverage percentage does not prove behavioral correctness.
-
-## Architecture and release evidence
-
-React Views render; Controllers coordinate; Models own domain rules. Replaceable ports and adapters isolate external data, personal storage, media and WebSocket notifications. See the [Nov 30 as-built architecture](docs/diagrams/FINAL_AS_BUILT_PORTS_ADAPTERS.md) and its [editable diagram](docs/diagrams/FINAL_AS_BUILT_PORTS_ADAPTERS.drawio).
-
-**Deployment evidence, not a guarantee about the latest head:** the Nov 30 architecture records shared catalog, live updates, AI, email sign-in and account tables on staging; groups and Google walking routes were off. [PR #173](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/173) reports Dec 1 verified-SCU posting activation and anonymous-write refusal, with a real signed-in hosted post and OTP template still outstanding. Confirm all current flags and the exact deployed commit before demonstration.
-
-## Project documentation
-
-- [User requirements](REQUIREMENTS.md) and [technical specifications](SPECIFICATIONS.md)
-- [Final-project rubric and extra-credit acceptance](docs/FINAL_RUBRIC_ACCEPTANCE_2026-12-02.md)
-- [Testing and traceability](docs/TESTING_STANDARDS_AND_TRACEABILITY.md)
-- [Architecture and status ledger](docs/FINAL_PROJECT_ARCHITECTURE_TRACEABILITY.md)
-- [Final CRC draft](docs/diagrams/FINAL_PROJECT_CRC_PREVIEW.md) ([editable](docs/diagrams/FINAL_PROJECT_CRC.drawio)) and [final ER draft](docs/diagrams/FINAL_PROJECT_ER_PREVIEW.md) ([editable](docs/diagrams/FINAL_PROJECT_ER.drawio)); reconcile against the exact final release and actual database before submission.
-- [Accessibility acceptance](docs/FINAL_ACCESSIBILITY_ACCEPTANCE_2026-11-23.md), [deployment gate](docs/FINAL_RELEASE_DEPLOYMENT_GATE.md) and [extra-credit plan](docs/FINAL_EXTRA_CREDIT_EXECUTION_PLAN_2026-11-20.md) (historical procedures; current acceptance status is in the Dec 2 rubric ledger).
-- Historical milestone materials: [M2 CRC](docs/diagrams/M2_CRC_PREVIEW.md), [M2 ER](docs/diagrams/M2_ER_PREVIEW.md), [diagram-to-code guide](docs/M2_IMPLEMENTATION_DIAGRAMS.md), [team setup](TEAM_SETUP_GUIDE.md) and [MVP playbook](docs/MVP_TEAM_PLAYBOOK.md).
+For configuration, production build and testing, follow the [application README](app/README.md). Use isolated test services, never the live catalog, for automated write tests. Keep all provider keys and tokens out of Git and the browser bundle.
