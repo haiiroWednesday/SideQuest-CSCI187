@@ -452,7 +452,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
               someday.link(id, eventId)
             }
           }}
-          onStatus={someday.setStatus} onRecover={someday.recover}
+          onStatus={someday.setStatus} onEdit={someday.edit} onRemove={someday.remove} onRecover={someday.recover}
           onPlan={id => { void plans.add(id) }}
         />
       ) : (page === 'login' || (page === 'post' && connection.postingRequiresSignIn)) && emailAuth?.enabled && !account ? (
