@@ -45,3 +45,30 @@ npm run test:regression:journeys
 ## This PR
 
 The busy-date Model now uses the same strict calendar-day check as event validation. The old Date.parse check accepted 2026-02-30 as March 2. New tests exercise invalid dates, leap days, exact minutes and reversed/equal time boundaries. Full local Vitest, build and browser suites have not run in this session (no repository checkout/network access in the execution environment). CI and independent review are required. No deployment, schema, feature flag, or master change is made by this PR.
+
+## Extra-credit acceptance: all nine categories (5.00 maximum)
+
+Use the instructor's [extra-credit instructions](https://docs.google.com/document/d/12slKo80yu17NZw5nbrB0U1C_nj7mLq6h6uQoSbkCVQk/edit). The November 23 [plan](FINAL_EXTRA_CREDIT_EXECUTION_PLAN_2026-11-20.md) contains historical implementation and demonstration procedures. This December 2 supplement supersedes its old availability claims only where newer evidence is explicitly cited.
+
+| Category | Max | Newest evidence inspected | Required final proof / blocker |
+| --- | ---: | --- | --- |
+| Advanced architecture | 1.00 | [Nov 30 as-built MVC + ports/adapters](diagrams/FINAL_AS_BUILT_PORTS_ADAPTERS.md): catalog, publisher, media and personal store ports | Demonstrate implementation on exact final SHA; confirm accepted M2 reflection and editable final diagram |
+| Realtime WebSockets | 1.00 | Nov 30 staging record reports two-tab update and wrong-origin refusal | Record same-commit two-browser update without refresh, reconnect, origin denial; no private data in frame |
+| External systems/hardware | 0.75 | SCU and club feeds and Google Calendar status reported on; real Google connect outstanding in Nov 30 record | Real Calendar read/export with consent, source-backed feed and map/location interaction; document exact supported operations and limitations |
+| Automated E2E | 0.50 | Existing Playwright suite; Someday CRUD browser test in this PR; initial PR #179 head React and SQL CI passed | Latest head must pass full automated E2E, build, SQL and relevant integration; demonstrate representative journeys and negative paths |
+| AI with application data | 0.50 | Nov 30 staging record reports live AI queries | Record actual provider-backed query and returned catalog IDs, invalid/failed query and fallback; verify exact release and no invented event |
+| Modern security | 0.50 | [#173](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/173) reports verified-SCU posting enabled and anonymous POST refused; real signed-in UI post and OTP-email format outstanding | Two distinct authorized accounts and outsider/guest: login, isolation, unauthorized writes, expiry/revocation, account persistence; do not equate personal Auth with unverified group Auth |
+| Accessibility | 0.25 | Automated axe, keyboard and responsive tests; [manual worksheet](FINAL_ACCESSIBILITY_ACCEPTANCE_2026-11-23.md) | Real keyboard-only, screen reader, zoom, mobile checks and actual observations; fix blockers and retest |
+| Publishing | 0.25 | Nov 30 as-built record reports public staging service; #173 reports Dec 1 redeployment | Record actual accessible HTTPS URL, SHA, functioning core journeys, WSS, and persistence across approved restart |
+| Advanced external library | 0.25 | React, ical.js and ws in app/package.json; nontrivial React views and hooks | Explain and demonstrate substantial library use in the working release; installation alone is not evidence |
+| **Total potential** | **5.00** | No awarded score inferred | All nine must be separately demonstrated; ranged values remain instructor discretion |
+
+Eligibility: verify individual Week 9 grade >=70%, participation and missing-assignment status, team agreement, all core requirements, and instructor acceptance of the architecture reflection. Keep keys server-only and out of GitHub. Show every extra-credit capability and implementation rationale within the permitted presentation extension.
+
+## December 2 follow-up: actual changes and remaining release blockers
+
+- Someday now has text editing and confirmed permanent deletion on this branch. It preserves identity, status, linked event and independent Schedule records. Existing personal-store PATCH/DELETE operations serve signed-in students; no new SQL is needed for these operations. Local and account persistence, failure rollback and stale-read deletion tests are in app/tests/someday-crud.test.ts; browser CRUD test is in app/e2e/someday.spec.ts. R5 and S6 have been updated. These are unmerged changes pending exact-head CI and independent review.
+- PR #175 is merged and documents one usability participant. Its own description says additional findings and consent/signature documentation are outstanding. Collect genuine notes and signatures; never fabricate them or commit personal consent forms to the public repository.
+- PR #173 reports Daven-approved staging changes on Dec 1, including attend column, verified-SCU posting flag, anonymous POST 401 and a rolled-back signed-in SQL insert. It does not establish a successful authenticated post through the hosted UI. #124 remains open and its original note about server token forwarding must be reconciled against the deployed implementation. Owner edit/delete still needs exact live evidence.
+- The older PR #179 head 023b1bc0 passed React CI, SQL tests and CI; the disposable Auth/group workflow was cancelled, and design review was still running at inspection. These statuses do not transfer to the newer commits.
+- No clean clone or live browser run was possible here: git ls-remote failed DNS resolution of github.com. No protected credentials, staging configuration, or migrations were changed. No independent review, human screen-reader run or instructor approval was performed.
