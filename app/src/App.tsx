@@ -7,7 +7,8 @@ import { MAP_FITS_ROUTE } from './controller/presentMap'
 import { toggleCategory, type EventCategory } from './controller/presentDiscover'
 import { useOwnedEvents } from './view/useOwnedEvents'
 import { loadLivePhotos } from './controller/eventPhotos'
-import { CATALOG_RECOVERY_CONFIRMATION, NOT_YOUR_EVENT_ERROR, canEditEvent, refreshOwnedEvents, connectBrowserEventCatalog, localCatalogDamaged, recoverLocalCatalog, type ConnectedCatalog } from './controller/postEvent'
+import { canReport, reportedHere, sendReport } from './controller/reportPost'
+import { CATALOG_RECOVERY_CONFIRMATION, NOT_YOUR_EVENT_ERROR, canEditEvent, ownsEvent, refreshOwnedEvents, connectBrowserEventCatalog, localCatalogDamaged, recoverLocalCatalog, type ConnectedCatalog } from './controller/postEvent'
 import { DiscoverView, SideQuestHeader, useDiscoverScreen } from './view/DiscoverView'
 import { ScheduleTrailView, useScheduleScreen } from './view/ScheduleTrailView'
 import { EditEventForm, EmbeddedPostEventForm } from './view/PostEventForm'
@@ -348,6 +349,11 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
     if (result.reason === 'too-soon') return foodRefused === id ? 'too-soon' as const : 'shared' as const
     return null
   }
+  // Report this event (Dec 3): signed in, someone else's post, and the server takes reports.
+  const reportable = (id: string) => {
+    const event = events.events.find(e => e.id === id)
+    return Boolean(event) && canReport({ reporting: Boolean(connection.reporting), signedIn: Boolean(account), owns: ownsEvent(id), catalog: connection.catalog }, event!)
+  }
   const shareFood = (id: string) => {
     const event = events.events.find(e => e.id === id)
     if (!event) return
@@ -528,7 +534,8 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
             onCategoryChange={id => setCategories(c => toggleCategory(c, id))} marker={timeEnabled ? marker : undefined} openId={mapPick} key={mapPick ?? 'list'} layoutSwitcher={false}
             onTagsChange={tags => setEventTags(tags.filter(isEventTag))} foodNotices={foodModels}
             leaveNotes={leaveNotes}
-            foodControlFor={foodControlFor} onShareFood={shareFood} />
+            foodControlFor={foodControlFor} onShareFood={shareFood}
+            canReportEvent={reportable} reportedEvent={reportedHere} onReport={(id, reason) => sendReport(connection.catalog, id, reason)} />
       )
   return (
     <AccountContext.Provider value={accountOffers}>

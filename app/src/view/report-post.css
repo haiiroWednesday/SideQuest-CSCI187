@@ -1,0 +1,14 @@
+/* Report on an opened student post (Dec 3). Text actions only: brush shapes are for main buttons. */
+.sq-report-open, .sq-report-cancel { border: 0; background: none; padding: 8px 0; min-height: 44px; cursor: pointer;
+  font: 650 14.5px var(--font-sans); color: inherit; opacity: .78; text-decoration: none; }
+.sq-report-open:hover, .sq-report-cancel:hover { opacity: 1; }
+.sq-report-open:focus-visible, .sq-report-cancel:focus-visible, .sq-report-choice:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.sq-report { display: grid; gap: 6px; margin-top: 8px; }
+.sq-report-q { margin: 0; font: 700 15px/1.3 var(--font-sans); }
+.sq-report-row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.sq-report-choice { min-height: 44px; padding: 8px 14px; border: 1.5px solid currentColor; background: transparent; color: inherit;
+  font: 650 14.5px var(--font-sans); cursor: pointer; border-radius: 3px; }
+.sq-report-choice:disabled, .sq-report-cancel:disabled { opacity: .5; cursor: progress; }
+.sq-report-fine, .sq-report-done { margin: 0; font: 500 13.5px/1.35 var(--font-sans); opacity: .8; }
+.sq-report-done { opacity: 1; font-weight: 650; }
+.sq-report-error { margin: 0; font: 650 14px var(--font-sans); }

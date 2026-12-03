@@ -79,6 +79,8 @@ export interface EventCatalogPort {
   deleteOwn?(id: string): Promise<void>
   /** IDs of upcoming events the signed-in SCU account posted. Optional. */
   ownIds?(): Promise<string[]>
+  /** Report a student's post as the signed-in SCU account (model/postTrust.ts). Optional. */
+  reportPost?(id: string, reason: 'not_real' | 'wrong_details'): Promise<void>
 }
 
 export const EDITING_OFF_ERROR = 'Editing isn\'t available yet. Your event is unchanged.'

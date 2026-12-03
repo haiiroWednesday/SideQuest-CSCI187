@@ -214,6 +214,9 @@ function eventClientFromEnv(env: Readonly<Record<string, unknown>>, options: Eve
   })
 }
 
+/** The same publishable-key client, for other server adapters that read or write as a caller (eventReports). */
+export const supabaseClientFromEnv = eventClientFromEnv
+
 export function createSupabaseEventCatalogFromEnv(
   env: Readonly<Record<string, unknown>> = {}, options: EventClientOptions = {},
 ): EventCatalogPort | null {
