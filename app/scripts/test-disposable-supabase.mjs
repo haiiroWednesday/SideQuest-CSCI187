@@ -141,7 +141,8 @@ async function signIn(identity, designed) {
   // Exercise the real navigation before asserting the browser's authenticated group request.
   await page.waitForURL(/#discover$/)
   const setup = page.getByRole('dialog', { name: 'When are you busy?' })
-  if (await setup.isVisible().catch(() => false)) await setup.getByRole('button', { name: 'Not now', exact: true }).click()
+  // The sheet waits for events to load, so give it a moment to appear before going on.
+  if (await setup.waitFor({ timeout: 8000 }).then(() => true, () => false)) await setup.getByRole('button', { name: 'Not now', exact: true }).click()
   const [req] = await Promise.all([
     page.waitForRequest(r => new URL(r.url()).pathname === '/api/groups' && r.method() === 'GET'),
     page.getByRole('navigation', { name: 'SideQuest primary' }).getByRole('link', { name: 'Groups', exact: true }).click(),

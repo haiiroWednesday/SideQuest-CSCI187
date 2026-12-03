@@ -53,7 +53,7 @@ for (const width of [390, 1280]) {
     await page.getByRole('button', { name: 'Verify', exact: true }).click()
     await expect(page).toHaveURL(/#discover$/)
     const setup = page.getByRole('dialog', { name: 'When are you busy?' })
-    if (await setup.isVisible().catch(() => false)) await setup.getByRole('button', { name: 'Not now' }).click()
+    if (await setup.waitFor({ timeout: 5000 }).then(() => true, () => false)) await setup.getByRole('button', { name: 'Not now' }).click()
     // Signing out lives in the account panel (your picture, top right), with the email you used.
     await page.getByRole('button', { name: 'Account, signed in as cjiao@scu.edu' }).click()
     await expect(page.getByRole('dialog').getByRole('button', { name: 'Sign out' })).toBeVisible()
