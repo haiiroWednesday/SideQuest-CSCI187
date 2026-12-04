@@ -1,4 +1,4 @@
-# Run SideQuest M2
+# Run SideQuest
 
 Use Node 24, or Node 22.12+. Install from `app/`:
 
@@ -77,12 +77,10 @@ artifacts for 14 days when produced.
 
 ## Database and public-write safeguards
 
-The existing reviewed SQL migration creates one public `events` table with anonymous SELECT and bounded INSERT grants. It grants no anonymous UPDATE or DELETE. Apply it only through the team's database process; this code change does not run a live migration.
+Build the database in the order listed in [supabase/SCHEMA_AS_DEPLOYED.md](../supabase/SCHEMA_AS_DEPLOYED.md). Everyone can read events. Posting needs a verified `@scu.edu` sign-in, and row-level security lets only the poster edit or delete an event. Each student's plans, busy times and ideas are readable and writable only by that student.
 
-The API reuses Model validation, accepts only the seven draft fields, limits JSON bodies to 16 KiB, rejects cross-origin browser writes and public edit/delete methods, and applies a per-process 20-submission/minute/IP guard. It does not trust forwarded IP headers. A shared reverse proxy may group users under one IP; configure production rate limiting at the hosting edge for a real release. These are prototype safeguards, not an authenticated ownership system.
-
-Use two independent browsers against the configured live instance to verify public persistence and denied mutations. A local fixture cannot certify live grants or RLS.
+The API reuses Model validation, accepts only the event draft fields, limits JSON bodies to 16 KiB, rejects cross-origin browser writes and applies a per-process guard of 20 posts a minute per address. It does not trust forwarded IP headers.
 
 ## Related documentation
 
-The root [requirements](../REQUIREMENTS.md), [specifications](../SPECIFICATIONS.md) and [M2 diagrams](../docs/M2_IMPLEMENTATION_DIAGRAMS.md) describe this release. Archived M1 tests/documents are historical. The accepted P4 diagram remains unchanged.
+The root [requirements](../REQUIREMENTS.md), [specifications](../SPECIFICATIONS.md) and [final diagrams](../docs/diagrams/final/FINAL_DIAGRAMS.md) describe this release.

@@ -1,6 +1,6 @@
-# SideQuest M2: local Supabase setup and live acceptance check
+# SideQuest: local Supabase setup and live acceptance check
 
-**For contributors configuring or checking the shared catalog.** Updated November 4, 2026. This document is committed to GitHub and will appear in VS Code after a pull. The **individual machine's `app/.env.local` must remain untracked**.
+**For contributors configuring or checking the shared catalog.** Updated December 4, 2026. This document is committed to GitHub and will appear in VS Code after a pull. The **individual machine's `app/.env.local` must remain untracked**.
 
 ## What is already in the code
 
@@ -41,19 +41,19 @@ Open the URL printed by Vite, typically `http://localhost:5173/`. After changing
 
 ## Actual two-browser test (human verification still required)
 
-1. **Check with Daven/the team before inserting any test records.** Confirm the Supabase migration was applied and the project allows the anonymous READ and bounded INSERT specified in `supabase/migrations/20261103000000_create_events.sql`. A local fixture test does not prove live permissions.
-2. **Browser A:** in Chrome, post a uniquely labeled event scheduled for a future campus date/time. Confirm it appears on Discover; record its ID.
+1. **Check with the database owner before inserting any test records.** Confirm the schema matches [SCHEMA_AS_DEPLOYED.md](../supabase/SCHEMA_AS_DEPLOYED.md). A local fixture test does not prove live permissions.
+2. **Browser A:** sign in with an `@scu.edu` email code, then post a uniquely labeled event scheduled for a future campus date/time. Confirm it appears on Discover; record its ID.
 3. **Browser B:** open the same app URL in Safari or Chrome Incognito so browser storage is independent. Refresh Discover; verify the *same event ID* and details appear. Find it using a free-time window that fully contains it.
 4. **Browser B:** add the event to My Schedule, reload, confirm it persists, then remove it. Confirm the public event remains on Discover.
-5. **Browser A:** confirm that Browser B's personal plan never appeared in A's My Schedule, while the public event remains visible.
-6. **If a read/post fails:** do not mark the run as passed. Record the browser, error message, environment and next action without copying credentials. Also verify that anonymous UPDATE/DELETE are denied in an authorized Supabase check.
-7. **Clean up:** the test event is a **real public catalog entry** and the app does not provide anonymous deletion. Coordinate removal by an authorized database owner in the Supabase dashboard.
+5. **Browser A:** confirm that Browser B's personal plan never appeared in A's My Schedule (different accounts), while the public event remains visible.
+6. **If a read/post fails:** do not mark the run as passed. Record the browser, error message, environment and next action without copying credentials. Also check that a guest's post gets 401 and another account cannot edit or delete the event.
+7. **Clean up:** in Browser A, open the event on Post and delete it. Only the posting account can.
 
 Record the actual date, testers, environment, event ID (not credentials), expected versus observed results and any blockers in [M2 integration verification](M2_INTEGRATION_VERIFICATION.md), under **Live shared-catalog acceptance**. Until someone completes the test, its status is **NOT VERIFIED**.
 
 ## Repository access and live-demo requirements
 
-Authorized repository collaborators can inspect the code, tests, current [CRC](diagrams/M2_CRC.drawio), [ER](diagrams/M2_STORAGE_ER.drawio), README, requirements and specifications without configuring the database.
+Authorized repository collaborators can inspect the code, tests, [final diagrams](diagrams/final/FINAL_DIAGRAMS.md), README, requirements and specifications without configuring the database.
 
 For a live shared-catalog demonstration, provide a working hosted Node app with server-side credentials and reviewed deployment protections. Alternatively, run the Node/Vite development server with authorized project variables supplied through a secure channel. No reviewer should need to create the project's database or use privileged credentials.
 
