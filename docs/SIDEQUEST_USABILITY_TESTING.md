@@ -10,7 +10,7 @@
 | P03 | Cathryn ("Cat") | Cynthia Jiao (moderator), Devonny | Laptop and phone, every task |
 | P04 | Mark | Cynthia Jiao (moderator), Devonny | Laptop and phone, every task |
 
-The rubric asks for the names and signatures of both interviewers and of the participant for every session. The signed consent sheet (`docs/usability-consent-sheet.pdf`) is that record.
+The rubric asks for the names and signatures of both interviewers and of the participant for every session. Each participant has their own signed consent sheet. P01 and P02 signed on paper. P03 and P04 sign `docs/usability-consent-P03-Cathryn.pdf` and `docs/usability-consent-P04-Mark.pdf`.
 
 ## Summary
 
@@ -171,4 +171,4 @@ Each participant agreed to take part and to have their notes used for this class
 | P03 | Cathryn | Cynthia Jiao | Devonny | *date* |
 | P04 | Mark | Cynthia Jiao | Devonny | *date* |
 
-Signatures are on the signed consent sheet.
+Signatures are on each participant's own consent sheet.
