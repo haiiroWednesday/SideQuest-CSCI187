@@ -65,7 +65,7 @@ When a campus-only map is approved, verify student names/aliases, correct entran
 
 ## Kandel course-testing and final-rubric extension (November 16)
 
-[Instructor-based verification checklist](CSCI187_KANDEL_RUBRIC_EVIDENCE.md) now maps Lecture 18's **development, release, and real-user testing** to exact automated and manual evidence. The [manifest](kandel-rubric-evidence.json) tracks 20 runnable categories and 18 criteria requiring observation or team/instructor decisions, with file-existence and status-integrity checks. `npm run test:rubric` runs in CI and also protects additional mechanical clean-code rules from Lectures 07/13/16. The bounded local browser concurrency/outage test adds an informational latency attachment without a guessed deployment SLO.
+[Instructor-based verification checklist](history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md) now maps Lecture 18's **development, release, and real-user testing** to exact automated and manual evidence. The [manifest](history/kandel-rubric-evidence.json) tracks 20 runnable categories and 18 criteria requiring observation or team/instructor decisions, with file-existence and status-integrity checks. `npm run test:rubric` runs in CI and also protects additional mechanical clean-code rules from Lectures 07/13/16. The bounded local browser concurrency/outage test adds an informational latency attachment without a guessed deployment SLO.
 
 The instructor materials do **not** expose a complete Gradescope point-by-point grading rubric; team members must verify any additional unpublished grading criteria in their authorized course view. Do not mark presentation, live production security, human usability or bonus eligibility as green based on CI alone.
 

@@ -88,7 +88,7 @@ These specifications describe the current TypeScript + React implementation. Eac
 
 ## Post-feedback specification addendum (October 28, 2026)
 
-**Status:** The original M1 text above is preserved as the historical submission baseline. The post-feedback behavior below is now **implemented on `master` via merged PR #12**. See [M1 QA checklist](docs/M1_POST_FEEDBACK_QA.md).
+**Status:** The original M1 text above is preserved as the historical submission baseline. The post-feedback behavior below is now **implemented on `master` via merged PR #12**. See [M1 QA checklist](docs/history/M1_POST_FEEDBACK_QA.md).
 
 ### S1a — Event date and description
 

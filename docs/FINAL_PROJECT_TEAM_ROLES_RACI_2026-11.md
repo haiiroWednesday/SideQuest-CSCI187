@@ -2,7 +2,7 @@
 
 **Prepared:** November 10, 2026  
 **Status: PROPOSED FOR FOUR-PERSON TEAM AGREEMENT.** This is the proposed final-project division of work, not evidence that the team accepted every assignment, shipped a feature, or approved a database migration. After agreement, record the decision and any modifications in the team's [HQ decision log](https://docs.google.com/document/d/1LGYSH-m4x2u8DCHyxFrRgzNRxXPLewnNvMufDJPF8jk/edit) with date, participants, affected interfaces, and responsible reviewers.  
-**Scope:** November 11 M2 Part 2 reflection preparation and development toward the December 2 presentation. This document supplements rather than retroactively replaces the [historical M2 MVP work allocation](MVP_TEAM_PLAYBOOK.md). Current implemented M2 remains governed by [REQUIREMENTS.md](../REQUIREMENTS.md), [SPECIFICATIONS.md](../SPECIFICATIONS.md), and reviewed code.
+**Scope:** November 11 M2 Part 2 reflection preparation and development toward the December 2 presentation. This document supplements rather than retroactively replaces the [historical M2 MVP work allocation](history/MVP_TEAM_PLAYBOOK.md). Current implemented M2 remains governed by [REQUIREMENTS.md](../REQUIREMENTS.md), [SPECIFICATIONS.md](../SPECIFICATIONS.md), and reviewed code.
 
 > **Expanded integration proposal, November 10:** See [Section 10: integration and nine bonus categories](#10-expanded-integration-and-extra-credit-allocation). The new section assigns owners for Maps, Google Calendar, WebSockets, AI, authentication, external sources and deployment. This remains **subject to team agreement**, and preserves Cynthia's primary role as Systems Integration & Quality Lead instead of making her the individual owner of every integration.
 
@@ -165,7 +165,7 @@ These are proposed internal commitments, **not already confirmed promises**. All
 - [Official M2 Part 2: Final Project Plan](https://docs.google.com/document/d/1qIx_8k4ZOGWPrISXNYXf-sOifYsXk3SWoPVkoOBP3es/edit) (individual reflection due Nov 11, final diagrams)
 - [Official Final Project Presentation](https://docs.google.com/document/d/1Tbpa5-Y14v1WwjGtmuUDFsE2ojfEljjyWZlaOnGeXv0/edit) (slide deadline, demo, Q&A)
 - [Original P1 personas, scenarios and user requirements](https://docs.google.com/document/d/13OOI6XF8nOiJcPj4t3Jdfxqid2EOuCfh78p7x7cYOGE/edit) (opportunity-first and relationship-first planning, intended outcome)
-- [Historical MVP Team Playbook](MVP_TEAM_PLAYBOOK.md); [M2 integration verification](M2_INTEGRATION_VERIFICATION.md); [deep product research](DEEP_RESEARCH_PRODUCT_STRATEGY_2026.md)
+- [Historical MVP Team Playbook](history/MVP_TEAM_PLAYBOOK.md); [M2 integration verification](history/M2_INTEGRATION_VERIFICATION.md); [deep product research](DEEP_RESEARCH_PRODUCT_STRATEGY_2026.md)
 - [Draft PR #32: candidate event import](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/32); [PR #33: proposed architecture](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/33); [PR #34: post date limit](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/34)
 
 **Change control:** Updating this Markdown plan does not merge a pull request, approve a schema migration, authorize an external integration, establish that every teammate has agreed, or modify the deployed product.
@@ -306,7 +306,7 @@ Do not equate imported review-batch IDs with actual provider event occurrence ID
 
 ### Reuse the existing explorations before commissioning new mockups
 
-Read [the research's design section](DEEP_RESEARCH_PRODUCT_STRATEGY_2026.md#visual-direction-each-tab-is-a-room), [round 2–3 boards](design/exploration-2026-11/), [November 9 feature ideas](SIDEQUEST_NEW_FEATURE_IDEAS_2026-11-09.md), [photo-stamp experiments](design/photo-stamps/), and accessible visual prototypes already supplied by Cynthia. The original discussions explored a shared ticket/postcard identity while making Discover, My Schedule, Post and Someday distinct but related spaces. This is a **design direction to evaluate**, not proof that all example screens, animations and 264 options were selected or implemented.
+Read [the research's design section](DEEP_RESEARCH_PRODUCT_STRATEGY_2026.md#visual-direction-each-tab-is-a-room), [round 2–3 boards](history/design/exploration-2026-11/), [November 9 feature ideas](history/SIDEQUEST_NEW_FEATURE_IDEAS_2026-11-09.md), [photo-stamp experiments](design/photo-stamps/), and accessible visual prototypes already supplied by Cynthia. The original discussions explored a shared ticket/postcard identity while making Discover, My Schedule, Post and Someday distinct but related spaces. This is a **design direction to evaluate**, not proof that all example screens, animations and 264 options were selected or implemented.
 
 Specific ideas worth comparing against actual screens:
 - **Discover:** everyday event menu and free-time-first search, illustrated category filters, exact "why it fits" reasons, time-window lens or free-hours board as optional richer interactions; keep browsing all available.

@@ -30,7 +30,7 @@ export function TagFilters({ model, onChange, fit = null }: { model: TagFiltersM
 
 
 /** "Food left · 24 min" on the event's own ticket, for as long as the host's notice lasts. It used to be a
- *  block of its own above the list (kept in docs/removed/food-board). */
+ *  block of its own above the list (kept in docs/history/removed/food-board). */
 export function FoodLeftNote({ minutes }: { minutes: number | undefined }) {
   if (minutes === undefined) return null
   return <span className="sq-foodleft"><i className="sq-foodnow-dot" aria-hidden="true" />Food left · {minutes} min</span>

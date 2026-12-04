@@ -1,6 +1,6 @@
 # SideQuest: Technical Specifications
 
-**Updated December 4, 2026.** Implements [REQUIREMENTS.md](REQUIREMENTS.md). Sections S1 to S5 started as the M2 contract and are updated where the final project changed them. Features agreed but not built are listed in [REQUIREMENTS.md, Deferred](REQUIREMENTS.md#deferred-agreed-not-built-yet) and in S12 below. Historic walking-skeleton specifications are retained at [docs/M1_HISTORICAL_SPECIFICATIONS.md](docs/M1_HISTORICAL_SPECIFICATIONS.md).
+**Updated December 4, 2026.** Implements [REQUIREMENTS.md](REQUIREMENTS.md). Sections S1 to S5 started as the M2 contract and are updated where the final project changed them. Features agreed but not built are listed in [REQUIREMENTS.md, Deferred](REQUIREMENTS.md#deferred-agreed-not-built-yet) and in S12 below. Historic walking-skeleton specifications are retained at [docs/history/M1_HISTORICAL_SPECIFICATIONS.md](docs/history/M1_HISTORICAL_SPECIFICATIONS.md).
 
 ## Technology and runtime
 - React + TypeScript + Vite UI, Node.js **22.12+** (24 recommended).
@@ -77,7 +77,7 @@ Only full scheduled events match, except host-marked drop-in events (S7). **Free
 2. Second browser, same Supabase project: an event posted in A appears in B without a reload (WebSocket). Signed in as the same student, B shows A's plans and busy time. Removing a plan never deletes the public event, and only the poster can edit or delete it.
 3. Boundary/negative cases: already-past posts, posted descriptions 500/501/1000 accepted and 1001 rejected, stored 2,000-character descriptions still readable and plannable, per-field posting limits N/N+1, symbol-only names rejected and Unicode names accepted, invalid times and dates, duplicate plans, 100/101 plan limit, overlapping and back-to-back events, unknown plan IDs, network timeouts and denied/corrupted storage.
 4. Architecture review: Views import only Controller APIs for domain operations; Models never import React or Views; database operations stay in Models.
-5. Verify code, current CRC/ER, README and tests against the [M2 Part 1 acceptance requirements](https://docs.google.com/document/d/1_LlAb9mtASfutgVjKdjjt7Esh7g0ab6J4FmCzREJDEU/edit), including actual shared-data behavior. See the [lecture 01–16 audit](docs/COURSE_LECTURES_01_TO_16_COMPLIANCE_AUDIT.md).
+5. Verify code, current CRC/ER, README and tests against the [M2 Part 1 acceptance requirements](https://docs.google.com/document/d/1_LlAb9mtASfutgVjKdjjt7Esh7g0ab6J4FmCzREJDEU/edit), including actual shared-data behavior. See the [lecture 01–16 audit](docs/history/COURSE_LECTURES_01_TO_16_COMPLIANCE_AUDIT.md).
 
 ## Current implementation diagrams and Node API
 

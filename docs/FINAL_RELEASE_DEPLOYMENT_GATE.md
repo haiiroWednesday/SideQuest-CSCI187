@@ -46,7 +46,7 @@ When AI config is present, add `--expect-ai`. The script verifies HTTPS HTML, ca
 
 **Security (+0.25–0.5 candidate):** Default preview must keep group Auth disabled. First run the [read-only security staging probe](FINAL_GROUP_SECURITY_STAGING_READONLY.md) in default mode. **Only with Daven's approved database/RLS and three real staging identities** may the explicit `--approved-live` read-only check run; independent mutations, revocation and direct-table RLS checks remain required. Otherwise keep group Auth OFF.
 
-**Other categories:** Use the [editable as-built architecture diagram](diagrams/FINAL_AS_BUILT_PORTS_ADAPTERS.drawio) and the professor's reflection-eligibility decision; final-commit Playwright/coverage; the [accessibility acceptance worksheet](FINAL_ACCESSIBILITY_ACCEPTANCE_2026-11-23.md) for real keyboard/VoiceOver/NVDA, 320/375px and 200% zoom; and substantial React feature demonstration.
+**Other categories:** Use the [editable as-built architecture diagram](history/diagrams/FINAL_AS_BUILT_PORTS_ADAPTERS.drawio) and the professor's reflection-eligibility decision; final-commit Playwright/coverage; the [accessibility acceptance worksheet](FINAL_ACCESSIBILITY_ACCEPTANCE_2026-11-23.md) for real keyboard/VoiceOver/NVDA, 320/375px and 200% zoom; and substantial React feature demonstration.
 
 ## Evidence worksheet
 

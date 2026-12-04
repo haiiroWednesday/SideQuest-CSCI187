@@ -60,7 +60,7 @@ for (const width of [390, 1280]) {
     await reception.scrollIntoViewIfNeeded()
     await shot('fits-exactly')
 
-    // The "Our pick" card that repeated this mark was removed on Nov 27 (docs/removed/stretch-advice).
+    // The "Our pick" card that repeated this mark was removed on Nov 27 (docs/history/removed/stretch-advice).
 
     // Every event again: the ones that miss say by how much, and the red sticks out past the gold.
     await page.getByRole('button', { name: 'Fits my free time' }).click()

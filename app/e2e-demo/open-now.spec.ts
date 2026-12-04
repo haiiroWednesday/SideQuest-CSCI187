@@ -52,4 +52,4 @@ test('map and app agree on every place at several moments (one set of rules, two
 })
 
 // The line under a free slip ("Marketplace is open until 7pm, 1 min walk") was removed on Nov 28: it never said
-// what it was. Its old test is in docs/removed/open-place-hint.
+// what it was. Its old test is in docs/history/removed/open-place-hint.

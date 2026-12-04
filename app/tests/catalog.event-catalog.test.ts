@@ -1,5 +1,5 @@
 // EventCatalog contract tests. Test owner: Daven.
-// Acceptance check from docs/MVP_TEAM_PLAYBOOK.md:
+// Acceptance check from docs/history/MVP_TEAM_PLAYBOOK.md:
 //   "A created event is readable again from shared catalog storage."
 import { describe, expect, it } from 'vitest'
 import {

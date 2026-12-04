@@ -63,4 +63,4 @@ The code follows MVC: Views (`app/src/view/`) call Controllers (`app/src/control
 - [Final diagrams](docs/diagrams/final/FINAL_DIAGRAMS.md): architecture, CRC and ER, with the editable [draw.io file](docs/diagrams/final/Editable-Diagrams.drawio)
 - [Design decisions](docs/DESIGN_DECISIONS.md) and [usability testing](docs/SIDEQUEST_USABILITY_TESTING.md)
 - [Google Calendar setup](docs/GOOGLE_SETUP.md), [app setup and production start](app/README.md), [team setup](TEAM_SETUP_GUIDE.md)
-- Earlier milestones: [M1 requirements](docs/M1_HISTORICAL_REQUIREMENTS.md), [M2 diagrams](docs/M2_IMPLEMENTATION_DIAGRAMS.md)
+- Earlier milestones: [M1 requirements](docs/history/M1_HISTORICAL_REQUIREMENTS.md), [M2 diagrams](docs/history/M2_IMPLEMENTATION_DIAGRAMS.md)

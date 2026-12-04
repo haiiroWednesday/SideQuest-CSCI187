@@ -2,7 +2,7 @@
 
 This is a practical guide for working on the [SideQuest React project](README.md), which now lives on the default **`master`** branch. The old C++/Qt starter files are not required to run the app.
 
-**Course P5 diagram:** [current selected Mermaid ER and notes](docs/MVP_TEAM_PLAYBOOK.md#p5-coursework-er-diagram--current-drawio-and-mermaid) · [editable draw.io file](https://drive.google.com/file/d/1gzbESV0y6hdACNoPJeH3hnO1zxFQ54Lv/view). It includes USER and AVAILABILITY_WINDOW for the coursework drawing; **do not add those tables to M2** unless the implementation contract and team agreement change.
+**Course P5 diagram:** [current selected Mermaid ER and notes](docs/history/MVP_TEAM_PLAYBOOK.md#p5-coursework-er-diagram--current-drawio-and-mermaid) · [editable draw.io file](https://drive.google.com/file/d/1gzbESV0y6hdACNoPJeH3hnO1zxFQ54Lv/view). It includes USER and AVAILABILITY_WINDOW for the coursework drawing; **do not add those tables to M2** unless the implementation contract and team agreement change.
 
 ## Install the tools
 
@@ -75,7 +75,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Our [React GitHub Actions workflow](.github/workflows/react-ci.yml) runs equivalent checks online. Student test examples and CI experiments are documented in [test appendix in the MVP playbook](docs/MVP_TEAM_PLAYBOOK.md#appendix--detailed-unit-testing-examples).
+Our [React GitHub Actions workflow](.github/workflows/react-ci.yml) runs equivalent checks online. Student test examples and CI experiments are documented in [test appendix in the MVP playbook](docs/history/MVP_TEAM_PLAYBOOK.md#appendix--detailed-unit-testing-examples).
 
 ## Shared coding conventions
 
@@ -101,7 +101,7 @@ Apply these standards to files you change. Historical fixtures and existing save
 
 ## Optional AI coding agents — choose by the work, not by what we installed first
 
-**The team does not need Cline—or any paid agent—to complete M2.** Git, React/TypeScript, VS Code (or another editor), meaningful tests, continuous integration, and peer-reviewed PRs are the core development workflow. Agents help with implementation and reviews; humans must understand, test and approve their contributions. The [MVP Playbook](docs/MVP_TEAM_PLAYBOOK.md) is authoritative for the Event type, database strategy, roles and scope.
+**The team does not need Cline—or any paid agent—to complete M2.** Git, React/TypeScript, VS Code (or another editor), meaningful tests, continuous integration, and peer-reviewed PRs are the core development workflow. Agents help with implementation and reviews; humans must understand, test and approve their contributions. The [MVP Playbook](docs/history/MVP_TEAM_PLAYBOOK.md) is authoritative for the Event type, database strategy, roles and scope.
 
 ### Use the team's Claude Console / Playground API credits in Cline or OpenCode (step by step)
 
@@ -137,7 +137,7 @@ Official reference: [Create an API key](https://platform.claude.com/docs/en/get-
 2. In VS Code press **Cmd+Shift+X** on Mac or **Ctrl+Shift+X** on Windows/Linux to open Extensions. Search for **Cline** and install the official Cline extension; open its sidebar panel.
 3. In the Cline panel click **Settings** (gear). Under **API Provider**, select **Anthropic** for **Bring Your Own Key (BYOK)**. Do **not** leave the provider as **Cline**, **ClinePass**, **OpenRouter**, or another account if you want the SideQuest Anthropic organization to pay for API requests.
 4. Paste **your own SideQuest workspace Anthropic API key** into the provider's **API Key** field. Pick a Claude model currently available to the organization's API account. You may use a lower-cost model for routine edits and reserve expensive models for demanding work. Save the settings.
-5. Start with a low-cost **read-only** request in Cline: `Read AGENTS.md and docs/MVP_TEAM_PLAYBOOK.md. Summarize only my assigned files and the relevant API contracts. Do not change files, execute commands, or create commits.` Confirm that Cline responds and that it is actually using the **Anthropic** API provider.
+5. Start with a low-cost **read-only** request in Cline: `Read AGENTS.md and docs/history/MVP_TEAM_PLAYBOOK.md. Summarize only my assigned files and the relevant API contracts. Do not change files, execute commands, or create commits.` Confirm that Cline responds and that it is actually using the **Anthropic** API provider.
 6. Ask the owner to check usage for the **SideQuest workspace** under Claude Console Usage. Allow for reporting delay; one successful request does not prove the correct billing organization until the workspace usage is visible.
 7. Before granting edit/terminal actions, follow the feature-branch, test, review and explicit-permission workflow below. Keep manual approval for edits/commands; never enable broad unattended tool execution to save clicks.
 
@@ -215,7 +215,7 @@ git switch -c feature/your-feature-yourname
 
 3. Give the assistant this **read-only first task**:
 
-> Read AGENTS.md, docs/MVP_TEAM_PLAYBOOK.md, and the current code for my assigned feature. Do not edit anything. Explain the exact data contract, files you would touch, dependencies on teammates, tests to add, and potential compatibility risks.
+> Read AGENTS.md, docs/history/MVP_TEAM_PLAYBOOK.md, and the current code for my assigned feature. Do not edit anything. Explain the exact data contract, files you would touch, dependencies on teammates, tests to add, and potential compatibility risks.
 
 4. Once the plan matches your ownership and the agreed `CampusEvent` type, allow a **small feature patch**. Require approval for file edits and commands; forbid automatic merge, destructive Git operations, database reset, cloud deployment, and credential access.
 5. Run real verification from `app/` (`npm test`, `npm run build`), inspect `git diff`, and manually check the screen. Have a **different session** review the code read-only. A human teammate reviews the GitHub PR before merge.
