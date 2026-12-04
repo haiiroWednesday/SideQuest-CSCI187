@@ -2,6 +2,7 @@
 // No React or Controller imports. Catalog events are never changed by a plan.
 import { CATALOG_LIMITS } from './eventCatalog'
 import { overlapSpan } from './eventTiming'
+import { fittingOverlapIds } from './dropInPlan'
 import { isValidDate, toMinutes, type LegacyCampusEvent } from './events'
 
 // Saved plans resolve current catalog records and archived browser-local records.
@@ -114,5 +115,7 @@ export function scheduleConflicts(events: readonly ScheduleEvent[]): Map<string,
     }
     if (event.end > furthest.end) furthest = event
   }
+  // Overlaps that all fit once each drop-in is given its own 20 minutes are no conflict (Cyn, Dec 4).
+  for (const id of fittingOverlapIds(events)) conflicts.delete(id)
   return conflicts
 }

@@ -55,3 +55,14 @@
 .sq-clash-ruler.sq-clash-trail { background: none !important; border: 0 !important; padding: 6px 0 4px !important; margin: 10px 0 8px; }
 /* Dec 2: a choice of two plans stacks both tickets, with a little room between them. */
 .sq-clash-chooser .sq-clash-path .sq-clash-plans { gap: 10px; }
+
+/* Dec 4: when to stop by a drop-in kept beside another plan, right under its ticket. */
+.sq-clash-chooser .sq-clash-visit { margin: 6px 0 0; padding: 6px 10px; justify-self: start; border-radius: 3px; background: #f6e3b0; color: #4a3305; font: 600 14px/18px var(--font-sans); }
+/* Dec 4: a host's whole run through the day's clashes, kept in one tap. */
+.sq-clash-chooser .sq-clash-lines ul { list-style: none; margin: 8px 0 4px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 18px; }
+.sq-clash-chooser .sq-clash-line { display: flex; flex-direction: column; align-items: flex-start; padding: 10px 0; border-top: 1px dashed rgba(60, 40, 30, .25); }
+.sq-clash-chooser .sq-clash-line p { margin: 0; }
+.sq-clash-chooser .sq-clash-line strong { font: 400 21px/1.15 var(--font-display); color: var(--sq-ink); }
+.sq-clash-chooser .sq-clash-line-time { font: 700 13px var(--font-sans); color: #8e1a30; }
+.sq-clash-chooser .sq-clash-line-titles { margin: 4px 0 2px; font: 500 14px/1.35 var(--font-sans); color: rgba(48, 36, 33, .78); }
+.sq-clash-chooser .sq-clash-line .sq-clash-keep { min-height: 44px; padding-left: 0; margin-top: auto; }

@@ -163,3 +163,5 @@
   /* The week fills its half and fits the screen: hour rows shrink to the window's height. */
   .sq-split-on .sq-week { max-width: none; --sq-week-hh: clamp(24px, calc((100vh - 250px) / var(--sq-week-hours, 16)), 46px); }
 }
+/* A drop-in's trail label ends with a small gold stamp (square corners: the schedule has no pills), so it reads apart from plans with a set start (Dec 4). */
+.sqm-label .sqm-drop { display: inline-block; margin-left: 6px; padding: 5px 8px; border-radius: 3px; background: #f6e3b0; color: #6b4a06; font: 700 11px/14px var(--font-sans); letter-spacing: .04em; text-transform: uppercase; vertical-align: 1px; }

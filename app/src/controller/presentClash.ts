@@ -4,6 +4,7 @@
 import { campusNow } from '../model/eventCatalog'
 import { clockSpan, clockText, toMinutes } from '../model/events'
 import { overlapMinutes } from '../model/eventTiming'
+import { allFit, arrangeVisits, planSpanOf, type PlanSpan } from '../model/dropInPlan'
 import { walkBetween } from '../model/walkEstimate'
 import { presentBrowseDetail, spanText, type ScreenEvent, type StubModel } from './screenModels'
 import { categoryOfPlan } from './eventCategory'
@@ -143,6 +144,21 @@ export type ClashChoice = {
   removes: string[]
   /** The choice's own facts, ready for whatDiffers: one plan's own, or the pair's as one afternoon. */
   facts: ClashFacts
+  /** When to stop by each drop-in this choice keeps, so they all fit: "Drop in 10–11am". Keyed by plan id. */
+  visits: Record<string, string>
+}
+/**
+ * One host's run of back-to-back plans through a day's clashes, kept as a whole (Cyn, Dec 4: "Keep this line").
+ * Three clubs each running 1 to 4pm make three lines, so the student picks a line once instead of every hour.
+ */
+export type ClashLine = {
+  host: string
+  timeText: string
+  ids: string[]
+  titles: string[]
+  /** Every other plan in the clashes this line runs through. */
+  removeIds: string[]
+  removes: string[]
 }
 export type ClashModel = {
   /** Stable key: the date plus the earliest start. */
@@ -168,7 +184,7 @@ const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 /** The strip shows at most this many gaps between hour marks, so five labels fit under it on a small phone. */
 export const MAX_TICK_GAPS = 4
 
-type Timed = { e: ScreenEvent; a: number; b: number }
+type Timed = { e: ScreenEvent; a: number; b: number; dropin: boolean }
 
 /** The most plans one clash is searched through for paths, and the most paths the sheet offers. */
 export const MAX_PATH_PLANS = 10
@@ -179,14 +195,16 @@ export const MAX_CHOICES = 4
  * beside them. Indexes into the clash's plans, earliest first. A clash where every plan overlaps every
  * other gives one set per plan.
  */
-export function fittingSets(spans: readonly { a: number; b: number }[]): number[][] {
+export function fittingSets(spans: readonly { a: number; b: number; dropin?: boolean }[]): number[][] {
   const n = spans.length
-  const fits = (i: number, j: number) => spans[i].b <= spans[j].a || spans[j].b <= spans[i].a
+  // A set fits when every plan in it can be kept: set-time plans whole, drop-ins for 20 minutes each (dropInPlan.ts).
+  const plan = (i: number): PlanSpan => ({ a: spans[i].a, b: spans[i].b, dropin: spans[i].dropin === true })
+  const fits = (set: readonly number[]) => allFit(set.map(plan))
   const sets: number[][] = []
   for (let mask = 1; mask < 1 << n; mask++) {
     const inside = [...Array(n).keys()].filter(i => mask & (1 << i))
-    if (inside.some((i, k) => inside.slice(k + 1).some(j => !fits(i, j)))) continue
-    const roomFor = [...Array(n).keys()].some(j => !(mask & (1 << j)) && inside.every(i => fits(i, j)))
+    if (!fits(inside)) continue
+    const roomFor = [...Array(n).keys()].some(j => !(mask & (1 << j)) && fits([...inside, j].sort((x, y) => x - y)))
     if (!roomFor) sets.push(inside)
   }
   return sets.sort((x, y) => x[0] - y[0] || y.length - x.length || spans[x[x.length - 1]].b - spans[y[y.length - 1]].b)
@@ -197,8 +215,8 @@ export function presentClashes(events: readonly ScreenEvent[], now: Date = new D
   const today = campusNow(now)
   const timed: Timed[] = events.flatMap(e => {
     if (!e.start || !e.end) return []
-    const a = toMin(e.start), b = toMin(e.end)
-    return b > a ? [{ e, a, b }] : []
+    const span = planSpanOf(e)
+    return span ? [{ e, ...span }] : []
   }).sort((x, y) => x.e.date.localeCompare(y.e.date) || x.a - y.a || x.b - y.b)
 
   const groups: Timed[][] = []
@@ -208,7 +226,8 @@ export function presentClashes(events: readonly ScreenEvent[], now: Date = new D
     else groups.push([t])
   }
 
-  return groups.filter(g => g.length > 1).map(g => {
+  // Plans that overlap but all fit once each drop-in gets its 20 minutes are no clash (Cyn, Dec 4).
+  return groups.filter(g => g.length > 1 && !allFit(g)).map(g => {
     const date = g[0].e.date
     const from = Math.floor(Math.min(...g.map(t => t.a)) / 60) * 60
     // At most five hour marks, so their labels never run into each other on a phone.
@@ -261,8 +280,15 @@ export function presentClashes(events: readonly ScreenEvent[], now: Date = new D
         const walks = between.map(w => w.status === 'ready' ? w.minutes : null)
         const walk = kept.length === 1 ? kept[0].facts.walk
           : walks.every(w => w !== null) ? (walks.every(w => w === 0) ? 'Same building' : `${walks.join(' + ')} min between`) : null
+        // A choice that keeps a drop-in beside other plans says when to stop by, so the pair really fits.
+        const arranged = arrangeVisits(set.map(i => g[i]))
+        const visits: Record<string, string> = {}
+        set.forEach((i, k) => {
+          const v = arranged?.[k]
+          if (g[i].dropin && v && (v.from !== g[i].a || v.to !== g[i].b)) visits[g[i].e.id] = `Drop in ${span(v.from, v.to)}`
+        })
         return {
-          ids: kept.map(p => p.id), plans: kept,
+          ids: kept.map(p => p.id), plans: kept, visits,
           removeIds: rest.map(p => p.id), removes: rest.map(p => p.title),
           facts: {
             endMin: Math.max(...set.map(i => g[i].b)), lengthMin: set.reduce((n, i) => n + g[i].b - g[i].a, 0),
@@ -271,7 +297,7 @@ export function presentClashes(events: readonly ScreenEvent[], now: Date = new D
           },
         }
       })
-      : plans.map(p => ({ ids: [p.id], plans: [p], removeIds: p.conflictingIds, removes: p.removes, facts: p.facts }))
+      : plans.map(p => ({ ids: [p.id], plans: [p], removeIds: p.conflictingIds, removes: p.removes, facts: p.facts, visits: {} }))
     const [y, m, d] = date.split('-').map(Number)
     const dayLabel = date === today.date ? 'Today' : `${DOW[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${m}/${d}`
     const ticks: { left: number; label: string }[] = []
@@ -284,4 +310,43 @@ export function presentClashes(events: readonly ScreenEvent[], now: Date = new D
       overlaps: merged.map(o => ({ left: pct(o.a), width: pct(o.b) - pct(o.a), label: span(o.a, o.b) })),
     }
   })
+}
+
+/**
+ * Lines through one day's clashes: a host whose plans run back to back across two or more of the clashes, one
+ * plan in each. Keeping a line keeps those plans and removes everything else in the clashes it runs through.
+ * Only a host's own run counts, so lines never mix clubs (any mix is still chosen hour by hour below).
+ */
+export function presentLines(clashes: readonly ClashModel[]): ClashLine[] {
+  if (clashes.length < 2) return []
+  const startOf = (p: ClashPlan) => p.facts.endMin - p.facts.lengthMin
+  const lines: ClashLine[] = []
+  const hosts = [...new Set(clashes.flatMap(c => c.plans.map(p => p.host.trim())).filter(Boolean))]
+  for (const host of hosts) {
+    // Walk the clashes in order, extending the run while this host has a plan starting where the last one ended.
+    let run: { clash: number; plan: ClashPlan }[] = []
+    const flush = () => {
+      if (run.length >= 2) {
+        const ids = run.map(r => r.plan.id)
+        const inside = run.flatMap(r => clashes[r.clash].plans).filter(p => !ids.includes(p.id))
+        const first = run[0].plan, last = run[run.length - 1].plan
+        lines.push({
+          host, ids, titles: run.map(r => r.plan.title),
+          timeText: span(startOf(first), last.facts.endMin),
+          removeIds: inside.map(p => p.id), removes: inside.map(p => p.title),
+        })
+      }
+      run = []
+    }
+    clashes.forEach((c, k) => {
+      const mine = c.plans.filter(p => p.host.trim() === host)
+      const prev = run[run.length - 1]
+      const next = prev && k === prev.clash + 1 ? mine.find(p => startOf(p) === prev.plan.facts.endMin) : undefined
+      if (next) { run.push({ clash: k, plan: next }); return }
+      flush()
+      if (mine.length === 1) run = [{ clash: k, plan: mine[0] }]
+    })
+    flush()
+  }
+  return lines
 }

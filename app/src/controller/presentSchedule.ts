@@ -3,6 +3,8 @@ import type { BusyRange } from './personalClient'
 import { eventPhase, minutesUntilStart, overlapMinutes, overlapSpan } from '../model/eventTiming'
 import { layoutDayTimeline, type DayTimeline } from './scheduleTimeline'
 import { presentClashes, type ClashModel } from './presentClash'
+import { dropInVisits } from '../model/dropInPlan'
+import { clockSpan } from '../model/events'
 import { byTime, describeDay, groupDays, spanText, toStub, type ScreenEvent, type StubModel, type DayModel } from './screenModels'
 
 // ---------- My Schedule
@@ -33,6 +35,8 @@ export type OwnTime = {
 
 export type PlanStubModel = StubModel & {
   overlap: { title: string; text: string } | null
+  /** A drop-in that overlaps other plans but fits beside them: when to stop by. "Drop in 10–11am" (Dec 4). */
+  visit?: string
   done: boolean
   /** Shown to see where it would fall; not in My Schedule. */
   preview?: boolean
@@ -88,7 +92,9 @@ function presentNextUp(first: PlanStubModel, event: ScreenEvent | undefined, now
 export function presentSchedule(input: ScheduleInput, now: Date = new Date()): ScheduleScreen {
   const ids = new Set(input.entries.map(entry => entry.event.id).filter(id => id !== input.previewId))
   const sorted = [...input.entries].sort((a, b) => byTime(a.event, b.event))
+  const visits = dropInVisits(sorted.map(entry => entry.event).filter(event => event.id !== input.previewId))
   const stubs: PlanStubModel[] = sorted.map(({ event, conflict }) => {
+    const visit = visits.get(event.id)
     const span = conflict ? overlapSpan(event, conflict) : null
     // Every plan this one overlaps, and the minutes it overlaps any of them: the clash sheet's number.
     const others = sorted.map(entry => entry.event).filter(other => overlapSpan(event, other))
@@ -98,6 +104,7 @@ export function presentSchedule(input: ScheduleInput, now: Date = new Date()): S
     return {
       ...toStub(event, now, ids, null),
       overlap: conflict && span ? { title: conflict.title, text: `Overlaps ${conflict.title}${extra} by ${spanText(overlapMinutes(event, others))}` } : calendarConflict ? { title: 'Google Calendar', text: 'Overlaps Google Calendar busy time' } : null,
+      ...(visit ? { visit: `Drop in ${clockSpan(visit.from, visit.to)}` } : {}),
       done: eventPhase(event, now) === 'ended',
       ...(event.id === input.previewId ? { preview: true } : {}),
     }

@@ -2,7 +2,7 @@
 // Under each ticket sit only the facts the plans do not share, in the same order, so the eye compares
 // rows. One tap keeps a plan and removes the ones it clashes with. The comparing is done by the controller.
 import { Fragment, useEffect, useRef, type CSSProperties } from 'react'
-import { goingCell, rowsBelowTickets, whatDiffers, type ClashModel } from '../controller/presentClash'
+import { goingCell, presentLines, rowsBelowTickets, whatDiffers, type ClashModel } from '../controller/presentClash'
 import { categoryStyle } from './categoryColors'
 import { EventStub } from './DiscoverView'
 import { ScheduleDayModes } from './ScheduleModes'
@@ -52,6 +52,12 @@ export function ClashSheet({ clashes, onClose, onRemove, onRemoveMany, trail }: 
   }
   const many = clashes.length > 1
   const plansCount = clashes.reduce((n, c) => n + c.plans.length, 0)
+  // One host running back to back through these clashes can be kept in one tap (Cyn, Dec 4: "Keep this line").
+  const lines = presentLines(clashes)
+  const keepLine = (removeIds: readonly string[]) => {
+    if (onRemoveMany) onRemoveMany(removeIds); else removeIds.forEach(onRemove)
+    onClose()
+  }
 
   return (
     <dialog ref={ref} className="sq-clash sq-clash-chooser" aria-labelledby="sq-clash-title" onCancel={e => { e.preventDefault(); onClose() }}
@@ -61,6 +67,22 @@ export function ClashSheet({ clashes, onClose, onRemove, onRemoveMany, trail }: 
           <h2 id="sq-clash-title"><span className="sq-clash-tag">Clash</span>{clashes[0].dayLabel}</h2>
           <button type="button" className="sq-clash-close" aria-label="Close" onClick={onClose}>×</button>
         </header>
+
+        {lines.length > 0 && (
+          <section className="sq-clash-lines" aria-label="Keep a whole line">
+            <h3 className="sq-clash-when">Keep a whole line</h3>
+            <ul>
+              {lines.map(line => (
+                <li key={line.ids.join('+')} className="sq-clash-line">
+                  <p><strong>{line.host}</strong> <span className="sq-clash-line-time">{line.timeText}</span></p>
+                  <p className="sq-clash-line-titles">{line.titles.join(', then ')}</p>
+                  <button type="button" className="sq-text-button sq-ink-act sq-clash-keep" onClick={() => keepLine(line.removeIds)}>Keep this line<span className="sq-visually-hidden">: {listed(line.titles)}, and remove {listed(line.removes)}</span></button>
+                </li>
+              ))}
+            </ul>
+            <h3 className="sq-clash-when">Or choose hour by hour</h3>
+          </section>
+        )}
 
         {clashes.map(clash => {
           // Friends going across a choice's plans, each name once.
@@ -101,7 +123,7 @@ export function ClashSheet({ clashes, onClose, onRemove, onRemoveMany, trail }: 
                     {/* The shared ticket, inside the list shape every ticket sits in, so it is drawn the same way here.
                         A choice of two plans stacks both tickets, earliest first. */}
                     <ul className="sq-stubs sq-stubs-one sq-clash-plans" role="presentation">
-                      {c.plans.map(p => <li key={p.id} role="presentation"><EventStub compact stub={p.stub} /></li>)}
+                      {c.plans.map(p => <li key={p.id} role="presentation"><EventStub compact stub={p.stub} />{c.visits[p.id] && <p className="sq-clash-visit">{c.visits[p.id]}</p>}</li>)}
                     </ul>
                     {rows.length > 0 && (
                       <dl className="sq-clash-differs">

@@ -257,7 +257,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
                       ) : (
                         <ol className="sq-stubs">
                           {day.events.map(stub => (
-                            <li key={stub.id}><EventStub face stub={stub}>{stub.overlap && <span className="sq-pill sq-pill-overlap">{stub.overlap.text}</span>}<ScheduleEventDetails event={stub} />{remove(stub.id, stub.title)}</EventStub></li>
+                            <li key={stub.id}><EventStub face stub={stub}>{stub.overlap && <span className="sq-pill sq-pill-overlap">{stub.overlap.text}</span>}{stub.visit && <span className="sq-pill sq-pill-fit sq-pill-visit">{stub.visit}</span>}<ScheduleEventDetails event={stub} />{remove(stub.id, stub.title)}</EventStub></li>
                           ))}
                         </ol>
                       )}
@@ -274,6 +274,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
                           <ul className="sq-stubs sq-stubs-one sqm-open-ticket" role="presentation"><li role="presentation">
                             <EventStub face stub={open}>
                               {open.overlap && <span className="sq-pill sq-pill-overlap">{open.overlap.text}</span>}
+                              {open.visit && <span className="sq-pill sq-pill-fit sq-pill-visit">{open.visit}</span>}
                               {!open.preview && <ScheduleEventDetails event={open} />}
                               {open.preview
                                 ? onPlan && <button type="button" className="sq-plan-button sqm-preview-plan" onClick={() => onPlan(open.id)}>Plan it</button>

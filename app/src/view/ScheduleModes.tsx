@@ -117,7 +117,7 @@ export function ScheduleDayModes({ events, timeline, mode, now, isToday, onOpen,
   const items: Item[] = timeline.items.flatMap(t => { const stub = byId.get(t.id); return stub ? [{ ...t, stub }] : [] })
   const groups = groupsOf(items)
   const K = mode === 'tickets'
-  const hour = K ? 56 : compact ? 30 : 34
+  let hour = K ? 56 : compact ? 30 : 34
   const FOLD = K ? 52 : 44
 
   // Long empty stretches fold into one wavy line so the day stays on one screen.
@@ -153,9 +153,18 @@ export function ScheduleDayModes({ events, timeline, mode, now, isToday, onOpen,
   const labelLines = new Map<string, number>()
   for (const it of items) {
     const lead = textWidth(span(it.startMinute, it.endMinute), `700 12px ${fam.sans}`) + textWidth(' ', `400 17px ${fam.display}`)
-    labelLines.set(it.id, Math.min(linesFor(it.stub.title, `400 17px ${fam.display}`, LW, lead), 3))
+    // A drop-in says so after its name (Cyn, Dec 4), and the tag takes room on the line like a word would.
+    const name = it.stub.dropIn ? `${it.stub.title} ·drop in` : it.stub.title
+    labelLines.set(it.id, Math.min(linesFor(name, `400 17px ${fam.display}`, LW, lead), 3))
   }
   const labelH = (id: string) => 22 * (labelLines.get(id) ?? 1)
+  // Many plans in one hour (three clubs at 1pm) would push their labels below the trail, away from their own dots.
+  // The trail then gets taller, so the labels that start within any hour fit inside that hour (Cyn, Dec 4).
+  if (!K) {
+    const starts = [...timeline.items].sort((a, b) => a.startMinute - b.startMinute)
+    const crowd = Math.max(0, ...starts.map(it => starts.filter(o => o.startMinute >= it.startMinute && o.startMinute < it.startMinute + 60).reduce((h, o) => h + labelH(o.id), 0)))
+    hour = Math.max(hour, crowd + 4)
+  }
   const labelAt = new Map<string, number>()
   const placeLabels = () => {
     let below = -99
@@ -344,7 +353,7 @@ export function ScheduleDayModes({ events, timeline, mode, now, isToday, onOpen,
             {/* A closed ring marks a known end. A plan with no listed end keeps an open tail. */}
             {!it.stub.endAssumed && <i className="sqm-ring sqm-ring-end" style={{ left: lane(it.lane) - 4, top: Y(it.endMinute) - 4, borderColor: col }} />}
             <span className={`sqm-label${sel ? ' sqm-label-on' : ''}${(labelLines.get(it.id) ?? 1) > 1 ? ' sqm-wrap' : ''}`} style={{ left: LX, top: label, maxWidth: LW }} aria-hidden="true">
-              <em style={{ color: dark }}>{tm}</em> {it.stub.title}
+              <em style={{ color: dark }}>{tm}</em> {it.stub.title}{it.stub.dropIn && <span className="sqm-drop">drop in</span>}
             </span>
           </div>
         )
@@ -354,7 +363,7 @@ export function ScheduleDayModes({ events, timeline, mode, now, isToday, onOpen,
           the finger, read from where the names and lines are drawn. From the keyboard it opens the first ticket, and the
           ticket steps to the day's other plans. */}
       {!K && <button type="button" className="sqm-dayhit" onClick={event => onOpen(stopAt(event))}
-        aria-label={`${items.length} ${items.length === 1 ? 'plan' : 'plans'}: ${items.map(it => `${it.stub.title} ${span(it.startMinute, it.endMinute)}${it.stub.overlap ? ` (${it.stub.overlap.text})` : ''}`).join(', ')}. Open a ticket`} />}
+        aria-label={`${items.length} ${items.length === 1 ? 'plan' : 'plans'}: ${items.map(it => `${it.stub.title}${it.stub.dropIn ? ', drop in' : ''} ${span(it.startMinute, it.endMinute)}${it.stub.overlap ? ` (${it.stub.overlap.text})` : ''}`).join(', ')}. Open a ticket`} />}
 
       {showNow && <>
         <i className="sqm-now" style={{ top: Y(nowMin!), left: K ? 56 : TX - 12, ...(K ? {} : { width: LX - TX + 6 }) }} />
