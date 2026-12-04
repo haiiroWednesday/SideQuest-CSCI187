@@ -4,7 +4,7 @@ Five SCU students outside the team tested SideQuest in moderated think-aloud ses
 
 ## Summary
 
-All five students found an event and saved it to My Schedule on their own, and planning was the clearest part of the app. Ian said the way of adding events "makes sense," Andrei said "Everything was easy to navigate," and Sara called SideQuest "really good as an everyday planner." Cathryn and Mark both said it took a little while to learn where everything was, and that after that it was fun and easy to use. The biggest lesson came from watching how differently they searched. Cathryn scanned the cards by eye and never touched the filters or Ask SideQuest. She skipped the yellow Ask strip because she doesn't like reading, and suggested turning it into a character speaking from a chat bubble. Mark searched only by typing into Ask SideQuest. Sara and Andrei went straight to the categories, while Ian never noticed them or that the card colours matched them. So Discover has to work for a student who never reads a label, one who only types and one who browses by category. Busy time was the weakest feature. Andrei added busy time by accident when he clicked blank space in his schedule. Cathryn and Mark each dragged a busy block and asked, "wait, how do I delete this," and both scrolled a long way before finding where to type times. Ian wasn't sure his times had saved. Getting from a saved plan to its building was the other weak spot. Sara went back to Discover to reach the map, Ian opened the wrong building, Andrei had to scan the map before he could pick a starting point for his route, and building names ("SCDI", "Mission" and "Mission Church") confused Sara and Ian. From these sessions we learned that finding and planning events works, and that busy time, the path to a building and Discover's search all need to be simpler.
+All five students found an event and saved it to My Schedule on their own, and planning was the clearest part of the app. Ian said the way of adding events "makes sense," Andrei said "Everything was easy to navigate," and Sara called SideQuest "really good as an everyday planner." Cathryn said it took a little while to learn where everything was, and that once she got it, she loved it. Mark found it pretty easy and intuitive. The biggest lesson came from watching how differently they searched. Cathryn scanned the cards by eye and never touched the filters or Ask SideQuest. She skipped the yellow Ask strip because she doesn't like reading, and suggested turning it into a character speaking from a chat bubble. Mark searched only by typing into Ask SideQuest. Sara and Andrei went straight to the categories, while Ian never noticed them or that the card colours matched them. So Discover has to work for a student who never reads a label, one who only types and one who browses by category. Busy time was the weakest feature. Andrei added busy time by accident when he clicked blank space in his schedule. Cathryn and Mark each dragged a busy block and asked, "wait, how do I delete this," and both scrolled a long way before finding where to type times. Ian wasn't sure his times had saved. Getting from a saved plan to its building was the other weak spot. Sara went back to Discover to reach the map, Ian opened the wrong building, Andrei had to scan the map before he could pick a starting point for his route, and building names ("SCDI", "Mission" and "Mission Church") confused Sara and Ian. From these sessions we learned that finding and planning events works, and that busy time, the path to a building and Discover's search all need to be simpler.
 
 ## Questions we asked
 
@@ -31,7 +31,8 @@ All five students found an event and saved it to My Schedule on their own, and p
 4. **Getting from a plan to its building takes too many steps (Sara, Ian, Andrei).** Sara backtracked through Discover, Ian opened the wrong building, and Andrei had to scan the map to choose a starting point. My Schedule now links each plan to its building. Next: offer a starting point instead of making students find one.
 5. **Each building needs one name (Sara, Ian).** Sara needed help with "SCDI," and Ian saw "Mission" and "Mission Church" for the same place.
 6. **Some labels mislead (Ian).** "See what fits" sounded vague as the way back to the main page, the Ask box looked like a form to tab through, and "night" for 12 am to 7 am felt wrong. Ian also expected a clash warning when he chose an event, while Sara liked being allowed to keep a clashing plan. Warn at Plan it, and still let students keep both.
-7. **Detail is welcome on cards and too big on the map.** Cathryn liked how much useful information each card gives. Sara found the map's pop-ups and tickets too large.
+7. **Drop-in matters (Mark).** Mark noticed that for a drop-in event like coffee and donuts, a student can come for the food and leave. Keep marking drop-in events clearly, since their fit rule differs from events you must attend in full.
+8. **Detail is welcome on cards and too big on the map.** Cathryn liked how much useful information each card gives. Sara found the map's pop-ups and tickets too large.
 
 ## Notes from each session
 
@@ -59,19 +60,20 @@ All five students found an event and saved it to My Schedule on their own, and p
 - Read the venue under the event title, went to the Map, used the search box at the top left, then tried a walking route. Had to scan the map before picking a starting point, then saw the route line.
 - Found finding an event easiest, was never unsure ("Everything was easy to navigate"), and would change nothing. The accidental busy time was his one surprise.
 
-**P04, Cathryn.** Interviewers: Cynthia Jiao (moderator) and Devonny. Every task on a laptop and a phone.
+**P04, Cathryn Lam.** Interviewers: Cynthia Jiao (moderator) and Devonny. Every task on a laptop and a phone.
 
 - Found events by looking over the cards. Never used the categories or Ask SideQuest, and skipped the yellow Ask strip because she doesn't like reading much.
 - Suggested making Ask SideQuest more fun as a character speaking from a chat bubble.
 - Liked how much useful information each card gives.
 - After dragging a busy block: "wait, how do I delete this." Scrolled a long way before finding where to type times.
-- Said it took a little while to learn where everything is, and after that it was fun, easy and intuitive.
+- Said it took a little while to learn where everything is, and once she got it, she loved it.
 
-**P05, Mark.** Interviewers: Cynthia Jiao (moderator) and Devonny. Every task on a laptop and a phone.
+**P05, Mark Fridkin.** Interviewers: Cynthia Jiao (moderator) and Devonny. Every task on a laptop and a phone.
 
 - Searched only by typing into Ask SideQuest.
+- About the coffee and donuts event, pointed out that a drop-in event lets a student come for the food and leave, without staying the whole time.
 - After dragging a busy block: "wait, how do I delete this." Scrolled a long way before finding where to type times.
-- Said it took a little while to learn where everything is, and after that it was fun, easy and intuitive.
+- Found SideQuest pretty easy and intuitive.
 
 ## Team observations (Cynthia, from walking through the live site)
 
@@ -90,5 +92,5 @@ These come from a team member, so they are kept apart from the student findings.
 | P01 | Sara Kinney | Devonny, Cynthia Jiao | on paper |
 | P02 | Ian T. | Sembiyan Arunkumar, Daven Baloca | consent sheet attached |
 | P03 | Andrei | Daven Baloca, Sembiyan Arunkumar | on paper |
-| P04 | Cathryn | Cynthia Jiao, Devonny | consent sheet attached |
-| P05 | Mark | Cynthia Jiao, Devonny | consent sheet attached |
+| P04 | Cathryn Lam | Cynthia Jiao, Devonny | consent sheet attached |
+| P05 | Mark Fridkin | Cynthia Jiao, Devonny | consent sheet attached |
