@@ -5,7 +5,7 @@
 .sq-marks .sq-tags { margin-top: 18px; }
 .sq-tag:disabled { opacity: .45; cursor: default; }
 
-/* The week as beads on a gold thread (D10, her pick Nov 24).
+/* The week as beads on a gold thread (D10, approved Nov 24).
    Today is the gold bead with a star, the chosen day is the maroon bead,
    later days are plain cream beads. Busy days carry a tiny hatch swatch.
    Set aside for Discover's top picker on Nov 24 (it now uses the leaf tabs below, D0 + D11);
@@ -37,7 +37,7 @@
   .sq-days::before { top: 41px; }
 }
 
-/* The day picker on Discover and on Groups (Nov 26: one picker; Groups' bead row was the old copy). (Cyn, Nov 24: D0 + D11). Paper calendar leaves with a tear-off top,
+/* The day picker on Discover and on Groups (Nov 26: one picker; Groups' bead row was the old copy). Paper calendar leaves with a tear-off top,
    standing like notebook tabs on one line. Today is the maroon leaf. The chosen leaf is pulled
    forward and joins the line, with the red underline from the paper leaves. Flat: no shading. */
 :is(.sq-marks-left, .sq-ft) .sq-days { gap: 4px; justify-content: stretch; align-items: end; padding: 6px 2px 0; border-bottom: 1.6px solid rgba(48, 36, 33, .38); }
@@ -65,7 +65,7 @@
 :is(.sq-marks-left, .sq-ft) .sq-dayleaf[aria-pressed="true"]::after { content: ""; position: absolute; left: 18%; right: 18%; bottom: 6px; height: 5px; background: var(--sq-red, #a32035);
   -webkit-mask: url('./assets/mat-brush-short.svg') 0 0 / 100% 100% no-repeat; mask: url('./assets/mat-brush-short.svg') 0 0 / 100% 100% no-repeat; }
 :is(.sq-marks-left, .sq-ft) .sq-dayleaf[data-today][aria-pressed="true"]::after { background: #fff6e2; }
-/* hover in the week: no boxes (Cyn, Nov 30). The number turns maroon and a faint brush shows where the chosen mark will go. */
+/* hover in the week: no boxes. The number turns maroon and a faint brush shows where the chosen mark will go. */
 :is(.sq-marks-left, .sq-ft) .sq-dayleaf:not([aria-pressed="true"]):hover,
 :is(.sq-marks-left, .sq-ft) .sq-dayleaf:not([aria-pressed="true"]):hover .sq-dayleaf-num { box-shadow: none; }
 :is(.sq-marks-left, .sq-ft) .sq-dayleaf:not([aria-pressed="true"]):not([data-today]):hover .sq-dayleaf-num { color: var(--sq-red-deep, #751728); }
@@ -211,7 +211,7 @@
 :root[data-quiet] .sq-trail .sq-bubble { border-radius: 50% !important; background: var(--sq-gold, #e8aa24) !important; color: #3a2408 !important;
   box-shadow: none !important; outline: 0 !important;
   -webkit-mask: none !important; mask: none !important; transform: none !important; padding-top: 2px !important; overflow: visible; }
-/* Nov 25, Cyn: "I still prefer the M2 design where today is maroon and the other days are gold." Today's
+/* As in M2, today is maroon and the other days are gold. Today's
    maroon also matches the maroon TODAY tab in the day picker. The cream circles and the star are retired. */
 :root[data-quiet] .sq-trail .sq-trail-day.sq-today .sq-bubble { background: var(--sq-red-deep, #751728) !important; color: #fffaf2 !important;
   box-shadow: none !important; }
@@ -254,7 +254,7 @@
 :root[data-quiet] .sq-trail .sq-bubble b { font: 400 22px/1 var(--font-display) !important; }
 @media (min-width: 761px) { :root[data-quiet] .sq-trail .sq-bubble small { font-size: 11px !important; } :root[data-quiet] .sq-trail .sq-bubble b { font-size: 30px !important; } }
 
-/* Nov 27, Cyn: P2, plain and quiet. Busy time you add is plain stone; busy time from Google Calendar is
+/* P2, plain and quiet. Busy time you add is plain stone; busy time from Google Calendar is
    Google's logo blue with white text; My Schedule plans read as ticket paper, so blue only ever means Google. */
 .sq-mbar-mine { background: #cdc2b5; border-left: 1.4px solid #8f8375; border-right: 1.4px solid #8f8375; }
 .sq-key-mine { background: #cdc2b5; border-left: 1.4px solid #8f8375; border-right: 1.4px solid #8f8375; }
@@ -266,7 +266,7 @@
   background: #cdc2b5; color: #2b2622; font: 700 12px/1.2 var(--font-sans); letter-spacing: .02em; }
 .sq-busy-tag.sq-google-tag { background: #4285f4; color: #fff; }
 
-/* My Schedule's day circles (Nov 30, Cyn): today is maroon with cream lettering, as on Discover (the gold and
+/* My Schedule's day circles: today is maroon with cream lettering, as on Discover (the gold and
    near-black today was a leftover), and the circle is sized for its own lettering, month included, so nothing
    reaches the rim on a phone or a laptop. */
 :root[data-quiet] .sq-trail .sqm-dayblock.sq-today .sq-bubble { background: var(--sq-red-deep, #751728) !important; color: #fffaf2 !important; }
@@ -280,7 +280,7 @@
   :root[data-quiet] .sq-trail .sqm-dayhead .sq-bubble b { font-size: 26px !important; }
 }
 
-/* Dec 1, Cyn: the "plans" key was a plain white box, but plans in the week are tinted blocks with a coloured
+/* The "plans" key matches the plans: plans in the week are tinted blocks with a coloured
    edge, one colour per category. The key now shows three such blocks (arts, learning, social), the same colours. */
 .sq-mbar-key .sq-key-busy { border: 0; border-radius: 2px;
   background: linear-gradient(90deg, #b8327a 0 2px, #f7dcea 2px 7px, transparent 7px 8px, #2f6fbf 8px 10px, #dce8f7 10px 15px,

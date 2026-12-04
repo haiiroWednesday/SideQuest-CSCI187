@@ -1,5 +1,5 @@
-// VIEW: profile pictures. Twelve to choose from: Cyn's four hummingbirds (SideQuest's own creature) and eight
-// shape creatures, flat shapes with dot eyes like the ones in Cyn's round-6 boards. Or a photo of your own.
+// VIEW: profile pictures. Twelve to choose from: four hummingbirds (SideQuest's own creature) and eight
+// shape creatures, flat shapes with dot eyes like the ones in round-6 boards. Or a photo of your own.
 import type { ReactNode } from 'react'
 import type { FigureId, ProfilePicture } from '../controller/profilePicture'
 import './avatars.css'
@@ -12,7 +12,7 @@ import roseLoop from './assets/hummingbird/hummingbird-rose-loop.webp'
 import greenLoop from './assets/hummingbird/hummingbird-green-loop.webp'
 import lilacLoop from './assets/hummingbird/hummingbird-lilac-loop.webp'
 
-/** Cyn's hummingbird kit (docs/design-assets/hummingbird): a still of the hover pose, and its 4-second loop. */
+/** hummingbird kit (docs/design-assets/hummingbird): a still of the hover pose, and its 4-second loop. */
 const BIRDS = {
   'hum-gold': { still: goldStill, loop: goldLoop },
   'hum-rose': { still: roseStill, loop: roseLoop },

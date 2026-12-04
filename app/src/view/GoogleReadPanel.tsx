@@ -1,4 +1,4 @@
-// VIEW: Google Calendar without an account (Dec 1, Cyn: "Google Calendar should be separate from signing in").
+// VIEW: Google Calendar without an account.
 // Dec 2: one tab and one button. The old panel sent Google to a second tab and waited for "Bring it in" here,
 // which people missed. Now the button leaves for Google's own consent in this tab, and SideQuest brings the
 // week in when Google sends you back (App). The server reads start and end only and keeps nothing.

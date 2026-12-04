@@ -133,7 +133,7 @@ export type ClashPlan = {
   facts: ClashFacts
 }
 /**
- * One way through the clash: the plans you would keep together, none of them overlapping (Cyn, Dec 2).
+ * One way through the clash: the plans you would keep together, none of them overlapping.
  * Plans that only touch end to start belong to one choice, so a noon Mass and a 2pm walk are kept as a pair.
  */
 export type ClashChoice = {
@@ -148,7 +148,7 @@ export type ClashChoice = {
   visits: Record<string, string>
 }
 /**
- * One host's run of back-to-back plans through a day's clashes, kept as a whole (Cyn, Dec 4: "Keep this line").
+ * One host's run of back-to-back plans through a day's clashes, kept as a whole.
  * Three clubs each running 1 to 4pm make three lines, so the student picks a line once instead of every hour.
  */
 export type ClashLine = {
@@ -226,7 +226,7 @@ export function presentClashes(events: readonly ScreenEvent[], now: Date = new D
     else groups.push([t])
   }
 
-  // Plans that overlap but all fit once each drop-in gets its 20 minutes are no clash (Cyn, Dec 4).
+  // Plans that overlap but all fit once each drop-in gets its 20 minutes are no clash.
   return groups.filter(g => g.length > 1 && !allFit(g)).map(g => {
     const date = g[0].e.date
     const from = Math.floor(Math.min(...g.map(t => t.a)) / 60) * 60
@@ -268,7 +268,7 @@ export function presentClashes(events: readonly ScreenEvent[], now: Date = new D
         },
       }
     })
-    // Cyn, Dec 2: a clash of four showed four "Keep this one" when two of them fit together. When some
+    // a clash of four showed four "Keep this one" when two of them fit together. When some
     // plans fit together the sheet offers each way through instead, and keeping one removes the rest.
     const sets = g.length <= MAX_PATH_PLANS ? fittingSets(g) : []
     const paired = sets.some(set => set.length > 1) && sets.length <= MAX_CHOICES

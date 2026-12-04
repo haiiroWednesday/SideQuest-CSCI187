@@ -1,6 +1,6 @@
 // MODEL: whether overlapping plans can all be kept once drop-in events are counted the way Discover counts them.
 // A set-time plan needs all of its time. A drop-in plan needs only MIN_DROP_IN_MINUTES of its own time, at any
-// point while it runs (Cyn, Dec 4: "a drop-in should only count" as a clash when it cannot get that). So coffee and
+// point while it runs. So coffee and
 // donuts from 10 to 12 and a panel from 11 to 12 are no clash: drop in from 10 to 11, then go to the panel.
 // Walking time is left out on purpose, as everywhere else: a walk is an estimate and never decides a fit.
 import { attendOf, MIN_DROP_IN_MINUTES } from './attend'

@@ -1,8 +1,8 @@
-// MODEL: students' posts can be reported, and enough reports hide a post with no one approving (Dec 3, Cyn:
-// "if this is gonna get big, we can't have team members approving"). The database weighs the reports
+// MODEL: students' posts can be reported, and enough reports hide a post with no one approving, so it
+// scales without the team reviewing posts. The database weighs the reports
 // (supabase/proposals/20261203000000_event_reports_REVIEW_ONLY.sql). Listings read from SCU's events calendar
 // and the public club calendars are official and cannot be reported.
-// Not here on purpose: an "Unconfirmed" mark on posts no official calendar lists. Cyn, Dec 3: most real club
+// Not here on purpose: an "Unconfirmed" mark on posts no official calendar lists. Most real club
 // events are on no official calendar, so the mark would cast doubt on honest posters.
 import { isCampusCalendarId } from './campusCalendarId'
 import { isScuCalendarId } from './scuCalendarId'

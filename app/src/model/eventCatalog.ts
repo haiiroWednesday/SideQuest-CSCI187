@@ -31,13 +31,13 @@ export type CampusEvent = {
   /** How to attend, set by the host on Post: 'set' (be there for all of it) or 'dropin' (stop by
    *  any time). Absent means 'set', which is what every event from before this field means. */
   attend?: AttendMode
-  /** The source gave a start and no end (Nov 30, Cyn). The end is assumed, ASSUMED_LENGTH_MINUTES after the
+  /** The source gave a start and no end. The end is assumed, ASSUMED_LENGTH_MINUTES after the
    *  start, so planning and fit can count it, and screens say "end not given" with a fading tail. Only imported
    *  listings carry it: a host posting on SideQuest always gives an end. */
   endAssumed?: true
 }
 
-/** How long an event with no published end is taken to last (Nov 30, Cyn: "assume reasonably that they take 2 hours"). */
+/** How long an event with no published end is taken to last. */
 export const ASSUMED_LENGTH_MINUTES = 120
 
 /** The assumed end for a start with no published end: two hours on, kept on the same day. */

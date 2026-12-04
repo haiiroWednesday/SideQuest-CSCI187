@@ -55,7 +55,7 @@ function eventFrom(row: Fields, id: string, source: string, setAside?: SetAside)
   if (row.status !== 1 || row.is_all_day || row.is_canceled || row.is_online) return null
   if (LINK_AS_PLACE.test(plainText(row.location))) return null
   // A null raw timestamp means the organizer did not publish that time. No start: left out. A start with no
-  // end (a Mass, a concert, a tree lighting): kept, with the end assumed two hours on (Nov 30, Cyn).
+  // end (a Mass, a concert, a tree lighting): kept, with the end assumed two hours on.
   if (row.date_ts === null) return null
   if (typeof row.date_iso !== 'string' || !TIMESTAMP.test(row.date_iso) || !isValidDate(row.date_iso.slice(0, 10))) return null
   const startsAt = new Date(row.date_iso)

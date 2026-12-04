@@ -7,7 +7,7 @@ import { aiSearchAvailable } from '../controller/aiDiscovery'
 import './bring-in.css'
 
 
-/** Nov 27, Cyn: downloading a calendar file and uploading it is too much trouble, so the option is off the
+/** downloading a calendar file and uploading it is too much trouble, so the option is off the
  *  screen. The reader (model/icsBusy.ts) and its tests stay, behind the same port Google Calendar uses. */
 export const CALENDAR_FILE_ON = false
 

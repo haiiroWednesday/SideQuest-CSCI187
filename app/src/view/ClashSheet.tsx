@@ -15,8 +15,7 @@ import './clash-chooser.css'
 const COUNT = ['', 'one', 'two', 'three', 'four', 'five', 'six']
 const listed = (names: readonly string[]) => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
 
-/** The day's own trail, so the sheet draws each clash exactly as My Schedule draws it (Cyn, Nov 26: the clash
- *  picture must match the other timelines). Each clash shows only its own plans. */
+/** The day's own trail, so the sheet draws each clash exactly as My Schedule draws it. Each clash shows only its own plans. */
 export type ClashTrail = { events: PlanStubModel[]; timeline: DayTimeline; isToday: boolean; date: string; now?: Date }
 
 /** The day's trail cut down to one clash: only its plans, from the hour before it starts to the hour after it ends. */
@@ -52,7 +51,7 @@ export function ClashSheet({ clashes, onClose, onRemove, onRemoveMany, trail }: 
   }
   const many = clashes.length > 1
   const plansCount = clashes.reduce((n, c) => n + c.plans.length, 0)
-  // One host running back to back through these clashes can be kept in one tap (Cyn, Dec 4: "Keep this line").
+  // One host running back to back through these clashes can be kept in one tap.
   const lines = presentLines(clashes)
   const keepLine = (removeIds: readonly string[]) => {
     if (onRemoveMany) onRemoveMany(removeIds); else removeIds.forEach(onRemove)

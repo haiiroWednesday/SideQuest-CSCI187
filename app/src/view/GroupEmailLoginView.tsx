@@ -98,7 +98,7 @@ export function GroupEmailLoginView({
           {step === 'email' && <p className="sq-login-foot">You’ll be signed out when you close this tab.</p>}
           {step === 'email' && routes.discover && <a className="sq-login-skip" href={routes.discover}>Not now</a>}
         </form>
-        {/* The Mission at dusk: a wash of sky, a few stars, and Cyn's pen drawing inked in a gradient. Decoration only. */}
+        {/* The Mission at dusk: a wash of sky, a few stars, and pen drawing inked in a gradient. Decoration only. */}
         <div className="sq-login-scene" aria-hidden="true">
           <span className="sq-login-sky" />
           <StarField className="sq-login-stars" stars={LOGIN_STARS} />

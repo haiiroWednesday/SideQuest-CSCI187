@@ -1,4 +1,4 @@
-// VIEW: SideQuest's own bird, the rose hummingbird from Cyn's kit, recorded from her live bird so its
+// VIEW: SideQuest's own bird, the rose hummingbird from the design kit, recorded from the live bird so its
 // flights are kept. Each place gets one behaviour: it flies in and hovers by Sign in, flies to a flower
 // and sips at the end of Discover, flies in and lands on a wire when nothing is planned, lands and
 // tilts its head when nothing is found, and darts away once when an event is posted.

@@ -1,4 +1,4 @@
-// CONTROLLER: Discover in two steps (Nov 27, Cyn: "steps for the pages instead of putting all of them in just one").
+// CONTROLLER: Discover in two steps.
 // When (your week of busy and free time), then Events (what fits, with your interests and the "Only" filters
 // on top, so a choice changes the list right under it). Tried and dropped the same day: a separate "What" step
 // (choosing without seeing the events makes no sense) and a one-at-a-time "Picks" step with "Our pick" (the

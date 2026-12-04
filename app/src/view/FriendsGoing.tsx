@@ -35,7 +35,7 @@ export function GoingFaces({ eventId, big = false }: { eventId: string; big?: bo
 }
 
 /** On an opened card, who is going is a fact like the host and the place: its own row in the facts list,
- *  with a people icon in the same column (Cyn, Nov 25: "5 going ... looks unanchored and random"). */
+ *  with a people icon in the same column. */
 export function GoingFact({ eventId }: { eventId: string }) {
   const api = useGoing()
   const m = api?.going(eventId)

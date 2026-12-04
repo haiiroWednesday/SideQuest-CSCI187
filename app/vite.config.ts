@@ -36,6 +36,7 @@ export default defineConfig(({ mode }) => ({
     // Model/Controller tests run in Node. React tests opt into jsdom
     // using their @vitest-environment jsdom comment at the top of the file.
     environment: 'node',
+    setupFiles: ['tests/setup.ts'],
     // Only the explicit coverage command instruments tests.
     // Include untested production files so the totals show real gaps.
     coverage: {

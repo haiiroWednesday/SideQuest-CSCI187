@@ -1,5 +1,5 @@
-// MODEL: a listing's own words, as plain text for the event card (Nov 30 for SCU's calendar, Dec 1 for every
-// other feed: Cyn wanted every import to carry its real description, read live, never typed in by hand).
+// MODEL: a listing's own words, as plain text for the event card. Every import carries its real
+// description, read live and never typed in by hand.
 // HTML tags are dropped and entities decoded; the card shows the first 600 characters and links to the rest.
 
 /** How much of a listing's own description shows on the card; the rest is on the linked page. */

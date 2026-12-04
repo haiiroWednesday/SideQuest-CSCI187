@@ -150,7 +150,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   // Connect Google from Account or setup (Nov 30): signed in, it opens My Schedule's Bring in busy time on the
   // Google panel, which runs the connection. The demo passes its own googleConnect.
   const [googleAsk, setGoogleAsk] = useState(0)
-  // Signed out, Google Calendar is a one-time read that needs no account (Dec 1, Cyn).
+  // Signed out, Google Calendar is a one-time read that needs no account.
   const guestGoogle = useMemo(() => !googleClient && !designReview ? createGoogleClient(async () => null) : null, [googleClient, designReview])
   // The week Google is asked about: the days the day bar shows (set below, once the marks are read).
   const googleWeek = useRef({ from: '', to: '' })
@@ -188,7 +188,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const [setupDone, setSetupDone] = useState(setupSeen)
   // One toast for a change the page made itself (busy time cleared), with Undo.
   const [notice, setNotice] = useState<{ key: string; text: string; undo?: () => void; bird?: boolean } | null>(null)
-  // Dec 2, Cyn: Cmd+Z (Ctrl+Z) does what the showing toast's Undo does: busy time or a plan. Typing keeps its own undo.
+  // Cmd+Z (Ctrl+Z) does what the showing toast's Undo does: busy time or a plan. Typing keeps its own undo.
   const undoRef = useRef<{ run: () => void; notice: boolean } | null>(null)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -288,7 +288,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
       setMarks({})
       setNotice({ key: `busy-cleared-${Date.now()}`, text: BUSY_CLEARED_TEXT, undo: () => setMarks(before) })
     } : null,
-    // Nov 25, Cyn: "just keep the busy one". The Busy/Free switch is no longer offered (onMode left out).
+    // Only busy time is marked. The Busy/Free switch is no longer offered (onMode left out).
     onEditBusy: (r, start, end) => { const next = editBusy({ ...drawInput, date: markModel.date }, r, start, end); if (next) setDrawn(next); return next !== null },
     // Busy time from a sentence, the mic or a calendar file: laid down in one change, with Undo.
     onUnplan: id => { void plans.remove(id) },
@@ -462,7 +462,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
           onPlan={id => { void plans.add(id) }}
         />
       ) : (page === 'login' || (page === 'post' && connection.postingRequiresSignIn)) && emailAuth?.enabled && !account ? (
-        // Dec 3, Cyn: signing in lands on Discover, where the first-visit sheet asks about busy time and Google.
+        // Signing in lands on Discover, where the first-visit sheet asks about busy time and Google.
         <GroupEmailLoginView routes={routes} busy={emailAuth.busy} accounts={emailAuth.accounts === true}
           error={emailAuth.error} message={emailAuth.message}
           requestCode={emailAuth.requestCode} verifyCode={emailAuth.verifyCode}
@@ -516,7 +516,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
                 onPosted={posted => {
                   setPostedIds(addPostedId(posted.id))
                   const shown = events.refresh()
-                  // The designed look shows the new event right away, opened in full, the way students see it (Cyn, Nov 29).
+                  // The designed look shows the new event right away, opened in full, the way students see it.
                   if (look) void Promise.resolve(shown).then(() => {
                     setNotice({ key: `posted-${posted.id}`, text: 'Your event is posted.', bird: true })
                     openFromMap(posted.id)

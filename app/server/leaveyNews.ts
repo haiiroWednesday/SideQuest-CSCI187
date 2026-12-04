@@ -1,4 +1,4 @@
-// The Leavey School of Business undergraduate newsletter (Dec 3, Cyn: "find more like this"). Each office or
+// The Leavey School of Business undergraduate newsletter. Each office or
 // club posts an issue page under /business/undergraduates/news/<school year>/, and the issues list event lines
 // with pipes between the parts, like the Graduate Engineering Circuit:
 //   "Career Advice Support Hour (CASH) - Week 9 | Wednesday, 11/18 | 3 - 4 PM | Lucas Hall Lobby"

@@ -461,7 +461,7 @@
 .sq-handoff-go { color: #6b440c; }
 @media (max-width: 760px) { .sq-handoff { min-height: 46px; } .sq-handoffs::before { inset: 8px 0; } .sq-handoff + .sq-handoff::before { top: 15px; bottom: 15px; } }
 
-/* Type weight (her picks, Nov 24 afternoon). Instrument Serif ships in one weight, so the serif gets
+/* Type weight (approved Nov 24). Instrument Serif ships in one weight, so the serif gets
    heavier with a thin stroke of its own ink (S7): titles .7px, times .9px, am/pm left thin.
    Happening-now titles go heavier still instead of italic, and the "Now" shout is Urbanist 900.
    Facts grow a size; the host is bolder; the place stays light because it carries the underline. */
@@ -501,7 +501,7 @@
 @media (max-width: 760px) { .sq-quiet-top .sq-quiet-time b { font-size: 46px; } .sq-quiet-top .sq-quiet-time i { font-size: 22px; } }
 :root[data-quiet] .sq-by { padding-right: 2px; }
 
-/* Apothecary label (B2, her pick): corners cut inward like old jar labels, with a thin second line inside.
+/* Apothecary label (B2, approved): corners cut inward like old jar labels, with a thin second line inside.
    The inner line follows the cut corners at a small inset, drawn as gradients so it scales with any card. */
 .sq-stub::before { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
   background-image: linear-gradient(rgba(155, 139, 126, .62), rgba(155, 139, 126, .62)), linear-gradient(rgba(155, 139, 126, .62), rgba(155, 139, 126, .62)), linear-gradient(rgba(155, 139, 126, .62), rgba(155, 139, 126, .62)), linear-gradient(rgba(155, 139, 126, .62), rgba(155, 139, 126, .62)), radial-gradient(circle at -5px -5px, #0000 16.80px, rgba(155, 139, 126, .62) 17.00px, rgba(155, 139, 126, .62) 18.00px, #0000 18.20px), radial-gradient(circle at calc(100% + 5px) -5px, #0000 16.80px, rgba(155, 139, 126, .62) 17.00px, rgba(155, 139, 126, .62) 18.00px, #0000 18.20px), radial-gradient(circle at -5px calc(100% + 5px), #0000 16.80px, rgba(155, 139, 126, .62) 17.00px, rgba(155, 139, 126, .62) 18.00px, #0000 18.20px), radial-gradient(circle at calc(100% + 5px) calc(100% + 5px), #0000 16.80px, rgba(155, 139, 126, .62) 17.00px, rgba(155, 139, 126, .62) 18.00px, #0000 18.20px), radial-gradient(circle at 17px -5px, #0000 14.8px, rgba(155, 139, 126, .62) 15px, rgba(155, 139, 126, .62) 16px, #0000 16.2px), radial-gradient(circle at 17px calc(100% + 5px), #0000 14.8px, rgba(155, 139, 126, .62) 15px, rgba(155, 139, 126, .62) 16px, #0000 16.2px);
@@ -566,7 +566,7 @@
 :root[data-quiet] .sq-quiet-access li:last-child span { line-height: 1.35; }
 .sq-quiet-access li { min-width: 0; overflow-wrap: break-word; }
 /* Safari has no overflow-clip-margin, so content-visibility cut the 1.2px ticket edge off every row there and the
-   tickets sank into the page (Cyn's iPhone, Nov 28). Without the margin, rows are painted whole. */
+   tickets sank into the page. Without the margin, rows are painted whole. */
 @supports not (overflow-clip-margin: 4px) { .sq-stubs > li { content-visibility: visible; } }
 
 /* Edit your event (Nov 29): only on tickets this browser posted. A full-height tap target. */

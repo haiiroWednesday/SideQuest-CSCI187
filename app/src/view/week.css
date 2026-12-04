@@ -1,4 +1,4 @@
-/* The week of busy and free time (Nov 27, the prototype Cyn picked, P2 colours).
+/* The week of busy and free time.
    Columns share one template with the day leaves above them, so a leaf always heads its own day. */
 /* An hour is tall enough for a plan's name, like Google Calendar's week (Nov 30). */
 .sq-week { --sq-week-hh: 46px; margin: 14px 0 6px; max-width: 760px; touch-action: pan-y; }

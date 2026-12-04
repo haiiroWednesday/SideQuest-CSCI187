@@ -239,7 +239,7 @@ export function FindATime({ groupId, groupName, band = null, onBand, timetable }
             )
           })}
         </div>
-        {/* Nov 26 (Cyn, item 8): the thin free-time bar was removed; the timetable below says the same, larger. */}
+        {/* Nov 26: the thin free-time bar was removed; the timetable below says the same, larger. */}
         {timetable?.(c, chosen, dayLabel(chosen, today))}
         {dayWindows.length ? (
           <ul className="sq-ft-list" aria-label={`Everyone who shared is free, ${dayLabel(chosen, today)}`}>

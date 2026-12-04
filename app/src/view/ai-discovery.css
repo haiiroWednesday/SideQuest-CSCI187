@@ -36,7 +36,7 @@
 .sq-ai-form button:disabled { opacity: .6; cursor: not-allowed; }
 @media (min-width: 761px) {
   /* The phone's torn sheet stretched four times wider on a laptop: the tear grew into deep teeth and a wide cream gap
-     beside the ASK · AI strip (Nov 30, Cyn: "too much white space"). The wide sheet keeps the tear the phone's size. */
+     beside the ASK · AI strip. The wide sheet keeps the tear the phone's size. */
   .sq-ai-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); column-gap: 26px; padding-right: 120px;
     -webkit-mask-image: url('./assets/mat-torn-wide.svg'); mask-image: url('./assets/mat-torn-wide.svg'); }
   .sq-ai h2 { margin: 0; min-height: 0; }

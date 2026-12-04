@@ -25,7 +25,7 @@
       "source": "lecture18",
       "claim": "Component: React behavior",
       "evidence": [
-        "app/tests/posting.daven.form.test.tsx"
+        "app/tests/posting.form.test.tsx"
       ]
     },
     {

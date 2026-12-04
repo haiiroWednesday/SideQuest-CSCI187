@@ -1,4 +1,4 @@
-/* Sembiyan's Schedule controls reuse the existing visual system. */
+/* Schedule controls reuse the existing visual system. */
 .page-nav{display:flex;gap:10px;flex-wrap:wrap;padding:18px 0}
 .page-nav a{padding:10px 15px;border-radius:9px;color:var(--scu-maroon);text-decoration:none;border:1px solid #dfddd5;font-weight:700}
 .page-nav a[aria-current="page"]{background:var(--scu-maroon);color:white;border-color:var(--scu-maroon)}

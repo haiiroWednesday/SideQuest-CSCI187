@@ -1,7 +1,7 @@
 // VIEW (design review only): Friends with many groups. Loaded only in the design-review build
 // (DesignReview.tsx, a dynamic import), so the shipped app never carries the sample groups.
 // The state and every group rule live in controller/groupsPreview; this file draws them and passes taps back.
-// If notes are shared with the group (Cyn, Nov 24): a condition is how members talk to each other.
+// If notes are shared with the group: a condition is how members talk to each other.
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { EventStub, SideQuestHeader, type SideQuestRoutes } from './DiscoverView'
 import { Bookmark } from './Marks'

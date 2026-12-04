@@ -96,7 +96,7 @@ export function buildCandidates({ calendar = [], newsletter = [], evidence = [] 
     const joined = newsletter.filter(n => n.linkedProviderId === r.providerId)
     joined.forEach(n => used.add(n))
     candidates.push({ key: r.occurrenceKey, providerId: r.providerId, kind: r.occurrenceKind, production: r.production ?? null,
-      // SCU calendar groups are university units (Cyn, Nov 24: departments skip the ADA/contact check).
+      // SCU calendar groups are university units.
       hostKind: 'university-department',
       calendar: r, newsletters: joined, evidence: evidence.filter(e => e.providerId === r.providerId), possibleMatches: [] })
   }

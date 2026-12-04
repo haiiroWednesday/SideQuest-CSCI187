@@ -22,7 +22,7 @@ function aiTimeNote(t: TimeInterpretation): string {
   return 'Ideas only. Check the time before you plan.'
 }
 
-/** An empty answer says what was searched and what to try next (Cyn, Nov 30: "gym" and "silly" came back blank). */
+/** An empty answer says what was searched and what to try next. */
 export function aiEmptyNote(t: TimeInterpretation): string {
   const days = askedDays(t)
   if (days && t.applied !== 'none') return `Nothing on campus fits that on ${days}. Try another day, or leave the day out.`
@@ -79,7 +79,7 @@ export function AiDiscoverPanel({ visibleEventIds, onChoose }: {
   if (!available) return null
   const listed = new Set(visibleEventIds)
   const hidden = result?.matches.filter(item => !listed.has(item.id)).length ?? 0
-  // The letter card (Cyn, Nov 30, round 6): gold torn paper taped on, the maroon ASK stub, a round
+  // The letter card: gold torn paper taped on, the maroon ASK stub, a round
   // postmark, the bird landing on its edge, and the wish written on ruled lines.
   return (
     <section className="sq-ai sq-ai-letter" aria-labelledby="sq-ai-heading">

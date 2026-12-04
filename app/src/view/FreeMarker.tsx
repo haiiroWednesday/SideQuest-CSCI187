@@ -100,7 +100,7 @@ export function FreeMarker({ model, fitText, onDate, onAddBusy, onUnbusy, onResh
         {freeMode ? 'Type free times' : 'Edit busy times'}<span aria-hidden="true">{editing ? ' ▴' : ' ▾'}</span>
       </button>
       {editing && <div id="sq-edit-busy" className="sq-edit-busy-panel">
-      {/* Nov 25, Cyn: typing a time sits right under the bar it adds to, and every busy time you have is
+      {/* typing a time sits right under the bar it adds to, and every busy time you have is
           listed with times you can change by tapping them. Drag still works on the bar above. */}
       <form className="sq-busy-form sq-busy-row" onSubmit={submit} aria-label={`Add ${markName.toLowerCase()} time, ${dayName}`}>
         <span className="sq-busy-form-name" aria-hidden="true">Busy</span>
@@ -131,7 +131,7 @@ export function FreeMarker({ model, fitText, onDate, onAddBusy, onUnbusy, onResh
           {model.windows.map(w => (
             <li key={'f' + w.first} className="sq-slip sq-slip-free" data-start={w.start} data-end={w.end}>
               <span className="sq-slip-when"><i className="sq-key-free" aria-hidden="true" /><b>Free</b> {w.label}</span>
-              {/* Nov 27, Cyn's picks: "Who's in?" has one entrance, in Groups (C6), and "Mark busy" is gone (C2).
+              {/* Nov 27, picks: "Who's in?" has one entrance, in Groups (C6), and "Mark busy" is gone (C2).
                   Busy time is added on the week or under "Edit busy times". */}
               {freeMode && <button type="button" className="sq-slip-x" aria-label={`Not free ${w.label}`} onClick={() => onUnbusy(w)}>×</button>}
             </li>

@@ -28,7 +28,7 @@ export function stampFormatFor(key: string): StampFormat {
   return (['wide', 'square', 'flyer'] as const)[n % 3]
 }
 
-/** `sky`: the opened card's top (H3, Cyn Nov 26). A landmark's drawing stands in a sunset sky that fades into the
+/** `sky`: the opened card's top. A landmark's drawing stands in a sunset sky that fades into the
  *  maroon time band, with no paper and no caption: the venue is named in the facts just below. */
 export function Greetings({ location, small = false, format, sky = false }: { location: string; small?: boolean; format?: StampFormat; sky?: boolean }) {
   const id = useId().replace(/:/g, '')

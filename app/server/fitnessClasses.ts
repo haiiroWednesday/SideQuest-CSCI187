@@ -1,4 +1,4 @@
-// Campus Recreation's group fitness classes (Dec 1, Cyn: more good sources). The quarter schedule page says
+// Campus Recreation's group fitness classes. The quarter schedule page says
 // "All fitness classes are free and no sign up is needed" and that every class meets in the Malley Center
 // Multi-Purpose Room. It is a weekly table ("Mondays, noon - 1 p.m.", "No class 10/12, 11/23") that starts
 // on a stated day; finals week has its own page with dated rows, and replaces the weekly table that week.

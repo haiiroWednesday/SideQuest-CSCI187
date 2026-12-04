@@ -1,5 +1,5 @@
 // CONTROLLER: where each My Schedule plan sits across its day in the week when plans overlap.
-// Nov 30, Cyn (plans in the week carry their names and colours now): handle overlaps the way Google Calendar
+// handle overlaps the way Google Calendar
 // does. Plans that start within half an hour of each other split the width side by side. A plan that starts
 // later steps in on top of the plan it overlaps, a little to the right, so the earlier plan's name (written at
 // its top) stays in view above it. Pure: the view turns these fractions into CSS.

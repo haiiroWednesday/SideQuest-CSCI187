@@ -153,13 +153,13 @@ export function ScheduleDayModes({ events, timeline, mode, now, isToday, onOpen,
   const labelLines = new Map<string, number>()
   for (const it of items) {
     const lead = textWidth(span(it.startMinute, it.endMinute), `700 12px ${fam.sans}`) + textWidth(' ', `400 17px ${fam.display}`)
-    // A drop-in says so after its name (Cyn, Dec 4), and the tag takes room on the line like a word would.
+    // A drop-in says so after its name, and the tag takes room on the line like a word would.
     const name = it.stub.dropIn ? `${it.stub.title} ·drop in` : it.stub.title
     labelLines.set(it.id, Math.min(linesFor(name, `400 17px ${fam.display}`, LW, lead), 3))
   }
   const labelH = (id: string) => 22 * (labelLines.get(id) ?? 1)
   // Many plans in one hour (three clubs at 1pm) would push their labels below the trail, away from their own dots.
-  // The trail then gets taller, so the labels that start within any hour fit inside that hour (Cyn, Dec 4).
+  // The trail then gets taller, so the labels that start within any hour fit inside that hour.
   if (!K) {
     const starts = [...timeline.items].sort((a, b) => a.startMinute - b.startMinute)
     const crowd = Math.max(0, ...starts.map(it => starts.filter(o => o.startMinute >= it.startMinute && o.startMinute < it.startMinute + 60).reduce((h, o) => h + labelH(o.id), 0)))
@@ -394,7 +394,7 @@ export function ModeToggle({ mode, onChange }: { mode: ScheduleMode; onChange: (
 export function CategoryKey({ stubs }: { stubs: PlanStubModel[] }) {
   const used = new Set(stubs.map(s => categoryOfPlan(s)))
   const overlap = stubs.some(s => s.overlap)
-  // One colour needs no key: a lone "Other" beside the tabs read as a stray button (Cyn, Nov 30).
+  // One colour needs no key: a lone "Other" beside the tabs read as a stray button.
   if (used.size + (overlap ? 1 : 0) < 2) return null
   return (
     <ul className="sqm-key" aria-label="Colour key" tabIndex={0}>

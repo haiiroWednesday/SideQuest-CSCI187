@@ -572,7 +572,7 @@
   .sq-post .sq-ic .sq-icon { width: 30px; height: 30px; stroke-width: 2.3; }
   .sq-tab-discover { order: 1; } .sq-tab-map { order: 2; } .sq-post { order: 3; } .sq-tab-someday { order: 4; } .sq-tab-schedule { order: 5; } .sq-tab-groups { order: 6; } .sq-tab-login, .sq-tab-signout { order: 7; }
 }
-/* Phones: Post an event always sits in the middle of the bar (Nov 29, Cyn on the staging site: with Groups off the
+/* Phones: Post an event always sits in the middle of the bar (with Groups off the
    bar had four places and Post sat right of centre). Five equal slots, Post in the third; the tabs fill the others in
    order (designed look: the plain look can show Sign in as a sixth). With three tabs, My Schedule takes the whole right half, so each side still balances. */
 @media (max-width: 760px) {

@@ -33,7 +33,7 @@
 /* The Mission at dusk. Three layers, all decoration:
    sky   a wash that starts as the page's paper under the form and warms toward the ground, with a pool of light behind the church,
    stars a few of the header's four-point stars, fading out toward the form,
-   ink   Cyn's pen drawing (lines only, no wisteria) used as a mask, so the lines take a gradient from warm brown to the app's deep red.
+   ink   pen drawing (lines only, no wisteria) used as a mask, so the lines take a gradient from warm brown to the app's deep red.
    The church door sits on the page's centre line, under the form, and the trees run off both edges. */
 .sq-login-scene { position: relative; flex: 1 1 auto; align-self: stretch; width: calc(100vw / var(--lz)); margin-inline: calc(50% - 50vw / var(--lz)); min-height: calc(72vw / var(--lz)); overflow: hidden; pointer-events: none; }
 .sq-login-scene > span { position: absolute; inset: 0; display: block; }
@@ -56,7 +56,7 @@
 @keyframes sq-login-ink { from { clip-path: inset(0 100% 0 0); opacity: .2; } to { clip-path: inset(0 0 0 0); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .sq-login-mission { animation: none; } }
 /* Phone: the sky runs down behind the tab bar, so no strip of plain paper shows between the drawing and the bar,
-   and the drawing stands on the bar's top edge (68px tall plus the home-indicator inset) (Nov 29, Cyn). */
+   and the drawing stands on the bar's top edge (68px tall plus the home-indicator inset). */
 @media (max-width: 760px) {
   .sq-discover-page.sq-group-login-page { padding-bottom: 0; }
   .sq-login-fade > .sq-login-mission { bottom: calc((68px + env(safe-area-inset-bottom)) / var(--lz)); }
@@ -64,7 +64,7 @@
 @media (min-width: 761px) {
   .sq-login-form h1 { font-size: 52px; }
   /* On a laptop the whole church stands in the space under the form: the drawing takes the scene's height (a little
-     more, so only the palm tips and the tower cross run into the fade), up to 1200px wide (Nov 29, Cyn: show more). */
+     more, so only the palm tips and the tower cross run into the fade), up to 1200px wide. */
   .sq-login-form { margin-top: clamp(12px, 3vh, 40px); }
   .sq-login-scene { width: 100vw; margin-inline: calc(50% - 50vw); min-height: 230px; }
   .sq-login-fade > .sq-login-mission { width: auto; height: clamp(300px, 118%, 600px); }

@@ -54,7 +54,7 @@ export function SetupOnce({ onAddBusy, onSkip, google = null }: {
   )
 }
 
-/** Cyn's C5 + C6 (Nov 30): a hand-drawn page of day dots, one gold, with a small clock on its corner. Original, not Google's icon. */
+/** C5 + C6 (Nov 30): a hand-drawn page of day dots, one gold, with a small clock on its corner. Original, not Google's icon. */
 export function GoogleCalIcon() {
   return (
     <svg className="sq-setup-cal" viewBox="0 0 24 24" aria-hidden="true">

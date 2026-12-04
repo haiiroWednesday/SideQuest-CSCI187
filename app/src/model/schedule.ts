@@ -115,7 +115,7 @@ export function scheduleConflicts(events: readonly ScheduleEvent[]): Map<string,
     }
     if (event.end > furthest.end) furthest = event
   }
-  // Overlaps that all fit once each drop-in is given its own 20 minutes are no conflict (Cyn, Dec 4).
+  // Overlaps that all fit once each drop-in is given its own 20 minutes are no conflict.
   for (const id of fittingOverlapIds(events)) conflicts.delete(id)
   return conflicts
 }
