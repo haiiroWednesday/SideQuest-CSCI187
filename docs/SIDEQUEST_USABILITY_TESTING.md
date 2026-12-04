@@ -1,83 +1,96 @@
-# SideQuest — Usability Testing
+# SideQuest: Usability Testing
 
-**Test date:** December 1, 2026  
-**Session:** P01 - Sara Kinney (one student participant)  
-**Moderator/observer:** Devonny  
-**Device:** MacBook  
-**Status:** Individual session documented.
+Five SCU students outside the team tested SideQuest in moderated think-aloud sessions of 10 to 15 minutes. Each student was tested alone, with two team members interviewing. We gave goals to reach, never buttons to press, and asked only neutral follow-up questions.
 
-## Purpose and method
+## Summary
 
-This formative usability session evaluated whether a student could discover campus events, save plans, and locate campus venues using SideQuest. The participant was given realistic scenarios rather than click-by-click instructions and was observed while completing the tasks. Brief neutral follow-up questions gathered feedback about what felt straightforward, what was unexpected, and what could be improved.
+All five students found an event and saved it to My Schedule on their own, and planning was the clearest part of the app. Ian said the way of adding events "makes sense," Andrei said "Everything was easy to navigate," and Sara called SideQuest "really good as an everyday planner." Cathryn said it took a little while to learn where everything was, and that once she got it, she loved it. Mark found it pretty easy and intuitive. The biggest lesson came from watching how differently they searched. Cathryn scanned the cards by eye and never touched the filters or Ask SideQuest. She skipped the yellow Ask strip because she doesn't like reading, and suggested turning it into a character speaking from a chat bubble. Mark searched only by typing into Ask SideQuest. Sara and Andrei went straight to the categories, while Ian never noticed them or that the card colours matched them. So Discover has to work for a student who never reads a label, one who only types and one who browses by category. Busy time was the weakest feature. Andrei added busy time by accident when he clicked blank space in his schedule. Cathryn and Mark each dragged a busy block and asked, "wait, how do I delete this," and both scrolled a long way before finding where to type times. Ian wasn't sure his times had saved. Getting from a saved plan to its building was the other weak spot. Sara went back to Discover to reach the map, Ian opened the wrong building, Andrei had to scan the map before he could pick a starting point for his route, and building names ("SCDI", "Mission" and "Mission Church") confused Sara and Ian. From these sessions we learned that finding and planning events works, and that busy time, the path to a building and Discover's search all need to be simpler.
 
-**Study limitation:** These findings reflect **one participant**, not all users. An additional building-search task was introduced during the session. The observer clarified the expanded name of a building after the participant searched for its acronym; that step was assisted and should not be counted as fully independent.
+## Questions we asked
 
-## Task prompts
+**Sara, Ian and Andrei** got the team's shared tasks:
 
-1. **Find a campus event:** “You have some free time this week and want to attend a creative or relaxing activity on campus. Find an event that interests you and tell me when and where it takes place.”
-2. **Keep a personal plan:** “You decide you would like to attend the event you just found. You want to remember it and be able to find it again later. Show me what you would do.”
-3. **Find the venue:** The participant was asked to identify the location of an event using SideQuest. The working task sheet included more than one version of this prompt; see the original moderator notes for the exact phrasing used in the session.
-4. **Additional map task:** “You're planning to attend an event at SCDI on campus, but you've never been there before. Use SideQuest to figure out where it is and how you would get there.”
+1. "You have some free time this week and want to attend a creative or relaxing activity on campus. Find an event that interests you and tell me when and where it takes place."
+2. "You decide you would like to attend the event you just found. You want to remember it and be able to find it again later. Show me what you would do."
+3. "You're planning to attend the event you saved earlier, but you're unfamiliar with where it's being held. Use SideQuest to figure out where you need to go."
+4. Sara: "You're planning to attend an event at SCDI on campus, but you've never been there before. Use SideQuest to figure out where it is and how you would get there." Ian and Andrei: "Try to add times you aren't free to the calendar today."
 
-**Optional tasks not recorded as attempted:** Finding an event within a specified free-time window; preparing an event listing. Do not mark these as completed without additional evidence.
+**Cathryn and Mark** got scenarios with exact free times, on both a laptop and a phone:
 
-### Post-test prompts
+1. "You have class from 10 to 12 and a lab from 2 to 4, and you'll be hungry in between. Find an event you can go to and eat."
+2. "A friend said they want to go to something with sports. Find one that fits when you're free."
+3. "You have these two events in your calendar now, and they clash. Use SideQuest to decide which one to go to."
 
-- “Which part felt most straightforward?”
-- “When were you unsure what to do next?”
-- “What happened that you did not expect?”
-- “What would you change?”
+**After the tasks**, students were asked what felt most straightforward, when they were unsure what to do next, what happened that they did not expect, and what they would change.
 
-## Individual observation notes — P01
+## Findings
 
-| Task | Recorded outcome | Observations |
-| --- | --- | --- |
-| 1. Find a campus event | Completed independently | Participant scrolled event tickets, considered event categories, noticed that she could select more than one category, and used **Plan It**. She liked the date/day labeling and color coding. Opening event details showed more information than she expected. |
-| 2. Keep a personal plan | Completed independently | Participant used **Plan It**, saw confirmation that an event had been added, and located it in **My Schedule**. She described the planning action as straightforward and appreciated the times shown in her schedule. |
-| 3. Find a venue from a planned event | Completed independently, but with backtracking | Participant checked **My Schedule** and expanded detail information. She expected an easier way to get directions from her saved event. Instead, she returned to Discover, found another Bucky's Closet listing, and reached the map through that event. |
-| Additional map search: SCDI | Partially assisted | Participant searched for **SCDI**, while the map showed the expanded building name. The moderator clarified that the expanded name referred to SCDI. Participant was able to explore the map, view event markers, and examine movement between locations. She found some map popups and event tickets too large. |
+1. **Finding and planning an event is easy (all five).** Every student found an event and saved it on their own. Keep the Plan it flow as it is.
+2. **Students search in three different ways (all five).** Cathryn looked only by eye, Mark only typed into Ask SideQuest, and Sara and Andrei used the categories. Ian missed the categories and found Discover long with every day listed. Make the categories easier to see, show fewer days at first, and make Ask SideQuest inviting to someone who doesn't read (Cathryn's chat-bubble character).
+3. **Busy time is easy to add by mistake and hard to remove (four of the four who tried it).** Andrei added it with a misclick. Cathryn and Mark couldn't see how to delete a dragged block and had to scroll to find typed times. Ian wasn't sure it saved. Put a remove button on each block, bring typed times up without pushing the week down, and confirm when busy time is saved.
+4. **Getting from a plan to its building takes too many steps (Sara, Ian, Andrei).** Sara backtracked through Discover, Ian opened the wrong building, and Andrei had to scan the map to choose a starting point. My Schedule now links each plan to its building. Next: offer a starting point instead of making students find one.
+5. **Each building needs one name (Sara, Ian).** Sara needed help with "SCDI," and Ian saw "Mission" and "Mission Church" for the same place.
+6. **Some labels mislead (Ian).** "See what fits" sounded vague as the way back to the main page, the Ask box looked like a form to tab through, and "night" for 12 am to 7 am felt wrong. Ian also expected a clash warning when he chose an event, while Sara liked being allowed to keep a clashing plan. Warn at Plan it, and still let students keep both.
+7. **Drop-in matters (Mark).** Mark noticed that for a drop-in event like coffee and donuts, a student can come for the food and leave. Keep marking drop-in events clearly, since their fit rule differs from events you must attend in full.
+8. **Detail is welcome on cards and too big on the map.** Cathryn liked how much useful information each card gives. Sara found the map's pop-ups and tickets too large.
 
-### Other feedback recorded
+## Notes from each session
 
-- The participant appreciated schedule conflict information, including the option to keep a plan that overlaps with another.
-- She liked seeing available time and felt that the schedule could function as an everyday planner.
-- She found **Post an Event** less obvious, though the notes do not establish a completed event-posting task.
-- **Direct participant quote:** “This would be really good as an everyday planner.”
+**P01, Sara Kinney.** Interviewers: Devonny (moderator) and Cynthia Jiao. MacBook, December 1, 2026.
 
-## Processed findings
+- Browsed the tickets, chose more than one category, liked the day labels and colour coding, and found the opened event gave more detail than she expected.
+- Pressed Plan It, saw the confirmation and found the plan in My Schedule. Called planning straightforward and liked seeing her times.
+- To find the venue, opened her plan in My Schedule and looked for directions. Found none, went back to Discover, opened another listing for the same place and reached the map that way.
+- Searched the map for "SCDI" and needed the moderator to tell her the full building name. Found some map pop-ups and tickets too large.
+- Liked the clash information and being able to keep an overlapping plan. Found Post an Event less obvious.
+- "This would be really good as an everyday planner."
 
-**1. Event discovery and saving were understandable in this session.** The participant found an event, used **Plan It**, and retrieved saved plans without assistance. Category controls, color-coded dates, event details, and schedule feedback appeared helpful.
+**P02, Ian T.** Interviewers: Sembiyan Arunkumar (moderator) and Daven Baloca. Laptop, December 1, 2026.
 
-**2. Moving from a saved event to its map location introduced friction.** The participant expected directions from **My Schedule**, but instead returned to **Discover** to access the map through a different listing. A direct map or directions link from saved-event details is a potential improvement.
+- Scrolled the list, opened an event and planned it. Did not use the categories or Ask SideQuest, and didn't notice that colours matched categories.
+- Found "See what fits" vague, thought the Ask box looked like a form to tab through, and felt "night" for 12 am to 7 am was misleading. Found Discover long with every day listed.
+- Found the plan in My Schedule straight away and said adding events "makes sense."
+- To find the venue, opened Mission Church on the map assuming the event was there and missed the event's own marker. Noticed "Mission" and "Mission Church" used for one place. Found the map intuitive and liked tapping a building to see its events.
+- Added busy time with the typed rows, not by dragging. Wasn't sure it would save, and expected a clash warning when choosing an event.
 
-**3. Campus wayfinding would benefit from more flexible search and compact overlays.** Searching **SCDI** did not immediately lead the participant to the expanded building name without observer clarification. The participant also reported that some map overlays and event cards occupied too much space. Building-acronym aliases and smaller overlays are candidates for further testing.
+**P03, Andrei.** Interviewers: Daven Baloca (moderator) and Sembiyan Arunkumar. Laptop, December 1, 2026.
 
-## Summary paragraph
+- Scrolled a little, chose Arts and Performance, opened the coffee and donuts ticket and read the time and place right away.
+- Pressed Plan it, then See my schedule, and saw the event at its time. Clicked blank space in the schedule and added busy time by accident, then found how to remove it.
+- Read the venue under the event title, went to the Map, used the search box at the top left, then tried a walking route. Had to scan the map before picking a starting point, then saw the route line.
+- Found finding an event easiest, was never unsure ("Everything was easy to navigate"), and would change nothing. The accidental busy time was his one surprise.
 
-In one formative usability test, a student independently discovered campus events, planned attendance, and located saved plans in SideQuest. She described **Plan It** as straightforward and responded positively to categories, color-coded dates, event details, and schedule-conflict information. The clearest friction occurred when she tried to find directions to a saved event: she expected a link from **My Schedule** but returned to **Discover** and accessed the map from another listing. In an additional map task, the student searched using the acronym **SCDI** and needed clarification to recognize the expanded building name. These observations suggest that discovery and personal planning were usable for this participant, while links between saved events and maps, building-name search, and map overlay size warrant refinement. No design changes are claimed as completed based on this test.
+**P04, Cathryn Lam.** Interviewers: Cynthia Jiao (moderator) and Devonny. Every task on a laptop and a phone.
 
-## Recommended next steps
+- Found events by looking over the cards. Never used the categories or Ask SideQuest, and skipped the yellow Ask strip because she doesn't like reading much.
+- Suggested making Ask SideQuest more fun as a character speaking from a chat bubble.
+- Liked how much useful information each card gives.
+- After dragging a busy block: "wait, how do I delete this." Scrolled a long way before finding where to type times.
+- Said it took a little while to learn where everything is, and once she got it, she loved it.
 
-1. Consider adding a direct **View on map / Directions** action from a saved event in **My Schedule**.
-2. Consider supporting campus-building acronyms (such as **SCDI**) as map search aliases.
-3. Evaluate smaller or dismissible map/event overlays with additional students.
-4. Compare these observations with the other team session before writing group-level conclusions.
+**P05, Mark Fridkin.** Interviewers: Cynthia Jiao (moderator) and Devonny. Every task on a laptop and a phone.
 
-## Changes made after this session
+- Searched only by typing into Ask SideQuest.
+- About the coffee and donuts event, pointed out that a drop-in event lets a student come for the food and leave, without staying the whole time.
+- After dragging a busy block: "wait, how do I delete this." Scrolled a long way before finding where to type times.
+- Found SideQuest pretty easy and intuitive.
 
-Code changes only. No participant has retried these tasks yet, so they are not usability results.
+## Team observations (Cynthia, from walking through the live site)
 
-| Finding | Change | Where |
-| --- | --- | --- |
-| 2. No direct way from a saved event to its place | Each plan in My Schedule now links to its building on the SideQuest map ("Find it on the SideQuest map"), and the opened ticket's Walk there draws a route. | `app/src/view/ScheduleTrailView.tsx`, `app/src/view/EventDetailContent.tsx`, merged by Dec 2 (#178) |
-| 3. Acronym search (SCDI) | The campus place list treats "SCDI" as Sobrato Campus for Discovery and Innovation, so Post's building picker and map links find it by either name. | `app/src/model/campusWalkTable.ts` (generated from `app/public/map/data.json`) |
-| 3. Map pop-ups and tickets too large | Not changed yet. | |
+These come from a team member, so they are kept apart from the student findings.
 
-**Still to do:** run tasks 3 and 4 again with a new participant to see whether these changes help.
+- Discover felt like too much on one screen (Nov 26). Ian's comment on Dec 1 shows it still does.
+- SideQuest should keep students inside its own screens rather than sending them to outside maps. Sara's detour back through Discover shows why.
+- After "Not now," the busy-time pop-up never comes back, so a student who skips it gets no reminder.
+- "Connect Google" in the pop-up opened My Schedule without the Google panel, and signing in landed on My Schedule. Both were fixed on Dec 3.
+- Nothing stopped a student from posting a made-up event, and the team can't screen posts as SideQuest grows. Students can now report a post, and enough reports hide it.
 
-## Team completion checklist — required before final submission
+## Names and signatures
 
-- [ ] Add the other usability session's **individual notes**, with actual participant observations.
-- [ ] Write a **combined team summary** using evidence from both sessions, without inventing agreement between participants.
-
-
+| Session | Participant | Interviewers | Signed |
+| --- | --- | --- | --- |
+| P01 | Sara Kinney | Devonny, Cynthia Jiao | on paper |
+| P02 | Ian T. | Sembiyan Arunkumar, Daven Baloca | consent sheet attached |
+| P03 | Andrei | Daven Baloca, Sembiyan Arunkumar | on paper |
+| P04 | Cathryn Lam | Cynthia Jiao, Devonny | consent sheet attached |
+| P05 | Mark Fridkin | Cynthia Jiao, Devonny | consent sheet attached |
