@@ -1,6 +1,7 @@
 // Controller: interpret server-verified AI suggestions; Views never call a model SDK.
 import { isAiDiscoverResult, type AiDiscoverResult, type AiEventSuggestion } from '../model/aiDiscovery'
 import { formatEventDay, formatEventTime } from '../presentation/formatEvents'
+import { keywordMatches, type SearchableEvent } from '../model/keywordSearch'
 
 export type { AiDiscoverResult } from '../model/aiDiscovery'
 
@@ -44,4 +45,18 @@ export async function requestAiDiscovery(
 // Match the app's existing campus-friendly date/time presentation convention.
 export function aiSuggestionDetails(item: AiEventSuggestion): string {
   return `${formatEventDay(item.date)} · ${formatEventTime(item.start)}–${formatEventTime(item.end)} · ${item.location}`
+}
+
+/** An event the plain word search can look through and then show like an AI suggestion. */
+export type WordSearchable = SearchableEvent & Pick<AiEventSuggestion, 'date' | 'start' | 'end'>
+export const MIN_WORD_QUERY = 2
+
+/** The listed events that contain the query's words (model/keywordSearch), best first. Used when the AI
+ *  service is off or does not answer, so Ask SideQuest still finds events by name, host or place. */
+export function searchByWords(events: readonly WordSearchable[], query: string): AiEventSuggestion[] {
+  const byId = new Map(events.map(event => [event.id, event]))
+  return keywordMatches(events, query).map(id => {
+    const { title, date, start, end, location } = byId.get(id)!
+    return { id, title, date, start, end, location }
+  })
 }

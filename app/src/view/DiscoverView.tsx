@@ -547,7 +547,10 @@ export function DiscoverView({
         </div>}
         {/* Ask SideQuest sits above the filters (Nov 30), so the filters stay right on top of the events they narrow. */}
         {aiSearchEnabled && shows('events') && <div inert={modal || undefined}>
-          <AiDiscoverPanel visibleEventIds={stubs.map(item => item.id)} onChoose={id => {
+          <AiDiscoverPanel visibleEventIds={stubs.map(item => item.id)} searchable={stubs.map(item => ({
+            id: item.id, title: item.title, host: item.host, location: item.location, description: item.description,
+            date: item.date, start: item.clock?.start ?? '', end: item.clock?.end ?? '',
+          }))} onChoose={id => {
             if (!stubs.some(item => item.id === id)) return
             if (stepped) openListed(id); else openStub(id, null)
           }} />
