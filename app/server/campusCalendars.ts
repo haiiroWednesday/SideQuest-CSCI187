@@ -20,6 +20,7 @@ import { presentsEventsFromPage, SCU_PRESENTS_HOME } from './scuPresents'
 import { FINALS_FITNESS_SCHEDULE, FITNESS_SCHEDULE, fitnessEventsFromPages } from './fitnessClasses'
 import { LEAVEY_NEWS_SOURCE } from './leaveyNews'
 import { IEEE_EVENTS_SOURCE } from './ieeeEvents'
+import { ENGINEERING_NEWS_SOURCE } from './engineeringNews'
 
 /** A club's public Google Calendar. */
 export type GoogleCalendarSource = { kind: 'google'; id: string; name: string; calendarId: string }
@@ -70,6 +71,11 @@ export const CLUB_CALENDARS: readonly CampusCalendarSource[] = [
   // Found Dec 3: event lines in the Leavey undergraduate newsletter's issues, and IEEE meetings held on campus.
   LEAVEY_NEWS_SOURCE,
   IEEE_EVENTS_SOURCE,
+  // Dec 4 (Cyn: "We need the clubs"): the Graduate Engineering Circuit's event list (AI Kitchen and other
+  // engineering events), and SCU ACM's own Google calendar, which also carries ACM-W, BroncoSec and
+  // competitive programming. The ACM calendar sits in the club's gmail account, named on scuacm.com/calendar.
+  ENGINEERING_NEWS_SOURCE,
+  { kind: 'google', id: 'scu-acm-calendar', name: 'SCU ACM', calendarId: 'santaclara.acm@gmail.com' },
 ]
 
 const REFRESH_MS = 10 * 60_000
