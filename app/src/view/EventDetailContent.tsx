@@ -104,7 +104,7 @@ export function QuietTop({ event, live }: { event: StubModel; live: React.ReactN
   const year = Number(event.dateText.slice(-4)) || undefined
   return (
     <div className="sq-sticker-top sq-quiet-top">
-      {/* Planned hangs from the card's top left, where it hangs on the ticket before it flips (Cyn, Nov 26). */}
+      {/* Planned hangs from the card's top left, where it hangs on the ticket before it flips. */}
       {event.planned && <span className="sq-planned-mark sq-card-planned"><Bookmark label="In My Schedule" big /></span>}
       <div className="sq-sticker-time">
         {live}
@@ -114,7 +114,7 @@ export function QuietTop({ event, live }: { event: StubModel; live: React.ReactN
       </div>
       <div className="sq-quiet-pic">
         <EventPicture id={event.id} title={event.title} location={event.location} plate />
-        {/* Below the plate, on the plain sand, so it needs no cream glow (Cyn, Nov 25). */}
+        {/* Below the plate, on the plain sand, so it needs no cream glow. */}
         <span className="sq-quiet-stamp" aria-hidden="true"><DateStamp dow={event.dow} day={event.dayNumber} month={event.month} year={year} /></span>
       </div>
     </div>
@@ -205,7 +205,7 @@ export function EventDetailContent({ selected, verified, onRetryDetail, onPlan, 
 }
 
 /** Two ways onward that stay inside SideQuest (Nov 24: no links out to other sites from the card).
- *  Nov 25 (Cyn's C8): they share the facts' icon column as filled beads joined by a dotted thread, the
+ *  Nov 25: they share the facts' icon column as filled beads joined by a dotted thread, the
  *  arrow follows the word, and a second line says something the card does not already show. */
 function QuietHandoffs({ event }: { event: StubModel }) {
   const place = event.location.trim()

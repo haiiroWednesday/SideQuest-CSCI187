@@ -164,7 +164,7 @@ function windowHasPassed(values: FreeWindow, now: Date): boolean {
   return values.date < campus.date || (values.date === campus.date && values.end <= campus.time)
 }
 
-/** Category filters choose several at once (Cyn, Nov 25: underline means pick one, a brush highlight means
+/** Category filters choose several at once (underline means pick one, a brush highlight means
  *  pick several). A category toggles in or out; "All activities" clears the choice; clearing the last one
  *  is the same as all. */
 export function toggleCategory(chosen: readonly EventCategory[], tapped: EventCategorySelection): EventCategory[] {

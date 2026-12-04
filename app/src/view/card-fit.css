@@ -1,4 +1,4 @@
-/* Card fit (Cyn's L0 pick, Nov 24): today's arrangement stays (time stub, words, "Greetings from" stamp,
+/* Card fit: today's arrangement stays (time stub, words, "Greetings from" stamp,
    bites, inner line, bookmark), but nothing is squashed, cut or over the line. A busy card grows taller.
    e2e-demo/card-fit.spec.ts checks every rule here at 320, 390, 768 and 1280px. */
 
@@ -61,7 +61,7 @@
 }
 /* Narrowest cards (a 320px phone): a smaller stamp, so the words keep their column. Sizes, not zoom: Safari
    measures the card after the phone's page zoom, so a 340px line caught ordinary iPhones, and zooming the stamp
-   there left its perforated paper frame behind (Nov 29, Cyn's iPhone on staging: a tiny stamp with no frame). */
+   there left its perforated paper frame behind. */
 @container (max-width: 300px) {
   :root[data-quiet] .sq-stub-faced { --stub-w: 66px; grid-template-columns: 66px minmax(0, 1fr) auto !important; }
   :root[data-quiet] .sq-stub-faced .sq-stub-time b { font-size: 22px !important; }

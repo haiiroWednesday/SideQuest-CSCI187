@@ -3,7 +3,7 @@
 // browser-created event list ("Your created events").
 //
 // M2 note: the create form now posts to the EventCatalog (see
-// tests/posting.daven.form.test.tsx). Nothing writes M1 records through the
+// tests/posting.form.test.tsx). Nothing writes M1 records through the
 // form anymore, so these tests SEED the legacy M1 storage key directly and
 // keep checking that search, Remove/Undo, recovery and multi-tab safety
 // still work on those records.

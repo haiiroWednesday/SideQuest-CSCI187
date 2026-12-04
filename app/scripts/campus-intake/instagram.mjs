@@ -2,7 +2,7 @@
 // Intake is a post URL plus its caption, pasted by a reviewer or submitted by the organizer,
 // with optional flyer image references. Every value keeps the caption passage (or image) it came from.
 //
-// What a lead can become (Cyn, Nov 24, 2026):
+// What a lead can become:
 // - the organizer's own post (or the organizer confirming) gives date, start, end and venue → can reach Discover;
 // - date known, time missing → organizer review queue; excluded from Browse and free-time matches;
 // - date unclear → held until the organizer confirms it.

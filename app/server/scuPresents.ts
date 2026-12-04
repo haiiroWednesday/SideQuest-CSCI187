@@ -1,4 +1,4 @@
-// SCU Presents (Dec 1, Cyn: "we can have a lot more good ones"): the performing arts center's dance,
+// SCU Presents: the performing arts center's dance,
 // theatre and music shows, read from its public box-office home page. The page is built by its ticketing
 // service (vivenu) and carries the list of upcoming shows as page data; its robots.txt allows the page
 // and closes only /api/, checkout and ticket paths, so only the page itself is read.

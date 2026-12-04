@@ -1,4 +1,4 @@
-// Students report a post that is not real, and enough reports hide it with no one approving (Dec 3, Cyn).
+// Students report a post that is not real, and enough reports hide it with no one approving.
 // The database weighs the reports (supabase/proposals/20261203000000_event_reports_REVIEW_ONLY.sql). This
 // server only forwards a report with the reporter's own session and leaves hidden posts out of the catalog.
 // Off until SIDEQUEST_REPORTS_ENABLED=true, which is set only after that SQL is applied.

@@ -106,7 +106,7 @@ export function PostEventFields({ draft, fieldErrors, submitting, now, onSubmit,
           {fieldHint('hostName')}
         </div>
         {/* Hosts never pick a category: Discover guesses it from the name and host. Show the guess while they
-            type, so a host can see where students will find the event and reword it (Nov 29, Cyn's question). */}
+            type, so a host can see where students will find the event and reword it. */}
         {listedUnder && (
           <p className="sq-post-listed" aria-live="polite">
             <span>Listed under</span>

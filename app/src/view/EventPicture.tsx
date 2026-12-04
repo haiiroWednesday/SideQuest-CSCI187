@@ -7,7 +7,7 @@ import { eventPhoto } from '../controller/eventPhotos'
 import { useEventPhotos } from './useEventPhotos'
 
 /** `plate`: the opened card's top. The picture is drawn in its full wide shape across the card instead of
- *  as a stamp (Cyn, Nov 25: "it should be bigger"). */
+ *  as a stamp. */
 export function EventPicture({ id, title, location, plate = false }: { id?: string; title: string; location: string; plate?: boolean }) {
   const [full, setFull] = useState(false)
   useEventPhotos()

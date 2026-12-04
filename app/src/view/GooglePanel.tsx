@@ -1,6 +1,6 @@
 // VIEW: the signed-in Google Calendar panel. Connect, bring busy time in, choose whether plans go out, disconnect.
 // It never shows or stores a Google token; the server keeps those.
-// Dec 3, Cyn: the old panel was boxed buttons and three steps ("Connect Google", then "Continue to Google
+// the old panel was boxed buttons and three steps ("Connect Google", then "Continue to Google
 // (new tab)", then "Check Google connection"). Now it looks like the guest panel and the welcome sheet: one
 // Google-blue button that opens Google's consent in a new tab (a reload would sign you out, since the session
 // lives in this tab only). When you come back, the panel checks with the server by itself and brings this

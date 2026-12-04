@@ -1,4 +1,4 @@
-// CONTROLLER: the second line under an opened event's two ways onward (Cyn's C8 pick, Nov 25).
+// CONTROLLER: the second line under an opened event's two ways onward.
 // "My day" says what else you have that day; "Walk there" says how far it is from the plan before it.
 // Both come from your plans and the walking map, so they change with your day instead of repeating
 // the date the card already shows. When the map cannot say, there is no walk line: never a guess.

@@ -1,4 +1,4 @@
-// VIEW: the week of busy and free time (Nov 27, Cyn: the prototype she picked, in P2).
+// VIEW: the week of busy and free time.
 // The day leaves head seven columns. The open day is wide and editable: drag on empty time to add busy
 // time, drag a window to move it, drag its top or bottom edge to stretch it. Other days open with a tap.
 // Busy time you add is stone, busy time from Google Calendar is Google blue. My Schedule plans carry their name

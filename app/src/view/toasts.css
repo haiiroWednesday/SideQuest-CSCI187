@@ -33,7 +33,7 @@
 .sq-toast-undo { background: transparent; color: var(--sq-red); text-decoration: underline; text-underline-offset: 4px; }
 .sq-toast-undo:hover { background: transparent; color: var(--sq-red-deep); }
 
-/* A post going out: the rose bird darts off the top of the toast (Cyn, Nov 29). */
+/* A post going out: the rose bird darts off the top of the toast. */
 .sq-toast-bird { overflow: visible; }
 .sq-toast-bird .sq-toast-timer { left: 16px; right: 16px; border-radius: 2px; }
 .sq-toast-bird .sq-rosebird-dart { position: absolute; z-index: 1; pointer-events: none; left: -6px; top: -64px; width: 150px; margin: 0; }

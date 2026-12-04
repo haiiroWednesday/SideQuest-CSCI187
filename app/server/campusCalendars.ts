@@ -1,7 +1,6 @@
 // Live, read-only campus calendars: the clubs' public Google Calendar feeds that SCU pages link to, a club's
-// public Luma calendar, Bronco Athletics' public schedule feed (home games only, Nov 30, Cyn: "we need to connect
-// a lot more sources"), and two public schedule pages: SCU Presents' box office and Campus Recreation's free
-// fitness classes (Dec 1, Cyn: "there are many other ways to connect").
+// public Luma calendar, Bronco Athletics' public schedule feed (home games only), and two public schedule pages: SCU Presents' box office and Campus Recreation's free
+// fitness classes.
 // Same contract as the SCU calendar (server/scuCalendar.ts): read on a timer, kept in memory,
 // merged into the catalog, never written to the database. A listing needs a real start, a real end
 // on the same day, and a place; all-day and multi-day entries are skipped. Recurring meetings are
@@ -173,7 +172,7 @@ export function eventsFromIcs(text: string, source: FeedSource, now: Date): Camp
     if (startTime.isDate || endTime?.isDate) return // all-day
     if (clean(status).toUpperCase() === 'CANCELLED' || !['', 'PUBLIC'].includes(clean(cls).toUpperCase())) return
     const startsAt = startTime.toJSDate()
-    // No published end (no DTEND, or one equal to the start): kept, with two hours assumed (Nov 30, Cyn).
+    // No published end (no DTEND, or one equal to the start): kept, with two hours assumed.
     const noEnd = !endTime || endTime.toJSDate().getTime() === startsAt.getTime()
     const s = campusNow(startsAt)
     let endClock: string | null

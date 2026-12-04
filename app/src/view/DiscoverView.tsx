@@ -103,7 +103,7 @@ export function SideQuestHeader({
     <header className="sq-masthead">
       <div className="sq-masthead-inner">
         <a className="sq-brand" href={routes.discover ?? '/discover-preview.html'} onClick={event => {
-          // Cyn (Nov 30): the logo reloads the page and opens Discover. A new tab or window works as a normal link.
+          // the logo reloads the page and opens Discover. A new tab or window works as a normal link.
           if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
           event.preventDefault()
           const target = new URL(event.currentTarget.href, window.location.href)
@@ -276,7 +276,7 @@ export function EventStub({ stub, selected = false, dim = false, onSelect, child
 }
 
 export function DayBubble({ dow, dayNumber, monthTag }: { dow: string; dayNumber: number; monthTag: string | null }) {
-  // Nov 25, Cyn: bring back M2's weekday above the number ("I like it"). The month shows only where it changes.
+  // bring back M2's weekday above the number ("I like it"). The month shows only where it changes.
   return (
     <div className="sq-bubble" aria-hidden="true">
       <small>{dow}</small><b>{dayNumber}</b>{monthTag && <small className="sq-bubble-month">{monthTag}</small>}
@@ -339,7 +339,7 @@ export function DiscoverView({
   const resultsHeading = useRef<HTMLHeadingElement>(null)
   const trigger = useRef<HTMLElement | null>(null)
   const phone = usePhoneViewport()
-  // The designed look opens a ticket in place (Cyn's pick). The side panel stays the plain look's default.
+  // The designed look opens a ticket in place. The side panel stays the plain look's default.
   const designed = useQuiet()
   const [layout, setLayout] = useState<DiscoverLayout>(() => readDiscoverLayout(undefined, designed ? 'flip-down' : 'panel'))
   const flip = layout !== 'panel'

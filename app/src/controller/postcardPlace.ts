@@ -15,7 +15,7 @@ const BUILDINGS: [RegExp, string][] = [
 const FILLER = /\b(meet|at|the|in|on|near|outside|by|front|of|for|and|hall|building|center|centre|room|lawn|patio|lounge|lobby|floor|2nd|\d+\w*)\b/gi
 
 // Parts of a postal address, never a place name: "Santa Clara University", "500 El Camino Real", "Santa Clara",
-// "CA 95050", "USA" (Dec 1, Cyn: imported Forge Garden events read "Greetings from Sherman" and "from Santa").
+// "CA 95050", "USA".
 const ADDRESS_PART = /^(?:santa clara university|santa clara|\d+\s.*|(?:ca|calif\.?|california)(?:\s+\d{5})?|\d{5}|usa|united states)$/i
 
 function wordOf(name: string): string {

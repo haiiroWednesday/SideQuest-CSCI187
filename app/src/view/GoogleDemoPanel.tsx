@@ -1,4 +1,4 @@
-// VIEW: the Google Calendar step in the review build (Dec 1, Cyn: "make a Google Connect" for the demo).
+// VIEW: the Google Calendar step in the review build.
 // The review build has no server, so no Google account can be reached. This panel walks the same three
 // steps as the real one (GooglePanel.tsx): what SideQuest sees, a permission step, then busy time in the
 // week in Google blue. The permission step is SideQuest's own card, plainly labelled as a stand-in for

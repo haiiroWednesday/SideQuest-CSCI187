@@ -1,5 +1,5 @@
-// MODEL: the Only-filter tags an imported listing states about itself (Nov 30, Cyn: imported events had
-// no free food, guest speaker, off campus or RSVP tags "even when they should have").
+// MODEL: the Only-filter tags an imported listing states about itself, so imported
+// events get the free food, guest speaker, off campus and RSVP tags their own text states.
 // A tag is set only from what the listing itself says: SCU's registration flag, its cost and event types,
 // and exact phrases in its text ("lunch provided", "RSVP"). A lone word never sets one. That is how Up-To
 // came to show a paid alumni dinner as free food, so food words are ignored whenever a cost is given.

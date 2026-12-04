@@ -64,13 +64,13 @@ export function FlipCard({ mode, from, front, children, closing, onClosed, phone
       const h = Math.max(t.offsetHeight, last.h)
       // Size and position are two animations, as closing already does. One animation that mixes a size with a
       // transform let Safari hold the card at its small size until the end, so on an iPhone the turned card showed
-      // only its picture for a beat and then the rest jumped in (Nov 29, Cyn on staging).
+      // only its picture for a beat and then the rest jumped in.
       el.animate([{ transform: `translate(${from.x - last.x}px, ${from.y - last.y}px)` }, { transform: 'none' }], { duration: DO, easing: ease, fill: 'forwards' })
       const grow = el.animate([{ width: `${from.w}px`, height: `${from.h}px` }, { width: `${last.w}px`, height: `${h}px` }], { duration: DO, easing: ease, fill: 'forwards' })
       growing = grow.finished
     }
     // A card opened with a mouse was already tipped back by the hover hint (flip.css). The turn carries on
-    // from that tilt instead of snapping flat first (Cyn, Nov 25).
+    // from that tilt instead of snapping flat first.
     const start = axis === 'X' && openedByPointer() ? HOVER_TILT_DEG : 0
     const a = t.animate([{ transform: `rotate${axis}(${start}deg)` }, { transform: `rotate${axis}(180deg)` }], { duration: lift ? D : DO, easing: ease, fill: 'forwards' })
     a.finished.then(() => growing).then(() => { el.classList.remove('sq-flip-running', 'sq-flip-running-x'); done(); focusTitle(el) }).catch(() => {})

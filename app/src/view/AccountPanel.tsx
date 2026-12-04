@@ -37,7 +37,7 @@ async function shrink(file: File): Promise<string> {
 }
 
 /** The account button. `tab` puts it in the phone bar as a fifth place when Groups is off, so Post stays centred
- *  between two places on each side (Nov 29, Cyn: "bring the balance back"). */
+ *  between two places on each side. */
 export function AccountButton({ routes, tab = false }: { routes: SideQuestRoutes; tab?: boolean }) {
   const picture = useStore(readPicture, onPicture)
   const email = useStore(signedInEmail, onSignedInEmail)

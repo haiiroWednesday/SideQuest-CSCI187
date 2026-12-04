@@ -1,5 +1,4 @@
-// MODEL: whether an imported listing belongs in a campus app for students (Nov 30, Cyn: "a lot of weird
-// events that do not happen on our campus"). SCU's calendars also carry staff-only sessions, alumni chapter
+// MODEL: whether an imported listing belongs in a campus app for students. SCU's calendars also carry staff-only sessions, alumni chapter
 // gatherings and events in other cities. Those are set aside at import, with the reason, and never shown.
 // Posted events are not judged here: a host who posts on SideQuest chose to post for students.
 import { placeIndexFor } from './walkEstimate'

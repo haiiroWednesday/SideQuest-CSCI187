@@ -2,7 +2,7 @@
 // Flag SIDEQUEST_SOCIAL_ENABLED is false by default, and then every /api/social/* answers 404 "not enabled".
 // The rules are the same pure functions the app uses (src/controller/socialPlans). Storage is a port:
 // the in-memory adapter here backs the tests; the Supabase adapter would call the review-only
-// functions in supabase/proposals/20261125030000_open_invites_REVIEW_ONLY.sql once Daven approves them.
+// functions in supabase/proposals/20261125030000_open_invites_REVIEW_ONLY.sql once the database owner approves them.
 // Never stores or accepts a location. Free time is start and end only; others get only the overlap.
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { AuthCheckLimitError, createVerifiedTokenGuard } from './verifiedTokens'

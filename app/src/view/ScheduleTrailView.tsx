@@ -93,7 +93,7 @@ export type ScheduleTrailViewProps = {
 export function ScheduleTrailView({ screen, week = null, day = null, weekDates = [], accountStorage = false, onRemove, onRecover, onRetry, routes, message = null, error = null, now, forcedMode, focusId = null, onPlan, onRemoveMany }: ScheduleTrailViewProps) {
   const quiet = useQuiet()
   const next = screen.nextUp
-  // One view, no Trail/Tickets tabs (Cyn, Nov 30, option 1 "day page beside the week"): the trail is the day,
+  // One view, no Trail/Tickets tabs: the trail is the day,
   // and a stop opens its ticket in place. The scenario lab can still force the old ticket list.
   const mode: ScheduleMode = forcedMode ?? 'trail'
   const [openId, setOpenId] = useState<string | null>(null)
@@ -144,7 +144,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
         <section className="sq-hero sq-hero-schedule" aria-labelledby="sq-schedule-title">
           <div>
             <h1 id="sq-schedule-title">My Schedule</h1>
-            {/* Someday is put away for now (Cyn, Nov 28): no link here. The page still opens at #someday. */}
+            {/* Someday is put away for now: no link here. The page still opens at #someday. */}
             {routes?.groups && <nav className="sq-look-links" aria-label="Also in My Schedule"><a className="sq-look-link sq-look-link-groups" href={routes.groups}>Groups</a></nav>}
             <p className="sq-device">{accountStorage ? 'Saved to your account' : 'Saved on this device'}</p>
           </div>
@@ -225,7 +225,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
             <div className="sq-trail">
               {mode === 'wisteria' ? <div className="sqm-wisteria"><iframe title="Wisteria week" src="wisteria/phone.html" /></div> :
               <div className={`sqm-days${mode === 'trail' ? ' sqm-days-trail' : ''}`}>
-                {/* The key sits on top of the lines it explains, not at the far end of the tabs (Cyn, Nov 30). */}
+                {/* The key sits on top of the lines it explains, not at the far end of the tabs. */}
                 <CategoryKey stubs={allStubs} />
                 {day && !shownDays.some(d => d.date === day) && <p className="sq-trail-none">Nothing planned this day.{routes?.discover && <> <a href={`${routes.discover}/${day}`}>See what fits</a></>}</p>}
                 {shownDays.map(day => {
@@ -270,7 +270,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
                               <button type="button" onClick={() => setOpenId(null)}>Close</button>
                             </span></div>
                           {/* The shared ticket, inside the list shape every ticket sits in, so the picture stays in its own
-                              column on the right here too (Cyn, Nov 26: it had dropped under the time stub). */}
+                              column on the right here too. */}
                           <ul className="sq-stubs sq-stubs-one sqm-open-ticket" role="presentation"><li role="presentation">
                             <EventStub face stub={open}>
                               {open.overlap && <span className="sq-pill sq-pill-overlap">{open.overlap.text}</span>}
@@ -288,7 +288,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
                 })}
               </div>}
               {screen.missing.length > 0 && (
-                // A quiet note under the trail, not a big ticket or a number at the top (Cyn, Nov 30).
+                // A quiet note under the trail, not a big ticket or a number at the top.
                 <section className="sq-missing-note" aria-label="No longer listed">
                   <p><b>No longer listed.</b> It may have been cancelled or moved.</p>
                   <ul>

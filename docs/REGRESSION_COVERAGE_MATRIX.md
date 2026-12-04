@@ -19,7 +19,7 @@ npm run test:regression
 | ID and risk | Checks / expected observable outcome | Primary executable evidence |
 | --- | --- | --- |
 | REG-POST-01 required fields | Missing/whitespace text fails at Model and UI without creating a row | `app/tests/regression.contract-matrix.test.ts`, `app/e2e/regression.journeys.spec.ts` |
-| REG-POST-02 maximum limits | Exactly allowed title, host, description and location lengths pass; +1 fails | `regression.contract-matrix.test.ts`, `catalog.daven.event-catalog.test.ts` |
+| REG-POST-02 maximum limits | Exactly allowed title, host, description and location lengths pass; +1 fails | `regression.contract-matrix.test.ts`, `catalog.event-catalog.test.ts` |
 | REG-POST-03 valid dates | Reject nonexistent dates, noncanonical formats and past event dates | `regression.contract-matrix.test.ts`, `catalog.date-cap.test.ts` |
 | REG-POST-04 time validity | Reject equal/reversed/overnight and malformed times; allow current-minute starts | `regression.contract-matrix.test.ts`, `catalog.date-cap.test.ts`, `catalog.server.test.ts` |
 | REG-POST-05 one-year horizon | Inclusive campus date boundary, Feb 29 clamping and SQL policy | `catalog.date-cap.test.ts`, `supabase/tests/event_date_posting_horizon.sql` |

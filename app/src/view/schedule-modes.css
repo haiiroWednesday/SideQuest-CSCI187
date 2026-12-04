@@ -124,10 +124,10 @@
 .sqm-owntime { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 2px 0 6px; font: 600 14px var(--font-sans); }
 .sqm-owntime a { color: #6e4a3c; text-decoration: underline; text-decoration-style: wavy; text-decoration-color: rgba(110, 74, 60, .45); text-underline-offset: 4px; }
 
-/* The colour key sits just above the trail it explains (Cyn, Nov 30). */
+/* The colour key sits just above the trail it explains. */
 .sqm-days > .sqm-key { grid-column: 1 / -1; margin: 2px 0 12px; }
 
-/* Laptop: the week and the opened day side by side, one screen, no tabs (Cyn, Nov 30, option 1).
+/* Laptop: the week and the opened day side by side, one screen, no tabs.
    The week keeps the left; every other part of the page (the day's trail, notes, Done) stacks on the right. */
 @media (min-width: 1100px) {
   .sq-schedule-split.sq-split-on { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(340px, 1fr); column-gap: 40px; align-items: start; }

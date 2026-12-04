@@ -25,7 +25,7 @@ import { LookPanel, applyLook } from './view/look/LookPanel'
 import { readLook } from './controller/lookPreferences'
 
 // Six sample events carry a real photo, so the review build shows tickets with photos next to tickets
-// with the drawn "Greetings from" card (Cyn, Nov 26). Sources: demo-photos/README.md.
+// with the drawn "Greetings from" card. Sources: demo-photos/README.md.
 registerEventPhotos({
   'Open Mic Night': { src: guitarUrl, alt: 'The head of a guitar, close up', shape: 'wide' },
   'Climbing Club Intro': { src: climbUrl, alt: 'A climber on a rock face under a night sky', shape: 'flyer' },
@@ -187,7 +187,7 @@ function sampleBusy(): BusyRange[] {
   ]
 }
 const seedBusy = new URLSearchParams(location.search).has('google') ? sampleBusy() : undefined
-// Dec 1, Cyn: the demo shows Connect Google in Bring in busy time. Allowing reloads with ?google (the sample week
+// The demo shows Connect Google in Bring in busy time. Allowing reloads with ?google (the sample week
 // with Google's busy time); Disconnect reloads without it. The hash keeps the page (My Schedule).
 const withGoogle = (on: boolean) => {
   const params = new URLSearchParams(location.search)

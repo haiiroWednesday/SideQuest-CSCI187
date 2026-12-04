@@ -2,7 +2,7 @@
 .sq-av { display: inline-grid; flex: none; place-items: center; overflow: hidden; border-radius: 47% 53% 51% 49% / 52% 48% 52% 48%; box-shadow: 0 0 0 2px #fffaf2, 0 0 0 3.2px rgba(48, 36, 33, .78); }
 .sq-av svg { display: block; width: 100%; height: 100%; }
 .sq-av-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* Cyn's hummingbirds: a soft render, sized past the disc so the face fills it. */
+/* hummingbirds: a soft render, sized past the disc so the face fills it. */
 .sq-av-bird img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .sq-av-bird picture { display: contents; }
 /* The shape creatures blink instead. */

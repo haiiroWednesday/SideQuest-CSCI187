@@ -1,5 +1,5 @@
 // VIEW: "Report this event" on an opened student post. One quiet line until it is used; then the two
-// reasons; then a thank-you. Enough reports hide the post on their own (Dec 3, Cyn: no team approving).
+// reasons; then a thank-you. Enough reports hide the post on their own.
 import { useState } from 'react'
 import { REPORT_CHOICES } from '../controller/reportPost'
 import type { ReportReason } from '../controller/reportPost'
