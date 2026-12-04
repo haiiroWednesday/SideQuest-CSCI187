@@ -74,10 +74,13 @@ export function DesignReviewProviders({ events, plannedIds, now, myFree, groupFi
 
   const open = useMemo<OpenNowApi>(() => ({ ideaFor: stretch => openIdeaFor(stretch, { events, plannedIds, now: now() }) }), [events, plannedIds, now])
 
+  // ?nogroups shows the live site, where Groups is off: no "going" counts, no "Let my groups see", no invites.
+  const noGroups = typeof location !== 'undefined' && new URLSearchParams(location.search).has('nogroups')
+
   return (
     <StoreContext.Provider value={store}>
-      <GoingContext.Provider value={going}>
-        <SocialContext.Provider value={social}>
+      <GoingContext.Provider value={noGroups ? null : going}>
+        <SocialContext.Provider value={noGroups ? null : social}>
           <OpenNowContext.Provider value={open}>{children}</OpenNowContext.Provider>
           {composing && <ComposeSheet api={social} events={events} start={composing}
             onSend={d => { store.send(d); setComposing(null) }} onClose={() => setComposing(null)} />}
