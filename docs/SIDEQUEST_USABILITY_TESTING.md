@@ -91,6 +91,6 @@ These come from a team member, so they are kept apart from the student findings.
 | --- | --- | --- | --- |
 | P01 | Sara Kinney | Devonny, Cynthia Jiao | [consent sheet attached](usability-consent-P01-Sara.pdf) |
 | P02 | Ian T. | Sembiyan Arunkumar, Daven Baloca | consent sheet attached |
-| P03 | Andrei | Daven Baloca, Sembiyan Arunkumar | on paper |
+| P03 | Andrei | Daven Baloca, Sembiyan Arunkumar | [consent sheet attached](usability-consent-P03-Andrei.pdf) |
 | P04 | Cathryn Lam | Cynthia Jiao, Devonny | consent sheet attached |
 | P05 | Mark Fridkin | Cynthia Jiao, Devonny | consent sheet attached |
