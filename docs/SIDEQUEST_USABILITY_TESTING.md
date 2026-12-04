@@ -1,16 +1,17 @@
 # SideQuest: Usability Testing
 
-**Sessions:** four SCU students outside the team, each tested on their own, so no one saw another's session. Every session had two interviewers. P03 and P04 did every task on both a laptop and a phone.
+**Sessions:** five SCU students outside the team, each tested on their own, so no one saw another's session. Every session had two interviewers. P04 and P05 did every task on both a laptop and a phone.
 **Method:** moderated think-aloud sessions, 10 to 15 minutes each, using the team's shared protocol (realistic goals, no click-by-click directions, neutral prompts only).
 
 | ID | Participant | Interviewers | Device |
 | --- | --- | --- | --- |
 | P01 | Sara Kinney | Devonny (moderator), Cynthia Jiao | MacBook |
 | P02 | Ian T. | Sembiyan Arunkumar (moderator), Daven Baloca | Laptop |
-| P03 | Cathryn ("Cat") | Cynthia Jiao (moderator), Devonny | Laptop and phone, every task |
-| P04 | Mark | Cynthia Jiao (moderator), Devonny | Laptop and phone, every task |
+| P03 | Andrei | Daven Baloca (moderator), Sembiyan Arunkumar | Laptop |
+| P04 | Cathryn ("Cat") | Cynthia Jiao (moderator), Devonny | Laptop and phone, every task |
+| P05 | Mark | Cynthia Jiao (moderator), Devonny | Laptop and phone, every task |
 
-The rubric asks for the names and signatures of both interviewers and of the participant for every session. Each participant has their own signed consent sheet. P01 and P02 signed on paper. P03 and P04 sign `docs/usability-consent-P03-Cathryn.pdf` and `docs/usability-consent-P04-Mark.pdf`.
+The rubric asks for the names and signatures of both interviewers and of the participant for every session. Each participant has their own signed consent sheet. P01, P02 and P03 signed on paper, and P02's signature is also on `docs/usability-consent-P02-Ian.pdf`. P04 and P05 sign `docs/usability-consent-P04-Cathryn.pdf` and `docs/usability-consent-P05-Mark.pdf`.
 
 ## Summary
 
@@ -32,9 +33,9 @@ The core loop of finding, planning and revisiting works. What needs work: a visi
 4. **Extra, P01:** "You're planning to attend an event at SCDI on campus, but you've never been there before. Use SideQuest to figure out where it is and how you would get there."
 5. **Extra, P02:** "Try to add times you aren't free to the calendar today."
 
-Optional tasks not attempted by P01 or P02: find a full-time fit in a set break, and prepare an event listing.
+Optional tasks not attempted by P01, P02 or P03: find a full-time fit in a set break, and prepare an event listing.
 
-### Tasks for P03 and P04
+### Tasks for P04 and P05
 
 Cynthia gave Cathryn and Mark the same scenarios, each with exact free times, and no hints about which feature to use. The wording below is reconstructed from her notes, not a verbatim script.
 
@@ -57,18 +58,18 @@ The first question assumes something felt easy. For later sessions, "Walk me thr
 
 I = on their own · P = partial or assisted · N = not done · NT = not tried
 
-| Task | P01 Sara | P02 Ian | P03 Cathryn | P04 Mark |
-| --- | --- | --- | --- | --- |
-| 1. Find an event | I | I | I | I |
-| 2. Save a plan | I | I | I | I |
-| 3. Find the venue | I, with backtracking | I, opened the wrong building first | *to add* | *to add* |
-| SCDI map search | P | NT | NT | NT |
-| Add busy time | NT | I | I, then asked how to delete | I, then asked how to delete |
-| 6. Food between classes | NT | NT | *to add* | *to add* |
-| 7. Something with sports | NT | NT | *to add* | *to add* |
-| 8. Decide a clash | NT | NT | *to add* | *to add* |
+| Task | P01 Sara | P02 Ian | P03 Andrei | P04 Cathryn | P05 Mark |
+| --- | --- | --- | --- | --- | --- |
+| 1. Find an event | I | I | I | I | I |
+| 2. Save a plan | I | I | I | I | I |
+| 3. Find the venue | I, with backtracking | I, opened the wrong building first | I, then tried Walk there | *to add* | *to add* |
+| SCDI map search | P | NT | NT | NT | NT |
+| Add busy time | NT | I | I | I, then asked how to delete | I, then asked how to delete |
+| 6. Food between classes | NT | NT | NT | *to add* | *to add* |
+| 7. Something with sports | NT | NT | NT | *to add* | *to add* |
+| 8. Decide a clash | NT | NT | NT | *to add* | *to add* |
 
-*Cynthia: confirm the P03 and P04 outcomes and fill in tasks 3, 6, 7 and 8.*
+*Cynthia: confirm the P04 and P05 outcomes and fill in tasks 3, 6, 7 and 8.*
 
 ## Individual notes: P01, Sara Kinney
 
@@ -100,9 +101,25 @@ Overall: not too hard to add events. Discover feels long with every day on it. D
 
 **Note on the source sheet:** P02's "Most important observations" box repeats P01's content (it says "she," and its quote is Sara's). It is left out here. Sembiyan should fill it in from his own notes or clear it.
 
-## Individual notes: P03, Cathryn
+## Individual notes: P03, Andrei
 
-Interviewers: Cynthia Jiao (moderator) and Devonny. Every task on both a laptop and a phone. Tested on her own, apart from P04.
+Interviewers: Daven Baloca (moderator) and Sembiyan Arunkumar. Device: laptop. December 1, 2026.
+
+| Task | Outcome | Observations |
+| --- | --- | --- |
+| 1. Find a campus event | Completed independently | Scrolled down a little, then picked the Arts and Performance category once he saw it. Scrolled the filtered events, opened the coffee and donuts ticket, and found the time and place as soon as it opened. |
+| 2. Keep a personal plan | Completed independently | Skimmed the opened ticket, found **Plan it** quickly and pressed it, then pressed **See my schedule** when it appeared and saw the event at its time. He clicked blank space in the schedule, which added busy time he didn't mean to add. He quickly saw how to remove it. |
+| 3. Find the venue | Completed independently | Opened the event from his schedule and read the venue under the title. Went to the Map from the top bar, saw the search box at the top left right away and typed the place. Then wanted to see the route: read the short instructions for choosing a start point, clicked a spot he knew he could walk from, and saw the route line to the venue. |
+| Extra: add busy time today | Completed independently | No notes recorded. |
+
+Biggest moment of confusion: choosing a starting point on the map. He had to scan the map for a while.
+Unexpected: adding busy time by accident with a misclick.
+
+Post-test answers: finding an event felt most straightforward. He was never unsure what to do next ("Everything was easy to navigate"). The accidental busy time was the one surprise. He would change nothing.
+
+## Individual notes: P04, Cathryn
+
+Interviewers: Cynthia Jiao (moderator) and Devonny. Every task on both a laptop and a phone. Tested on her own, apart from P05.
 
 - Found events by scanning the cards by eye. Used neither the category filters nor Ask SideQuest.
 - Liked how much useful information each event card gives.
@@ -111,16 +128,16 @@ Interviewers: Cynthia Jiao (moderator) and Devonny. Every task on both a laptop 
 - Took a while to scroll down and find where to type busy times by hand.
 - Said it takes a little while to learn where everything is, but once she knew, it was fun and easy to use. Found it intuitive.
 
-## Individual notes: P04, Mark
+## Individual notes: P05, Mark
 
-Interviewers: Cynthia Jiao (moderator) and Devonny. Every task on both a laptop and a phone. Tested on his own, apart from P03.
+Interviewers: Cynthia Jiao (moderator) and Devonny. Every task on both a laptop and a phone. Tested on his own, apart from P04.
 
 - Searched only with Ask SideQuest, never the cards or filters.
 - After dragging a busy time, asked: "wait, how do I delete this."
 - Took a while to scroll down and find where to type busy times by hand.
 - Said it takes a little while to learn where everything is, but once he knew, it was fun and easy to use. Found it intuitive.
 
-*Cynthia recalls a comment about drop-in events: a student can come for the free food and leave, without staying the whole time. Confirm who said it and add it under P03 or P04. Until then it is not counted as a finding.*
+*Cynthia recalls a comment about drop-in events: a student can come for the free food and leave, without staying the whole time. Confirm who said it and add it under P04 or P05. Until then it is not counted as a finding.*
 
 ## Processed findings
 
@@ -130,10 +147,11 @@ Interviewers: Cynthia Jiao (moderator) and Devonny. Every task on both a laptop 
 | **2. A saved plan needs a direct path to its place.** | Sara went back to Discover to reach the map. Ian opened the wrong building and missed the event's marker. | My Schedule now links each plan to its building on the map, and Walk there draws a route (Dec 2, #178). Not yet retested. |
 | **3. Buildings need one name, searchable by any common name.** | Sara needed help with "SCDI." Ian saw "Mission" and "Mission Church" for one place. | Post's building picker and map links accept "SCDI." Use one name for the Mission everywhere. |
 | **4. Students search in three different ways, and Discover has to suit all of them.** | Cathryn scanned by eye and skipped the filters and Ask SideQuest. Mark used only Ask SideQuest. Ian missed the filters and found the page long. Sara used the filters and liked the colours. | Make the filters more prominent, show fewer days at first, and make Ask SideQuest harder to miss for someone who doesn't read (Cathryn suggested a character in a chat bubble). |
-| **4b. A dragged busy block needs a visible way to remove it, and typed times sit too far down.** | Cathryn and Mark both asked "wait, how do I delete this" after dragging, and both took a while to scroll to the typed times. | Show a remove control on the block itself. Bring typed times up without pushing the week down, since the week should stay the first thing students see. |
+| **4b. Busy time is too easy to add by accident and too hard to remove.** | Andrei added busy time with a misclick on blank space, then found how to remove it. Cathryn and Mark both asked "wait, how do I delete this" after dragging, and both took a while to scroll to the typed times. | Show a remove control on the block itself. Bring typed times up without pushing the week down, since the week should stay the first thing students see. |
 | **5. Some labels mislead.** | Ian: "See what fits" is vague, the Ask SideQuest box looks like a form, and "night" for 12 to 7 am feels wrong. | Rename these and check them in the next session. |
 | **6. Busy time and clashes need clearer feedback.** | Ian doubted his busy times would save and expected a clash warning when choosing an event. Sara liked being able to keep a clashing plan. | Confirm when busy time saves. Warn at Plan it when a plan clashes, and still let the student keep it. |
 | **7. Map pop-ups and tickets are too large.** | Sara. | Not changed yet. |
+| **8. Picking a start point for a walking route takes a search.** | Andrei found the route on his own but had to scan the map before picking where to start. | Offer the student's own location or a few common start points next to the map. |
 
 ## Team observations (Cynthia, not a participant session)
 
@@ -168,7 +186,8 @@ Each participant agreed to take part and to have their notes used for this class
 | --- | --- | --- | --- | --- |
 | P01 | Sara Kinney | Devonny | Cynthia Jiao | Dec 1, 2026 |
 | P02 | Ian T. | Sembiyan Arunkumar | Daven Baloca | Dec 1, 2026 |
-| P03 | Cathryn | Cynthia Jiao | Devonny | *date* |
-| P04 | Mark | Cynthia Jiao | Devonny | *date* |
+| P03 | Andrei | Daven Baloca | Sembiyan Arunkumar | Dec 1, 2026 |
+| P04 | Cathryn | Cynthia Jiao | Devonny | *date* |
+| P05 | Mark | Cynthia Jiao | Devonny | *date* |
 
 Signatures are on each participant's own consent sheet.
