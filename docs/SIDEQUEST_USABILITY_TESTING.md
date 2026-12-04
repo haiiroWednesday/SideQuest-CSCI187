@@ -87,10 +87,10 @@ These come from a team member, so they are kept apart from the student findings.
 
 ## Names and signatures
 
-| Session | Participant | Interviewers | Signed |
+| Session | Participant | Interviewers | Consent sheet |
 | --- | --- | --- | --- |
-| P01 | Sara Kinney | Devonny, Cynthia Jiao | [consent sheet attached](usability-consent-P01-Sara.pdf) |
-| P02 | Ian T. | Sembiyan Arunkumar, Daven Baloca | consent sheet attached |
-| P03 | Andrei | Daven Baloca, Sembiyan Arunkumar | [consent sheet attached](usability-consent-P03-Andrei.pdf) |
-| P04 | Cathryn Lam | Cynthia Jiao, Devonny | consent sheet attached |
-| P05 | Mark Fridkin | Cynthia Jiao, Devonny | consent sheet attached |
+| P01 | Sara Kinney | Devonny Grajeda, Cynthia Jiao | [P01 sheet](usability-consent-P01-Sara.pdf) |
+| P02 | Ian T. | Sembiyan Arunkumar, Daven Baloca | [P02 sheet](usability-consent-P02-Ian.pdf) |
+| P03 | Andrei | Daven Baloca, Sembiyan Arunkumar | [P03 sheet](usability-consent-P03-Andrei.pdf) |
+| P04 | Cathryn Lam | Cynthia Jiao, Devonny Grajeda | [P04 sheet](usability-consent-P04-Cathryn.pdf) |
+| P05 | Mark Fridkin | Cynthia Jiao, Devonny Grajeda | [P05 sheet](usability-consent-P05-Mark.pdf) |
