@@ -1,20 +1,20 @@
 # SideQuest: Usability Testing
 
-**Sessions:** four SCU students outside the team, each tested on their own, so no one saw another's session.
+**Sessions:** four SCU students outside the team, each tested on their own, so no one saw another's session. Every session had two interviewers. P03 and P04 did every task on both a laptop and a phone.
 **Method:** moderated think-aloud sessions, 10 to 15 minutes each, using the team's shared protocol (realistic goals, no click-by-click directions, neutral prompts only).
 
 | ID | Participant | Interviewers | Device |
 | --- | --- | --- | --- |
-| P01 | Sara Kinney | Devonny (moderator), *second interviewer: to add* | MacBook |
-| P02 | Ian T. | Sembiyan Arunkumar (moderator), *second interviewer: to add* | Laptop |
-| P03 | Cathryn ("Cat") | Cynthia Jiao (moderator), *second interviewer: to add* | *to add* |
-| P04 | Mark | Cynthia Jiao (moderator), *second interviewer: to add* | *to add* |
+| P01 | Sara Kinney | Devonny (moderator), Cynthia Jiao | MacBook |
+| P02 | Ian T. | Sembiyan Arunkumar (moderator), Daven Baloca | Laptop |
+| P03 | Cathryn ("Cat") | Cynthia Jiao (moderator), Devonny | Laptop and phone, every task |
+| P04 | Mark | Cynthia Jiao (moderator), Devonny | Laptop and phone, every task |
 
-The rubric asks for the names and signatures of both interviewers and of the participant for every session. That table is at the end and acts as the consent form.
+The rubric asks for the names and signatures of both interviewers and of the participant for every session. The signed consent sheet (`docs/usability-consent-sheet.pdf`) is that record.
 
 ## Summary
 
-Four students used SideQuest to find a campus event, save it and find where it takes place. All four found and saved an event on their own, and planning was the clearest step: Sara and Ian pressed **Plan it** without hesitating, Ian said the way of adding events "makes sense," and Sara called SideQuest "really good as an everyday planner." Cathryn and Mark both said it took a little while to learn where everything is, and that once they knew, it was fun and easy to use. They found it intuitive.
+Four students used SideQuest to find a campus event, save it and find where it takes place. All four found and saved an event on their own, and planning was the clearest step: Sara and Ian pressed **Plan it** without hesitating, Ian said the way of adding events "makes sense," and Sara called SideQuest "really good as an everyday planner." Cathryn liked how much useful information each card gives. Cathryn and Mark both said it took a little while to learn where everything is, and that once they knew, it was fun and easy to use. They found it intuitive.
 
 The four students searched in very different ways, and that is the main thing we learned about Discover. Cathryn scanned the cards by eye and used neither the filters nor Ask SideQuest. She doesn't like reading much and skipped the yellow Ask strip entirely, then suggested it would be more inviting as a character speaking from a chat bubble. Mark did the opposite and searched only through Ask SideQuest. Ian never noticed the category filters or that the card colours matched them, and found the page long with every day listed, while Sara used the filters and liked the colours. So Discover has to work for someone who never reads a label, someone who only types, and someone who browses by category.
 
@@ -72,7 +72,7 @@ I = on their own · P = partial or assisted · N = not done · NT = not tried
 
 ## Individual notes: P01, Sara Kinney
 
-Moderator: Devonny. Device: MacBook.
+Interviewers: Devonny (moderator) and Cynthia Jiao. Device: MacBook.
 
 | Task | Outcome | Observations |
 | --- | --- | --- |
@@ -87,7 +87,7 @@ Quote: "This would be really good as an everyday planner."
 
 ## Individual notes: P02, Ian T.
 
-Moderator: Sembiyan Arunkumar. Device: laptop.
+Interviewers: Sembiyan Arunkumar (moderator) and Daven Baloca. Device: laptop.
 
 | Task | Outcome | Observations |
 | --- | --- | --- |
@@ -102,9 +102,10 @@ Overall: not too hard to add events. Discover feels long with every day on it. D
 
 ## Individual notes: P03, Cathryn
 
-Moderator: Cynthia Jiao. Tested on her own, apart from P04.
+Interviewers: Cynthia Jiao (moderator) and Devonny. Every task on both a laptop and a phone. Tested on her own, apart from P04.
 
 - Found events by scanning the cards by eye. Used neither the category filters nor Ask SideQuest.
+- Liked how much useful information each event card gives.
 - Doesn't like reading much and didn't look at the yellow Ask SideQuest strip. Afterwards she suggested making it more fun by turning it into a character that speaks from a chat bubble.
 - After dragging a busy time, asked: "wait, how do I delete this."
 - Took a while to scroll down and find where to type busy times by hand.
@@ -112,7 +113,7 @@ Moderator: Cynthia Jiao. Tested on her own, apart from P04.
 
 ## Individual notes: P04, Mark
 
-Moderator: Cynthia Jiao. Tested on his own, apart from P03.
+Interviewers: Cynthia Jiao (moderator) and Devonny. Every task on both a laptop and a phone. Tested on his own, apart from P03.
 
 - Searched only with Ask SideQuest, never the cards or filters.
 - After dragging a busy time, asked: "wait, how do I delete this."
@@ -163,9 +164,11 @@ These are code changes only. No participant has retried these tasks, so they are
 
 Each participant agreed to take part and to have their notes used for this class project.
 
-| Session | Participant (name, signature) | Interviewer 1 (name, signature) | Interviewer 2 (name, signature) | Date |
+| Session | Participant | Interviewer 1 | Interviewer 2 | Date |
 | --- | --- | --- | --- | --- |
-| P01 | Sara Kinney: | Devonny: | | Dec 1, 2026 |
-| P02 | Ian T.: | Sembiyan Arunkumar: | | Dec 1, 2026 |
-| P03 | Cathryn: | Cynthia Jiao: | | *date* |
-| P04 | Mark: | Cynthia Jiao: | | *date* |
+| P01 | Sara Kinney | Devonny | Cynthia Jiao | Dec 1, 2026 |
+| P02 | Ian T. | Sembiyan Arunkumar | Daven Baloca | Dec 1, 2026 |
+| P03 | Cathryn | Cynthia Jiao | Devonny | *date* |
+| P04 | Mark | Cynthia Jiao | Devonny | *date* |
+
+Signatures are on the signed consent sheet.
