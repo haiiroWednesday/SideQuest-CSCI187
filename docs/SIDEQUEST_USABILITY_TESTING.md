@@ -4,7 +4,7 @@ Five SCU students outside the team tested SideQuest in moderated think-aloud ses
 
 ## Summary
 
-All five students found an event and saved it to My Schedule on their own, and planning was the clearest part of the app. Ian said the way of adding events "makes sense," Andrei said "Everything was easy to navigate," and Sara called SideQuest "really good as an everyday planner." Cathryn said it took a little while to learn where everything was, and that once she got it, she loved it. Mark found it pretty easy and intuitive. The biggest lesson came from watching how differently they searched. Cathryn scanned the cards by eye and never touched the filters or Ask SideQuest. She skipped the yellow Ask strip because she doesn't like reading, and suggested turning it into a character speaking from a chat bubble. Mark searched only by typing into Ask SideQuest. Sara and Andrei went straight to the categories, while Ian never noticed them or that the card colours matched them. So Discover has to work for a student who never reads a label, one who only types and one who browses by category. Busy time was the weakest feature. Andrei added busy time by accident when he clicked blank space in his schedule. Cathryn and Mark each dragged a busy block and asked, "wait, how do I delete this," and both scrolled a long way before finding where to type times. Ian wasn't sure his times had saved. Getting from a saved plan to its building was the other weak spot. Sara went back to Discover to reach the map, Ian opened the wrong building, Andrei had to scan the map before he could pick a starting point for his route, and building names ("SCDI", "Mission" and "Mission Church") confused Sara and Ian. From these sessions we learned that finding and planning events works, and that busy time, the path to a building and Discover's search all need to be simpler.
+All five students found an event and saved it to My Schedule on their own, and planning was the clearest part of the app. Ian said the way of adding events "makes sense," Andrei said "Everything was easy to navigate," and Sara called SideQuest "really good as an everyday planner." Cathryn said it took a little while to learn where everything was, and that once she got it, she loved it. Mark found it pretty easy and intuitive. The biggest lesson came from watching how differently they searched. Cathryn scanned the cards by eye and never touched the filters or Ask SideQuest. She skipped the yellow Ask strip because she doesn't like reading, and suggested turning it into a character speaking from a chat bubble. Mark searched only by typing into Ask SideQuest. Sara and Andrei went straight to the categories, while Ian never noticed them or that the card colours matched them. So Discover has to work for a student who never reads a label, one who only types and one who browses by category. Busy time was the weakest feature. Andrei added busy time by accident when he clicked blank space in his schedule. Cathryn and Mark each dragged a busy block and asked, "wait, how do I delete this," and both hesitated before scrolling down to find where to type times. Ian wasn't sure his times had saved. Getting from a saved plan to its building was the other weak spot. Sara went back to Discover to reach the map, Ian opened the wrong building, Andrei had to scan the map before he could pick a starting point for his route, and building names ("SCDI", "Mission" and "Mission Church") confused Sara and Ian. From these sessions we learned that finding and planning events works, and that busy time, the path to a building and Discover's search all need to be simpler.
 
 ## Questions we asked
 
@@ -18,8 +18,8 @@ All five students found an event and saved it to My Schedule on their own, and p
 **Cathryn and Mark** got scenarios with exact free times, on both a laptop and a phone:
 
 1. "You have class from 10 to 12 and a lab from 2 to 4, and you'll be hungry in between. Find an event you can go to and eat."
-2. "A friend said they want to go to something with sports. Find one that fits when you're free."
-3. "You have these two events in your calendar now, and they clash. Use SideQuest to decide which one to go to."
+2. "Your roommate texted that they want to watch a game or play something this week. You're free after 5 on Tuesday and Wednesday. Find a sports event that fits."
+3. "You planned the open ceramics studio on Wednesday from 6 to 8 and the women's basketball game from 7 to 9 the same night, so they overlap. Use SideQuest to decide which one to go to."
 
 **After the tasks**, students were asked what felt most straightforward, when they were unsure what to do next, what happened that they did not expect, and what they would change.
 
@@ -27,7 +27,7 @@ All five students found an event and saved it to My Schedule on their own, and p
 
 1. **Finding and planning an event is easy (all five).** Every student found an event and saved it on their own. Keep the Plan it flow as it is.
 2. **Students search in three different ways (all five).** Cathryn looked only by eye, Mark only typed into Ask SideQuest, and Sara and Andrei used the categories. Ian missed the categories and found Discover long with every day listed. Make the categories easier to see, show fewer days at first, and make Ask SideQuest inviting to someone who doesn't read (Cathryn's chat-bubble character).
-3. **Busy time is easy to add by mistake and hard to remove (four of the four who tried it).** Andrei added it with a misclick. Cathryn and Mark couldn't see how to delete a dragged block and had to scroll to find typed times. Ian wasn't sure it saved. Put a remove button on each block, bring typed times up without pushing the week down, and confirm when busy time is saved.
+3. **Busy time is easy to add by mistake and hard to remove (four of the four who tried it).** Andrei added it with a misclick. Cathryn and Mark couldn't see how to delete a dragged block and hesitated before scrolling down to find typed times. Ian wasn't sure it saved. Put a remove button on each block, bring typed times up without pushing the week down, and confirm when busy time is saved.
 4. **Getting from a plan to its building takes too many steps (Sara, Ian, Andrei).** Sara backtracked through Discover, Ian opened the wrong building, and Andrei had to scan the map to choose a starting point. My Schedule now links each plan to its building. Next: offer a starting point instead of making students find one.
 5. **Each building needs one name (Sara, Ian).** Sara needed help with "SCDI," and Ian saw "Mission" and "Mission Church" for the same place.
 6. **Some labels mislead (Ian).** "See what fits" sounded vague as the way back to the main page, the Ask box looked like a form to tab through, and "night" for 12 am to 7 am felt wrong. Ian also expected a clash warning when he chose an event, while Sara liked being allowed to keep a clashing plan. Warn at Plan it, and still let students keep both.
@@ -65,14 +65,14 @@ All five students found an event and saved it to My Schedule on their own, and p
 - Found events by looking over the cards. Never used the categories or Ask SideQuest, and skipped the yellow Ask strip because she doesn't like reading much.
 - Suggested making Ask SideQuest more fun as a character speaking from a chat bubble.
 - Liked how much useful information each card gives.
-- After dragging a busy block: "wait, how do I delete this." Scrolled a long way before finding where to type times.
+- After dragging a busy block: "wait, how do I delete this." Hesitated before scrolling down to find where to type times.
 - Said it took a little while to learn where everything is, and once she got it, she loved it.
 
 **P05, Mark Fridkin.** Interviewers: Cynthia Jiao (moderator) and Devonny. Every task on a laptop and a phone.
 
 - Searched only by typing into Ask SideQuest.
 - About the coffee and donuts event, pointed out that a drop-in event lets a student come for the food and leave, without staying the whole time.
-- After dragging a busy block: "wait, how do I delete this." Scrolled a long way before finding where to type times.
+- After dragging a busy block: "wait, how do I delete this." Hesitated before scrolling down to find where to type times.
 - Found SideQuest pretty easy and intuitive.
 
 ## Team observations (Cynthia, from walking through the live site)
