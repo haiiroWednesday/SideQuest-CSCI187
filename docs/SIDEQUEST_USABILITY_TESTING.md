@@ -17,8 +17,8 @@ All five students found an event and saved it to My Schedule on their own, and p
 
 **Cathryn and Mark** got scenarios with exact free times, on both a laptop and a phone:
 
-1. "You have class from 10 to 12 and a lab from 2 to 4, and you'll be hungry in between. Find an event you can go to and eat."
-2. "Your roommate texted that they want to watch a game or play something this week. You're free after 5 on Tuesday and Wednesday. Find a sports event that fits."
+1. "You have class from 10 to 12 and a lab from 2 to 4, and you'll be hungry in between. Find an event you can go to and eat, and find where it is on the map."
+2. "Your roommate texted that they want to watch a game or play something this week. You're free after 5 on Tuesday and Wednesday. Find a sports event that fits, and find it on the map."
 3. "You planned the open ceramics studio on Wednesday from 6 to 8 and the women's basketball game from 7 to 9 the same night, so they overlap. Use SideQuest to decide which one to go to."
 
 **After the tasks**, students were asked what felt most straightforward, when they were unsure what to do next, what happened that they did not expect, and what they would change.
@@ -60,7 +60,7 @@ All five students found an event and saved it to My Schedule on their own, and p
 - Read the venue under the event title, went to the Map, used the search box at the top left, then tried a walking route. Had to scan the map before picking a starting point, then saw the route line.
 - Found finding an event easiest, was never unsure ("Everything was easy to navigate"), and would change nothing. The accidental busy time was his one surprise.
 
-**P04, Cathryn Lam.** Interviewers: Cynthia Jiao (moderator) and Devonny. Every task on a laptop and a phone.
+**P04, Cathryn Lam.** Interviewers: Cynthia Jiao (moderator) and Devonny. December 1, 2026. Every task on a laptop and a phone.
 
 - Found events by looking over the cards. Never used the categories or Ask SideQuest, and skipped the yellow Ask strip because she doesn't like reading much.
 - Suggested making Ask SideQuest more fun as a character speaking from a chat bubble.
@@ -68,7 +68,7 @@ All five students found an event and saved it to My Schedule on their own, and p
 - After dragging a busy block: "wait, how do I delete this." Hesitated before scrolling down to find where to type times.
 - Said it took a little while to learn where everything is, and once she got it, she loved it.
 
-**P05, Mark Fridkin.** Interviewers: Cynthia Jiao (moderator) and Devonny. Every task on a laptop and a phone.
+**P05, Mark Fridkin.** Interviewers: Cynthia Jiao (moderator) and Devonny. December 1, 2026. Every task on a laptop and a phone.
 
 - Searched only by typing into Ask SideQuest.
 - About the coffee and donuts event, pointed out that a drop-in event lets a student come for the food and leave, without staying the whole time.
@@ -87,10 +87,10 @@ These come from a team member, so they are kept apart from the student findings.
 
 ## Names and signatures
 
-| Session | Participant | Interviewers | Signed |
+| Session | Participant | Interviewers | Consent sheet |
 | --- | --- | --- | --- |
-| P01 | Sara Kinney | Devonny, Cynthia Jiao | [consent sheet attached](usability-consent-P01-Sara.pdf) |
-| P02 | Ian T. | Sembiyan Arunkumar, Daven Baloca | consent sheet attached |
-| P03 | Andrei | Daven Baloca, Sembiyan Arunkumar | [consent sheet attached](usability-consent-P03-Andrei.pdf) |
-| P04 | Cathryn Lam | Cynthia Jiao, Devonny | consent sheet attached |
-| P05 | Mark Fridkin | Cynthia Jiao, Devonny | consent sheet attached |
+| P01 | Sara Kinney | Devonny Grajeda, Cynthia Jiao | [P01 sheet](usability-consent-P01-Sara.pdf) |
+| P02 | Ian T. | Sembiyan Arunkumar, Daven Baloca | [P02 sheet](usability-consent-P02-Ian.pdf) |
+| P03 | Andrei | Daven Baloca, Sembiyan Arunkumar | [P03 sheet](usability-consent-P03-Andrei.pdf) |
+| P04 | Cathryn Lam | Cynthia Jiao, Devonny Grajeda | [P04 sheet](usability-consent-P04-Cathryn.pdf) |
+| P05 | Mark Fridkin | Cynthia Jiao, Devonny Grajeda | [P05 sheet](usability-consent-P05-Mark.pdf) |
