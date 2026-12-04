@@ -108,6 +108,10 @@ Request bodies are limited to 16 KiB, browser cross-origin writes are rejected, 
 - `view/CategoryFilters.tsx` renders accessible pressed-state filter controls, responsive horizontal scrolling and an All activities recovery action. Each category has its own icon and colour, used the same way on tickets, filters and the week.
 - Future server-set or organizer-selected categories require a reviewed, backward-compatible Event contract and SQL migration. Do not silently reinterpret these provisional keyword suggestions as verified event metadata.
 
+## S8a — Ask SideQuest and word search (R8)
+- `server/aiDiscover.ts` answers Ask SideQuest from the public catalog only, and every suggested ID and fit is checked before it is shown.
+- When the AI is off or a request fails, `model/keywordSearch.ts` searches the listed events instead. Filler words are dropped, and each remaining word must match the start of a word in the title, host, place or description ("art" finds "Fine Arts", never "Start-up"). A title match ranks above a match elsewhere, more words rank above fewer, and at most 8 are shown. The card's stub reads ASK, and a failed AI request says the results are a word match. Tests: `tests/keywordSearch.test.ts`, `tests/ask-words.view.test.tsx`.
+
 ## S9 — Google Calendar (final project)
 **Live:** `server/googleCalendar.ts` runs Google OAuth as a server web flow with state and PKCE. Google tokens stay on the server, sealed with AES-256-GCM. The student's busy times are read from Google and shown in Google blue on the week, where they can be edited or removed like busy time added by hand. It is off unless `SIDEQUEST_GOOGLE_CALENDAR_ENABLED=true` and every credential is present.
 
