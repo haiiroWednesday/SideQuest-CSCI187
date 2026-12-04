@@ -59,10 +59,14 @@ describe('final CRC / ER drawing source and course evidence', () => {
 
     const guide = read('docs/FINAL_PROJECT_ARCHITECTURE_TRACEABILITY.md')
     const readme = read('README.md')
-    for (const name of ['FINAL_PROJECT_CRC.drawio', 'FINAL_PROJECT_ER.drawio']) {
-      expect(guide).toContain(name)
-      expect(readme).toContain(name)
-    }
+    for (const name of ['FINAL_PROJECT_CRC.drawio', 'FINAL_PROJECT_ER.drawio']) expect(guide).toContain(name)
+    // Dec 3: the README links the final diagrams checked against staging; the November drafts say they are superseded.
+    expect(readme).toContain('docs/diagrams/final/FINAL_DIAGRAMS.md')
+    expect(readme).toContain('docs/diagrams/final/Editable-Diagrams.drawio')
+    const final = read('docs/diagrams/final/Editable-Diagrams.drawio')
+    expect(final.match(/<diagram /g)).toHaveLength(3)
+    for (const page of ['Architecture', 'CRC', 'ER']) expect(final).toContain(`name="${page}"`)
+    for (const draft of ['docs/diagrams/FINAL_PROJECT_CRC_PREVIEW.md', 'docs/diagrams/FINAL_PROJECT_ER_PREVIEW.md']) expect(read(draft)).toContain('Superseded on December 3, 2026')
     expect(guide).toContain('NOT IMPLEMENTED')
     expect(guide).toContain('NOT MIGRATED')
     expect(guide).toContain('Email-code sign-in and verified token gateway')

@@ -24,6 +24,13 @@ export type PostingGateway = {
   userFor(token: string): Promise<string | null>
   catalogFor(token: string): EventCatalogPort
 }
+/** The Git commit this server was built from, so anyone can check the live site runs the tested release.
+ *  Render sets RENDER_GIT_COMMIT; anywhere else it is null. Only a plain commit hash is ever echoed. */
+export function releaseCommit(env: Record<string, string | undefined> = process.env): string | null {
+  const commit = (env.RENDER_GIT_COMMIT ?? env.SIDEQUEST_RELEASE_COMMIT ?? '').trim().toLowerCase()
+  return /^[0-9a-f]{7,40}$/.test(commit) ? commit : null
+}
+
 export function createCatalogApi(catalog: EventCatalogPort | null, clock: () => number = Date.now, publisher?: CatalogPublisherPort, posting?: { gateway: PostingGateway | null; reports?: ReportGateway | null }) {
   const sessions = createVerifiedTokenGuard(clock, { ttlMs: 0 })
   const limits = new Map<string, { count: number; until: number }>()
@@ -90,6 +97,7 @@ export function createCatalogApi(catalog: EventCatalogPort | null, clock: () => 
     try { url = new URL(req.url ?? '/', 'http://sidequest.local') } catch { reply(res, 400, { error: 'Invalid request URL.' }); return true }
     if (!url.pathname.startsWith('/api/')) return false
     try {
+      if (url.pathname === '/api/version' && req.method === 'GET') { reply(res, 200, { commit: releaseCommit() }); return true }
       if (url.pathname === '/api/catalog' && req.method === 'GET') { reply(res, 200, { shared: catalog !== null, ...(posting ? { postingRequiresSignIn: true } : {}), ...(posting?.reports && posting.gateway ? { reporting: true } : {}) }); return true }
       if (url.pathname === '/api/events/report') {
         // A signed-in student reports a post. The database records the reporter from the session and weighs

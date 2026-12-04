@@ -1,11 +1,11 @@
 # SideQuest: Technical Specifications
 
-**Updated November 26, 2026.** Implements [REQUIREMENTS.md](REQUIREMENTS.md). Sections S1 to S5 started as the M2 contract and are updated where the final project changed them. Features agreed but not built are listed in [REQUIREMENTS.md, Deferred](REQUIREMENTS.md#deferred-agreed-not-built-yet) and in S12 below. Historic walking-skeleton specifications are retained at [docs/M1_HISTORICAL_SPECIFICATIONS.md](docs/M1_HISTORICAL_SPECIFICATIONS.md).
+**Updated December 3, 2026.** Implements [REQUIREMENTS.md](REQUIREMENTS.md). Sections S1 to S5 started as the M2 contract and are updated where the final project changed them. Features agreed but not built are listed in [REQUIREMENTS.md, Deferred](REQUIREMENTS.md#deferred-agreed-not-built-yet) and in S12 below. Historic walking-skeleton specifications are retained at [docs/M1_HISTORICAL_SPECIFICATIONS.md](docs/M1_HISTORICAL_SPECIFICATIONS.md).
 
 ## Technology and runtime
 - React + TypeScript + Vite UI, Node.js **22.12+** (24 recommended).
-- Vitest tests, React Testing Library, and Playwright Chromium browser tests.
-- GitHub Actions runs locked package installation (`npm ci`), unit tests, TypeScript/Vite build and Chromium tests.
+- Vitest tests, React Testing Library, and Playwright browser tests.
+- GitHub Actions runs on every push and pull request: locked install (`npm ci`), unit tests with coverage, the TypeScript/Vite build with the browser-bundle key scan, browser tests on Chromium, Firefox and WebKit, SQL tests in a throwaway PostgreSQL, a disposable real Supabase stack (email-code sign-in, posting, row-level security) and screenshot checks of every approved screen.
 - Start in `app/` with `npm ci && npm run dev`; verify with `npm test`, `npm run build` and `npm run test:e2e` **after stopping any existing development server**. Playwright never reuses a potentially live-connected server.
 
 ## S1 — Shared event data and posting (R1)
@@ -81,13 +81,16 @@ Only full scheduled events match, except host-marked drop-in events (S7). **Free
 
 ## Current implementation diagrams and Node API
 
-**Current M2 implementation diagrams:** [CRC (.drawio)](docs/diagrams/M2_CRC.drawio), [ER (.drawio)](docs/diagrams/M2_STORAGE_ER.drawio), and [combined editable file](docs/diagrams/M2_IMPLEMENTATION.drawio). [Code-to-diagram evidence](docs/M2_IMPLEMENTATION_DIAGRAMS.md). These use the earlier P4/P5 visual conventions while representing the actual M2 Model: one `public.events` SQL table, with browser-local planned IDs outside SQL. The original P4 and P5 files remain untouched.
+**Final diagrams (December 3):** [architecture, CRC and ER](docs/diagrams/final/FINAL_DIAGRAMS.md), checked against the staging site and database.
 
-The production Node server serves the built UI and API. GET `/api/catalog` returns only the shared-storage flag; GET `/api/events` lists upcoming records or looks up `?id=...`; POST `/api/events` accepts only the seven EventDraft fields. Public PUT/PATCH/DELETE are rejected. Read deadlines are 10 seconds. The server's upstream fetch aborts at 15 seconds. An uncertain insert is not automatically retried; users are told to check Discover before another submission.
+**Earlier M2 implementation diagrams:** [CRC (.drawio)](docs/diagrams/M2_CRC.drawio), [ER (.drawio)](docs/diagrams/M2_STORAGE_ER.drawio), and [combined editable file](docs/diagrams/M2_IMPLEMENTATION.drawio). [Code-to-diagram evidence](docs/M2_IMPLEMENTATION_DIAGRAMS.md). These use the earlier P4/P5 visual conventions while representing the actual M2 Model: one `public.events` SQL table, with browser-local planned IDs outside SQL. The original P4 and P5 files remain untouched.
 
-Request bodies are limited to 16 KiB, browser cross-origin writes are rejected, and a per-process 20/minute/IP posting guard applies. The hosting edge should supply durable rate limiting before a real public deployment. This does not add authentication or verified organizer identity.
+The production Node server serves the built UI, the API and the WebSocket. GET `/api/version` returns the Git commit the server was built from (Render's `RENDER_GIT_COMMIT`), so anyone can check the live site runs the tested release. GET `/api/catalog` returns the shared-storage flag and, when on, `postingRequiresSignIn` and `reporting`. GET `/api/events` lists upcoming records or looks up `?id=...`. POST `/api/events` accepts only EventDraft fields. With `SIDEQUEST_POST_AUTH_REQUIRED=true` (the live setting), POST, PATCH and DELETE need a verified `@scu.edu` session token: a guest gets 401, and the database's row-level security lets only the posting account edit or delete its event. PUT is always rejected. Read deadlines are 10 seconds. The server's upstream fetch aborts at 15 seconds. An uncertain insert is not automatically retried; users are told to check Discover before another submission.
 
-## S6 — Someday personal intentions (new final-project draft)
+Request bodies are limited to 16 KiB, browser cross-origin writes are rejected, and a per-process guard allows 20 posts and 10 reports a minute per address. The host name stays display text, not a verified organizer identity.
+
+## S6 — Someday personal intentions (built, switched off Nov 28)
+**Status:** no tab and no link on the live site. The code below and its tests are kept for later; nothing here is claimed as a working feature.
 - `model/someday.ts`: separate personal Intention records have stable local IDs, plain-language title and note, explicit status, and nullable linked Event ID. An Idea may exist without an event date, and linking does not RSVP or invite others.
 - `controller/someday.ts`: rejects invalid or corrupt local records and refuses to overwrite unreadable storage without explicit user confirmation. The 100-idea limit prevents new records at capacity.
 - `view/SomedayView.tsx`: create an idea, connect it to a real currently listed Event by ID, defer or revisit it, and use the existing Schedule controller to plan the event. The public Event remains untouched.
@@ -115,14 +118,15 @@ Request bodies are limited to 16 KiB, browser cross-origin writes are rejected, 
 - Reference: [Google Calendar event-draft link guidance](https://developers.google.com/workspace/calendar/api/concepts/inviting-attendees-to-events). Real Calendar free/busy, calendar synchronization and secure OAuth remain independent, approval-gated features.
 
 ## S10 — SCU campus map and route-foundation
-**Current:** the in-app map shows the student's own plans and posts (`controller/presentMap.ts`). An opened ticket's My day and Walk there rows open SideQuest's own `#day/` and `#walk/` screens. The external links below remain in the opened ticket as a fallback (see Deferred).
+**Current:** the in-app map shows upcoming events, the student's plans and posts, and a "Fits my free time" filter that uses Discover's own fit code (`controller/presentMap.ts`). An opened ticket's My day and Walk there rows open SideQuest's own `#day/` and `#walk/` screens, and My Schedule links each plan to its building on the map. Walk there routes along the campus path graph in `public/map/data.json` (OpenStreetMap paths, not checked on foot), with walking metres precomputed in `model/campusWalkTable.ts`; a pair with no path is reported as unknown. Location is asked for only after a tap and is not stored. The external links below remain in the opened ticket as a fallback (see Deferred).
 
-- `model/campusRoutes.ts` implements deterministic shortest pedestrian paths on an explicitly supplied graph of campus junctions/buildings and surveyed, evidenced walkways. Only verified edges with positive measured lengths can be routed, and accessible-only planning excludes unapproved paths; unknown sites, missing evidence, disconnected routes and invalid data return unavailable instead of imaginary straight-line distances. **No actual SCU pedestrian graph or real campus distance is loaded yet.** Test graph measurements are synthetic fixtures only.
+- `model/campusRoutes.ts` implements deterministic shortest pedestrian paths on an explicitly supplied graph. Only edges with positive lengths are routed, accessible-only planning excludes unapproved paths, and unknown sites, disconnected routes and invalid data return unavailable instead of straight-line guesses. No path on campus is claimed as step-free or checked on foot.
 - `controller/campusMapLinks.ts` supplies the [official SCU campus map](https://www.scu.edu/map/) and safely encoded, literal venue-search links using [documented Google Maps URLs](https://developers.google.com/maps/documentation/urls/get-started). They never imply a verified pin, path or travel time.
 - Discover event details and Schedule's expanded full text offer those external map entrypoints, with keyboard access on phone and desktop. Nonphysical/unspecified venues do not receive misleading Google Maps searches.
-- Actual SideQuest internal walking directions need a reviewed accessible path graph, source provenance, campus entrances, route closures, measured weights, a UI map projection, and human on-campus verification. Without that evidence, show the official map/search fallback; do not invent route metrics or claim the external-integration bonus.
+- Accessible routing still needs a reviewed path graph with entrances, closures and an on-foot check. Until then routes are labelled as estimates and never as step-free.
 
-## S11 — Optional group login, coordination UI and private SQL proposal (new final-project draft)
+## S11 — Email-code sign-in (live) and group planning (switched off)
+**Status:** sign-in is live: it gates posting (S1, Node API) and keeps a signed-in student's plans and busy time in their own rows (S4). Group planning stays off (`SIDEQUEST_GROUPS_ENABLED=false`); its tables are closed to the API, which answers 503. The group bullets below describe kept code, not a working feature.
 - `app/server/emailAuthApi.ts` and `app/server/supabaseEmailAuth.ts` request and verify passwordless email codes server-side. A successful code exchange is checked through Supabase Auth before a token/verified user ID is issued to the current browser tab. The email template must send `{{ .Token }}`; real delivery and signup policy are not configured here.
 - `app/src/view/useGroupEmailAuth.ts` retains the access token only in tab memory, discards it at expiry and never stores refresh credentials. The `AuthenticatedApp` wrapper exposes login/navigation only when both a public build flag and server status allow it. All flags default to off.
 - `app/src/controller/groupClient.ts`, `app/server/groupApi.ts`, and `app/server/supabaseGroupAccess.ts` implement an opt-in, same-origin Bearer-authenticated group transport with strict payloads, generic errors, caller verification, stale revision rejection and If-note redaction for pending invitees and outsiders; accepted members and the organizer see optional If notes. An arbitrary plan link or submitted account ID grants no authority.
@@ -134,8 +138,21 @@ Request bodies are limited to 16 KiB, browser cross-origin writes are rejected, 
 - **Showings stay separate records.** `public.events` keeps one row per scheduled showing. No `event_series` table exists. Discover stays grouped by day, and every showing is fit-checked on its own (S3).
 - **"Also showing" (being explored):** an opened ticket may list other showings only when both events carry the same production-specific source page. Shared titles, venues and general calendar or listing URLs never link events.
 - **Cancelled showings:** `server/scuCalendar.ts` skips rows with `is_canceled`. Keeping them with a status needs a reviewed column on `public.events`.
-- **No published end time:** `end` stays required. Unknown-end evaluation in `model/fitAssessment.ts` is groundwork only.
+- **No published end time:** a posted event still needs an end. An imported event with a start and no end gets `endAssumed: true` and a two-hour end (`assumedEnd` in `model/eventCatalog.ts`), so fit and planning can count it; screens say "end not given". An event with no start time is still left out.
 - The full list, with dates and reasons, is in [REQUIREMENTS.md](REQUIREMENTS.md#deferred-agreed-not-built-yet).
+
+## S13 — Campus event sources (R2)
+- `server/scuCalendar.ts` reads SCU's official LiveWhale calendar. `server/campusCalendars.ts` reads the other public sources every ten minutes and keeps the last good read for six hours: club Google calendars and a Luma calendar (iCalendar), Bronco Athletics (home games only), SCU Presents and Campus Recreation fitness classes (their schedule pages), the Leavey undergraduate newsletter (`server/leaveyNews.ts`) and IEEE vTools (`server/ieeeEvents.ts`). The last two set their own pace of one read an hour.
+- Every page or feed is read through one reader: matching content type, a 20-second timeout and a size cap. Nothing read is stored in the database. Each listing carries a link to its source, accepted only by `parseCampusCalendarSource`.
+- `model/campusAudience.ts` leaves out events with no place, off campus, for staff, alumni or applicants, and opening hours. A source listing that repeats an event already listed (same title, day and start, or same venue and start with a shared title word) shows once.
+- The Leavey reader lists only dated event lines with pipes ("Title | Wednesday, 11/18 | 3 - 4 PM | Lucas Hall Lobby"). It skips weekly, online and timeless lines and any date whose printed weekday disagrees with the school year. The IEEE reader keeps only events whose address names Santa Clara University or 500 El Camino Real, or whose map pin is on campus.
+- Tests: `tests/campusCalendars.test.ts`, `tests/scu-calendar.test.ts`, `tests/scuPresents.test.ts`, `tests/leaveyNews.test.ts`, `tests/ieeeEvents.test.ts`, `tests/campusAudience.test.ts`.
+
+## S14 — Reporting a student post (R2, built, waiting on its SQL)
+- `supabase/proposals/20261203000000_event_reports_REVIEW_ONLY.sql` adds `event_reports` (one row per post and reporter, reason `not_real` or `wrong_details`) and `sidequest_hidden_event_ids()`. A report from an account confirmed over seven days ago weighs 1, a newer one 0.5. The poster's own reports do not count. A post whose weight reaches 3 is hidden. Official listings cannot be reported.
+- `server/eventReports.ts` filters hidden posts out of the catalog, with a 30-second cache that fails open. POST `/api/events/report?id=` needs a verified session, the site's own origin and a valid reason.
+- `view/ReportPost.tsx` shows "Report this event" only on student posts to signed-in students. Reports are private: no screen shows who reported or how many reports a post has.
+- Off until the SQL is applied and `SIDEQUEST_REPORTS_ENABLED=true`. Tests: `tests/post-trust.test.ts`, `tests/report-post.view.test.tsx`, `supabase/proposals/tests/event_reports_review.sql`.
 
 ### Retired posting-policy workflow (November 28, 2026)
 

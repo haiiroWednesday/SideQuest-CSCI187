@@ -63,6 +63,18 @@ In one formative usability test, a student independently discovered campus event
 3. Evaluate smaller or dismissible map/event overlays with additional students.
 4. Compare these observations with the other team session before writing group-level conclusions.
 
+## Changes made after this session
+
+Code changes only. No participant has retried these tasks yet, so they are not usability results.
+
+| Finding | Change | Where |
+| --- | --- | --- |
+| 2. No direct way from a saved event to its place | Each plan in My Schedule now links to its building on the SideQuest map ("Find it on the SideQuest map"), and the opened ticket's Walk there draws a route. | `app/src/view/ScheduleTrailView.tsx`, `app/src/view/EventDetailContent.tsx`, merged by Dec 2 (#178) |
+| 3. Acronym search (SCDI) | The campus place list treats "SCDI" as Sobrato Campus for Discovery and Innovation, so Post's building picker and map links find it by either name. | `app/src/model/campusWalkTable.ts` (generated from `app/public/map/data.json`) |
+| 3. Map pop-ups and tickets too large | Not changed yet. | |
+
+**Still to do:** run tasks 3 and 4 again with a new participant to see whether these changes help.
+
 ## Team completion checklist — required before final submission
 
 - [ ] Add the other usability session's **individual notes**, with actual participant observations.
