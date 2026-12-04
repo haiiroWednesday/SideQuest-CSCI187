@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import rubric from '../../docs/kandel-rubric-evidence.json'
+import rubric from '../../docs/history/kandel-rubric-evidence.json'
 
 const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url))
 const absolute = (file: string) => join(repositoryRoot, file)
@@ -50,7 +50,7 @@ describe('Kandel rubric traceability and release-evidence integrity', () => {
   })
 
   it('never silently marks subjective or live-service requirements complete', () => {
-    const guide = readFileSync(absolute('docs/CSCI187_KANDEL_RUBRIC_EVIDENCE.md'), 'utf8')
+    const guide = readFileSync(absolute('docs/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md'), 'utf8')
     for (const item of rubric.manual) {
       expect(rubric.sources[item.source as keyof typeof rubric.sources], item.id).toMatch(/^https:\/\//)
       expect(existsSync(absolute(item.procedure)), item.id).toBe(true)
@@ -65,7 +65,7 @@ describe('Kandel rubric traceability and release-evidence integrity', () => {
   })
 
   it('documents precise source and scope limits instead of claiming certification', () => {
-    const guide = readFileSync(absolute('docs/CSCI187_KANDEL_RUBRIC_EVIDENCE.md'), 'utf8')
+    const guide = readFileSync(absolute('docs/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md'), 'utf8')
     expect(guide).toContain('Gradescope')
     expect(guide).toContain('release')
     expect(guide).toContain('No automatic grade')

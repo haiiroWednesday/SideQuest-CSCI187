@@ -77,6 +77,6 @@ The `REG-*` cases in this matrix include **preventive contract tests** as well a
 
 ## Checks that require human or live environment evidence
 
-The automated suite does **not** prove deployed Supabase RLS/migration status, actual performance at scale, visual correctness at 200% zoom, full WCAG accessibility, representative user success, current CRC/ER correctness, or Kandel's presentation/individual grading requirements. See [Kandel evidence and manual acceptance plan](CSCI187_KANDEL_RUBRIC_EVIDENCE.md) and [existing release matrix](TESTING_STANDARDS_AND_TRACEABILITY.md).
+The automated suite does **not** prove deployed Supabase RLS/migration status, actual performance at scale, visual correctness at 200% zoom, full WCAG accessibility, representative user success, current CRC/ER correctness, or Kandel's presentation/individual grading requirements. See [Kandel evidence and manual acceptance plan](history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md) and [existing release matrix](TESTING_STANDARDS_AND_TRACEABILITY.md).
 
 The historical M1/M2 comments are context for future review and do not belong as separate current defects or duplicated regression work.

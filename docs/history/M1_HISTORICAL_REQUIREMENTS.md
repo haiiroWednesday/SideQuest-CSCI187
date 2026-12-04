@@ -58,4 +58,4 @@ This section records the professor's M1 feedback and further QA improvements; th
 - **R4:** Invalid form/search inputs must produce clear feedback. Check keyboard navigation, contrast and small-screen presentation.
 - **Architecture:** React View communicates with the Controller; Model handles event data, validation and persistence. Update CRC and tests when implementing the change.
 
-These are not new M2 requirements. See [Post-feedback QA checklist](docs/M1_POST_FEEDBACK_QA.md) and [merged PR #12](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/12) for implementation and test evidence.
+These are not new M2 requirements. See [Post-feedback QA checklist](docs/history/M1_POST_FEEDBACK_QA.md) and [merged PR #12](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/12) for implementation and test evidence.

@@ -49,7 +49,7 @@ Open the URL printed by Vite, typically `http://localhost:5173/`. After changing
 6. **If a read/post fails:** do not mark the run as passed. Record the browser, error message, environment and next action without copying credentials. Also check that a guest's post gets 401 and another account cannot edit or delete the event.
 7. **Clean up:** in Browser A, open the event on Post and delete it. Only the posting account can.
 
-Record the actual date, testers, environment, event ID (not credentials), expected versus observed results and any blockers in [M2 integration verification](M2_INTEGRATION_VERIFICATION.md), under **Live shared-catalog acceptance**. Until someone completes the test, its status is **NOT VERIFIED**.
+Record the actual date, testers, environment, event ID (not credentials), expected versus observed results and any blockers in [M2 integration verification](history/M2_INTEGRATION_VERIFICATION.md), under **Live shared-catalog acceptance**. Until someone completes the test, its status is **NOT VERIFIED**.
 
 ## Repository access and live-demo requirements
 

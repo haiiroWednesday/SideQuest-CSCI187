@@ -1,6 +1,6 @@
 # SideQuest: User Requirements (final project)
 
-**Updated December 3, 2026.** This replaces the M2 MVP contract of November 4. The M2 version is kept in Git history, and the M1 requirements stay in [docs/M1_HISTORICAL_REQUIREMENTS.md](docs/M1_HISTORICAL_REQUIREMENTS.md). Anything the team agreed on but has not built is listed under **Deferred**, with the reason. Nothing agreed has been dropped without a note there.
+**Updated December 3, 2026.** This replaces the M2 MVP contract of November 4. The M2 version is kept in Git history, and the M1 requirements stay in [docs/history/M1_HISTORICAL_REQUIREMENTS.md](docs/history/M1_HISTORICAL_REQUIREMENTS.md). Anything the team agreed on but has not built is listed under **Deferred**, with the reason. Nothing agreed has been dropped without a note there.
 
 ## R1: Post a campus event
 - A student signs in with an `@scu.edu` email code before posting. SideQuest stores no password.

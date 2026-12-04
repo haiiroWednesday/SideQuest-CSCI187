@@ -2,9 +2,9 @@
 
 **27 October 2026 · Research memo, not an MVP scope change.** Sources: the group's original P0, P1 [interviews](https://docs.google.com/document/d/1NRX14JTG78lvDj_AUFRzaricBm-QR4vECJiLfvXGu1M/edit), [P1 analysis](https://docs.google.com/document/d/13OOI6XF8nOiJcPj4t3Jdfxqid2EOuCfh78p7x7cYOGE/edit), [P3 requirements](https://docs.google.com/document/d/11Yq8sW1aOphznZHP-zbul2OedCbLJtxczb-ZZDD3oR8/edit), [P4 architecture](https://drive.google.com/file/d/1xiZGXQeScuJx14yKNUcwj1XtWTfOb-l4/view), [verified extra-credit rubric](https://docs.google.com/document/d/12slKo80yu17NZw5nbrB0U1C_nj7mLq6h6uQoSbkCVQk/edit?usp=sharing), current software competitors, and peer-reviewed HCI/recommender research. Each claim should remain distinguishable as observation, external research, or team hypothesis.
 
-> **This is the fully illustrated research document.** It consolidates the original interviews, competitor review, HCI literature, product hypotheses, the extra-credit rubric, implementation guardrails, and **editable Mermaid source diagrams**. The [MVP implementation contract](MVP_TEAM_PLAYBOOK.md#shared-event-data-contract) remains authoritative for what the four agents should code **now**; future flowcharts do not authorize M2 scope changes.
+> **This is the fully illustrated research document.** It consolidates the original interviews, competitor review, HCI literature, product hypotheses, the extra-credit rubric, implementation guardrails, and **editable Mermaid source diagrams**. The [MVP implementation contract](history/MVP_TEAM_PLAYBOOK.md#shared-event-data-contract) remains authoritative for what the four agents should code **now**; future flowcharts do not authorize M2 scope changes.
 
-**P5 coursework context (28 October):** the [selected P5 ER drawing](https://drive.google.com/file/d/1gzbESV0y6hdACNoPJeH3hnO1zxFQ54Lv/view) contains USER, EVENT and AVAILABILITY_WINDOW and is explained [directly in the MVP Playbook](MVP_TEAM_PLAYBOOK.md#p5-coursework-er-diagram--current-drawio-and-mermaid). That **coursework diagram is separate from the smaller M2 implementation**; user accounts, saved availability and cost fields are not shipped merely because they appear in P5.
+**P5 coursework context (28 October):** the [selected P5 ER drawing](https://drive.google.com/file/d/1gzbESV0y6hdACNoPJeH3hnO1zxFQ54Lv/view) contains USER, EVENT and AVAILABILITY_WINDOW and is explained [directly in the MVP Playbook](history/MVP_TEAM_PLAYBOOK.md#p5-coursework-er-diagram--current-drawio-and-mermaid). That **coursework diagram is separate from the smaller M2 implementation**; user accounts, saved availability and cost fields are not shipped merely because they appear in P5.
 
 **Jump to:** [research atlas](#visual-research-atlas-and-full-design-implications) · [raw interviews](#original-interview-evidence-two-people-not-representative-statistics) · [competition](#a-more-honest-competitor-landscape) · [HCI findings](#the-outside-research-that-deepens-the-design) · [prototype](#a-product-design-worth-prototyping-hypotheses-not-shipped-features) · [future-proof architecture](#architecture-extensions-without-trashing-m2) · [extra credit](#extra-credit-evidence-based-plan-actual-rubric-maximum-5) · [usability studies](#concrete-validation-experiments) · [peer feedback, 4 Nov](#peer-feedback-after-the-live-catalog-test-4-november) · [design exploration, 5 Nov](#design-exploration-since-the-extra-credit-plan-4-to-5-november)
 
@@ -809,7 +809,7 @@ This pulls against fitting more events on screen, so first ask what testers mean
 
 Everything below is design work, drawn as screens and not yet built. It answers the hardest question the interviews raised: **Google Calendar knows a student's classes but not the rest of their life, so how does SideQuest learn the rest without asking anyone to type their week in?** It also collects every UI idea drawn so far, so the team can pick from one place.
 
-All images are in [`docs/design/exploration-2026-11/`](design/exploration-2026-11/). Cynthia also keeps a review page (a Claude artifact) with all 136 screens, where each one is marked Keep, Maybe or Toss with a note. Ask her to share it.
+All images are in [`docs/history/design/exploration-2026-11/`](history/design/exploration-2026-11/). Cynthia also keeps a review page (a Claude artifact) with all 136 screens, where each one is marked Keep, Maybe or Toss with a note. Ask her to share it.
 
 ### The calendar gap: what we decided
 
@@ -830,24 +830,24 @@ One student's week, Sunday to the weekend after, told with real phone and laptop
 
 | Act | What it shows | Image |
 | --- | --- | --- |
-| Sunday | Connect calendar with the promise, fog for blank time, drag to block club practice, type "I work Saturdays 9 to 1" for an AI draft to check | [week-1](design/exploration-2026-11/week-1-sunday-tell-it-your-week.jpg) |
-| Monday | Discover starts from today's free gap. Faded tickets explain why they don't fit, including "almost fits, leave at 6." One question clears Thursday | [week-2](design/exploration-2026-11/week-2-monday-discover-from-free-time.jpg) |
-| Tuesday | "Why it fits" with fresh facts, pencil vs pen in My Schedule, "Still on?" notification, laptop week with sources | [week-3](design/exploration-2026-11/week-3-tuesday-pencil-and-pen.jpg) |
-| Wednesday | Pick 2 or 3 options, Kai answers in his browser, answers ranked by worst-off, a maybe with a deadline | [week-4](design/exploration-2026-11/week-4-wednesday-ask-friends-no-app.jpg) |
-| Thursday | Travel mode and private limit, per-friend travel, ride ask in the group chat | [week-5](design/exploration-2026-11/week-5-thursday-getting-there.jpg) |
-| Friday | Priya can't come, pick what to protect, two swaps, friends see the change as before and after, Someday shows what each idea waits for | [week-6](design/exploration-2026-11/week-6-friday-when-the-plan-breaks.jpg) |
-| The night | "Leave by" nudge, running late in one tap, a "who's here" list with no map, the next-morning photo stamp | [week-7](design/exploration-2026-11/week-7-the-night-itself.jpg) |
-| After | Share a flyer from Photos, AI reads it and marks what it isn't sure of, the idea speaks up when it fits, plain-English search | [week-8](design/exploration-2026-11/week-8-ideas-that-wait.jpg) |
+| Sunday | Connect calendar with the promise, fog for blank time, drag to block club practice, type "I work Saturdays 9 to 1" for an AI draft to check | [week-1](history/design/exploration-2026-11/week-1-sunday-tell-it-your-week.jpg) |
+| Monday | Discover starts from today's free gap. Faded tickets explain why they don't fit, including "almost fits, leave at 6." One question clears Thursday | [week-2](history/design/exploration-2026-11/week-2-monday-discover-from-free-time.jpg) |
+| Tuesday | "Why it fits" with fresh facts, pencil vs pen in My Schedule, "Still on?" notification, laptop week with sources | [week-3](history/design/exploration-2026-11/week-3-tuesday-pencil-and-pen.jpg) |
+| Wednesday | Pick 2 or 3 options, Kai answers in his browser, answers ranked by worst-off, a maybe with a deadline | [week-4](history/design/exploration-2026-11/week-4-wednesday-ask-friends-no-app.jpg) |
+| Thursday | Travel mode and private limit, per-friend travel, ride ask in the group chat | [week-5](history/design/exploration-2026-11/week-5-thursday-getting-there.jpg) |
+| Friday | Priya can't come, pick what to protect, two swaps, friends see the change as before and after, Someday shows what each idea waits for | [week-6](history/design/exploration-2026-11/week-6-friday-when-the-plan-breaks.jpg) |
+| The night | "Leave by" nudge, running late in one tap, a "who's here" list with no map, the next-morning photo stamp | [week-7](history/design/exploration-2026-11/week-7-the-night-itself.jpg) |
+| After | Share a flyer from Photos, AI reads it and marks what it isn't sure of, the idea speaks up when it fits, plain-English search | [week-8](history/design/exploration-2026-11/week-8-ideas-that-wait.jpg) |
 
 ### Storyboard 2: zero setup (12 screens)
 
-Jordan never types his week. Three acts: [useful before any setup](design/exploration-2026-11/zero-1-useful-before-setup.jpg), [it learns from taps he makes anyway](design/exploration-2026-11/zero-2-learns-from-taps.jpg), and [ten seconds on Sunday, if he feels like it](design/exploration-2026-11/zero-3-ten-second-sunday.jpg). The tally on the last screen is the point: typed 0, taps this month 23.
+Jordan never types his week. Three acts: [useful before any setup](history/design/exploration-2026-11/zero-1-useful-before-setup.jpg), [it learns from taps he makes anyway](history/design/exploration-2026-11/zero-2-learns-from-taps.jpg), and [ten seconds on Sunday, if he feels like it](history/design/exploration-2026-11/zero-3-ten-second-sunday.jpg). The tally on the last screen is the point: typed 0, taps this month 23.
 
 ### Voice mode and accessibility
 
 **Wispr Flow was considered and set aside as a dependency.** Its developer API is "only available by exclusive access" after the Flow team approves an organization (enterprise@wisprflow.ai), with usage-based billing and no public price. Too risky for a quarter deadline. Students who already use the Wispr app can dictate into any text box anyway.
 
-**Voice mode is an optional extra.** It asks the same questions as the gold count badges, out loud ([board](design/exploration-2026-11/style-2-voice-mode.jpg)):
+**Voice mode is an optional extra.** It asks the same questions as the gold count badges, out loud ([board](history/design/exploration-2026-11/style-2-voice-mode.jpg)):
 
 - Push to talk only, and audio is never saved. Only the cards the student says yes to are kept.
 - It keeps times, never reasons. "Busy, I see my therapist" is saved as busy, the reason is crossed out on screen, and the app says "Saved as busy. I don't keep why."
@@ -860,7 +860,7 @@ Jordan never types his week. Three acts: [useful before any setup](design/explor
 
 ### Visual direction: each tab is a room
 
-Testers and Cynthia found every tab looked the same: one cream page, one list of stubs. The fix keeps the type, the red and the ticket shape everywhere, and gives each tab its own room ([board](design/exploration-2026-11/style-1-four-rooms.jpg)):
+Testers and Cynthia found every tab looked the same: one cream page, one list of stubs. The fix keeps the type, the red and the ticket shape everywhere, and gives each tab its own room ([board](history/design/exploration-2026-11/style-1-four-rooms.jpg)):
 
 | Tab | Room | Hero object | Signature motion |
 | --- | --- | --- | --- |
@@ -875,7 +875,7 @@ Event pictures are original drawings (clay, games, sketch, improv, books, market
 
 Every option has a phone and a laptop version. The team should pick one or two per tab.
 
-**Round 2** ([Discover](design/exploration-2026-11/round2-1-discover.jpg) · [My Schedule](design/exploration-2026-11/round2-2-my-schedule.jpg) · [Post](design/exploration-2026-11/round2-3-post.jpg) · [Someday](design/exploration-2026-11/round2-4-someday.jpg) · [Voice](design/exploration-2026-11/round2-5-voice.jpg) · [Tab bar](design/exploration-2026-11/round2-6-tab-bar.jpg))
+**Round 2** ([Discover](history/design/exploration-2026-11/round2-1-discover.jpg) · [My Schedule](history/design/exploration-2026-11/round2-2-my-schedule.jpg) · [Post](history/design/exploration-2026-11/round2-3-post.jpg) · [Someday](history/design/exploration-2026-11/round2-4-someday.jpg) · [Voice](history/design/exploration-2026-11/round2-5-voice.jpg) · [Tab bar](history/design/exploration-2026-11/round2-6-tab-bar.jpg))
 
 | Tab | Options |
 | --- | --- |
@@ -886,7 +886,7 @@ Every option has a phone and a laptop version. The team should pick one or two p
 | Voice | V1 plum and calm, V2 on air, V3 chat transcript, V4 lock screen, V5 small bar over Discover, V6 big captions, V7 index cards, V8 breathing orb |
 | Tab bar | T1 ticket stub, T2 big Post stamp, T3 pen underline, T4 room swatches, T5 top switch, T6 stamps, T7 icons only, T8 floating Post |
 
-**Round 3: lessons from Fanout** ([Discover](design/exploration-2026-11/round3-1-discover.jpg) · [My Schedule](design/exploration-2026-11/round3-2-my-schedule.jpg) · [Post](design/exploration-2026-11/round3-3-post.jpg) · [Someday](design/exploration-2026-11/round3-4-someday.jpg))
+**Round 3: lessons from Fanout** ([Discover](history/design/exploration-2026-11/round3-1-discover.jpg) · [My Schedule](history/design/exploration-2026-11/round3-2-my-schedule.jpg) · [Post](history/design/exploration-2026-11/round3-3-post.jpg) · [Someday](history/design/exploration-2026-11/round3-4-someday.jpg))
 
 [Fanout](https://fanout.sh/) is a learning site for engineers whose launch was praised mostly for its interface. What transfers to SideQuest: explain with one small worked example and real numbers, labs where you move one control and watch the result, dense indexes with counts, maps of how things connect, roadmaps with progress, one pick a day, and privacy you can see (tools that run on the device and export an image).
 
@@ -903,22 +903,22 @@ These came before the storyboards and several are already linked from the [extra
 
 | Board | Idea | Image |
 | --- | --- | --- |
-| Ideas | The hour that shrank: time-use data on how little time students spend hanging out | [older-ideas-0](design/exploration-2026-11/older-ideas-0-the-hour-that-shrank.jpg) |
-| Ideas | What fits in the gap: free time as a pocket that events, travel included, must slip into | [older-ideas-1](design/exploration-2026-11/older-ideas-1-what-fits-in-the-gap.jpg) |
-| Ideas | Fog over Thursday: four friends' week, ask the one question that clears the most fog | [older-ideas-2](design/exploration-2026-11/older-ideas-2-fog-over-thursday.jpg) |
-| Ideas | Down, if…: a maybe carries what would make it a yes, and only that person hears again | [older-ideas-3](design/exploration-2026-11/older-ideas-3-down-if.jpg) |
-| Ideas | Save the part that mattered: plan repair by protecting up to two things | [older-ideas-4](design/exploration-2026-11/older-ideas-4-save-the-part.jpg) |
-| Ideas | Ideas that ripen: a jar fills as its conditions come true, a ? never counts as yes | [older-ideas-5](design/exploration-2026-11/older-ideas-5-ideas-that-ripen.jpg) |
-| Ideas | Nobody left on the curb: rank options by the worst-off friend | [older-ideas-6](design/exploration-2026-11/older-ideas-6-nobody-left-out.jpg) |
-| Ideas | A passport for ordinary Tuesdays: a stamp journal, and who you made time for | [older-ideas-7](design/exploration-2026-11/older-ideas-7-passport.jpg) |
-| Ideas | Which to build first: distance from competitors vs effort | [older-ideas-8](design/exploration-2026-11/older-ideas-8-which-to-build-first.jpg) |
-| Friends | What survives from the September mockups, with verdicts | [older-friends-0](design/exploration-2026-11/older-friends-0-what-survives.jpg) |
-| Friends | Friends on the ticket: your people as stickers, everyone else as a tally | [older-friends-1](design/exploration-2026-11/older-friends-1-friends-on-the-ticket.jpg) |
-| Friends | Your circles decide who sees a plan | [older-friends-2](design/exploration-2026-11/older-friends-2-circles.jpg) |
-| Friends | Pop-up groups that close after the plan | [older-friends-3](design/exploration-2026-11/older-friends-3-pop-up-groups.jpg) |
-| Friends | I'll go if you go: a sealed match, nobody knows unless both tap | [older-friends-4](design/exploration-2026-11/older-friends-4-ill-go-if-you-go.jpg) |
-| Friends | Almost fits: let the seam out and watch events drop in | [older-friends-5](design/exploration-2026-11/older-friends-5-almost-fits.jpg) |
-| Friends | A fork in the road: which ideas need accounts and which don't | [older-friends-6](design/exploration-2026-11/older-friends-6-fork-in-the-road.jpg) |
+| Ideas | The hour that shrank: time-use data on how little time students spend hanging out | [older-ideas-0](history/design/exploration-2026-11/older-ideas-0-the-hour-that-shrank.jpg) |
+| Ideas | What fits in the gap: free time as a pocket that events, travel included, must slip into | [older-ideas-1](history/design/exploration-2026-11/older-ideas-1-what-fits-in-the-gap.jpg) |
+| Ideas | Fog over Thursday: four friends' week, ask the one question that clears the most fog | [older-ideas-2](history/design/exploration-2026-11/older-ideas-2-fog-over-thursday.jpg) |
+| Ideas | Down, if…: a maybe carries what would make it a yes, and only that person hears again | [older-ideas-3](history/design/exploration-2026-11/older-ideas-3-down-if.jpg) |
+| Ideas | Save the part that mattered: plan repair by protecting up to two things | [older-ideas-4](history/design/exploration-2026-11/older-ideas-4-save-the-part.jpg) |
+| Ideas | Ideas that ripen: a jar fills as its conditions come true, a ? never counts as yes | [older-ideas-5](history/design/exploration-2026-11/older-ideas-5-ideas-that-ripen.jpg) |
+| Ideas | Nobody left on the curb: rank options by the worst-off friend | [older-ideas-6](history/design/exploration-2026-11/older-ideas-6-nobody-left-out.jpg) |
+| Ideas | A passport for ordinary Tuesdays: a stamp journal, and who you made time for | [older-ideas-7](history/design/exploration-2026-11/older-ideas-7-passport.jpg) |
+| Ideas | Which to build first: distance from competitors vs effort | [older-ideas-8](history/design/exploration-2026-11/older-ideas-8-which-to-build-first.jpg) |
+| Friends | What survives from the September mockups, with verdicts | [older-friends-0](history/design/exploration-2026-11/older-friends-0-what-survives.jpg) |
+| Friends | Friends on the ticket: your people as stickers, everyone else as a tally | [older-friends-1](history/design/exploration-2026-11/older-friends-1-friends-on-the-ticket.jpg) |
+| Friends | Your circles decide who sees a plan | [older-friends-2](history/design/exploration-2026-11/older-friends-2-circles.jpg) |
+| Friends | Pop-up groups that close after the plan | [older-friends-3](history/design/exploration-2026-11/older-friends-3-pop-up-groups.jpg) |
+| Friends | I'll go if you go: a sealed match, nobody knows unless both tap | [older-friends-4](history/design/exploration-2026-11/older-friends-4-ill-go-if-you-go.jpg) |
+| Friends | Almost fits: let the seam out and watch events drop in | [older-friends-5](history/design/exploration-2026-11/older-friends-5-almost-fits.jpg) |
+| Friends | A fork in the road: which ideas need accounts and which don't | [older-friends-6](history/design/exploration-2026-11/older-friends-6-fork-in-the-road.jpg) |
 
 ### What this asks of the team
 
