@@ -50,6 +50,9 @@ test('Google consent preserves the signed-in tab and refreshes its busy times', 
   await page.getByRole('link', { name: 'Connect Google Calendar' }).click()
   const callback = await consent
   await expect(callback.getByRole('heading', { name: 'Return to SideQuest' })).toBeVisible()
+  // The return page names no button the panel no longer has (Dec 4 live take).
+  await expect(callback.getByText('Close this tab and go back to your SideQuest tab.', { exact: false })).toBeVisible()
+  await expect(callback.getByText('Check Google connection')).toHaveCount(0)
   expect(await callback.evaluate(() => window.opener === null)).toBe(true)
   await callback.close()
   // Back in the SideQuest tab: it checks with the server by itself and brings the week in once.

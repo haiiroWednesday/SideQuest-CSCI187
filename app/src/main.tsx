@@ -20,12 +20,18 @@ const QUIET = import.meta.env.SIDEQUEST_PUBLIC_QUIET === 'true'
 // another app instance or treat the callback hash as authenticated evidence.
 // A guest read (#google/read…) comes back to the tab it started from, so the app boots and brings the week in.
 if (!link && !window.location.hash.startsWith('#google/read') && googleReturnMessage(window.location.hash) !== null) {
+  // Opened from a plain link, so the browser will not let this page close itself. The original tab
+  // checks the server when it gets focus again, so all this page needs to say is where to go.
+  const said = googleReturnMessage(window.location.hash)
+  const sentBack = window.location.hash === '#google/connected'
   createRoot(root).render(
-    <main className="sq-google" aria-labelledby="sq-google-return-title">
+    <main className="sq-google sq-google-return" aria-labelledby="sq-google-return-title">
       <h1 id="sq-google-return-title">Return to SideQuest</h1>
-      <p>Google authorization has returned. Go back to your original SideQuest tab and choose Check Google connection.</p>
-      <p>You can close this tab. If you closed the original tab, sign in to SideQuest again.</p>
-      <a href="/#schedule">Open SideQuest</a>
+      <p>{sentBack ? 'Google sent you back.' : said}</p>
+      <p>{sentBack
+        ? 'Close this tab and go back to your SideQuest tab. Your busy times come in there by themselves.'
+        : 'Close this tab and go back to your SideQuest tab to try again.'}</p>
+      <p className="sq-google-return-lost">Closed that tab already? <a href="/#schedule">Open SideQuest</a> and sign in again.</p>
     </main>,
   )
 } else {
