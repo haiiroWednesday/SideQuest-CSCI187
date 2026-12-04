@@ -1,18 +1,28 @@
 # SideQuest: Usability Testing
 
-**Sessions:** two SCU students outside the team, December 1, 2026, both on a laptop.
+**Sessions:** four SCU students outside the team, each tested on their own, so no one saw another's session.
 **Method:** moderated think-aloud sessions, 10 to 15 minutes each, using the team's shared protocol (realistic goals, no click-by-click directions, neutral prompts only).
 
 | ID | Participant | Interviewers | Device |
 | --- | --- | --- | --- |
 | P01 | Sara Kinney | Devonny (moderator), *second interviewer: to add* | MacBook |
 | P02 | Ian T. | Sembiyan Arunkumar (moderator), *second interviewer: to add* | Laptop |
+| P03 | Cathryn ("Cat") | Cynthia Jiao (moderator), *second interviewer: to add* | *to add* |
+| P04 | Mark | Cynthia Jiao (moderator), *second interviewer: to add* | *to add* |
 
 The rubric asks for the names and signatures of both interviewers and of the participant for every session. That table is at the end and acts as the consent form.
 
 ## Summary
 
-Two students used SideQuest to find a campus event, save it and find where it takes place. Both did all three on their own. Saving was the clearest step: Sara and Ian each pressed **Plan it** with no hesitation and found the event again in My Schedule, and Ian said the way of adding events "makes sense." Finding the place was where both slowed down. Sara looked for a map link from her saved plan, found none, and went back to Discover to reach the map through another listing. Ian went straight to the map and opened Mission Church because he assumed the event was there, missing the marker on the event itself. The map also confused both of them over names. Sara searched "SCDI" and needed the moderator to tell her it was the Sobrato building. Ian noticed "Mission" and "Mission Church" used for the same place. Discover was the other shared problem. Ian found the page long with every day listed and did not notice the category filters at the top or that the card colours matched them. Sara, by contrast, used the filters and liked the colours, so the colour key works once someone finds it. Ian also questioned three labels: "See what fits" sounded vague as the way back to the main page, the Ask SideQuest box looked like a form he could tab through, and calling 12 am to 7 am "night" felt wrong. When he marked busy time he used the typed rows rather than dragging, wondered whether it would save, and expected a clash warning at the moment he chose an event, not only later in My Schedule. The lesson for us: the core loop of finding, planning and revisiting is easy, but SideQuest has to connect a saved plan to its place, name each building one way, and make Discover shorter and its filters easier to notice. Two students is a small sample. These findings show where to look, not how every student will behave.
+Four students used SideQuest to find a campus event, save it and find where it takes place. All four found and saved an event on their own, and planning was the clearest step: Sara and Ian pressed **Plan it** without hesitating, Ian said the way of adding events "makes sense," and Sara called SideQuest "really good as an everyday planner." Cathryn and Mark both said it took a little while to learn where everything is, and that once they knew, it was fun and easy to use. They found it intuitive.
+
+The four students searched in very different ways, and that is the main thing we learned about Discover. Cathryn scanned the cards by eye and used neither the filters nor Ask SideQuest. She doesn't like reading much and skipped the yellow Ask strip entirely, then suggested it would be more inviting as a character speaking from a chat bubble. Mark did the opposite and searched only through Ask SideQuest. Ian never noticed the category filters or that the card colours matched them, and found the page long with every day listed, while Sara used the filters and liked the colours. So Discover has to work for someone who never reads a label, someone who only types, and someone who browses by category.
+
+Busy time caused the same trouble for every student who tried it. After dragging a busy block, Cathryn and Mark each asked, "wait, how do I delete this," and both took a while to scroll down and find where to type times. Ian used the typed rows rather than dragging, doubted his times would save, and expected a clash warning when he chose an event, not only later in My Schedule.
+
+Finding the place was the other weak spot. Sara looked for a map link from her saved plan, found none, and went back to Discover to reach the map through another listing. Ian opened Mission Church because he assumed the event was there and missed the event's own marker. Building names confused both: Sara needed help with "SCDI," and Ian saw "Mission" and "Mission Church" used for one place. Ian also questioned three labels: "See what fits" as the way back to the main page, an Ask box that looked like a form to tab through, and "night" for 12 am to 7 am.
+
+The core loop of finding, planning and revisiting works. What needs work: a visible way to remove a dragged busy block, typed times that don't need scrolling, a direct path from a plan to its place, one name per building, and a Discover that suits all three ways of searching. Four students is a small sample, so these findings show where to look, not how every student will behave.
 
 ## Task prompts
 
@@ -37,13 +47,15 @@ The first question assumes something felt easy. For later sessions, "Walk me thr
 
 I = on their own · P = partial or assisted · N = not done · NT = not tried
 
-| Task | P01 Sara | P02 Ian |
-| --- | --- | --- |
-| 1. Find an event | I | I |
-| 2. Save a plan | I | I |
-| 3. Find the venue | I, with backtracking | I, opened the wrong building first |
-| SCDI map search (P01 only) | P | NT |
-| Add busy time (P02 only) | NT | I |
+| Task | P01 Sara | P02 Ian | P03 Cathryn | P04 Mark |
+| --- | --- | --- | --- | --- |
+| 1. Find an event | I | I | I | I |
+| 2. Save a plan | I | I | I | I |
+| 3. Find the venue | I, with backtracking | I, opened the wrong building first | *to add* | *to add* |
+| SCDI map search | P | NT | NT | NT |
+| Add busy time | NT | I | I, then asked how to delete | I, then asked how to delete |
+
+*Cynthia: confirm the P03 and P04 outcomes and fill in task 3.*
 
 ## Individual notes: P01, Sara Kinney
 
@@ -75,6 +87,27 @@ Overall: not too hard to add events. Discover feels long with every day on it. D
 
 **Note on the source sheet:** P02's "Most important observations" box repeats P01's content (it says "she," and its quote is Sara's). It is left out here. Sembiyan should fill it in from his own notes or clear it.
 
+## Individual notes: P03, Cathryn
+
+Moderator: Cynthia Jiao. Tested on her own, apart from P04.
+
+- Found events by scanning the cards by eye. Used neither the category filters nor Ask SideQuest.
+- Doesn't like reading much and didn't look at the yellow Ask SideQuest strip. Afterwards she suggested making it more fun by turning it into a character that speaks from a chat bubble.
+- After dragging a busy time, asked: "wait, how do I delete this."
+- Took a while to scroll down and find where to type busy times by hand.
+- Said it takes a little while to learn where everything is, but once she knew, it was fun and easy to use. Found it intuitive.
+
+## Individual notes: P04, Mark
+
+Moderator: Cynthia Jiao. Tested on his own, apart from P03.
+
+- Searched only with Ask SideQuest, never the cards or filters.
+- After dragging a busy time, asked: "wait, how do I delete this."
+- Took a while to scroll down and find where to type busy times by hand.
+- Said it takes a little while to learn where everything is, but once he knew, it was fun and easy to use. Found it intuitive.
+
+*Cynthia recalls a comment about drop-in events: a student can come for the free food and leave, without staying the whole time. Confirm who said it and add it under P03 or P04. Until then it is not counted as a finding.*
+
 ## Processed findings
 
 | Finding | Evidence | Response |
@@ -82,7 +115,8 @@ Overall: not too hard to add events. Discover feels long with every day on it. D
 | **1. Finding, planning and revisiting is easy.** | Both students completed tasks 1 and 2 on their own. Ian: adding events "makes sense." Sara: "really good as an everyday planner." | Keep the Plan it flow as it is. |
 | **2. A saved plan needs a direct path to its place.** | Sara went back to Discover to reach the map. Ian opened the wrong building and missed the event's marker. | My Schedule now links each plan to its building on the map, and Walk there draws a route (Dec 2, #178). Not yet retested. |
 | **3. Buildings need one name, searchable by any common name.** | Sara needed help with "SCDI." Ian saw "Mission" and "Mission Church" for one place. | Post's building picker and map links accept "SCDI." Use one name for the Mission everywhere. |
-| **4. Discover is long, and its filters are easy to miss.** | Ian: the page "feels a bit long," and he didn't notice the filters or that colours matched categories. Sara did use them. | Make the filters more prominent and show fewer days at first. |
+| **4. Students search in three different ways, and Discover has to suit all of them.** | Cathryn scanned by eye and skipped the filters and Ask SideQuest. Mark used only Ask SideQuest. Ian missed the filters and found the page long. Sara used the filters and liked the colours. | Make the filters more prominent, show fewer days at first, and make Ask SideQuest harder to miss for someone who doesn't read (Cathryn suggested a character in a chat bubble). |
+| **4b. A dragged busy block needs a visible way to remove it, and typed times sit too far down.** | Cathryn and Mark both asked "wait, how do I delete this" after dragging, and both took a while to scroll to the typed times. | Show a remove control on the block itself. Bring typed times up without pushing the week down, since the week should stay the first thing students see. |
 | **5. Some labels mislead.** | Ian: "See what fits" is vague, the Ask SideQuest box looks like a form, and "night" for 12 to 7 am feels wrong. | Rename these and check them in the next session. |
 | **6. Busy time and clashes need clearer feedback.** | Ian doubted his busy times would save and expected a clash warning when choosing an event. Sara liked being able to keep a clashing plan. | Confirm when busy time saves. Warn at Plan it when a plan clashes, and still let the student keep it. |
 | **7. Map pop-ups and tickets are too large.** | Sara. | Not changed yet. |
@@ -108,7 +142,7 @@ These are code changes only. No participant has retried these tasks, so they are
 | 2. No direct path from a saved plan to its place | Each plan in My Schedule links to its building on the SideQuest map ("Find it on the SideQuest map"), and Walk there draws a route. | `app/src/view/ScheduleTrailView.tsx`, `app/src/view/EventDetailContent.tsx` (#178) |
 | 3. SCDI | The campus place list treats "SCDI" as the Sobrato Campus for Discovery and Innovation, so Post's building picker and map links find it by either name. | `app/src/model/campusWalkTable.ts` |
 | Team: wrong landing pages | Sign-in lands on Discover. "Connect Google" opens the Google panel. | #181 |
-| 4 to 7 | Not changed yet. | |
+| 4 to 7 and 4b | Not changed yet. | |
 
 **Next:** run tasks 3 and 4 with a new student to check whether the map link and the building names help.
 
@@ -120,3 +154,5 @@ Each participant agreed to take part and to have their notes used for this class
 | --- | --- | --- | --- | --- |
 | P01 | Sara Kinney: | Devonny: | | Dec 1, 2026 |
 | P02 | Ian T.: | Sembiyan Arunkumar: | | Dec 1, 2026 |
+| P03 | Cathryn: | Cynthia Jiao: | | *date* |
+| P04 | Mark: | Cynthia Jiao: | | *date* |
