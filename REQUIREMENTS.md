@@ -58,7 +58,7 @@ Built and tested, off on the live site. Sign-in itself is live and covered by R1
 - A student can ask for events in plain words (Ask SideQuest on Discover) and get real listed events.
 - A student can describe busy time in plain words and get blocks to check before anything is saved.
 - AI suggestions only point to real catalog events, and the normal fit rules still decide what fits.
-- When the AI service is off or fails, the same tasks still work without it.
+- When the AI service is off or fails, Ask SideQuest hides and students still find events with the day picker, the categories and their free time.
 
 ## R9: Dependable, secure and usable
 - The app works with a keyboard and a screen reader, stays readable on phones, and can be installed as a home-screen app.
