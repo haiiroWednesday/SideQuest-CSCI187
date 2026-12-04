@@ -32,7 +32,17 @@ The core loop of finding, planning and revisiting works. What needs work: a visi
 4. **Extra, P01:** "You're planning to attend an event at SCDI on campus, but you've never been there before. Use SideQuest to figure out where it is and how you would get there."
 5. **Extra, P02:** "Try to add times you aren't free to the calendar today."
 
-Optional tasks not attempted by either participant: find a full-time fit in a set break, and prepare an event listing.
+Optional tasks not attempted by P01 or P02: find a full-time fit in a set break, and prepare an event listing.
+
+### Tasks for P03 and P04
+
+Cynthia gave Cathryn and Mark the same scenarios, each with exact free times, and no hints about which feature to use. The wording below is reconstructed from her notes, not a verbatim script.
+
+6. **Food between classes:** "You have class from 10 to 12 and a lab from 2 to 4, and you'll be hungry in between. Find an event you can go to and eat."
+7. **Something with sports:** "A friend said they want to go to something with sports. Find one that fits when you're free." (Each participant was given the exact times they were free.)
+8. **Clash:** "You have these two events in your calendar now, and they clash. Use SideQuest to decide which one to go to." (Both events were ones the participant had found and added earlier.)
+
+No follow-up question suggested an answer.
 
 ### Post-test questions
 
@@ -54,8 +64,11 @@ I = on their own · P = partial or assisted · N = not done · NT = not tried
 | 3. Find the venue | I, with backtracking | I, opened the wrong building first | *to add* | *to add* |
 | SCDI map search | P | NT | NT | NT |
 | Add busy time | NT | I | I, then asked how to delete | I, then asked how to delete |
+| 6. Food between classes | NT | NT | *to add* | *to add* |
+| 7. Something with sports | NT | NT | *to add* | *to add* |
+| 8. Decide a clash | NT | NT | *to add* | *to add* |
 
-*Cynthia: confirm the P03 and P04 outcomes and fill in task 3.*
+*Cynthia: confirm the P03 and P04 outcomes and fill in tasks 3, 6, 7 and 8.*
 
 ## Individual notes: P01, Sara Kinney
 
