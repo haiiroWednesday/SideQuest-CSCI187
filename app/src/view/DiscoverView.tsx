@@ -26,7 +26,7 @@ import { EventDetailContent, type SelectedDetailState } from './EventDetailConte
 import { FreeWindowForm } from './FreeWindowForm'
 import { Bookmark, NowMark } from './Marks'
 import { shownHost } from './shownHost'
-import { shortDay, useQuiet } from './quietContext'
+import { useQuiet } from './quietContext'
 import { AccountButton } from './AccountPanel'
 import type { MarkMode, MarkModel, MarkRun, When } from '../controller/freeMarks'
 import { useClashCount } from './clashCount'

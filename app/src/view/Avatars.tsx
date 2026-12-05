@@ -22,7 +22,7 @@ const BIRDS = {
 type BirdId = keyof typeof BIRDS
 const isBird = (id: FigureId): id is BirdId => id in BIRDS
 
-const INK = '#302421', CREAM = '#fffaf2', MAROON = '#7a1a2b', GOLD = '#e3a72f', ROSE = '#c7768a', SAGE = '#8ea58b', DUSK = '#7d8cb6', CLAY = '#c4643f'
+const INK = '#302421', CREAM = '#fffaf2', MAROON = '#7a1a2b', GOLD = '#e3a72f', ROSE = '#c7768a', CLAY = '#c4643f'
 
 /** A closed, smooth outline from a radius that changes with the angle: suns, scallops, bursts, blobs. */
 function polar(r: (t: number) => number, cx = 32, cy = 33, n = 120): string {

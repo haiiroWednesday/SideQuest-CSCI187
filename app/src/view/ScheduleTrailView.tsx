@@ -4,7 +4,7 @@ import type React from 'react'
 // and reports which plan the student wants to remove.
 import { RoseBird } from './RoseBird'
 import { presentSchedule, type PlanStubModel, type ScheduleInput, type ScheduleScreen } from '../controller/presentScreens'
-import { shortDay, useQuiet } from './quietContext'
+import { useQuiet } from './quietContext'
 import { NowMark } from './Marks'
 import { QuietTop } from './EventDetailContent'
 import { EventPicture } from './EventPicture'

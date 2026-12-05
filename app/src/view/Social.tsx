@@ -210,7 +210,6 @@ export function FindATime({ groupId, groupName, band = null, onBand, timetable }
   const chosen = day && days.some(d => d.date === day) ? day : (days.find(d => d.count > 0)?.date ?? days[0].date)
   const today = todayOf(api.now())
   const dayWindows = c.windows.filter(w => w.date === chosen)
-  const START = 8 * 60, END = 23 * 60, pct = (t: string) => ((toMin(t) - START) / (END - START)) * 100
   return (
     <section className="sq-ft" aria-labelledby={`sq-ft-h-${groupId}`}>
       <h3 id={`sq-ft-h-${groupId}`}>When is everyone free?</h3>
