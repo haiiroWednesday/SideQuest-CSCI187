@@ -44,11 +44,13 @@ export async function requestAiDiscovery(
 
 // Match the app's existing campus-friendly date/time presentation convention.
 export function aiSuggestionDetails(item: AiEventSuggestion): string {
-  return `${formatEventDay(item.date)} · ${formatEventTime(item.start)}–${formatEventTime(item.end)} · ${item.location}`
+  // No end in the listing: say so, and never show the assumed end as a real time.
+  const when = item.endAssumed ? `${formatEventTime(item.start)}, end not given` : `${formatEventTime(item.start)}–${formatEventTime(item.end)}`
+  return `${formatEventDay(item.date)} · ${when} · ${item.location}`
 }
 
 /** An event the plain word search can look through and then show like an AI suggestion. */
-export type WordSearchable = SearchableEvent & Pick<AiEventSuggestion, 'date' | 'start' | 'end'>
+export type WordSearchable = SearchableEvent & Pick<AiEventSuggestion, 'date' | 'start' | 'end' | 'endAssumed'>
 export const MIN_WORD_QUERY = 2
 
 /** The listed events that contain the query's words (model/keywordSearch), best first. Used when the AI
@@ -56,7 +58,7 @@ export const MIN_WORD_QUERY = 2
 export function searchByWords(events: readonly WordSearchable[], query: string): AiEventSuggestion[] {
   const byId = new Map(events.map(event => [event.id, event]))
   return keywordMatches(events, query).map(id => {
-    const { title, date, start, end, location } = byId.get(id)!
-    return { id, title, date, start, end, location }
+    const { title, date, start, end, location, endAssumed } = byId.get(id)!
+    return { id, title, date, start, end, location, ...(endAssumed ? { endAssumed } : {}) }
   })
 }

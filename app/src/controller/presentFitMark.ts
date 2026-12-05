@@ -14,6 +14,8 @@ import { presentFitWhy, type EdgedWindow } from './presentFitWhy'
 export type FitPart = { left: number; width: number }
 export type FitMarkModel = {
   kind: 'fits' | 'over' | 'outside'
+  /** The listing gives no end, so the end used here is assumed (two hours). The words say "likely" or "may". */
+  estimated?: true
   /** Present only for a drop-in event. Its words say what the student gets, and the part of the
    *  event outside the free time is drawn quietly, because leaving early is the point. */
   dropIn?: true
@@ -83,6 +85,7 @@ export function presentFitMark(event: FitTimeRecord, windows: readonly FitWindow
     outside: [...(early ? [part(eventStart, freeStart)] : []), ...(over ? [part(freeEnd, eventEnd)] : [])],
   }
   const free = clockSpan(freeStart, freeEnd)
+  if (event.endAssumed) return estimatedMark(span, free, drawing)
   if (span.dropIn) {
     // What the student gets: the minutes the event and the free time share, never more than the event.
     const shared = sharedOf(span)
@@ -99,6 +102,22 @@ export function presentFitMark(event: FitTimeRecord, windows: readonly FitWindow
   // "Runs 35 min over" needs "your free time" after it. The other two sentences already name it.
   const how = sentence(missText(early, over)) + (over && !early ? ' your free time' : '')
   return { kind: 'over', label, say: `${how}, ${free}.`, ...drawing }
+}
+
+const ASSUMED = 'No end time is listed, so this assumes about 2 hours.'
+/**
+ * The mark when the listing gives no end (Dec 4 audit). The start is known, so starting early is certain. Whether it
+ * ends in time is not, so a fit is "likely" and running over is "may", and the sentence says the length is assumed.
+ */
+function estimatedMark(span: NonNullable<ReturnType<typeof fitSpan>>, free: string, drawing: Omit<FitMarkModel, 'kind' | 'label' | 'say'>): FitMarkModel {
+  const { early, over } = span
+  const base = { estimated: true as const, ...(span.dropIn ? { dropIn: true as const } : {}), ...drawing }
+  if (span.kind === 'fits') return span.dropIn
+    ? { kind: 'fits', label: `Drop in about ${spanText(sharedOf(span))}`, say: `Drop in for about ${spanText(sharedOf(span))} of your free time, ${free}. ${ASSUMED}`, ...base }
+    : { kind: 'fits', label: 'Likely fits', say: `Likely fits your free time, ${free}. ${ASSUMED}`, ...base }
+  if (span.dropIn) return { kind: 'over', label: `About ${spanText(sharedOf(span))}`, say: `You are free for about ${spanText(sharedOf(span))} of it, ${free}. Dropping in takes at least ${spanText(MIN_DROP_IN_MINUTES)}. ${ASSUMED}`, ...base }
+  if (early) return { kind: 'over', label: `${spanText(early)} early`, say: `${sentence(missText(early, 0))}, ${free}. ${ASSUMED}`, ...base }
+  return { kind: 'over', label: 'May run over', say: `May run ${spanText(over)} over your free time, ${free}. ${ASSUMED}`, ...base }
 }
 
 /** The stretches of one known day, or null when the day is unknown or not in the list. */
@@ -123,7 +142,7 @@ export function withFitMarks(screen: DiscoverScreen, days: readonly FitDay[] | u
         const windows = knownDay(days, stub.date)
         if (!windows) return stub
         // A ticket may arrive with its mark already (the free-time filter makes one). It still gets its reasons here.
-        const fitMark = stub.fitMark ?? presentFitMark({ date: stub.date, ...stub.clock, ...(stub.dropIn ? { attend: 'dropin' as const } : {}) }, windows, 'say')
+        const fitMark = stub.fitMark ?? presentFitMark({ date: stub.date, ...stub.clock, ...(stub.dropIn ? { attend: 'dropin' as const } : {}), ...(stub.endAssumed ? { endAssumed: true as const } : {}) }, windows, 'say')
         return fitMark ? { ...stub, fitMark, fitWhy: stub.fitWhy ?? presentFitWhy(fitMark, windows) } : stub
       }),
     })),
