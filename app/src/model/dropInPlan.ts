@@ -19,32 +19,50 @@ const clashes = (x: Visit, y: Visit) => x.from < y.to && y.from < x.to
  * Each drop-in then gets all the clear time around its visit, so the advice reads "drop in 10–11", not "10–10:20".
  */
 export function arrangeVisits(plans: readonly PlanSpan[]): Visit[] | null {
-  const fixed = plans.map((p, i) => ({ p, i })).filter(x => !x.p.dropin)
-  for (let k = 0; k < fixed.length; k++) for (let j = k + 1; j < fixed.length; j++) {
-    if (clashes({ from: fixed[k].p.a, to: fixed[k].p.b }, { from: fixed[j].p.a, to: fixed[j].p.b })) return null
-  }
+  if (plans.some(p => !Number.isInteger(p.a) || !Number.isInteger(p.b) || p.a < 0 || p.b > 1440 || p.a >= p.b)) return null
+  const fixed = plans.filter(p => !p.dropin).map(p => ({ from: p.a, to: p.b })).sort((a, b) => a.from - b.from)
+  if (fixed.some((visit, i) => i > 0 && clashes(fixed[i - 1], visit))) return null
   const visits: (Visit | null)[] = plans.map(p => p.dropin ? null : { from: p.a, to: p.b })
-  // Earliest end first: the drop-in with the least room left chooses first.
-  const order = plans.map((p, i) => ({ p, i })).filter(x => x.p.dropin && x.p.b - x.p.a >= MIN_DROP_IN_MINUTES)
-  if (order.length !== plans.filter(p => p.dropin).length) return null
+  const order = plans.map((p, i) => ({ p, i })).filter(x => x.p.dropin)
+  if (order.some(({ p }) => p.b - p.a < MIN_DROP_IN_MINUTES)) return null
   order.sort((x, y) => x.p.b - y.p.b || x.p.a - y.p.a)
 
-  const place = (k: number): boolean => {
-    if (k === order.length) return true
-    const { p, i } = order[k]
-    const taken = visits.filter((v): v is Visit => v !== null)
-    // A visit starts when the drop-in opens or right after something else ends: any other start only wastes time.
-    const starts = [...new Set([p.a, ...taken.map(v => v.to)])].filter(s => s >= p.a && s + MIN_DROP_IN_MINUTES <= p.b).sort((x, y) => x - y)
-    for (const from of starts) {
-      const visit = { from, to: from + MIN_DROP_IN_MINUTES }
-      if (taken.some(v => clashes(v, visit))) continue
-      visits[i] = visit
-      if (place(k + 1)) return true
+  // For a chosen chronological order, the earliest feasible start cannot hurt later visits.
+  function earliestStart(p: PlanSpan, after: number): number {
+    let from = Math.max(p.a, after)
+    for (const block of fixed) {
+      if (from + MIN_DROP_IN_MINUTES <= block.from) break
+      if (from < block.to) from = block.to
+    }
+    return from
+  }
+
+  // A failed state stays impossible if the same remaining visits start even later.
+  const failedAt = new Map<string, number>()
+  function place(remaining: typeof order, after: number): boolean {
+    if (!remaining.length) return true
+    const key = remaining.map(({ i }) => i).join(',')
+    const failed = failedAt.get(key)
+    if (failed !== undefined && failed <= after) return false
+    const candidates = remaining.map(({ p, i }) => ({ p, i, from: earliestStart(p, after) }))
+    if (candidates.some(({ p, from }) => from + MIN_DROP_IN_MINUTES > p.b)) {
+      failedAt.set(key, after)
+      return false
+    }
+    // Equal-length visits sharing an earliest start can be exchanged in deadline order.
+    const triedStarts = new Set<number>()
+    for (const { i, from } of candidates) {
+      if (triedStarts.has(from)) continue
+      triedStarts.add(from)
+      const to = from + MIN_DROP_IN_MINUTES
+      visits[i] = { from, to }
+      if (place(remaining.filter(item => item.i !== i), to)) return true
       visits[i] = null
     }
+    failedAt.set(key, after)
     return false
   }
-  if (!place(0)) return null
+  if (!place(order, 0)) return null
 
   // Widen each drop-in into the clear time around it, earliest first, so two drop-ins never grow into each other.
   const placed = visits as Visit[]
