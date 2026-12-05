@@ -86,3 +86,7 @@ The separate-tab consent flow preserves SideQuest's existing memory-only access 
 Signed-in students with account storage enabled can open My Schedule → Edit busy times → Bring in a week of busy time → Google Calendar. This temporary placement requests FreeBusy access only. Import reads the seven displayed campus dates and reloads the committed account windows. Repeat the import and verify unchanged intervals keep their IDs, then open My Schedule and check the exact minutes. Verify that an event touching a busy boundary fits and one crossing it does not. Disconnect in My Schedule and verify the imported windows disappear on both pages while manual busy times remain.
 
 Live acceptance is pending an approved staging deployment with the refresh function, a configured OAuth callback, and an authorized Google test account. Record the build revision and pass/fail results without account details or tokens.
+
+## Grading access and OAuth 403
+
+SideQuest registration and Google OAuth permissions are separate. If Google's consent screen returns `403 access_denied` while another student connects, check the exact selected Google account and the test-user list in Google Auth Platform → Audience for the OAuth client configured on Render. Workspace policy may also block consent. Add authorized teammates and graders; do not bypass consent or broaden scopes. Verify a fresh account's consent and busy-time import. Keep SCU email verification and owner-only storage when enabling first-time signup. The hosted settings require confirmation by the feature owners.

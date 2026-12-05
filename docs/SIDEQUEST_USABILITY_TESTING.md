@@ -2,6 +2,8 @@
 
 Five SCU students outside the team tested SideQuest in moderated think-aloud sessions of 10 to 15 minutes. Each student was tested alone, with two team members interviewing. We gave goals to reach, never buttons to press, and asked only neutral follow-up questions.
 
+**Required tests and supplementary sessions.** The assignment asks for two usability tests, run in pairs, where every team member interviews at least once and no one leads more than one. Our two required tests are **P01 (Sara)**, led by Devonny Grajeda with Cynthia Jiao, and **P02 (Ian)**, led by Sembiyan Arunkumar with Daven Baloca. Together they meet every interviewer rule. After them we ran three **supplementary sessions** for more evidence: P03 (Andrei), led by Daven Baloca, and P04 (Cathryn) and P05 (Mark), both led by Cynthia Jiao, which tested every task on a phone as well as a laptop. The findings below draw on all five sessions, and each one names the sessions behind it.
+
 ## Summary
 
 All five students found an event and saved it to My Schedule on their own, and planning was the clearest part of the app. Ian said the way of adding events "makes sense," Andrei said "Everything was easy to navigate," and Sara called SideQuest "really good as an everyday planner." Cathryn said it took a little while to learn where everything was, and that once she got it, she loved it. Mark found it pretty easy and intuitive. The biggest lesson came from watching how differently they searched. Cathryn scanned the cards by eye and never touched the filters or Ask SideQuest. She skipped the yellow Ask strip because she doesn't like reading, and suggested turning it into a character speaking from a chat bubble. Mark searched only by typing into Ask SideQuest. Sara and Andrei went straight to the categories, while Ian never noticed them or that the card colours matched them. So Discover has to work for a student who never reads a label, one who only types and one who browses by category. Busy time was the weakest feature. Andrei added busy time by accident when he clicked blank space in his schedule. Cathryn and Mark each dragged a busy block and asked, "wait, how do I delete this," and both hesitated before scrolling down to find where to type times. Ian wasn't sure his times had saved. Getting from a saved plan to its building was the other weak spot. Sara went back to Discover to reach the map, Ian opened the wrong building, Andrei had to scan the map before he could pick a starting point for his route, and building names ("SCDI", "Mission" and "Mission Church") confused Sara and Ian. From these sessions we learned that finding and planning events works, and that busy time, the path to a building and Discover's search all need to be simpler.
@@ -25,16 +27,20 @@ All five students found an event and saved it to My Schedule on their own, and p
 
 ## Findings
 
-1. **Finding and planning an event is easy (all five).** Every student found an event and saved it on their own. Keep the Plan it flow as it is.
-2. **Students search in three different ways (all five).** Cathryn looked only by eye, Mark only typed into Ask SideQuest, and Sara and Andrei used the categories. Ian missed the categories and found Discover long with every day listed. Make the categories easier to see, show fewer days at first, and make Ask SideQuest inviting to someone who doesn't read (Cathryn's chat-bubble character).
-3. **Busy time is easy to add by mistake and hard to remove (four of the four who tried it).** Andrei added it with a misclick. Cathryn and Mark couldn't see how to delete a dragged block and hesitated before scrolling down to find typed times. Ian wasn't sure it saved. Put a remove button on each block, bring typed times up without pushing the week down, and confirm when busy time is saved.
-4. **Getting from a plan to its building takes too many steps (Sara, Ian, Andrei).** Sara backtracked through Discover, Ian opened the wrong building, and Andrei had to scan the map to choose a starting point. My Schedule now links each plan to its building. Next: offer a starting point instead of making students find one.
-5. **Each building needs one name (Sara, Ian).** Sara needed help with "SCDI," and Ian saw "Mission" and "Mission Church" for the same place.
-6. **Some labels mislead (Ian).** "See what fits" sounded vague as the way back to the main page, the Ask box looked like a form to tab through, and "night" for 12 am to 7 am felt wrong. Ian also expected a clash warning when he chose an event, while Sara liked being allowed to keep a clashing plan. Warn at Plan it, and still let students keep both.
-7. **Drop-in matters (Mark).** Mark noticed that for a drop-in event like coffee and donuts, a student can come for the food and leave. Keep marking drop-in events clearly, since their fit rule differs from events you must attend in full.
-8. **Detail is welcome on cards and too big on the map.** Cathryn liked how much useful information each card gives. Sara found the map's pop-ups and tickets too large.
+Sessions are named by ID: P01 and P02 are the required tests, P03 to P05 are supplementary.
+
+1. **Finding and planning an event is easy (all five: P01–P05).** Every student found an event and saved it on their own. Keep the Plan it flow as it is.
+2. **Students search in three different ways (all five: P01–P05).** Cathryn looked only by eye, Mark only typed into Ask SideQuest, and Sara and Andrei used the categories. Ian missed the categories and found Discover long with every day listed. Make the categories easier to see, show fewer days at first, and make Ask SideQuest inviting to someone who doesn't read (Cathryn's chat-bubble character).
+3. **Busy time is easy to add by mistake and hard to remove (all four who tried it: P02, P03, P04, P05).** Andrei added it with a misclick. Cathryn and Mark couldn't see how to delete a dragged block and hesitated before scrolling down to find typed times. Ian wasn't sure it saved. Put a remove button on each block, bring typed times up without pushing the week down, and confirm when busy time is saved.
+4. **Getting from a plan to its building takes too many steps (P01 Sara, P02 Ian, P03 Andrei).** Sara backtracked through Discover, Ian opened the wrong building, and Andrei had to scan the map to choose a starting point. My Schedule now links each plan to its building. Next: offer a starting point instead of making students find one.
+5. **Each building needs one name (P01 Sara, P02 Ian).** Sara needed help with "SCDI," and Ian saw "Mission" and "Mission Church" for the same place.
+6. **Some labels mislead (P02 Ian; P01 Sara on clashes).** "See what fits" sounded vague as the way back to the main page, the Ask box looked like a form to tab through, and "night" for 12 am to 7 am felt wrong. Ian also expected a clash warning when he chose an event, while Sara liked being allowed to keep a clashing plan. Warn at Plan it, and still let students keep both.
+7. **Drop-in matters (P05 Mark, supplementary).** Mark noticed that for a drop-in event like coffee and donuts, a student can come for the food and leave. Keep marking drop-in events clearly, since their fit rule differs from events you must attend in full.
+8. **Detail is welcome on cards and too big on the map (P04 Cathryn, P01 Sara).** Cathryn liked how much useful information each card gives. Sara found the map's pop-ups and tickets too large.
 
 ## Notes from each session
+
+### Required usability tests
 
 **P01, Sara Kinney.** Interviewers: Devonny (moderator) and Cynthia Jiao. MacBook, December 1, 2026.
 
@@ -52,6 +58,10 @@ All five students found an event and saved it to My Schedule on their own, and p
 - Found the plan in My Schedule straight away and said adding events "makes sense."
 - To find the venue, opened Mission Church on the map assuming the event was there and missed the event's own marker. Noticed "Mission" and "Mission Church" used for one place. Found the map intuitive and liked tapping a building to see its events.
 - Added busy time with the typed rows, not by dragging. Wasn't sure it would save, and expected a clash warning when choosing an event.
+
+### Supplementary sessions
+
+Run after the two required tests, for more evidence. P04 and P05 tested every task on a phone as well as a laptop.
 
 **P03, Andrei.** Interviewers: Daven Baloca (moderator) and Sembiyan Arunkumar. Laptop, December 1, 2026.
 
@@ -87,10 +97,10 @@ These come from a team member, so they are kept apart from the student findings.
 
 ## Names and signatures
 
-| Session | Participant | Interviewers | Consent sheet |
-| --- | --- | --- | --- |
-| P01 | Sara Kinney | Devonny Grajeda, Cynthia Jiao | [P01 sheet](usability-consent-P01-Sara.pdf) |
-| P02 | Ian T. | Sembiyan Arunkumar, Daven Baloca | [P02 sheet](usability-consent-P02-Ian.pdf) |
-| P03 | Andrei | Daven Baloca, Sembiyan Arunkumar | [P03 sheet](usability-consent-P03-Andrei.pdf) |
-| P04 | Cathryn Lam | Cynthia Jiao, Devonny Grajeda | [P04 sheet](usability-consent-P04-Cathryn.pdf) |
-| P05 | Mark Fridkin | Cynthia Jiao, Devonny Grajeda | [P05 sheet](usability-consent-P05-Mark.pdf) |
+| Session | Type | Participant | Interviewers (lead first) | Signed sheet in the study PDF |
+| --- | --- | --- | --- | --- |
+| P01 | Required | Sara Kinney | Devonny Grajeda, Cynthia Jiao | [page 6](SideQuest-Usability-Study.pdf#page=6) |
+| P02 | Required | Ian T. | Sembiyan Arunkumar, Daven Baloca | [page 7](SideQuest-Usability-Study.pdf#page=7) |
+| P03 | Supplementary | Andrei | Daven Baloca, Sembiyan Arunkumar | [page 8](SideQuest-Usability-Study.pdf#page=8) |
+| P04 | Supplementary | Cathryn Lam | Cynthia Jiao, Devonny Grajeda | [page 9](SideQuest-Usability-Study.pdf#page=9) |
+| P05 | Supplementary | Mark Fridkin | Cynthia Jiao, Devonny Grajeda | [page 10](SideQuest-Usability-Study.pdf#page=10) |

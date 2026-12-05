@@ -8,16 +8,16 @@ Live site: <https://sidequest-csci187-rc121-staging.onrender.com> (Render, deplo
 
 | # | Required deliverable | Open |
 | --- | --- | --- |
-| 01 | Proposal and interview summary | [Original proposal (P0)](https://docs.google.com/document/d/1sz24aVNedVlzwqg5Iamuo0IYeSwjN80AHVI0s3glTpg/edit) · [Interview questions and notes (P1)](https://docs.google.com/document/d/1NRX14JTG78lvDj_AUFRzaricBm-QR4vECJiLfvXGu1M/edit) · [Personas, scenarios and requirements](https://docs.google.com/document/d/13OOI6XF8nOiJcPj4t3Jdfxqid2EOuCfh78p7x7cYOGE/edit) |
+| 01 | Proposal and interview summary | [Summary](docs/PROPOSAL_AND_INTERVIEW_SUMMARY.md) · [Original proposal](https://docs.google.com/document/d/1sz24aVNedVlzwqg5Iamuo0IYeSwjN80AHVI0s3glTpg/edit) · [Interview notes](https://docs.google.com/document/d/1NRX14JTG78lvDj_AUFRzaricBm-QR4vECJiLfvXGu1M/edit) · [Personas](https://docs.google.com/document/d/13OOI6XF8nOiJcPj4t3Jdfxqid2EOuCfh78p7x7cYOGE/edit) |
 | 02 | User requirements | [Requirements](REQUIREMENTS.md) |
 | 03 | Specifications | [Specifications](SPECIFICATIONS.md) |
-| 04 | Architecture, CRC and ER diagrams | [All three diagrams and explanations](docs/diagrams/final/FINAL_DIAGRAMS.md) · [Editable Draw.io source](docs/diagrams/final/Editable-Diagrams.drawio) |
-| 05 | Usability testing | [Complete study PDF, including consent sheets](docs/SideQuest-Usability-Study.pdf) · [Summary, questions and individual notes](docs/SIDEQUEST_USABILITY_TESTING.md) |
-| 06 | Demo video (4:59) | [Watch the final demo](docs/SideQuest-demo-video.mp4) |
+| 04 | Architecture, CRC and ER | [All three diagrams and explanations](docs/diagrams/final/FINAL_DIAGRAMS.md) · [Editable source](docs/diagrams/final/Editable-Diagrams.drawio) |
+| 05 | Usability testing | [Study PDF and consent sheets](docs/SideQuest-Usability-Study.pdf) · [Summary, questions and notes](docs/SIDEQUEST_USABILITY_TESTING.md) |
+| 06 | Demo video (4:59) | [Watch or download](docs/SideQuest-demo-video.mp4) |
 
-[Implementation code](app/) · [Automated tests](app/tests/) · [Browser tests](app/e2e/) · [SQL and schema](supabase/) · [Extra-credit evidence](#extra-credit-where-to-see-each-one)
+[Full submission index](docs/README.md) · [Implementation](app/) · [Unit tests](app/tests/) · [Browser tests](app/e2e/) · [SQL and schema](supabase/) · [Extra-credit evidence](#extra-credit-where-to-see-each-one)
 
-The Google documents open for anyone signed in with an `@scu.edu` account.
+The linked Google documents are shared with SCU accounts. Google Calendar OAuth access is separate; see the [test-user setup](docs/GOOGLE_SETUP.md#2-oauth-consent-screen-calendar).
 
 ## Run it
 
@@ -48,7 +48,7 @@ npm run test:coverage            # coverage report in app/coverage/index.html
 
 Stop any running dev server before `npm run test:e2e`. The browser tests start their own isolated services and never touch the team database. SQL policy tests run in CI against a throwaway PostgreSQL (`supabase/tests/run-all.sh`).
 
-CI runs on every push and pull request: unit tests and build, browser tests on Chromium, Firefox and WebKit, SQL tests, a disposable real Supabase stack (sign-in, posting, row-level security) and screenshot checks of every approved screen.
+CI runs on every push and pull request: unit tests and build, 57 browser tests on Chromium plus the cross-browser test on Firefox and WebKit, and SQL tests in a throwaway PostgreSQL. Pull requests also run a disposable real Supabase stack (sign-in, posting, row-level security) and screenshot checks of every approved screen.
 
 ## What students can do
 
@@ -74,14 +74,14 @@ The code follows MVC: Views (`app/src/view/`) call Controllers (`app/src/control
 
 ## Extra credit: where to see each one
 
-Times are in the [demo video](docs/SideQuest-demo-video.mp4). Everything marked live was recorded on the hosted site on Dec 4.
+Times are in the [demo video](docs/SideQuest-demo-video.mp4). Everything marked live was recorded on the hosted site on Dec 4. Posting, editing, deletion and realtime scenes use the isolated test build with sample events, rather than a hosted multi-account write test. [Manual accessibility study](https://docs.google.com/document/d/17DnFG4rJ5gvn4z2lTdMk12q64NKoDY3_Wv_QguiDgb8/edit).
 
 | Extra credit | See it working | Code and tests |
 | --- | --- | --- |
 | Advanced architecture | Ports and adapters: [architecture diagram](docs/diagrams/final/FINAL_DIAGRAMS.md) | `app/server/` ports, `app/src/model/eventCatalog.ts` |
 | Realtime WebSockets | 4:42, a post appears in a second browser without a reload | `app/server/catalogRealtime.ts`, `e2e/catalog.realtime.spec.ts` |
 | External systems | 2:10 live: Google Calendar connects and real busy times come in. 1:03 live: SCU and club calendars | `app/server/googleCalendar.ts`, `e2e/google-import.spec.ts`, `app/server/scuCalendar.ts` |
-| Automated E2E | Playwright on Chromium, Firefox and WebKit in CI on every pull request | `app/e2e/`, `.github/workflows/` |
+| Automated E2E | Playwright in CI on every push and pull request: 57 tests on Chromium, the tagged cross-browser test on Firefox and WebKit, plus the screenshot checks on pull requests | `app/e2e/`, `.github/workflows/` |
 | AI integration | 1:25 live: Ask SideQuest suggests two real weekend events; 1:43 live: a sentence becomes busy time | `app/server/aiDiscover.ts`, `app/server/aiAssist.ts`, `e2e/integration.live-ai.spec.ts` (needs the server key, so CI skips it) |
 | Security | 0:05 live: a gmail address is refused. 0:15 live: SCU email and a real emailed code. Only the poster can edit or delete (row-level security) | `app/server/emailAuthApi.ts`, `supabase/tests/`, the real-supabase CI job |
 | Accessibility | 4:29: keyboard only, visible focus, Escape returns focus | `e2e/accessibility.spec.ts`, `e2e/accessibility-release-gate.spec.ts` |

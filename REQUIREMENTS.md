@@ -1,6 +1,6 @@
 # SideQuest: User Requirements (final project)
 
-**Updated December 3, 2026.** This replaces the M2 MVP contract of November 4. The M2 version is kept in Git history, and the M1 requirements stay in [docs/history/M1_HISTORICAL_REQUIREMENTS.md](docs/history/M1_HISTORICAL_REQUIREMENTS.md). Anything the team agreed on but has not built is listed under **Deferred**, with the reason. Nothing agreed has been dropped without a note there.
+**Updated December 4, 2026.** This replaces the M2 MVP contract of November 4. The M2 version is kept in Git history, and the M1 requirements stay in [docs/history/M1_HISTORICAL_REQUIREMENTS.md](docs/history/M1_HISTORICAL_REQUIREMENTS.md). Anything the team agreed on but has not built is listed under **Deferred**, with the reason. Nothing agreed has been dropped without a note there.
 
 ## R1: Post a campus event
 - A student signs in with an `@scu.edu` email code before posting. SideQuest stores no password.
@@ -32,6 +32,7 @@
 - My Schedule's plans already count as busy.
 - A set-time event fits only when the whole event sits inside a free stretch. Equal boundaries count.
 - A drop-in event fits when it shares at least 20 minutes with a free stretch.
+- A listing that gives a start and no end is drawn with an assumed two hours. It can be planned, but a fit that rests on the assumed end is only likely: SideQuest says "Likely fits" or "May run over", never "Fits", and every screen says "end not given".
 - Each showing is checked on its own. A production never fits because one of its other showings does.
 - Without busy time, Discover shows everything upcoming. Clearing busy time returns to that view without changing plans.
 
@@ -42,6 +43,8 @@
 - Adding the same event twice does not duplicate it. Removing a plan never deletes the public event.
 - A signed-in student's plans of student posts follow them across devices. Plans of campus listings (SCU calendar, clubs, athletics) are never stored on the server, so they stay in the browser where they were made, under that student's account ID. Another student who signs in on the same browser never sees them. Without signing in, plans stay on this device.
 - Overlapping plans are shown side by side without blocking the student.
+- Overlapping plans are no clash when there is any order of visits that keeps every set-time plan whole and gives each drop-in 20 minutes. SideQuest finds such an order whenever one exists and says when to drop in.
+- A busy-time change that fails to save never deletes busy time that was already saved.
 - When a saved event can no longer be found, the student is told that it may have been cancelled or moved. A network failure is never shown as a missing event.
 
 ## R5: Keep Someday ideas (switched off)
@@ -65,6 +68,23 @@ Built and tested, off on the live site. Sign-in itself is live and covered by R1
 - Views talk to Controllers. Controllers coordinate. Models own rules and data.
 - Every core feature has normal, boundary, invalid and failure tests. CI builds the app and runs unit, browser and SQL tests on every push.
 - All database, AI and Google keys stay on the Node server. The browser bundle is scanned for credentials on every build.
+
+## From the interviews to these requirements
+
+The P1 interviews produced two personas and the user requirements in the [personas, scenarios and requirements doc](https://docs.google.com/document/d/13OOI6XF8nOiJcPj4t3Jdfxqid2EOuCfh78p7x7cYOGE/edit). Jordan, the primary persona, has a short free window and wants one activity that fits it. Maya, the secondary persona, mostly needs her friends' real availability. The final release serves Jordan's individual flow on campus. Group coordination was built (R6) and then switched off, so the needs that depend on it are not met on the live site.
+
+| P1 requirement area | What the final release does | Status |
+| --- | --- | --- |
+| Find activities that fit a free period | Busy time, fit marks and the Fits filter (R3) | Met |
+| Search by interest | Kinds of event (R2), Ask SideQuest and word search (R8) | Met |
+| See location, time and duration; tell whether it is on when I can go | Tickets and the fit mark (R2, R3), assumed ends flagged | Met |
+| Know whether I can get there | Campus map and walking estimate (R7). The walk never decides a fit. | Partly: campus on foot only |
+| Understand why an activity does not fit | "35 min over", "30 min early", "Only 15 min" on the fit mark (R3) | Met |
+| Say when I am available, and change it | Busy time by dragging, typing, a sentence or Google Calendar (R3) | Met. Tentative availability is not modelled. |
+| Find alternatives when a plan stops working | The clash sheet and drop-in order (R4) | Partly: for one student's own plans |
+| Shared availability, coordinating with friends, sharing and agreeing on a plan | Groups (R6) | Built, switched off |
+| Save an activity for later, including one found elsewhere | Someday ideas (R5) | Built, switched off |
+| Budget, transport, weather filters; past activities and ratings | None | Not built: campus events are mostly free and reached on foot, and P1 left ratings as an open question |
 
 ## Built, then switched off for the final release
 

@@ -14,6 +14,8 @@ export type FitTimeRecord = {
   end?: string | null
   /** Absent means 'set'. */
   attend?: AttendMode
+  /** The source gave no end, so `end` is the assumed two hours (eventCatalog.ts). A fit is then only likely. */
+  endAssumed?: true
 }
 export type FitWindow = { date: string; start: string; end: string }
 export type FitAssessment = {

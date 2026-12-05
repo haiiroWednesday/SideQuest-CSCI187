@@ -103,8 +103,8 @@ export function evaluateAiSelection(
     const event = byId.get(id)
     if (!event) return [] // The model cannot create catalog records.
     found.add(id)
-    const { id: eventId, title, date: eventDate, start: eventStart, end: eventEnd, location } = event
-    return [{ id: eventId, title, date: eventDate, start: eventStart, end: eventEnd, location }]
+    const { id: eventId, title, date: eventDate, start: eventStart, end: eventEnd, location, endAssumed } = event
+    return [{ id: eventId, title, date: eventDate, start: eventStart, end: eventEnd, location, ...(endAssumed ? { endAssumed } : {}) }]
   }).slice(0, AI_MAX_SUGGESTIONS)
   return {
     matches,
