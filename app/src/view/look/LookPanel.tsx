@@ -1,6 +1,6 @@
 // VIEW (design review only): a panel to try typefaces, colour, density and nav layout in the real app.
 import { useEffect, useState } from 'react'
-import { LOOK_COLOURS, LOOK_DENSITY, LOOK_FONTS, LOOK_NAV, LOOK_TITLES, lookAttributes, readLook, saveLook, type Look } from '../../controller/lookPreferences'
+import { LOOK_DENSITY, LOOK_FONTS, LOOK_NAV, LOOK_TITLES, lookAttributes, readLook, saveLook, type Look } from '../../controller/lookPreferences'
 import './look.css'
 
 export function applyLook(look: Look, root: HTMLElement = document.documentElement) {

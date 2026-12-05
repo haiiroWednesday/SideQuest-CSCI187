@@ -219,7 +219,7 @@ describe('AI discovery: server-only provider integration', () => {
   })
 
   it('calls a real Responses API shape with a server-held key and only public catalog data', async () => {
-    const providerSpy = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) =>
+    const providerSpy = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) =>
       modelResult(selection({ event_ids: [B, A, 'not-in-catalog', A] })))
     const { post, origin } = await server({ apiKey: 'test-key-never-return', provider: providerSpy as typeof fetch })
     expect(await (await fetch(origin + '/api/ai/status')).json()).toEqual({ available: true })

@@ -1,7 +1,6 @@
 // VIEW: the extras around fitting events on Discover. Tag chips, live "food now" notices,
 // and the host's "leftover food" control.
 // All decisions come from controller/presentAdvice.ts; this file only draws them.
-import type { FoodNoticeModel } from '../controller/presentAdvice'
 import type { TagFiltersModel } from '../controller/screenModels'
 import { LEAVE_NOTE_LABEL } from '../controller/presentAdvice'
 import './foodtime.css'

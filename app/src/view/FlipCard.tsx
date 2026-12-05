@@ -42,7 +42,6 @@ export function FlipCard({ mode, from, front, children, closing, onClosed, phone
       if (axis === 'X') el.classList.add('sq-flip-running-x')
     }
     // One beat, the same as closing: turn over and unfold together.
-    const postcard = false
     const DO = 640
     fr.style.width = `${from.w}px`; fr.style.height = `${from.h}px`
     // Turning top over bottom pivots on the middle of the small card, so the back unfolds downward like a postcard.

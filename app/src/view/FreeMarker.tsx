@@ -5,13 +5,13 @@
 // The controller owns the five-minute math; this view reports cells.
 import { BringInBusy } from './BringInBusy'
 import { useEffect, useState } from 'react'
-import type { MarkMode, MarkModel, MarkRun, MarkWindow, When } from '../controller/freeMarks'
+import type { MarkMode, MarkModel, MarkRun, When } from '../controller/freeMarks'
 import { WeekBusy } from './WeekBusy'
 import { TimePick } from './Pickers'
 import './gaps.css'
 import './marks.css'
 
-export function FreeMarker({ model, fitText, onDate, onAddBusy, onUnbusy, onReshape, onUnplan, onEditBusy, googleImport, googleAsk = 0, onBringIn, onClear, onClearBusy = null, onMode, social = false }: {
+export function FreeMarker({ model, fitText, onDate, onAddBusy, onUnbusy, onReshape, onUnplan, onEditBusy, googleImport, googleAsk = 0, onBringIn, onClear, onClearBusy = null, onMode }: {
   model: MarkModel
   fitText: string | null
   onDate: (date: string) => void
@@ -35,7 +35,6 @@ export function FreeMarker({ model, fitText, onDate, onAddBusy, onUnbusy, onResh
   onClearBusy?: (() => void) | null
   /** The Busy/Free switch. Without it the bar only marks busy time. */
   onMode?: (mode: MarkMode) => void
-  social?: boolean
 }) {
   const [from, setFrom] = useState('')
   const [until, setUntil] = useState('')
