@@ -18,7 +18,7 @@ async function fakeGoogle(page: Page, pickups: { n: number }) {
 
 test('back from Google in the same tab, the week comes in at once, with no second tab and nothing to press', async ({ page, context }) => {
   const pickups = { n: 0 }
-  await page.addInitScript(() => localStorage.setItem('sidequest.setup.v1', 'done'))
+  await page.addInitScript(() => sessionStorage.setItem('sidequest.setup.later.v2:device', '1'))
   await fakeGoogle(page, pickups)
   const pages = context.pages().length
   await page.goto(app + '/#google/read')
@@ -30,7 +30,7 @@ test('back from Google in the same tab, the week comes in at once, with no secon
 })
 
 test('a declined consent comes back to the app and says nothing was shared', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('sidequest.setup.v1', 'done'))
+  await page.addInitScript(() => sessionStorage.setItem('sidequest.setup.later.v2:device', '1'))
   await page.goto(app + '/#google/read-declined')
   await expect(page.getByText('Nothing was shared with SideQuest.')).toBeAttached()
   expect(new URL(page.url()).hash).toBe('#schedule')

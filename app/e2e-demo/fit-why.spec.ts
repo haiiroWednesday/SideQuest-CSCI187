@@ -9,7 +9,7 @@ const openTicket = async (page: import('@playwright/test').Page, title: string) 
 // The sample week with busy time from Google Calendar and by hand, and setup already answered.
 const open = async (page: import('@playwright/test').Page, _route: string, width: number) => {
   await page.setViewportSize({ width, height: width < 700 ? 844 : 800 })
-  await page.addInitScript(() => { try { localStorage.setItem('sidequest.setup.v1', 'done') } catch { /* no storage */ } })
+  await page.addInitScript(() => { try { sessionStorage.setItem('sidequest.setup.later.v2:device', '1') } catch { /* no storage */ } })
   await page.goto('/demo.html?google#discover')
   await page.locator('.sq-stub').first().waitFor()
 }

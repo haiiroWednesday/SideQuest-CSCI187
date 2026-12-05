@@ -10,7 +10,7 @@ export async function open(page: Page, route: string, width = 390) {
   await page.setViewportSize({ width, height: width < 700 ? 844 : 900 })
   await page.clock.install({ time: NOW })
   // First-run setup is its own spec (setup-once.spec.ts): everywhere else it has been answered already.
-  if (route !== 'setup') await page.addInitScript(() => { try { localStorage.setItem('sidequest.setup.v1', 'done') } catch { /* no storage */ } })
+  if (route !== 'setup') await page.addInitScript(() => { try { sessionStorage.setItem('sidequest.setup.later.v2:device', '1') } catch { /* no storage */ } })
   // The week of busy and free time lives in My Schedule since Nov 28: 'discover/when' is kept as its name here.
   await page.goto('/demo.html#' + (route === 'discover/when' ? 'schedule' : route === 'discover/events' ? 'discover' : route))
   await page.addStyleTag({ content: '[class*=toast]{visibility:hidden!important}' })

@@ -274,3 +274,37 @@ describe('Connect Google Calendar from the welcome sheet, signed in', () => {
     expect(screen.queryByRole('dialog', { name: 'When are you busy?' })).toBeNull()
   })
 })
+
+describe('the "When are you busy?" setup asks whenever the week is empty', () => {
+  // Dec 5: it used to ask once per device, so after one "Not now" a student who signed in to an empty account
+  // was never asked again. Now "Not now" puts it off for this tab and this person only.
+  beforeEach(() => sessionStorage.clear())
+  const sheet = () => screen.findByRole('dialog', { name: 'When are you busy?' })
+
+  it('asks a signed-in student with no busy time, even after "Not now" while signed out', async () => {
+    const { unmount } = render(<App catalog={{ catalog: port(), shared: true }} now={now} quiet />)
+    fireEvent.click(within(await sheet()).getByRole('button', { name: 'Not now' }))
+    expect(screen.queryByRole('dialog', { name: 'When are you busy?' })).toBeNull()
+    unmount()
+    render(<App catalog={{ catalog: port(), shared: true }} personalStore={createMemoryPersonalTables().forUser(id(7))} now={now} quiet signedIn />)
+    expect(await sheet()).toBeTruthy()
+  })
+
+  it('stays away for that student once they say "Not now", and never asks someone with busy time', async () => {
+    const tables = createMemoryPersonalTables()
+    const { unmount } = render(<App catalog={{ catalog: port(), shared: true }} personalStore={tables.forUser(id(7))} now={now} quiet signedIn />)
+    fireEvent.click(within(await sheet()).getByRole('button', { name: 'Not now' }))
+    unmount()
+    const again = render(<App catalog={{ catalog: port(), shared: true }} personalStore={tables.forUser(id(7))} now={now} quiet signedIn />)
+    await screen.findAllByRole('heading')
+    expect(screen.queryByRole('dialog', { name: 'When are you busy?' })).toBeNull()
+    again.unmount()
+    sessionStorage.clear()
+    const busy = tables.forUser(id(8))
+    await busy.addBusy({ date: '2030-11-08', start: '09:00', end: '10:00', source: 'typed' })
+    render(<App catalog={{ catalog: port(), shared: true }} personalStore={busy} now={now} quiet signedIn />)
+    await screen.findAllByRole('heading')
+    await new Promise(r => setTimeout(r, 50))
+    expect(screen.queryByRole('dialog', { name: 'When are you busy?' })).toBeNull()
+  })
+})

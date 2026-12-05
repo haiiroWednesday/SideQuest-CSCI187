@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react'
 import './setup-once.css'
 
 /**
- * Setup, shown once: the first time the app opens with no busy time and no Google Calendar. One question,
- * big answers, and it never comes back. Busy time is changed later in My Schedule.
+ * Setup: shown whenever the week has no busy time and no Google Calendar, signed in or not (Dec 5). One question,
+ * big answers. "Not now" puts it off for this tab (controller/setupOnce.ts). Busy time is changed in My Schedule.
  */
 export function SetupOnce({ onAddBusy, onSkip, google = null }: {
   onAddBusy: () => void

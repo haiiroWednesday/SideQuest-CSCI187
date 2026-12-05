@@ -28,7 +28,7 @@ async function smallTargets(page: Page) {
 
 const open = async (page: Page, hash: string) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.addInitScript(() => { try { localStorage.setItem('sidequest.setup.v1', 'done') } catch { /* no storage */ } })
+  await page.addInitScript(() => { try { sessionStorage.setItem('sidequest.setup.later.v2:device', '1') } catch { /* no storage */ } })
   await page.goto(`/demo.html#${hash}`)
 }
 
@@ -48,7 +48,7 @@ async function seedPlans(page: Page, days: number[]) {
     if (sessionStorage.getItem('seeded')) return
     sessionStorage.setItem('seeded', '1')
     localStorage.clear()
-    localStorage.setItem('sidequest.setup.v1', 'done')
+    sessionStorage.setItem('sidequest.setup.later.v2:device', '1')
     localStorage.setItem('sidequest.local-catalog.v1', JSON.stringify(rows))
     localStorage.setItem('sidequest.planned-event-ids.v1', JSON.stringify(ids))
     localStorage.setItem('sidequest.demo-seed.v7', today)

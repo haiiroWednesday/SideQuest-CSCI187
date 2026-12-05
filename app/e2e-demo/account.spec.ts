@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 // account. Signing in and out moved here from the tabs, and Someday is put away for now.
 const open = async (page: import('@playwright/test').Page, width: number, query = '') => {
   await page.setViewportSize({ width, height: width < 700 ? 844 : 800 })
-  await page.addInitScript(() => { try { localStorage.setItem('sidequest.setup.v1', 'done') } catch { /* no storage */ } })
+  await page.addInitScript(() => { try { sessionStorage.setItem('sidequest.setup.later.v2:device', '1') } catch { /* no storage */ } })
   await page.goto(`/demo.html${query}#discover`)
   await page.locator('.sq-stub').first().waitFor()
 }
