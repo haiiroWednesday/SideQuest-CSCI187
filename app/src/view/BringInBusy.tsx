@@ -86,7 +86,7 @@ export function BringInBusy({ today, onAdd, openAsk = 0, children }: {
             </button>
           )}
         </div>
-        {listening && <p className="sq-bringin-note" role="status">Listening. Tap the mic again when you're done.</p>}
+        {listening && <p className="sq-bringin-note" role="status">Listening… Tap the mic to stop.</p>}
         {micNote && <p className="sq-bringin-note" role="alert">{micNote}</p>}
         <div className="sq-bringin-row">
           <button type="button" className="sq-plan-button sq-bringin-go" disabled={!words.trim() || working} onClick={() => void read()}>{working ? 'Reading…' : 'Read it'}</button>
@@ -97,7 +97,7 @@ export function BringInBusy({ today, onAdd, openAsk = 0, children }: {
               onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { setWorking(true); try { show(await busyFromFile(f, today)) } finally { setWorking(false) } } }} />
           </>}
         </div>
-        {(ai || mic || CALENDAR_FILE_ON) && <p className="sq-bringin-fine">{ai ? 'Processed by AI. ' : ''}{CALENDAR_FILE_ON ? 'Calendar files are read on this device and never uploaded. ' : ''}{mic ? 'Your browser may turn speech into words on its own servers.' : ''}</p>}
+        {(ai || mic || CALENDAR_FILE_ON) && <p className="sq-bringin-fine">{ai ? 'AI reads what you write. ' : ''}{CALENDAR_FILE_ON ? 'Calendar files are read on this device and never uploaded. ' : ''}{mic ? 'Voice input uses your browser’s speech service.' : ''}</p>}
       </>}
 
       {help && <>
