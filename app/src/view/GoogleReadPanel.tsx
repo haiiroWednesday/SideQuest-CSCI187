@@ -34,17 +34,17 @@ export function GoogleReadPanel({ client, onStart }: Props) {
   if (!enabled) return null
   return (
     <section className="sq-google sq-google-read" aria-labelledby="sq-google-read-title">
-      <h2 id="sq-google-read-title">Your week from Google Calendar</h2>
+      <h2 id="sq-google-read-title">Google Calendar</h2>
       {/* The same promise as the welcome sheet, in Google blue: a class keeps its time and loses its name. */}
       <div className="sq-setup-kept" aria-hidden="true">
         <span className="sq-setup-said"><s>CSEN 20 lab</s> 3:15 to 5</span>
         <span className="sq-setup-arrow">→</span>
         <span className="sq-setup-block sq-google-block">Busy 3:15–5pm</span>
       </div>
-      <p className="sq-google-plain">SideQuest reads when you’re busy this week and nothing else. Your events stay in Google.</p>
+      <p className="sq-google-plain">SideQuest reads only when you’re busy. Event names and details stay in Google.</p>
       {note && <p className="sq-google-note" role="status">{note}</p>}
       <GoogleSetupButton onConnect={() => void start()} disabled={leaving} />
-      <p className="sq-google-after">{leaving ? 'Opening Google…' : 'Google asks you to allow it, then brings you right back here.'}</p>
+      {leaving && <p className="sq-google-after" role="status">Opening Google…</p>}
     </section>
   )
 }

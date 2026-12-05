@@ -21,7 +21,7 @@ describe('Google Calendar without an account', () => {
   it('says what SideQuest reads and leaves for Google with one button', async () => {
     let started = 0
     render(<GoogleReadPanel client={fakeClient(true)} onStart={async () => { started++ }} />)
-    expect(await screen.findByText(/busy this week and nothing else/)).toBeTruthy()
+    expect(await screen.findByText(/reads only when you’re busy. Event names and details stay in Google/)).toBeTruthy()
     const go = screen.getByRole('button', { name: 'Connect Google Calendar' })
     fireEvent.click(go)
     await waitFor(() => expect(started).toBe(1))

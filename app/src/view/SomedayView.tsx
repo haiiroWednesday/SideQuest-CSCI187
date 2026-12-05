@@ -116,7 +116,7 @@ export function SomedayView({
                   </button>
                 )}
               </div>
-              {listening && <p className="sq-bringin-note" role="status">Listening. Tap the mic again when you're done.</p>}
+              {listening && <p className="sq-bringin-note" role="status">Listening… Tap the mic to stop.</p>}
               {micNote && <p className="sq-bringin-note" role="alert">{micNote}</p>}
               <div className="sq-bringin-row">
                 <button type="button" className="sq-plan-button sq-bringin-go" disabled={said.trim().length < 3 || drafting} onClick={() => void makeCard()}>{drafting ? 'Making it…' : 'Make a card'}</button>
