@@ -65,6 +65,22 @@ The code follows MVC: Views (`app/src/view/`) call Controllers (`app/src/control
 
 The Google documents open for anyone signed in with an `@scu.edu` account.
 
+## Extra credit: where to see each one
+
+Times are in the [demo video](docs/SideQuest-demo-video.mp4). Everything marked live was recorded on the hosted site on Dec 4.
+
+| Extra credit | See it working | Code and tests |
+| --- | --- | --- |
+| Advanced architecture | Ports and adapters: [architecture diagram](docs/diagrams/final/FINAL_DIAGRAMS.md) | `app/server/` ports, `app/src/model/eventCatalog.ts` |
+| Realtime WebSockets | 4:37, a post appears in a second browser without a reload | `app/server/catalogRealtime.ts`, `e2e/catalog.realtime.spec.ts` |
+| External systems | 2:10 live: Google Calendar connects and real busy times come in. 1:03 live: SCU and club calendars | `app/server/googleCalendar.ts`, `e2e/google-import.spec.ts`, `app/server/scuCalendar.ts` |
+| Automated E2E | Playwright on Chromium, Firefox and WebKit in CI on every pull request | `app/e2e/`, `.github/workflows/` |
+| AI integration | 1:25 live: Ask SideQuest suggests two real weekend events; 1:43 live: a sentence becomes busy time | `app/server/aiDiscover.ts`, `app/server/aiAssist.ts`, `e2e/integration.live-ai.spec.ts` (needs the server key, so CI skips it) |
+| Security | 0:05 live: a gmail address is refused. 0:15 live: SCU email and a real emailed code. Only the poster can edit or delete (row-level security) | `app/server/emailAuthApi.ts`, `supabase/tests/`, the real-supabase CI job |
+| Accessibility | 4:24: keyboard only, visible focus, Escape returns focus | `e2e/accessibility.spec.ts`, `e2e/accessibility-release-gate.spec.ts` |
+| Publishing | The live site above | `render.yaml` |
+| Advanced libraries | React, `ws` WebSockets, `ical.js`, Supabase client, `perfect-freehand` | `app/package.json` |
+
 ## Documents
 
 - [Requirements](REQUIREMENTS.md) and [specifications](SPECIFICATIONS.md)
