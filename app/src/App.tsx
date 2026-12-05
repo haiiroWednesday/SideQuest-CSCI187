@@ -45,7 +45,7 @@ import { BUSY_CLEARED_TEXT, storageNotice } from './controller/planFeedback'
 import type { MarkerProps } from './view/DiscoverView'
 import { FreeMarker } from './view/FreeMarker'
 import { GoogleSetupButton, SetupOnce } from './view/SetupOnce'
-import { markSetupSeen, setupSeen } from './controller/setupOnce'
+import { putOffSetup, setupPutOff } from './controller/setupOnce'
 import { addPostedId, readPostedIds } from './controller/myPosts'
 // Last stylesheet in: the one type scale for every page in design mode.
 import './view/type-scale.css'
@@ -185,7 +185,11 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const [markWhen, setMarkWhen] = useState<When>('week')
   // "Show all events" stops filtering by free time and changes no marks. Marking again filters again.
   const [showAll, setShowAll] = useState(false)
-  const [setupDone, setSetupDone] = useState(setupSeen)
+  // Whose week the setup asks about: an account's, or this device's when signed out (Dec 5).
+  const setupWho = personalStore?.owner ?? 'device'
+  const [, setSetupAnswered] = useState(0)
+  const setupDone = setupPutOff(setupWho)
+  const answerSetup = () => { putOffSetup(setupWho); setSetupAnswered(n => n + 1) }
   // One toast for a change the page made itself (busy time cleared), with Undo.
   const [notice, setNotice] = useState<{ key: string; text: string; undo?: () => void; bird?: boolean } | null>(null)
   // Cmd+Z (Ctrl+Z) does what the showing toast's Undo does: busy time or a plan. Typing keeps its own undo.
@@ -542,12 +546,12 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
     <QuietContext.Provider value={look}>
       <ClashCountContext.Provider value={clashCount}>
       <OnwardContext.Provider value={onwardFor}>
-      {/* Setup, once: the first open with no busy time and no Google Calendar. Any answer ends it for good.
-          Not over a ticket that was just opened for you (a new post, a saved edit, a pick on the map). */}
+      {/* Setup: whenever the week has no busy time and no Google Calendar, signed in or not. An answer puts it off
+          for this tab and this person (controller/setupOnce.ts). Not over a ticket that was just opened for you. */}
       {look && !setupDone && page === 'discover' && !mapPick && !events.loading && busyMarks.ready && !hasTold({ ...markInput, when: 'week' }) && !Object.keys(busyMarks.calendar ?? {}).length && (
-        <SetupOnce onSkip={() => { markSetupSeen(); setSetupDone(true) }}
-          google={setupGoogle ? <GoogleSetupButton onConnect={() => { markSetupSeen(); setSetupDone(true); setupGoogle() }} /> : null}
-          onAddBusy={() => { markSetupSeen(); setSetupDone(true); window.location.hash = '#schedule' }} />
+        <SetupOnce onSkip={answerSetup}
+          google={setupGoogle ? <GoogleSetupButton onConnect={() => { answerSetup(); setupGoogle() }} /> : null}
+          onAddBusy={() => { answerSetup(); window.location.hash = '#schedule' }} />
       )}
       {designReview && designKit
         ? <designKit.Providers events={events.events} plannedIds={plans.schedule.ids} now={nowFn} myFree={myFree} groupFit={groupFit} onGroupFit={setGroupFit}>{content}</designKit.Providers>

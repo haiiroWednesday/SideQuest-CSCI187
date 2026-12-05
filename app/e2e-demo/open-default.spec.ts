@@ -8,7 +8,7 @@ for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: width < 700 ? 844 : 800 })
     await page.addInitScript(() => {
       try {
-        localStorage.setItem('sidequest.setup.v1', 'done')
+        sessionStorage.setItem('sidequest.setup.later.v2:device', '1')
         // Tell the review build its own pick is already made, then take the saved layout away.
         localStorage.setItem('sidequest.demo-layout-pick', 'flip-down')
         localStorage.removeItem('sidequest.discover-layout.v1')

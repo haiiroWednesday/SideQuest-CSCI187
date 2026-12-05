@@ -8,7 +8,7 @@ for (const width of [390, 1280]) {
     const shot = shooter(page, info)
     await page.setViewportSize({ width, height: width < 700 ? 844 : 800 })
     await page.clock.install({ time: NOW })
-    await page.addInitScript(() => { try { localStorage.setItem('sidequest.setup.v1', 'done') } catch { /* no storage */ } })
+    await page.addInitScript(() => { try { sessionStorage.setItem('sidequest.setup.later.v2:device', '1') } catch { /* no storage */ } })
     await page.goto('/demo.html#map/benson')
     const map = page.frameLocator('iframe').first()
     const card = map.locator('.sticker')

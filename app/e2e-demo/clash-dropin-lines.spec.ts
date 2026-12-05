@@ -19,7 +19,7 @@ async function seed(page: Page, events: Ev[], width: number) {
     localStorage.setItem('sidequest.local-catalog.v1', JSON.stringify(rows))
     localStorage.setItem('sidequest.planned-event-ids.v1', JSON.stringify(ids))
     localStorage.setItem('sidequest.demo-seed.v7', '2026-11-24')
-    localStorage.setItem('sidequest.setup.v1', 'done')
+    sessionStorage.setItem('sidequest.setup.later.v2:device', '1')
   }, [rows, rows.map(r => r.id)] as const)
   await page.goto('/demo.html#schedule')
   await page.addStyleTag({ content: '[class*=toast],.sq-look{visibility:hidden!important}' })

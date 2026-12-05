@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test'
 import { open } from './helpers'
 
-// Setup is asked once: the first open with no busy time and no Google Calendar (Nov 28).
+// Setup asks whenever the week has no busy time and no Google Calendar (Dec 5; Nov 28 asked once per device).
+// "Not now" puts it off for this tab: a reload keeps the answer, a new tab asks again.
 // 'setup' as the route name tells the helper to leave the "already answered" mark off.
 const firstOpen = async (page: import('@playwright/test').Page, width: number) => {
   await open(page, 'setup', width)
@@ -9,7 +10,7 @@ const firstOpen = async (page: import('@playwright/test').Page, width: number) =
 }
 
 for (const width of [390, 1280]) {
-  test(`first open asks when you are busy, and "Not now" ends it for good (${width}px)`, async ({ page }) => {
+  test(`with no busy time it asks, and "Not now" puts it off for this tab only (${width}px)`, async ({ page, context }) => {
     await firstOpen(page, width)
     const sheet = page.getByRole('dialog', { name: 'When are you busy?' })
     await expect(sheet).toBeVisible()
@@ -21,6 +22,10 @@ for (const width of [390, 1280]) {
     await page.reload()
     await expect(page.locator('.sq-stub').first()).toBeVisible()
     await expect(page.getByRole('dialog', { name: 'When are you busy?' })).toHaveCount(0)
+    // A new tab with the week still empty asks again (it used to stay away for good).
+    const tab = await context.newPage()
+    await firstOpen(tab, width)
+    await expect(tab.getByRole('dialog', { name: 'When are you busy?' })).toBeVisible()
   })
 }
 
@@ -29,7 +34,7 @@ test('"Add busy time" opens the week in My Schedule, and Escape counts as Not no
   await page.getByRole('dialog', { name: 'When are you busy?' }).getByRole('button', { name: 'Add busy time' }).click()
   await expect(page).toHaveURL(/#schedule$/)
   await expect(page.locator('.sq-schedule-week .sq-week')).toBeVisible()
-  await page.evaluate(() => { localStorage.removeItem('sidequest.setup.v1'); location.hash = '#discover'; location.reload() })
+  await page.evaluate(() => { sessionStorage.removeItem('sidequest.setup.later.v2:device'); location.hash = '#discover'; location.reload() })
   const again = page.getByRole('dialog', { name: 'When are you busy?' })
   await expect(again).toBeVisible()
   await page.keyboard.press('Escape')
@@ -55,7 +60,7 @@ for (const width of [390, 1280]) {
     await page.screenshot({ path: info.outputPath(`setup-promises-${width}.png`) })
 
     // With Google on offer (?gsetup in the review build) it is the first answer, with its own promise.
-    await page.evaluate(() => { localStorage.removeItem('sidequest.setup.v1') })
+    await page.evaluate(() => { sessionStorage.removeItem('sidequest.setup.later.v2:device') })
     await page.goto('/demo.html?gsetup#discover')
     const offered = page.getByRole('dialog', { name: 'When are you busy?' })
     await expect(offered).toContainText('Google Calendar access is read-only. SideQuest can’t add or change events.')

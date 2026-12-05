@@ -17,7 +17,7 @@ for (const [width, height] of [[390, 844], [1280, 900]] as const) {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' })
     try {
       await backend.attach(context)
-      await context.addInitScript(() => { try { localStorage.setItem('sidequest.setup.v1', 'done') } catch { /* no storage */ } })
+      await context.addInitScript(() => { try { sessionStorage.setItem('sidequest.setup.later.v2:device', '1') } catch { /* no storage */ } })
       await context.route('**/api/ai/status', route => route.fulfill({ json: { available: true } }))
       await context.route('**/api/ai/discover', route => route.fulfill({ json: {
         matches: rows.map(r => ({ id: r.id, title: r.title, date: r.event_date, start: r.start_time.slice(0, 5), end: r.end_time.slice(0, 5), location: r.location })),
