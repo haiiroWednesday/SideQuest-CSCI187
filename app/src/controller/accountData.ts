@@ -11,12 +11,33 @@ import { PLANNED_IDS_KEY, type PlanStorage } from '../model/schedule'
 import { addIntention, linkIntention, setIntentionStatus, type Intention, type IntentionStatus } from '../model/someday'
 import { hhmmOf, toMinutes } from '../model/events'
 import { PersonalStoreError, type BusyDraft, type BusyRange, type PersonalStorePort } from '../model/personalData'
+import { deviceStorage, type DeviceStorage } from '../model/deviceStorage'
+import { isScuCalendarId } from '../model/scuCalendarId'
+import { isCampusCalendarId } from '../model/campusCalendarId'
 
 const problem = (error: unknown, fallback: string) => error instanceof PersonalStoreError ? error.message : fallback
 
 // ---------- My Schedule
 
-export function createAccountScheduleController(catalog: EventCatalogPort, store: PersonalStorePort) {
+/**
+ * Campus listings (SCU calendar, club calendars, athletics...) are read live and never stored, so the
+ * account's my_plans table, whose event_id must name a stored event, cannot hold them. A signed-in
+ * student's plans of listings are kept in this browser instead; plans of posted events go to the account.
+ */
+export const ACCOUNT_LISTING_PLANS_KEY = 'sidequest.account-listing-plans.v1'
+export const isCampusListingId = (id: string) => isScuCalendarId(id) || isCampusCalendarId(id)
+function readListingPlans(storage: DeviceStorage): string[] {
+  try {
+    const saved: unknown = JSON.parse(storage.getItem(ACCOUNT_LISTING_PLANS_KEY) ?? '[]')
+    return Array.isArray(saved) ? saved.filter((id): id is string => typeof id === 'string' && isCampusListingId(id)) : []
+  } catch { return [] }
+}
+function writeListingPlans(storage: DeviceStorage, ids: readonly string[]) {
+  try { storage.setItem(ACCOUNT_LISTING_PLANS_KEY, JSON.stringify(ids)) }
+  catch { throw new PersonalStoreError('unavailable', 'This browser could not save that plan. Try again.') }
+}
+
+export function createAccountScheduleController(catalog: EventCatalogPort, store: PersonalStorePort, getDevice: () => DeviceStorage = deviceStorage) {
   let ids: string[] = []
   let loaded = false
   let queue = Promise.resolve()
@@ -32,7 +53,11 @@ export function createAccountScheduleController(catalog: EventCatalogPort, store
   }
   const shared = createSharedScheduleController(catalog, () => memory)
   async function pull(): Promise<string | null> {
-    try { ids = await store.listPlans(); loaded = true; return null }
+    try {
+      const saved = await store.listPlans()
+      ids = [...saved, ...readListingPlans(getDevice()).filter(id => !saved.includes(id))]
+      loaded = true; return null
+    }
     catch (error) { return problem(error, 'Your saved plans could not be loaded. Try again.') }
   }
   async function change(apply: () => Promise<SharedScheduleResult>, save: () => Promise<void>) {
@@ -57,10 +82,12 @@ export function createAccountScheduleController(catalog: EventCatalogPort, store
       return error ? { ...result, error } : result
     }),
     add: (id: string) => run(() => change(() => shared.add(id), async () => {
-      await store.addPlan(id)
+      if (isCampusListingId(id)) writeListingPlans(getDevice(), ids.filter(isCampusListingId))
+      else await store.addPlan(id)
     })),
     remove: (id: string) => run(() => change(() => shared.remove(id), async () => {
-      await store.removePlan(id)
+      if (isCampusListingId(id)) writeListingPlans(getDevice(), ids.filter(isCampusListingId))
+      else await store.removePlan(id)
     })),
     /** Nothing on the server can be unreadable the way a damaged browser list can; reload instead. */
     recover(): Promise<SharedScheduleResult> { return this.read() },
