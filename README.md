@@ -62,7 +62,7 @@ The code follows MVC: Views (`app/src/view/`) call Controllers (`app/src/control
 [docs/README.md](docs/README.md) links every deliverable in the order the assignment lists them: proposal and interview summary, requirements, specifications, diagrams, usability study, demo video, code and tests. [Extra credit](docs/EXTRA_CREDIT.md) shows where each item appears in the video, how it works and why we chose it.
 
 - [Requirements](REQUIREMENTS.md) and [specifications](SPECIFICATIONS.md)
-- [Final diagrams](docs/diagrams/final/FINAL_DIAGRAMS.md): architecture, CRC and ER
+- [Final diagrams](docs/diagrams/final/FINAL_DIAGRAMS.md): architecture, CRC and ER, with the editable [draw.io file](docs/diagrams/final/Editable-Diagrams.drawio)
 - [Design decisions](docs/DESIGN_DECISIONS.md)
 - Setup: [Google Calendar](docs/GOOGLE_SETUP.md), [app and production start](app/README.md), [team](TEAM_SETUP_GUIDE.md)
 - Earlier milestones: [M1 requirements](docs/history/M1_HISTORICAL_REQUIREMENTS.md), [M2 diagrams](docs/history/M2_IMPLEMENTATION_DIAGRAMS.md)
