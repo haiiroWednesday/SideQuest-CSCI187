@@ -12,6 +12,7 @@ Markdown and PNG diagrams open in the browser. The MP4 can also be downloaded if
 | Usability test: summary, questions, notes from each session | [SIDEQUEST_USABILITY_TESTING.md](SIDEQUEST_USABILITY_TESTING.md) |
 | Usability test: everything above plus all five signed sheets, one PDF | [SideQuest-Usability-Study.pdf](SideQuest-Usability-Study.pdf) |
 | Demo video (4:59) | [SideQuest-demo-video.mp4](SideQuest-demo-video.mp4) |
+| Extra credit: video timestamps, implementation and rationale | [EXTRA_CREDIT.md](EXTRA_CREDIT.md) |
 | Implementation code | [app/src](../app/src), server in [app/server](../app/server), database in [supabase](../supabase) |
 | Unit tests | [app/tests](../app/tests), browser tests in [app/e2e](../app/e2e) |
 
@@ -36,22 +37,6 @@ Event times use `America/Los_Angeles`. An event starts and ends on the same day.
 React + TypeScript + Vite in the browser, one Node server for the API and WebSockets, Supabase (PostgreSQL with row-level security) for data. The browser talks only to the Node server, which holds every key.
 
 The code follows MVC: Views (`app/src/view/`) call Controllers (`app/src/controller/`), which use Models (`app/src/model/`). Storage, live notices, sign-in, Google and AI sit behind swappable ports on the server (`app/server/`).
-
-## Extra-credit evidence
-
-Times are in the [demo video](SideQuest-demo-video.mp4). Everything marked live was recorded on the hosted site on Dec 4. Posting, editing, deletion and realtime scenes use the isolated test build with sample events, rather than a hosted multi-account write test.
-
-| Extra credit | See it working | Code and tests |
-| --- | --- | --- |
-| Advanced architecture | Ports and adapters: [architecture diagram](diagrams/final/FINAL_DIAGRAMS.md) | `app/server/` ports, `app/src/model/eventCatalog.ts` |
-| Realtime WebSockets | 4:42, a post appears in a second browser without a reload | `app/server/catalogRealtime.ts`, `app/e2e/catalog.realtime.spec.ts` |
-| External systems | 2:10 live: Google Calendar connects and real busy times come in. 1:03 live: SCU and club calendars | `app/server/googleCalendar.ts`, `app/e2e/google-import.spec.ts`, `app/server/scuCalendar.ts` |
-| Automated E2E | Playwright in CI on every push and pull request: 57 tests on Chromium, the tagged cross-browser test on Firefox and WebKit, plus the screenshot checks on pull requests | `app/e2e/`, `.github/workflows/` |
-| AI integration | 1:25 live: Ask SideQuest suggests two real weekend events; 1:43 live: a sentence becomes busy time | `app/server/aiDiscover.ts`, `app/server/aiAssist.ts`, `app/e2e/integration.live-ai.spec.ts` (needs the server key, so CI skips it) |
-| Security | 0:05 live: a gmail address is refused. 0:15 live: SCU email and a real emailed code. Only the poster can edit or delete (row-level security) | `app/server/emailAuthApi.ts`, `supabase/tests/`, the real-supabase CI job |
-| Accessibility | 4:29: keyboard, visible focus, Escape returns focus; [November 29 manual accessibility and mobile testing](https://docs.google.com/document/d/17DnFG4rJ5gvn4z2lTdMk12q64NKoDY3_Wv_QguiDgb8/edit) | `app/e2e/accessibility.spec.ts`, `app/e2e/accessibility-release-gate.spec.ts` |
-| Publishing | The live site above | `render.yaml` |
-| Advanced libraries | React, `ws` WebSockets, `ical.js`, Supabase client, `perfect-freehand` | `app/package.json` |
 
 ## Development references
 

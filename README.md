@@ -25,7 +25,7 @@ React, TypeScript, Node, Supabase and WebSockets; MVC with ports and adapters. P
 
 ## Extra credit
 
-[All nine extra-credit categories, demo timestamps and test evidence](docs/README.md#extra-credit-evidence) · [Manual accessibility and mobile testing](https://docs.google.com/document/d/17DnFG4rJ5gvn4z2lTdMk12q64NKoDY3_Wv_QguiDgb8/edit)
+[All nine extra-credit categories, demo timestamps and test evidence](docs/EXTRA_CREDIT.md) · [Manual accessibility and mobile testing](https://docs.google.com/document/d/17DnFG4rJ5gvn4z2lTdMk12q64NKoDY3_Wv_QguiDgb8/edit)
 
 ## Implementation and testing
 
