@@ -2,7 +2,7 @@
 // Private plans, raw model text, and provider details do not cross this boundary.
 import type { CampusEvent } from './eventCatalog'
 
-export type AiEventSuggestion = Pick<CampusEvent, 'id' | 'title' | 'date' | 'start' | 'end' | 'location'>
+export type AiEventSuggestion = Pick<CampusEvent, 'id' | 'title' | 'date' | 'start' | 'end' | 'location' | 'endAssumed'>
 export type AiDiscoverResult = {
   matches: AiEventSuggestion[]
   timeInterpretation: {
@@ -23,7 +23,8 @@ export function isAiDiscoverResult(input: unknown): input is AiDiscoverResult {
   if (!result.matches.every(item =>
     item && typeof item === 'object' &&
     ['id', 'title', 'date', 'start', 'end', 'location'].every(key =>
-      typeof (item as unknown as Record<string, unknown>)[key] === 'string')
+      typeof (item as unknown as Record<string, unknown>)[key] === 'string') &&
+    [undefined, true].includes((item as unknown as Record<string, unknown>).endAssumed as true | undefined)
   )) return false
   const time = result.timeInterpretation
   if (!time || !['full_window', 'date_range', 'date_only', 'none'].includes(time.applied)) return false

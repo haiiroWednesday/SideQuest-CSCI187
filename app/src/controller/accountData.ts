@@ -295,12 +295,36 @@ export function createAccountBusyController(store: PersonalStorePort) {
         const target = wanted
         const plan = planBusySync(rows, target)
         try {
-          for (const row of plan.remove) {
-            try { await store.removeBusy(row.id) }
-            catch (error) { if (!(error instanceof PersonalStoreError && error.kind === 'not-found')) throw error }
-            rows = rows.filter(item => item.id !== row.id)
+          let removed = false
+          const removeAll = async () => {
+            if (removed) return
+            removed = true
+            for (const row of plan.remove) {
+              try { await store.removeBusy(row.id) }
+              catch (error) { if (!(error instanceof PersonalStoreError && error.kind === 'not-found')) throw error }
+              rows = rows.filter(item => item.id !== row.id)
+            }
           }
-          for (const draft of plan.add) rows = [...rows, await store.addBusy(draft)]
+          // New stretches are saved before old ones are deleted (Dec 4 audit, ADV-07). If saving a new one fails,
+          // the old ones are all still on the server, so a reload shows the student's last saved week, never less.
+          const added: BusyRange[] = []
+          try {
+            for (const draft of plan.add) { const row = await store.addBusy(draft); added.push(row); rows = [...rows, row] }
+          } catch (error) {
+            // Only the 300-stretch cap can need room first. Then delete, add, and put the old stretches back on failure.
+            if (!(error instanceof PersonalStoreError && error.kind === 'limit')) throw error
+            await removeAll()
+            try {
+              for (const draft of plan.add.slice(added.length)) rows = [...rows, await store.addBusy(draft)]
+            } catch (retry) {
+              for (const row of plan.remove) {
+                try { const back = await store.addBusy({ date: row.date, start: row.start, end: row.end, source: row.source }); rows = [...rows, back] }
+                catch { break }
+              }
+              throw retry
+            }
+          }
+          await removeAll()
           return { marks: wanted, error: null, stale: id !== sequence }
         } catch (error) {
           // Only this change is taken back. The next save syncs the server to the bar again.

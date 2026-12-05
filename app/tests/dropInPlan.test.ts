@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arrangeVisits, dropInVisits, fittingOverlapIds, type PlanSpan } from '../src/model/dropInPlan'
+import { arrangeVisits, dropInVisits, fittingOverlapIds, type PlanSpan, type Visit } from '../src/model/dropInPlan'
 import { MIN_DROP_IN_MINUTES } from '../src/model/attend'
 import { fittingSets, presentClashes, presentLines } from '../src/controller/presentClash'
 import { scheduleConflicts } from '../src/model/schedule'
@@ -120,5 +120,89 @@ describe('keeping a whole line', () => {
     ], NOW)
     expect(gap).toHaveLength(2)
     expect(presentLines(gap)).toEqual([])
+  })
+})
+
+// Dec 4 audit: the old earliest-closing-first search missed schedules. These check the search is complete.
+describe('arrangeVisits finds a way whenever one exists', () => {
+  const MIN = MIN_DROP_IN_MINUTES
+  const valid = (plans: PlanSpan[], visits: Visit[]) => visits.every((v, i) =>
+    v.from >= plans[i].a && v.to <= plans[i].b && v.to - v.from >= (plans[i].dropin ? MIN : plans[i].b - plans[i].a)
+    && visits.every((w, j) => j === i || v.to <= w.from || w.to <= v.from))
+
+  it('keeps a drop-in that opens first and closes later (audit counterexample)', () => {
+    const plans = [{ a: 610, b: 645, dropin: true }, { a: 600, b: 649, dropin: true }]
+    const visits = arrangeVisits(plans)
+    expect(visits).not.toBeNull()
+    expect(valid(plans, visits!)).toBe(true)
+  })
+
+  it('needs exactly the minimum: 19 short, 20 enough, 21 enough', () => {
+    expect(arrangeVisits([{ a: 600, b: 600 + MIN - 1, dropin: true }])).toBeNull()
+    expect(arrangeVisits([{ a: 600, b: 600 + MIN, dropin: true }])).not.toBeNull()
+    expect(arrangeVisits([{ a: 600, b: 600 + MIN + 1, dropin: true }])).not.toBeNull()
+    // Two drop-ins sharing 39 minutes cannot both get 20; 40 is enough.
+    expect(arrangeVisits([{ a: 600, b: 639, dropin: true }, { a: 600, b: 639, dropin: true }])).toBeNull()
+    expect(arrangeVisits([{ a: 600, b: 640, dropin: true }, { a: 600, b: 640, dropin: true }])).not.toBeNull()
+  })
+
+  // A seeded random stream, so a failure always comes back the same.
+  const rng = (seed: number) => () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648 }
+  const step = 5
+  const randomPlans = (next: () => number, drops: number, sets: number, span: number): PlanSpan[] => {
+    const one = (dropin: boolean): PlanSpan => {
+      const a = Math.floor(next() * (span / step)) * step
+      const b = Math.min(span, a + step * (1 + Math.floor(next() * (dropin ? 14 : 6))))
+      return { a, b: b > a ? b : a + step, dropin }
+    }
+    return [...Array.from({ length: drops }, () => one(true)), ...Array.from({ length: sets }, () => one(false))]
+  }
+  // Brute force: every drop-in tries every start on the 5-minute grid. With every time a multiple of 5 and a
+  // 20-minute visit, some way exists on the grid whenever any way exists, so this is the true answer.
+  const bruteForce = (plans: PlanSpan[]): boolean => {
+    const fixed = plans.filter(p => !p.dropin).map(p => ({ from: p.a, to: p.b }))
+    if (fixed.some((v, i) => fixed.some((w, j) => j > i && v.from < w.to && w.from < v.to))) return false
+    const drops = plans.filter(p => p.dropin)
+    const go = (k: number, taken: Visit[]): boolean => {
+      if (k === drops.length) return true
+      for (let from = drops[k].a; from + MIN <= drops[k].b; from += step) {
+        const v = { from, to: from + MIN }
+        if (taken.some(w => v.from < w.to && w.from < v.to)) continue
+        if (go(k + 1, [...taken, v])) return true
+      }
+      return false
+    }
+    return go(0, fixed)
+  }
+
+  it('agrees with brute force on 600 random small days', () => {
+    const next = rng(187)
+    let feasible = 0
+    for (let n = 0; n < 600; n++) {
+      const plans = randomPlans(next, 1 + (n % 4), n % 3, 120)
+      const visits = arrangeVisits(plans)
+      expect(visits !== null, JSON.stringify(plans)).toBe(bruteForce(plans))
+      if (visits) { feasible++; expect(valid(plans, visits), JSON.stringify(plans)).toBe(true) }
+    }
+    // Both answers come up often, so the check means something.
+    expect(feasible).toBeGreaterThan(100)
+    expect(feasible).toBeLessThan(500)
+  })
+
+  it('gives the same answer in any order of plans', () => {
+    const next = rng(42)
+    for (let n = 0; n < 150; n++) {
+      const plans = randomPlans(next, 3, 1, 100)
+      const answer = arrangeVisits(plans) !== null
+      for (const order of [[2, 0, 1, 3], [3, 1, 2, 0], [1, 3, 0, 2]]) expect(arrangeVisits(order.map(i => plans[i])) !== null).toBe(answer)
+    }
+  })
+
+  it('answers quickly for a crowded day of 12 overlapping drop-ins', () => {
+    const plans = Array.from({ length: 12 }, (_, i) => ({ a: 600 + i * 5, b: 600 + 12 * MIN + 10, dropin: true }))
+    const t = performance.now()
+    expect(arrangeVisits(plans)).not.toBeNull()
+    expect(arrangeVisits([...plans, { a: 600, b: 600 + 12 * MIN, dropin: true }])).toBeNull()
+    expect(performance.now() - t).toBeLessThan(1000)
   })
 })

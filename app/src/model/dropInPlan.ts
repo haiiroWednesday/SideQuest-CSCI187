@@ -24,27 +24,42 @@ export function arrangeVisits(plans: readonly PlanSpan[]): Visit[] | null {
     if (clashes({ from: fixed[k].p.a, to: fixed[k].p.b }, { from: fixed[j].p.a, to: fixed[j].p.b })) return null
   }
   const visits: (Visit | null)[] = plans.map(p => p.dropin ? null : { from: p.a, to: p.b })
-  // Earliest end first: the drop-in with the least room left chooses first.
-  const order = plans.map((p, i) => ({ p, i })).filter(x => x.p.dropin && x.p.b - x.p.a >= MIN_DROP_IN_MINUTES)
-  if (order.length !== plans.filter(p => p.dropin).length) return null
-  order.sort((x, y) => x.p.b - y.p.b || x.p.a - y.p.a)
+  const drops = plans.map((p, i) => ({ p, i })).filter(x => x.p.dropin)
+  if (drops.some(x => x.p.b - x.p.a < MIN_DROP_IN_MINUTES)) return null
+  const blocks = visits.filter((v): v is Visit => v !== null).sort((x, y) => x.from - y.from)
 
-  const place = (k: number): boolean => {
-    if (k === order.length) return true
-    const { p, i } = order[k]
-    const taken = visits.filter((v): v is Visit => v !== null)
-    // A visit starts when the drop-in opens or right after something else ends: any other start only wastes time.
-    const starts = [...new Set([p.a, ...taken.map(v => v.to)])].filter(s => s >= p.a && s + MIN_DROP_IN_MINUTES <= p.b).sort((x, y) => x - y)
-    for (const from of starts) {
-      const visit = { from, to: from + MIN_DROP_IN_MINUTES }
-      if (taken.some(v => clashes(v, visit))) continue
-      visits[i] = visit
-      if (place(k + 1)) return true
-      visits[i] = null
+  // The earliest start at or after `t` that gives this drop-in MIN_DROP_IN_MINUTES clear of every set-time plan.
+  const earliest = (p: PlanSpan, t: number): number | null => {
+    let from = Math.max(p.a, t)
+    for (let moved = true; moved;) {
+      moved = false
+      for (const v of blocks) if (clashes(v, { from, to: from + MIN_DROP_IN_MINUTES })) { from = v.to; moved = true }
     }
+    return from + MIN_DROP_IN_MINUTES <= p.b ? from : null
+  }
+
+  // Any way to keep every plan visits the drop-ins in some order. For a given order, starting each visit as early as
+  // it can never hurt a later one. So it is enough to try every order, earliest start each time (Dec 4: the old
+  // earliest-closing-first search missed a drop-in that opens first and closes later; see dropInPlan.test.ts).
+  // An order already found hopeless from the same point is not tried again.
+  const hopeless = new Set<string>()
+  const place = (left: number, cursor: number): boolean => {
+    if (left === 0) return true
+    const key = `${left}:${cursor}`
+    if (hopeless.has(key)) return false
+    for (let k = 0; k < drops.length; k++) {
+      if (!(left & (1 << k))) continue
+      const from = earliest(drops[k].p, cursor)
+      if (from === null) continue
+      visits[drops[k].i] = { from, to: from + MIN_DROP_IN_MINUTES }
+      if (place(left & ~(1 << k), from + MIN_DROP_IN_MINUTES)) return true
+      visits[drops[k].i] = null
+    }
+    hopeless.add(key)
     return false
   }
-  if (!place(0)) return null
+  // Plans are one day's overlapping group, a handful at most; 30 drop-ins at once is far past any real schedule.
+  if (drops.length > 30 || !place((1 << drops.length) - 1, -Infinity)) return null
 
   // Widen each drop-in into the clear time around it, earliest first, so two drop-ins never grow into each other.
   const placed = visits as Visit[]
