@@ -6,6 +6,7 @@ import { act, renderHook } from '@testing-library/react'
 import { rangesToMarks } from '../src/controller/accountData'
 import { DEVICE_BUSY_KEY, DEVICE_BUSY_SAVE_ERROR, loadDeviceBusy, saveDeviceBusy } from '../src/controller/deviceBusy'
 import type { DeviceStorage } from '../src/model/deviceStorage'
+import type { BusyRange } from '../src/model/personalData'
 import { useBusyMarks } from '../src/view/useBusyMarks'
 
 const memory = (initial: Record<string, string> = {}): DeviceStorage & { data: Map<string, string> } => {
@@ -63,7 +64,7 @@ describe('the week signed out', () => {
   })
 
   it('never saves the test build sample week', () => {
-    const sample = [{ ...CLASS, id: 'seed', source: 'manual' as const }]
+    const sample: BusyRange[] = [{ ...CLASS, id: 'seed', source: 'typed' }]
     const { result } = renderHook(() => useBusyMarks(null, sample))
     act(() => result.current.setMarks({}))
     expect(localStorage.getItem(DEVICE_BUSY_KEY)).toBeNull()
