@@ -94,7 +94,7 @@ export function GooglePanel({ client, week, onImported, onDisconnected, importOn
       setAttempt(null)
       setNote('Google Calendar is connected.')
       await bringIn()
-    } else if (!quiet) setNote('Google hasn’t confirmed yet. Allow access in the Google tab, then come back.')
+    } else if (!quiet) setNote('Not connected yet. Finish allowing access in the Google tab.')
   }, [attempt, bringIn, client])
 
   // While a consent is open in another tab: check when this tab comes back into view, and every few seconds.
@@ -141,7 +141,7 @@ export function GooglePanel({ client, week, onImported, onDisconnected, importOn
     setConfirmLeave(false)
     setStatus({ ...status, calendar: { ...cal, connected: false, exportEnabled: false } })
     onDisconnected?.()
-    setNote(result.revocationConfirmed === true ? 'Google is disconnected.' : 'Google is disconnected from SideQuest. Provider revocation could not be confirmed; check your Google account permissions.')
+    setNote(result.revocationConfirmed === true ? 'Google is disconnected.' : 'Disconnected. Google didn’t confirm it removed access, so check your Google account settings.')
   })
 
   if (!cal.enabled) return (
@@ -153,15 +153,15 @@ export function GooglePanel({ client, week, onImported, onDisconnected, importOn
 
   return (
     <section className="sq-google sq-google-read" aria-labelledby="sq-google-title">
-      <h2 id="sq-google-title">{cal.connected ? 'Google Calendar' : 'Your week from Google Calendar'}</h2>
+      <h2 id="sq-google-title">Google Calendar</h2>
       {!cal.connected && kept}
-      {!cal.connected && !attempt && <p className="sq-google-plain">SideQuest reads when you’re busy and nothing else. Your events stay in Google.</p>}
+      {!cal.connected && !attempt && <p className="sq-google-plain">SideQuest reads only when you’re busy. Event names and details stay in Google.</p>}
       {note && <p className="sq-google-note" role="status">{note}</p>}
 
       {attempt && (
         <div className="sq-google-wait" role="group" aria-label="Google authorization">
           {attempt.opened
-            ? <p className="sq-google-plain"><span className="sq-google-dot" aria-hidden="true" />Allow access in the Google tab. This page updates when you come back.</p>
+            ? <p className="sq-google-plain"><span className="sq-google-dot" aria-hidden="true" />Waiting for you to allow access in the Google tab.</p>
             : <a className="sq-setup-google sq-google-consent" href={attempt.url} target="_blank" rel="noopener noreferrer"
                 onClick={() => setAttempt({ ...attempt, opened: true })}><GoogleCalIcon />Continue with Google</a>}
           <div className="sq-google-row">
@@ -181,7 +181,7 @@ export function GooglePanel({ client, week, onImported, onDisconnected, importOn
           ? <a className="sq-setup-google sq-google-consent" href={consent.url} target="_blank" rel="noopener noreferrer"
               onClick={() => { setAttempt({ ...consent, opened: true }); setNote(null) }}><GoogleCalIcon />Connect Google Calendar</a>
           : <button type="button" className="sq-setup-google" disabled><GoogleCalIcon />Connect Google Calendar</button>}
-        <p className="sq-google-after">{consentError ?? 'Google opens in a new tab. Allow it, then come back here.'}</p>
+        {consentError && <p className="sq-google-after" role="alert">{consentError}</p>}
         {hasImportedBusy && <button type="button" className="sq-text-button" disabled={busy} onClick={disconnect}>
           Remove imported Google busy times
         </button>}
@@ -212,7 +212,7 @@ export function GooglePanel({ client, week, onImported, onDisconnected, importOn
           ? <button type="button" className="sq-text-button sq-google-leave" onClick={() => setConfirmLeave(true)}>Disconnect</button>
           : (
             <div className="sq-google-confirm" role="group" aria-label="Disconnect Google">
-              <p className="sq-google-plain">Disconnect? Imported busy times leave SideQuest and Google access is revoked.</p>
+              <p className="sq-google-plain">Disconnect Google Calendar? Its busy times will be removed from your week.</p>
               <div className="sq-google-row">
                 <button type="button" className="sq-primary sq-google-leave-go" disabled={busy} onClick={disconnect}>Disconnect</button>
                 <button type="button" className="sq-text-button" onClick={() => setConfirmLeave(false)}>Keep it</button>

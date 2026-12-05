@@ -267,7 +267,7 @@ describe('Connect Google Calendar from the welcome sheet, signed in', () => {
     const sheet = await screen.findByRole('dialog', { name: 'When are you busy?' })
     fireEvent.click(within(sheet).getByRole('button', { name: 'Connect Google Calendar' }))
     await waitFor(() => expect(location.hash).toBe('#schedule'))
-    expect(await screen.findByRole('heading', { name: 'Your week from Google Calendar' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Google Calendar' })).toBeTruthy()
     expect(screen.getByRole('button', { name: /^Edit busy times$/ }).getAttribute('aria-expanded')).toBe('true')
     const link = await screen.findByRole('link', { name: 'Connect Google Calendar' })
     expect(link.getAttribute('target')).toBe('_blank')
