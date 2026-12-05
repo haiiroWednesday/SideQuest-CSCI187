@@ -28,6 +28,8 @@ Seven core domain classes. An arrow means the class is part of the one it points
 | plans | `my_plans` (key: account and event) |
 | BusyTime | `busy_times` |
 
-Signed out, plans and busy time stay on the device. Category and Building are fixed lists in the code, not tables. Listings from campus sources are read live and never stored.
+Signed out, plans and busy time stay on the device. Category and Building are fixed lists in the code, not tables.
+
+**Campus listings are outside the ER on purpose.** Most events a student sees (SCU calendar, club calendars, athletics, SCU Presents and the rest) are read live from their sources and never stored, so they have no row in `events`. Because `my_plans.event_id` must name a stored event, the `plans` relationship covers plans of student posts only. A signed-in student's plans of listings stay in that browser under their account ID (SPECIFICATIONS S4). Giving listings a stored row, so those plans could follow the account, needs a schema change that the team has not approved.
 
 **Left out on purpose:** Groups (switched off, its tables empty and closed to the API) and Someday (its table exists, but its page is put away). `event_reports` is a review-only proposal that has not been applied.
