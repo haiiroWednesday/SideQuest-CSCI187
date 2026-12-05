@@ -33,7 +33,7 @@ npm run test:coverage            # coverage report in app/coverage/index.html
 
 Stop any running dev server before `npm run test:e2e`. The browser tests start their own isolated services and never touch the team database. SQL policy tests run in CI against a throwaway PostgreSQL (`supabase/tests/run-all.sh`).
 
-CI runs on every push and pull request: unit tests and build, browser tests on Chromium, Firefox and WebKit, SQL tests, a disposable real Supabase stack (sign-in, posting, row-level security) and screenshot checks of every approved screen.
+CI runs on every push and pull request: unit tests and build, 57 browser tests on Chromium plus the cross-browser test on Firefox and WebKit, and SQL tests in a throwaway PostgreSQL. Pull requests also run a disposable real Supabase stack (sign-in, posting, row-level security) and screenshot checks of every approved screen.
 
 ## What students can do
 
@@ -77,7 +77,7 @@ Times are in the [demo video](docs/SideQuest-demo-video.mp4). Everything marked 
 | Advanced architecture | Ports and adapters: [architecture diagram](docs/diagrams/final/FINAL_DIAGRAMS.md) | `app/server/` ports, `app/src/model/eventCatalog.ts` |
 | Realtime WebSockets | 4:42, a post appears in a second browser without a reload | `app/server/catalogRealtime.ts`, `e2e/catalog.realtime.spec.ts` |
 | External systems | 2:10 live: Google Calendar connects and real busy times come in. 1:03 live: SCU and club calendars | `app/server/googleCalendar.ts`, `e2e/google-import.spec.ts`, `app/server/scuCalendar.ts` |
-| Automated E2E | Playwright on Chromium, Firefox and WebKit in CI on every pull request | `app/e2e/`, `.github/workflows/` |
+| Automated E2E | Playwright in CI on every push and pull request: 57 tests on Chromium, the tagged cross-browser test on Firefox and WebKit, plus the screenshot checks on pull requests | `app/e2e/`, `.github/workflows/` |
 | AI integration | 1:25 live: Ask SideQuest suggests two real weekend events; 1:43 live: a sentence becomes busy time | `app/server/aiDiscover.ts`, `app/server/aiAssist.ts`, `e2e/integration.live-ai.spec.ts` (needs the server key, so CI skips it) |
 | Security | 0:05 live: a gmail address is refused. 0:15 live: SCU email and a real emailed code. Only the poster can edit or delete (row-level security) | `app/server/emailAuthApi.ts`, `supabase/tests/`, the real-supabase CI job |
 | Accessibility | 4:29: keyboard only, visible focus, Escape returns focus | `e2e/accessibility.spec.ts`, `e2e/accessibility-release-gate.spec.ts` |

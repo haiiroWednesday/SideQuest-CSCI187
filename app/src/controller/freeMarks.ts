@@ -1,8 +1,8 @@
 // CONTROLLER: free time on Discover.
-// The day is cut into five-minute steps from 8am to 11pm. My Schedule's plans are busy already.
-// A student tells SideQuest about the rest in one of two ways (the Busy/Free switch, Nov 25):
-//   Busy: mark when you're busy. Every run of steps that is left (at least an hour long) is free.
-//   Free: mark when you ARE free, to the minute (1:10 to 1:55). Only those stretches are free.
+// The day is cut into five-minute steps over all 24 hours. My Schedule's plans are busy already.
+// The student marks when they are busy. Every run of steps left over from 7am on, 20 minutes or longer, is free.
+// (A Free mode, marking free time to the minute, was dropped with the Busy/Free switch on Nov 25. Its code below
+// still serves the review build's tests; the app never turns it on.)
 // Discover shows the events that fit fully inside a free stretch. My Schedule reads the same
 // stretches, so the two pages never disagree about when you are free.
 // Views never do this time math: they render the model and report drags, taps and typed times.
