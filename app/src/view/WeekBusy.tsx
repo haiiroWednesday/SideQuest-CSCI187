@@ -19,9 +19,10 @@ import './week.css'
 
 type Reshape = (from: { first: number; last: number } | null, first: number, last: number) => void
 type Remove = (run: { first: number; last: number }) => void
-type Drag = { kind: 'new' | 'move' | 'start' | 'end'; from: MarkRun | null; anchor: number; grab: number; first: number; last: number; lo: number; hi: number; moved: boolean }
+type Drag = { kind: 'new' | 'move' | 'start' | 'end'; from: MarkRun | null; anchor: number; originY: number; grab: number; first: number; last: number; lo: number; hi: number; moved: boolean }
 
 const EDGE_PX = 9
+const NEW_DRAG_PX = 4
 // The rows on screen. The day is all 24 hours, and the night before 7am is folded away until it is asked for
 // or something sits in it, so a phone still shows a whole waking day without scrolling. One week is drawn at a
 // time, so the fold is kept here and set as the week renders.
@@ -192,10 +193,10 @@ function OpenDay({ day, model, onReshape, onRemove, onUnplan, freeMode, wide, ho
     if (run) {
       const top = yOf(run.first), bottom = yOf(run.last + 1)
       const kind = e.clientY - top < EDGE_PX ? 'start' : bottom - e.clientY < EDGE_PX ? 'end' : 'move'
-      d = { kind, from: run, anchor: c, grab: c - run.first, first: run.first, last: run.last, lo, hi, moved: false }
+      d = { kind, from: run, anchor: c, originY: e.clientY, grab: c - run.first, first: run.first, last: run.last, lo, hi, moved: false }
     } else if (state === 'busy') return
     else if (state === 'past') return
-    else d = { kind: 'new', from: null, anchor: c, grab: 0, first: c, last: c, lo, hi, moved: false }
+    else d = { kind: 'new', from: null, anchor: c, originY: e.clientY, grab: 0, first: c, last: c, lo, hi, moved: false }
     e.currentTarget.setPointerCapture(e.pointerId)
     setDrag(d)
   }
@@ -204,6 +205,8 @@ function OpenDay({ day, model, onReshape, onRemove, onUnplan, freeMode, wide, ho
       if (e.pointerType === 'mouse' && !freeMode) { const over = runAt(e.clientY)?.first ?? -1; if (over !== picked) setPicked(over) }
       return
     }
+    // Ignore tiny movement from a tap on empty time. A busy-time write requires a deliberate drag.
+    if (drag.kind === 'new' && !freeMode && !drag.moved && Math.abs(e.clientY - drag.originY) < NEW_DRAG_PX) return
     const c = Math.max(drag.lo, Math.min(drag.hi, cellAt(e.clientY)))
     let { first, last } = drag
     if (drag.kind === 'new') { first = Math.min(drag.anchor, c); last = Math.max(drag.anchor, c) }
@@ -215,7 +218,11 @@ function OpenDay({ day, model, onReshape, onRemove, onUnplan, freeMode, wide, ho
   const up = () => {
     if (!drag) return
     const d = drag; setDrag(null)
-    if (d.kind === 'new') onReshape(null, d.first, d.moved ? d.last : Math.min(d.hi, d.first + TAP_CELLS - 1))
+    if (d.kind === 'new') {
+      // P03 usability test: clicking blank space must not create an hour of busy time.
+      if (d.moved && (freeMode || d.first !== d.last)) onReshape(null, d.first, d.last)
+      else if (freeMode) onReshape(null, d.first, Math.min(d.hi, d.first + TAP_CELLS - 1))
+    }
     else if (d.moved && d.from) { onReshape({ first: d.from.first, last: d.from.last }, d.first, d.last); setPicked(-1) }
     // A tap without a drag picks the window, so its × shows.
     else if (d.from && !freeMode) setPicked(d.from.first)

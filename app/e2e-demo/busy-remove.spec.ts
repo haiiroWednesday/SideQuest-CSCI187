@@ -58,6 +58,10 @@ test.describe('on a phone', () => {
   test('a tap picks the window and shows its ×; a drag never removes it (390px)', async ({ page }, info) => {
     const shot = shooter(page, info)
     await open(page, 'discover/when', 390)
+    await openDay(page).scrollIntoViewIfNeeded()
+    const blank = await cellY(page, '18:30')
+    await page.touchscreen.tap(blank.x, blank.y)
+    await expect(page.locator('.sq-wk-open .sq-wk-busy')).toHaveCount(0)
     await draw(page)
     await expect(page.locator('.sq-wk-x')).toHaveCount(0)
     const mid = await cellY(page, '19:00')
