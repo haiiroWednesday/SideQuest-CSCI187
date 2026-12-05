@@ -4,6 +4,21 @@
 
 Live site: <https://sidequest-csci187-rc121-staging.onrender.com> (Render, deployed from `master`). `GET /api/version` returns the commit it is running.
 
+## Final project deliverables
+
+| # | Required deliverable | Open |
+| --- | --- | --- |
+| 01 | Proposal and interview summary | [Original proposal (P0)](https://docs.google.com/document/d/1sz24aVNedVlzwqg5Iamuo0IYeSwjN80AHVI0s3glTpg/edit) · [Interview questions and notes (P1)](https://docs.google.com/document/d/1NRX14JTG78lvDj_AUFRzaricBm-QR4vECJiLfvXGu1M/edit) · [Personas, scenarios and requirements](https://docs.google.com/document/d/13OOI6XF8nOiJcPj4t3Jdfxqid2EOuCfh78p7x7cYOGE/edit) |
+| 02 | User requirements | [Requirements](REQUIREMENTS.md) |
+| 03 | Specifications | [Specifications](SPECIFICATIONS.md) |
+| 04 | Architecture, CRC and ER diagrams | [All three diagrams and explanations](docs/diagrams/final/FINAL_DIAGRAMS.md) · [Editable Draw.io source](docs/diagrams/final/Editable-Diagrams.drawio) |
+| 05 | Usability testing | [Complete study PDF, including consent sheets](docs/SideQuest-Usability-Study.pdf) · [Summary, questions and individual notes](docs/SIDEQUEST_USABILITY_TESTING.md) |
+| 06 | Demo video (4:59) | [Watch the final demo](docs/SideQuest-demo-video.mp4) |
+
+[Implementation code](app/) · [Automated tests](app/tests/) · [Browser tests](app/e2e/) · [SQL and schema](supabase/) · [Extra-credit evidence](#extra-credit-where-to-see-each-one)
+
+The Google documents open for anyone signed in with an `@scu.edu` account.
+
 ## Run it
 
 Install [Node.js 22.12+](https://nodejs.org/) (24 recommended) and Git, then run:
@@ -56,14 +71,6 @@ Event times use `America/Los_Angeles`. An event starts and ends on the same day.
 React + TypeScript + Vite in the browser, one Node server for the API and WebSockets, Supabase (PostgreSQL with row-level security) for data. The browser talks only to the Node server, which holds every key.
 
 The code follows MVC: Views (`app/src/view/`) call Controllers (`app/src/controller/`), which use Models (`app/src/model/`). Storage, live notices, sign-in, Google and AI sit behind swappable ports on the server (`app/server/`).
-
-## Deliverables
-
-- [Project proposal (P0)](https://docs.google.com/document/d/1sz24aVNedVlzwqg5Iamuo0IYeSwjN80AHVI0s3glTpg/edit)
-- [Interview questions and notes (P1)](https://docs.google.com/document/d/1NRX14JTG78lvDj_AUFRzaricBm-QR4vECJiLfvXGu1M/edit) and the [personas, scenarios and requirements drawn from them](https://docs.google.com/document/d/13OOI6XF8nOiJcPj4t3Jdfxqid2EOuCfh78p7x7cYOGE/edit)
-- [Usability study](docs/SideQuest-Usability-Study.pdf): notes from all five sessions and the signed consent sheets
-
-The Google documents open for anyone signed in with an `@scu.edu` account.
 
 ## Extra credit: where to see each one
 
