@@ -271,10 +271,14 @@ export function createCampusCalendarCatalog(base: EventCatalogPort, publisher: C
         try { snapshots.set(source.id, { events: await load(source), at: clock(), sameVenueIsSame: source.kind === 'athletics' || source.kind === 'page' && source.sameVenueIsSame === true }) }
         catch (error) { allOk = false; log(`Could not read the ${source.name} calendar: ${error instanceof Error ? error.message : 'unknown error'}`) }
       }))
-      const ids = current().map(event => event.id).sort().join(',')
-      if (ids !== published) {
-        published = ids
-        try { publisher.publish(ids.split(',')[0] ?? 'calendars') } catch { /* A failed broadcast cannot discard a snapshot. */ }
+      // The signature covers what a student sees, so a new place, end, title or description is announced too, and
+      // not only a new or vanished ID (Dec 4 audit, ADV-06). A new start is a new ID already.
+      const shown = current().map(e => [e.id, e.title, e.date, e.start, e.end, e.location, e.description, e.endAssumed ?? false, e.attend ?? ''])
+        .sort((a, b) => String(a[0]).localeCompare(String(b[0])))
+      const signature = createHash('sha256').update(JSON.stringify(shown)).digest('hex')
+      if (signature !== published) {
+        published = signature
+        try { publisher.publish(String(shown[0]?.[0] ?? 'calendars')) } catch { /* A failed broadcast cannot discard a snapshot. */ }
       }
       return allOk
     })().finally(() => { pending = undefined })
@@ -286,8 +290,17 @@ export function createCampusCalendarCatalog(base: EventCatalogPort, publisher: C
     async listUpcoming() {
       const [listed] = await Promise.all([base.listUpcoming(), pending && snapshots.size === 0 ? pending : undefined])
       const now = new Date(clock())
-      // A club often also lists on the SCU calendar: keep one listing per title, day and start.
-      const seen = new Set(listed.map(event => `${event.title.toLowerCase()}|${event.date}|${event.start}`))
+      // A club often also lists on the SCU calendar, and two feeds can carry the same event: keep one listing per
+      // title, day and start. Two events with that title and time at two different known buildings are two events
+      // (two clubs' "General Meeting" at 6), so the place is compared when the campus map knows both (Dec 4 audit).
+      const seen = new Map<string, number[]>()
+      const keyOf = (event: CampusEvent) => `${event.title.toLowerCase()}|${event.date}|${event.start}`
+      const remember = (event: CampusEvent) => seen.set(keyOf(event), [...seen.get(keyOf(event)) ?? [], placeIndexFor(event.location)])
+      const alreadyListed = (event: CampusEvent) => {
+        const places = seen.get(keyOf(event)), here = placeIndexFor(event.location)
+        return !!places && places.some(place => place < 0 || here < 0 || place === here)
+      }
+      for (const event of listed) remember(event)
       // SCU's calendar lists some home games under its own title ("Bronco Men's Basketball vs. …"): a game at the
       // same venue, day and start is the same game.
       const venues = new Map<string, string[]>()
@@ -298,15 +311,23 @@ export function createCampusCalendarCatalog(base: EventCatalogPort, publisher: C
         const key = gameKey(event), titles = key ? venues.get(key) : undefined
         return !!titles && (anyTitle || titles.some(title => sharesWord(title, event.title)))
       }
-      const extra = fresh().flatMap(s => s.events.filter(event => !sameAsListed(event, s.sameVenueIsSame)))
-        .filter(event => isUpcoming(event, now) && !seen.has(`${event.title.toLowerCase()}|${event.date}|${event.start}`))
+      const extra: CampusEvent[] = []
+      for (const event of fresh().flatMap(s => s.events.filter(item => !sameAsListed(item, s.sameVenueIsSame)))) {
+        if (!isUpcoming(event, now) || alreadyListed(event)) continue
+        extra.push(event); remember(event)
+      }
       return [...listed, ...extra].sort(compareEvents)
     },
     async getById(id) {
       if (!isCampusCalendarId(id)) return base.getById(id)
       if (pending && snapshots.size === 0) await pending
-      if (snapshots.size === 0) throw new EventCatalogError('unavailable', 'Club calendar details are temporarily unavailable. Please try again.')
-      return current().find(event => event.id === id.toLowerCase()) ?? null
+      const found = current().find(event => event.id === id.toLowerCase())
+      if (found) return found
+      // Not found is "may be cancelled or moved" only when every feed has a fresh read. While one is down or stale,
+      // the event may be on that one, so the answer is "try again", never "missing" (R4, Dec 4 audit ADV-05).
+      const everyFeedRead = sources.every(source => { const snap = snapshots.get(source.id); return !!snap && clock() - snap.at < MAX_SNAPSHOT_AGE_MS })
+      if (!everyFeedRead) throw new EventCatalogError('unavailable', 'Club calendar details are temporarily unavailable. Please try again.')
+      return null
     },
   }
 
