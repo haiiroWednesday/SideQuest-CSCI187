@@ -59,6 +59,9 @@ The code follows MVC: Views (`app/src/view/`) call Controllers (`app/src/control
 
 ## Deliverables
 
+Every deliverable, in the order the assignment lists them, is linked from [docs/README.md](docs/README.md).
+
+- [Proposal and interview summary](docs/PROPOSAL_AND_INTERVIEW_SUMMARY.md)
 - [Project proposal (P0)](https://docs.google.com/document/d/1sz24aVNedVlzwqg5Iamuo0IYeSwjN80AHVI0s3glTpg/edit)
 - [Interview questions and notes (P1)](https://docs.google.com/document/d/1NRX14JTG78lvDj_AUFRzaricBm-QR4vECJiLfvXGu1M/edit) and the [personas, scenarios and requirements drawn from them](https://docs.google.com/document/d/13OOI6XF8nOiJcPj4t3Jdfxqid2EOuCfh78p7x7cYOGE/edit)
 - [Usability study](docs/SideQuest-Usability-Study.pdf): notes from all five sessions and the signed consent sheets
