@@ -1,15 +1,18 @@
 // VIEW hook: the one source of the student's own time, read by Discover and My Schedule alike.
-// Busy time: signed out it lasts for this visit only, as before; signed in it loads from the
-// account and every change is saved there. Free time marked in Free mode and the Busy/Free
+// Busy time: signed out it is kept in this browser (deviceBusy), so a reload keeps it; signed in it
+// loads from the account and every change is saved there. The test build's sample week (seed) is
+// never saved. Free time marked in Free mode and the Busy/Free
 // switch last for this visit.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { calendarMarksOf, calendarWithin, createAccountBusyController, rangesToMarks } from '../controller/accountData'
+import { DEVICE_BUSY_SAVE_ERROR, loadDeviceBusy, saveDeviceBusy } from '../controller/deviceBusy'
 import type { FreeMarks, MarkMode } from '../controller/freeMarks'
 import type { BusyRange, PersonalStorePort } from '../controller/personalClient'
 
 export function useBusyMarks(store?: PersonalStorePort | null, seed?: readonly BusyRange[]) {
   const account = useMemo(() => store ? createAccountBusyController(store) : null, [store])
-  const [marks, setLocal] = useState<FreeMarks>(() => !store && seed ? rangesToMarks(seed) : {})
+  const signedOutMarks = useCallback(() => seed ? rangesToMarks(seed) : loadDeviceBusy(), [seed])
+  const [marks, setLocal] = useState<FreeMarks>(() => store ? {} : signedOutMarks())
   const [importedBusyWindows, setImportedBusyWindows] = useState<BusyRange[]>([])
   // Signed out, a one-time Google read lasts for this visit, like the rest of the busy time.
   const [visitCalendar, setVisitCalendar] = useState<BusyRange[]>([])
@@ -27,7 +30,7 @@ export function useBusyMarks(store?: PersonalStorePort | null, seed?: readonly B
   useEffect(() => {
     const initial = ++revision.current
     setReady(!account)
-    setLocal(!account && seed ? rangesToMarks(seed) : {}); setImportedBusyWindows([]); setError(null)
+    setLocal(account ? {} : signedOutMarks()); setImportedBusyWindows([]); setError(null)
     if (!account) return
     void account.load().then(result => {
       if (live.current !== account) return
@@ -36,18 +39,21 @@ export function useBusyMarks(store?: PersonalStorePort | null, seed?: readonly B
       setError(result.error)
       setReady(true)
     })
-  }, [account, seed])
+  }, [account, signedOutMarks])
   const setMarks = useCallback((next: FreeMarks) => {
     setLocal(next)
     setError(null)
-    if (!account) return
+    if (!account) {
+      if (!seed && !saveDeviceBusy(next)) setError(DEVICE_BUSY_SAVE_ERROR)
+      return
+    }
     void account.save(next).then(result => {
       if (live.current !== account) return
       // Only the newest save settles the bar. A refused one still takes its own change back now.
       if (result.error) { setError(result.error); setLocal(result.marks) }
       else if (!result.stale) setLocal(result.marks)
     })
-  }, [account])
+  }, [account, seed])
   const refreshCalendar = useCallback(async () => {
     if (!account) return
     const request = ++revision.current
