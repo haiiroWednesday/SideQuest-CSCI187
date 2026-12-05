@@ -31,6 +31,8 @@ export class PersonalStoreError extends Error {
 
 /** Every adapter (server HTTP client, Supabase, memory) offers the same operations. */
 export interface PersonalStorePort {
+  /** The signed-in account's ID. Anything this account keeps in the browser is filed under it. */
+  readonly owner?: string
   load(): Promise<PersonalSnapshot>
   listPlans(): Promise<string[]>
   listIdeas(): Promise<Intention[]>
@@ -137,6 +139,7 @@ export function createMemoryPersonalTables(newId: () => string = () => crypto.ra
   const strip = <T extends { userId: string }>({ userId: _owner, ...rest }: T) => rest
   function forUser(userId: string): PersonalStorePort {
     const port: PersonalStorePort = {
+      owner: userId,
       async load() { return { profile: profiles.get(userId) ?? null, plans: await port.listPlans(), ideas: await port.listIdeas(), busy: await port.listBusy() } },
       async listPlans() { return plans.filter(row => row.userId === userId).map(row => row.eventId) },
       async listIdeas() { return ideas.filter(row => row.userId === userId).map(row => strip(row)) },
