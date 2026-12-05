@@ -76,3 +76,25 @@ describe('final CRC / ER drawing source and course evidence', () => {
     expect(read('docs/history/diagrams/FINAL_PROJECT_CRC_PREVIEW.md')).toContain('not connected yet')
   })
 })
+
+describe('current submission diagrams', () => {
+  it('validates the three current editable pages and the accompanying PNG files', () => {
+    const folder = 'docs/diagrams/final'
+    const pages = diagrams(read(folder + '/Editable-Diagrams.drawio'))
+    expect(pages).toHaveLength(3)
+    for (const [index, name] of ['Architecture', 'CRC', 'ER'].entries()) {
+      const page = pages[index]
+      expect(page).toContain(`name="${name}"`)
+      const ids = [...page.matchAll(/<mxCell\b[^>]*\bid="([^"]+)"/g)].map(match => match[1])
+      expect(ids.length).toBeGreaterThanOrEqual(10)
+      expect(new Set(ids).size).toBe(ids.length)
+      for (const match of page.matchAll(/\b(?:source|target)="([^"]+)"/g)) expect(ids).toContain(match[1])
+      const filename = ['Architecture-Overview', 'CRC-Diagram', 'ER-Diagram'][index]
+      expect([...readFileSync(join(root, folder, filename + '.png')).subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10])
+    }
+    expect(pages[1]).toContain('Find events by words')
+    expect(pages[2]).toContain('my_plans')
+    expect(pages[2]).toContain('busy_times')
+    expect(pages[2]).not.toMatch(/group_plans|group_participants/)
+  })
+})

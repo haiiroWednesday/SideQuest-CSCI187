@@ -1,6 +1,13 @@
 # Run SideQuest
 
-Use Node 24, or Node 22.12+. Install from `app/`:
+Use Node 24, or Node 22.12+. Clone the repository if needed:
+
+```bash
+git clone https://github.com/haiiroWednesday/SideQuest-CSCI187.git
+cd SideQuest-CSCI187/app
+```
+
+Install from `app/`:
 
 ```bash
 npm ci
@@ -14,7 +21,7 @@ Fill `.env.local` with `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` for the tea
 
 **Access boundary:** Authorized repository collaborators can review the source and diagrams without an environment file. A live shared-data demonstration requires a configured Node server or deployed app. Never commit credentials for convenience.
 
-The Vite development server mounts the same API handler as production. It returns only `{ shared: true/false }` to the browser. If the server is not configured, the app visibly uses the browser-only fallback. Network failures do not silently switch a shared catalog to local storage.
+Open the address printed by the development server (usually `http://localhost:5173/`). The Vite development server mounts the same API handler as production. It returns only `{ shared: true/false }` to the browser. If the server is not configured, the app visibly uses the browser-only fallback. Network failures do not silently switch a shared catalog to local storage.
 
 ## Build and run production
 

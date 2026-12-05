@@ -16,7 +16,7 @@
 - Anyone can browse events. Posting needs a verified `@scu.edu` email-code sign-in, and only the poster can edit or delete their event.
 - Every Event has `id,title,hostName,description,location,date,start,end`, plus optional `attend` (`'set'` or `'dropin'`, see `model/attend.ts`) and `tags`. `hostName` is display text.
 - `date` is YYYY-MM-DD and `start,end` are HH:mm on the same day, with `start < end`.
-- A signed-in student's plans, busy time and ideas are kept in their own rows (`my_plans`, `busy_times`, `someday`) and follow them across devices. Signed out, they stay in the browser. Removing a plan never deletes the public Event.
+- A signed-in student's plans of stored posts and busy time use owner-only rows (`my_plans`, `busy_times`); the hidden Someday feature uses `someday_ideas`. Imported listing plans stay in the browser under the account ID. Signed out, plans and busy time stay in the browser. Removing a plan never deletes the public Event.
 - Free-time matching: a set-time event must fit entirely, inclusive of its ends. A drop-in event fits when it shares at least 20 minutes (`MIN_DROP_IN_MINUTES`) with free time. Walking times are estimates and never decide a fit.
 - Campus listings are read live from public sources (SPECIFICATIONS S13) and never stored.
 - Switched off, with code kept: Groups (`SIDEQUEST_GROUPS_ENABLED=false`) and the Someday page. Report a post waits on its SQL.
