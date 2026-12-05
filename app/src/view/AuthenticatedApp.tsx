@@ -1,6 +1,7 @@
 // VIEW composition: no email-code UI is advertised until both public UI
 // opt-in and server-side Auth status confirm that sign-in is available.
-// Signed in, My Schedule, Someday and busy time are kept in the student's account
+// Signed in, My Schedule, Someday and busy time are kept in the student's account (plans of campus
+// listings stay in this browser under the account ID, see accountData.ts)
 // (when the server has accounts on); group pages appear only when groups are on.
 import { useMemo } from 'react'
 import { createGoogleClient } from '../controller/googleClient'
@@ -24,7 +25,7 @@ export function AuthenticatedApp({ catalog, quiet = false, link = null }: { cata
   } : undefined
   const session = auth.enabled ? auth.session : null
   const personalStore = useMemo(() => session && auth.features.accounts
-    ? createServerPersonalStore(session.getAccessToken) : null, [session, auth.features.accounts])
+    ? createServerPersonalStore(session.getAccessToken, undefined, session.actorId) : null, [session, auth.features.accounts])
   const googleClient = useMemo(() => session && personalStore
     ? createGoogleClient(session.getAccessToken) : null, [session, personalStore])
   const connected = useMemo(() => bindPostingSession(catalog, session?.getAccessToken), [catalog, session])

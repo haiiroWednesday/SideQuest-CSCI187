@@ -22,18 +22,28 @@ const problem = (error: unknown, fallback: string) => error instanceof PersonalS
 /**
  * Campus listings (SCU calendar, club calendars, athletics...) are read live and never stored, so the
  * account's my_plans table, whose event_id must name a stored event, cannot hold them. A signed-in
- * student's plans of listings are kept in this browser instead; plans of posted events go to the account.
+ * student's plans of listings are kept in this browser instead, filed under their account ID, so a
+ * second student signing in on the same browser never sees them. Plans of posted events go to the account.
  */
 export const ACCOUNT_LISTING_PLANS_KEY = 'sidequest.account-listing-plans.v1'
+export const listingPlansKey = (owner: string) => `${ACCOUNT_LISTING_PLANS_KEY}:${owner}`
 export const isCampusListingId = (id: string) => isScuCalendarId(id) || isCampusCalendarId(id)
-function readListingPlans(storage: DeviceStorage): string[] {
+function readListingPlans(storage: DeviceStorage, owner: string | undefined): string[] {
+  // Before Dec 4 the list sat under the bare key, shared by every account. It is dropped unread.
+  try { storage.removeItem(ACCOUNT_LISTING_PLANS_KEY) } catch { /* nothing to drop */ }
   try {
-    const saved: unknown = JSON.parse(storage.getItem(ACCOUNT_LISTING_PLANS_KEY) ?? '[]')
+    if (!owner) return []
+    const saved: unknown = JSON.parse(storage.getItem(listingPlansKey(owner)) ?? '[]')
     return Array.isArray(saved) ? saved.filter((id): id is string => typeof id === 'string' && isCampusListingId(id)) : []
   } catch { return [] }
 }
-function writeListingPlans(storage: DeviceStorage, ids: readonly string[]) {
-  try { storage.setItem(ACCOUNT_LISTING_PLANS_KEY, JSON.stringify(ids)) }
+function writeListingPlans(storage: DeviceStorage, owner: string | undefined, ids: readonly string[]) {
+  // Without an account ID there is no safe place to file them; they last until the tab closes.
+  if (!owner) return
+  try {
+    if (ids.length) storage.setItem(listingPlansKey(owner), JSON.stringify(ids))
+    else storage.removeItem(listingPlansKey(owner))
+  }
   catch { throw new PersonalStoreError('unavailable', 'This browser could not save that plan. Try again.') }
 }
 
@@ -55,7 +65,7 @@ export function createAccountScheduleController(catalog: EventCatalogPort, store
   async function pull(): Promise<string | null> {
     try {
       const saved = await store.listPlans()
-      ids = [...saved, ...readListingPlans(getDevice()).filter(id => !saved.includes(id))]
+      ids = [...saved, ...readListingPlans(getDevice(), store.owner).filter(id => !saved.includes(id))]
       loaded = true; return null
     }
     catch (error) { return problem(error, 'Your saved plans could not be loaded. Try again.') }
@@ -82,11 +92,11 @@ export function createAccountScheduleController(catalog: EventCatalogPort, store
       return error ? { ...result, error } : result
     }),
     add: (id: string) => run(() => change(() => shared.add(id), async () => {
-      if (isCampusListingId(id)) writeListingPlans(getDevice(), ids.filter(isCampusListingId))
+      if (isCampusListingId(id)) writeListingPlans(getDevice(), store.owner, ids.filter(isCampusListingId))
       else await store.addPlan(id)
     })),
     remove: (id: string) => run(() => change(() => shared.remove(id), async () => {
-      if (isCampusListingId(id)) writeListingPlans(getDevice(), ids.filter(isCampusListingId))
+      if (isCampusListingId(id)) writeListingPlans(getDevice(), store.owner, ids.filter(isCampusListingId))
       else await store.removePlan(id)
     })),
     /** Nothing on the server can be unreadable the way a damaged browser list can; reload instead. */

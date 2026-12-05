@@ -13,7 +13,7 @@ export { PersonalStoreError, createMemoryPersonalTables } from '../model/persona
 
 const KIND_BY_STATUS: Record<number, PersonalErrorKind> = { 400: 'invalid', 404: 'not-found', 409: 'limit', 401: 'signed-out', 403: 'signed-out' }
 
-export function createServerPersonalStore(getToken: AccessTokenProvider, fetchImpl: typeof fetch = (...args) => fetch(...args)): PersonalStorePort {
+export function createServerPersonalStore(getToken: AccessTokenProvider, fetchImpl: typeof fetch = (...args) => fetch(...args), owner?: string): PersonalStorePort {
   async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
     const token = await getToken()
     if (!token) throw new PersonalStoreError('signed-out', 'Your session ended. Sign in again.')
@@ -39,6 +39,7 @@ export function createServerPersonalStore(getToken: AccessTokenProvider, fetchIm
   }
   const q = (value: string) => encodeURIComponent(value)
   return {
+    owner,
     load: () => call<PersonalSnapshot>('GET', '/api/me'),
     listPlans: async () => (await call<{ plans: string[] }>('GET', '/api/me/plans')).plans,
     listIdeas: async () => (await call<{ ideas: Intention[] }>('GET', '/api/me/someday')).ideas,

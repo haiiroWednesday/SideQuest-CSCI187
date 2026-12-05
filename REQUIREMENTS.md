@@ -40,7 +40,7 @@
 ## R4: Plan and revisit My Schedule
 - A student can add an event to My Schedule and see plans on a week, with busy time, and open one day to see its plans in time order.
 - Adding the same event twice does not duplicate it. Removing a plan never deletes the public event.
-- A signed-in student's plans follow them across devices. Without signing in, plans stay on this device.
+- A signed-in student's plans of student posts follow them across devices. Plans of campus listings (SCU calendar, clubs, athletics) are never stored on the server, so they stay in the browser where they were made, under that student's account ID. Another student who signs in on the same browser never sees them. Without signing in, plans stay on this device.
 - Overlapping plans are shown side by side without blocking the student.
 - When a saved event can no longer be found, the student is told that it may have been cancelled or moved. A network failure is never shown as a missing event.
 

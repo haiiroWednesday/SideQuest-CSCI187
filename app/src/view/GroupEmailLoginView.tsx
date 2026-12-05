@@ -69,7 +69,7 @@ export function GroupEmailLoginView({
           {step === 'email' && <RoseBird act="hover" />}
           <h1 id="sq-login-heading">{step === 'email' ? 'Sign in' : 'Enter verification code'}</h1>
           {step === 'email'
-            ? <p className="sq-login-why">{posting ? 'Sign in with your SCU email to post an event.' : accounts ? 'Sync your schedule across devices.' : 'Sign in to plan with your groups.'}</p>
+            ? <p className="sq-login-why">{posting ? 'Sign in with your SCU email to post an event.' : accounts ? 'Keep your busy time and plans with your account.' : 'Sign in to plan with your groups.'}</p>
             : <p className="sq-login-why sq-login-sent">We sent a 6-digit code to <strong>{email}</strong>.</p>}
           {error && <p role="alert" className="sq-login-error">{error}</p>}
           {message && step === 'email' && !error && <p role="status" className="sq-login-sent">{message}</p>}

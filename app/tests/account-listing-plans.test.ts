@@ -1,8 +1,9 @@
 // Signed in, a plan of a campus listing (SCU calendar, club calendars) cannot go to my_plans, whose
 // event_id must name a stored event. It is kept in this browser instead and still comes back after a
-// reload; plans of posted events keep going to the account.
+// reload; plans of posted events keep going to the account. The browser list is filed under the account
+// ID, so a second student on the same browser sees none of the first one's plans.
 import { describe, expect, it, vi } from 'vitest'
-import { ACCOUNT_LISTING_PLANS_KEY, createAccountScheduleController } from '../src/controller/accountData'
+import { ACCOUNT_LISTING_PLANS_KEY, createAccountScheduleController, listingPlansKey } from '../src/controller/accountData'
 import { createMemoryPersonalTables } from '../src/model/personalData'
 import { scuCalendarId } from '../src/model/scuCalendarId'
 import { campusCalendarId } from '../src/model/campusCalendarId'
@@ -10,6 +11,8 @@ import type { DeviceStorage } from '../src/model/deviceStorage'
 import type { CampusEvent, EventCatalogPort } from '../src/model/eventCatalog'
 
 const USER = '11111111-1111-4111-8111-111111111111'
+const OTHER = '22222222-2222-4222-8222-222222222222'
+const KEY = listingPlansKey(USER)
 const POSTED = '00000000-0000-4000-8000-000000000001'
 const SCU = scuCalendarId(424242)
 const CLUB = campusCalendarId('abcdef0123456789')
@@ -33,7 +36,7 @@ describe('signed-in plans of campus listings', () => {
     expect(result.error ?? null).toBeNull()
     expect(add.mock.calls.map(([id]) => id)).toEqual([POSTED])
     expect(await store.listPlans()).toEqual([POSTED])
-    expect(JSON.parse(browser.data.get(ACCOUNT_LISTING_PLANS_KEY)!)).toEqual([SCU, CLUB])
+    expect(JSON.parse(browser.data.get(KEY)!)).toEqual([SCU, CLUB])
   })
 
   it('brings every plan back after a reload', async () => {
@@ -55,7 +58,7 @@ describe('signed-in plans of campus listings', () => {
     const result = await schedule.remove(SCU)
     expect(result.schedule.ids).toEqual([])
     expect(remove).not.toHaveBeenCalled()
-    expect(JSON.parse(browser.data.get(ACCOUNT_LISTING_PLANS_KEY)!)).toEqual([])
+    expect(browser.data.has(KEY)).toBe(false)
   })
 
   it('undoes a listing plan the browser refused to save, and says so', async () => {
@@ -69,9 +72,34 @@ describe('signed-in plans of campus listings', () => {
 
   it('ignores damaged browser data and anything that is not a listing ID', async () => {
     const store = createMemoryPersonalTables().forUser(USER)
-    const damaged = createAccountScheduleController(catalog, store, () => device({ [ACCOUNT_LISTING_PLANS_KEY]: '{oops' }))
+    const damaged = createAccountScheduleController(catalog, store, () => device({ [KEY]: '{oops' }))
     expect((await damaged.read()).schedule.ids).toEqual([])
-    const foreign = createAccountScheduleController(catalog, store, () => device({ [ACCOUNT_LISTING_PLANS_KEY]: JSON.stringify([POSTED, 7, SCU]) }))
+    const foreign = createAccountScheduleController(catalog, store, () => device({ [KEY]: JSON.stringify([POSTED, 7, SCU]) }))
     expect((await foreign.read()).schedule.ids).toEqual([SCU])
+  })
+
+  it('never shows one student the listing plans of another who used the same browser', async () => {
+    const tables = createMemoryPersonalTables()
+    const browser = device()
+    await createAccountScheduleController(catalog, tables.forUser(USER), () => browser).add(SCU)
+    const next = await createAccountScheduleController(catalog, tables.forUser(OTHER), () => browser).read()
+    expect(next.schedule.ids).toEqual([])
+    const back = await createAccountScheduleController(catalog, tables.forUser(USER), () => browser).read()
+    expect(back.schedule.ids).toEqual([SCU])
+  })
+
+  it('drops the old list that every account shared, unread', async () => {
+    const browser = device({ [ACCOUNT_LISTING_PLANS_KEY]: JSON.stringify([SCU]) })
+    const result = await createAccountScheduleController(catalog, createMemoryPersonalTables().forUser(OTHER), () => browser).read()
+    expect(result.schedule.ids).toEqual([])
+    expect(browser.data.has(ACCOUNT_LISTING_PLANS_KEY)).toBe(false)
+  })
+
+  it('keeps nothing in the browser when the account ID is unknown', async () => {
+    const browser = device()
+    const anonymous = { ...createMemoryPersonalTables().forUser(USER), owner: undefined }
+    const schedule = createAccountScheduleController(catalog, anonymous, () => browser)
+    expect((await schedule.add(SCU)).schedule.ids).toEqual([SCU])
+    expect(browser.data.size).toBe(0)
   })
 })

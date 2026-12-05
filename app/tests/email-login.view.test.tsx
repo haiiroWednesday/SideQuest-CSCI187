@@ -88,7 +88,7 @@ describe('email sign-in screen: code first', () => {
       busy={false} error={null} message={null}
       requestCode={async () => true} verifyCode={async () => true} onSuccess={() => {}} />)
     expect(screen.getAllByRole('heading').map(h => h.textContent)).toEqual(['Sign in'])
-    expect(container.textContent).toContain('Sync your schedule across devices.')
+    expect(container.textContent).toContain('Keep your busy time and plans with your account.')
     expect(container.textContent).toContain('You’ll be signed out when you close this tab.')
     expect(screen.getByRole('link', { name: 'Not now' }).getAttribute('href')).toBe('#discover')
     // The Mission drawing is decoration: it is hidden from screen readers.
