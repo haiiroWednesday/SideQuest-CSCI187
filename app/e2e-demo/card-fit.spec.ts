@@ -57,7 +57,10 @@ for (const width of [320, 390, 768, 1280]) {
     expect(n).toBeGreaterThan(0)
     for (let i = 0; i < n; i++) {
       await stops.nth(i).scrollIntoViewIfNeeded(); await stops.nth(i).click({ force: true }); await page.waitForTimeout(300)
-      await expect(page.locator('.sqm-open .sq-stub')).toBeVisible()
+      // Dec 5: a stop opens Discover's card over the day. Check the day's tickets, then close it.
+      await expect(page.locator('.sq-lift-layer #sq-detail-title')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(page.locator('.sq-lift-layer')).toHaveCount(0)
       found.push(...say(await scan(page, '.sq-stub, .sq-carded')))
     }
     expect([...new Set(found)]).toEqual([])

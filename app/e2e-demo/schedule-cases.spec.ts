@@ -90,7 +90,8 @@ for (const c of CASES) for (const width of [390, 1280]) {
     await page.locator('.sqm-days').first().scrollIntoViewIfNeeded().catch(() => {})
     await shot('trail', true)
     await page.locator('.sqm-label:visible').first().click({ force: true })
-    await expect(page.locator('.sqm-open .sq-stub')).toBeVisible()
+    // Dec 5: a plan opens as the same flippable card Discover uses, over the schedule.
+    await expect(page.locator('.sq-lift-layer #sq-detail-title')).toBeVisible()
     await noSidewaysScroll(page)
     await shot('ticket', true)
   })
@@ -151,31 +152,24 @@ for (const width of [390, 1280]) test(`schedule: a saved event that is gone (${w
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sidequest.planned-event-ids.v1') ?? '[]'))).toEqual([id(0)])
 })
 
-// Cyn, Nov 26: the picked ticket's picture had dropped under the time stub on a laptop and sat on the
-// overlap sentence on a phone. The picture keeps its own column on the right and nothing runs under it.
-for (const width of [390, 820, 1280]) test(`schedule: a picked ticket keeps its picture beside the text (${width}px)`, async ({ page }, info) => {
+// Dec 5 (a friend's phone test, and Cyn): a plan opened in My Schedule looked different from Discover's card and
+// could not flip, and it had no place, map or Walk there. It now opens as Discover's card, with all of that.
+for (const width of [390, 820, 1280]) test(`schedule: a plan opens as the same card as Discover (${width}px)`, async ({ page }, info) => {
   await seed(page, [
     [0, '10:00', '11:00', 'Ceramics Workshop', 'Ceramics Club', 'Dowd 104'],
     [0, '10:00', '12:00', 'Study Jam', 'Learning Commons', 'Library, 2nd floor'],
     [0, '10:30', '11:30', 'Poetry Reading', 'Poetry Club', 'Library'],
   ], width)
   await page.locator('.sqm-label', { hasText: 'Poetry Reading' }).first().click({ force: true })
-  const open = page.locator('.sqm-open')
-  await expect(open.locator('.sqm-openhead')).toContainText('PICKED')
-  await open.scrollIntoViewIfNeeded()
-  const box = async (sel: string) => (await open.locator(sel).first().boundingBox())!
-  const [stub, time, body, pic, line] = [await box('.sq-stub'), await box('.sq-stub-time'), await box('.sq-stub-body'), await box('.sq-greet'), await box('.sq-pill-overlap')]
-  // The picture sits to the right of the words, inside the ticket, level with them: never below the time stub.
-  expect(pic.x, 'picture is right of the body text').toBeGreaterThanOrEqual(body.x + body.width - 1)
-  expect(pic.y, 'picture starts inside the ticket row').toBeLessThan(time.y + time.height)
-  expect(pic.x + pic.width, 'picture stays inside the ticket').toBeLessThanOrEqual(stub.x + stub.width + 1)
-  // The time stub's tint runs the whole height of the ticket (it stopped halfway when the picture wrapped under it).
-  expect(Math.abs(time.height - stub.height), 'time stub is as tall as the ticket').toBeLessThanOrEqual(2)
-  // The overlap sentence ends before the picture begins.
-  expect(line.x + line.width, 'overlap sentence stops before the picture').toBeLessThanOrEqual(pic.x + 1)
-  expect(await open.locator('.sq-pill-overlap').evaluate(e => e.scrollWidth <= e.clientWidth + 1), 'overlap sentence is not cut off').toBe(true)
+  const card = page.locator('.sq-lift-layer')
+  await expect(card.locator('#sq-detail-title')).toHaveText('Poetry Reading')
+  await expect(card.getByRole('link', { name: /Walk there.*route to Library/ })).toBeVisible()
+  await expect(card.getByRole('button', { name: /Remove/ }).first()).toBeVisible()
+  await expect(page.locator('.sqm-open')).toHaveCount(0)
   await noSidewaysScroll(page)
-  await shooter(page, info)('picked-ticket', true)
+  await shooter(page, info)('plan-card', true)
+  await page.keyboard.press('Escape')
+  await expect(card).toHaveCount(0)
 })
 
 // Nov 29, found on real data: on a short laptop window the picked ticket opened below the fold, so the
@@ -188,7 +182,8 @@ for (const [width, height] of [[1280, 720], [390, 700]] as const) test(`schedule
   ], width)
   await page.setViewportSize({ width, height })
   await page.locator('.sqm-label', { hasText: 'Study Jam' }).first().click({ force: true })
-  const open = page.locator('.sqm-open')
-  await expect(open.locator('.sqm-openhead')).toContainText('PICKED')
-  await expect(open.getByRole('button', { name: /^Remove .* from plans$/ })).toBeInViewport({ timeout: 3000 })
+  // Dec 5: it opens as Discover's card, centred over the page, so Remove is in view without scrolling.
+  const card = page.locator('.sq-lift-layer')
+  await expect(card.locator('#sq-detail-title')).toHaveText('Study Jam')
+  await expect(card.getByRole('button', { name: /Remove/ }).first()).toBeInViewport({ timeout: 3000 })
 })

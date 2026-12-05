@@ -64,6 +64,8 @@ function ScheduleEventDetails({ event }: { event: PlanStubModel }) {
 }
 
 export type ScheduleTrailViewProps = {
+  /** Dec 5: opens a plan as the same flippable card Discover uses. Without it, the plan opens in the day's panel. */
+  onOpenCard?: (id: string, from: Element | null) => void
   /** The week of busy, free and Google time, with busy-time editing (moved here from Discover on Nov 28). */
   week?: React.ReactNode
   /** The day opened in the week. The timeline shows that day only, so a plan is not listed twice (Nov 28). */
@@ -90,7 +92,7 @@ export type ScheduleTrailViewProps = {
   onRemoveMany?: (eventIds: readonly string[]) => void
 }
 
-export function ScheduleTrailView({ screen, week = null, day = null, weekDates = [], accountStorage = false, onRemove, onRecover, onRetry, routes, message = null, error = null, now, forcedMode, focusId = null, onPlan, onRemoveMany }: ScheduleTrailViewProps) {
+export function ScheduleTrailView({ screen, week = null, day = null, weekDates = [], accountStorage = false, onRemove, onRecover, onRetry, routes, message = null, error = null, now, forcedMode, focusId = null, onPlan, onRemoveMany, onOpenCard }: ScheduleTrailViewProps) {
   const quiet = useQuiet()
   const next = screen.nextUp
   // One view, no Trail/Tickets tabs: the trail is the day,
@@ -252,7 +254,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
                       {day.timeline ? (
                         <ScheduleDayModes events={day.events} timeline={day.timeline} mode={mode} now={now} isToday={day.isToday}
                           date={day.date} freeBetween={day.ownTime?.freeBetween}
-                          selectedId={openId} onOpen={id => setOpenId(current => current === id ? null : id)}
+                          selectedId={openId} onOpen={id => onOpenCard ? onOpenCard(id, document.querySelector(`[data-event-id="${CSS.escape(id)}"]`)) : setOpenId(current => current === id ? null : id)}
                           compact={mode === 'trail' && shownDays.length > 1} />
                       ) : (
                         <ol className="sq-stubs">

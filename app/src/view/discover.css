@@ -638,3 +638,13 @@ h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; }
   .sq-discover-page .sq-nav > .sq-post .sq-ic { width: 44px; height: 44px; }
   .sq-discover-page { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
 }
+
+/* Dec 5 (a friend's phone test): Post an event shows it is the open page, as the other places do. Laptops: the
+   gold brush pill turns cream while you are on it (materials.css paints it gold with !important). Phones: the word
+   turns gold, like the other places in the bar. */
+@media (min-width: 761px) {
+  .sq-masthead .sq-post[aria-current="page"], .sq-masthead .sq-post[aria-current="page"]:hover { background: var(--sq-on-red) !important; }
+}
+@media (max-width: 760px) {
+  .sq-discover-page .sq-post[aria-current="page"] { color: var(--sq-gold); }
+}

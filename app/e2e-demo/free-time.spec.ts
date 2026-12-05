@@ -218,6 +218,10 @@ test('a tap on a My Schedule plan brings it to the front with its full title, an
   const box = (await plan.boundingBox())!
   const top = box.y
   await dragDay(page, { x: box.x + box.width - 6, y: box.y + 6 }, { x: box.x + box.width - 6, y: box.y + 126 })
+  // Dec 5: the tap also opens the plan's card. Closing it leaves the plan in front.
+  await expect(page.locator('.sq-lift-layer')).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.sq-lift-layer')).toHaveCount(0)
   const front = page.locator('.sq-wk-open .sq-wk-front')
   await expect(front).toHaveCount(1)
   await expect(front.locator('small')).toHaveText(/\d/)
@@ -227,9 +231,10 @@ test('a tap on a My Schedule plan brings it to the front with its full title, an
   expect(Math.abs((await front.boundingBox())!.y - top)).toBeLessThan(2)
   await expect(page.locator('.sq-wk-plan-note')).toHaveCount(0)
   await shot('plan-in-front')
-  // A second tap puts it back.
-  await page.mouse.click(box.x + 8, box.y + 8)
-  await expect(page.locator('.sq-wk-open .sq-wk-front')).toHaveCount(0)
+  // A second tap opens its card again, and it stays in front.
+  await front.click()
+  await expect(page.locator('.sq-lift-layer #sq-detail-title')).toBeVisible()
+  await expect(page.locator('.sq-wk-open .sq-wk-front')).toHaveCount(1)
 })
 
 test('one mode: busy before and after leaves 6:25 to 7:50pm free, to five minutes, and only what fits is listed', async ({ page }, info) => {
