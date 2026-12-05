@@ -714,7 +714,7 @@ function wobLine(Pt,x0,y0,x1,y1,amp,over,seed){const dx=x1-x0,dy=y1-y0,L=Math.hy
   for(let i=0;i<=n;i++){const t=i/n,d=-o0+(L+o0+o1)*t,off=(i&&i<n?(hsh(seed+i*7.31,4)-.5)*amp:0)+Math.sin(t*Math.PI)*bow;const x=x0+ux*d+nx*off,y=y0+uy*d+ny*off;i?Pt.lineTo(x,y):Pt.moveTo(x,y);}}
 function handOf(b){if(b.hand)return b;const h=new Path2D(),w=new Path2D();let sd=b.bb[0]*.013+b.bb[1]*.007;
   for(const r of b.r.concat(b.hl||[])){const n=r.length/2;for(let i=0;i<n;i++){const j=(i+1)%n,k=(i+n-1)%n;const x0=r[2*i],y0=r[2*i+1],x1=r[2*j],y1=r[2*j+1];sd+=1.37;wobLine(h,x0,y0,x1,y1,5,11,sd);wobLine(w,x0,y0,x1,y1,4,8,sd+.5);
-    const ax=x0-r[2*k],ay=y0-r[2*k+1],bx=x1-x0,by=y1-y0,la=Math.hypot(ax,ay),lb=Math.hypot(bx,by);if(la>25&&lb>25&&Math.abs(ax*by-ay*bx)/(la*lb)>.4)wobLine(w,x0,y0+5,x0,y0-b.hh-3,3,0,sd+.9);}}
+    const ax=x0-r[2*k],ay=y0-r[2*k+1],bx=x1-x0,by=y1-y0,la=Math.hypot(ax,ay),lb=Math.hypot(bx,by);}}
   const wn=new Path2D(),fl=Math.max(1,Math.min(6,Math.round(b.h/3.6))),fh=b.hh/fl;
   if(b.p>=0&&b.hh<140)for(const r of b.r){const n=r.length/2;for(let i=0;i<n;i++){const j=(i+1)%n,x0=r[2*i],y0=r[2*i+1],x1=r[2*j],y1=r[2*j+1],dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy);if(L<70||Math.abs(dy)>Math.abs(dx)*.45)continue;
       const mx=(x0+x1)/2,my=(y0+y1)/2+3;let ins=false;for(const q of b.r)if(pip(mx,my,q))ins=!ins;if(ins)continue;const k=Math.floor((L-20)/36),st=(L-k*36+18)/2;
@@ -981,7 +981,7 @@ function drawFac2(b,p,f,ol,px,lw,s,sel){const T=C.ticket;if(sel)f=C.sel;const K=
 function drawMkFlat(b,p,f,ol,px,lw,s,HD){const T=C.ticket,sel=p&&p===S.sel,oc=sel?C.red:ol,w=sel?2.2*px:lw*(HD?1.05:1);
   flatFill(b.path,p?(sel?C.sel:(isAlso(p,S.theme)?mix(f,C.hi,.35):f)):f,px,'evenodd');if(p)roofPats(b,p,px,f);mline(HD?b.hand:b.path,oc,w,px);}
 function drawMkBld(b,p,f,ol,px,lw,s,HD){MANG=(hsh(b.bb[0]*.01,b.bb[1]*.01)-.5)*70;const T=C.ticket,tc=mkTone(p,f),K=mcols(tc,T),sel=p&&p===S.sel,oc=sel?C.red:(p?mol(tc,ol):mix(T,MK_INK,.45)),w=sel?2.2*px:lw*(HD?1.05:1);
-  mfill(b.walls,p?K.wall:mix(T,'#8d96a0',.32),px);mline(HD?b.handW:b.walls,oc,w*.72,px);
+  mfill(b.walls,p?K.wall:mix(T,'#8d96a0',.32),px);mline(HD?b.handW:b.path,oc,w*.72,px);
   if(HD&&p&&s>.85&&b.wins){ctx.fillStyle=hexA(K.dark,.6);ctx.fill(b.wins);}
   ctx.save();ctx.translate(0,-b.hh);mfill(b.path,p?K.roof:mix(T,'#8d96a0',.16),px,'evenodd');if(p)roofPats(b,p,px,f);mline(HD?b.hand:b.path,oc,w,px);ctx.restore();}
 function drawFacBld(b,p,f,ol,px,lw,s,sel){MANG=(hsh(b.bb[0]*.01,b.bb[1]*.01)-.5)*70;const T=C.ticket,tc=sel?mix(C.red,'#ffffff',.25):mkTone(p,f),K=mcols(tc,T),oc=sel?C.red:mol(tc,ol),w=(sel?1.6:1.05)*Math.max(lw,1.1*px);handOf(b);
@@ -1123,7 +1123,7 @@ function draw(){
     const base=f;const ol=G==='paths'?C.ruleStrong:p?(p.ol||C.outline):C.ink2,lw=(p?Math.max(.8,Math.min(1.3,s*1.1)):.8)*px*(TH.ow||1);
     if(LAB.port&&b.port&&p&&p.port===b){if(LAB.fac==='2d'&&b.fac2)drawFac2(b,p,f,ol,px,lw,s,p===S.sel);else if(LAB.fac&&b.fac)drawFacBld(b,p,f,ol,px,lw,s,p===S.sel);else drawPort(b,p,f,ol,px,p===S.sel);ctx.lineCap='round';continue;}
     const HD=LAB.hand&&s>.45;if(HD)handOf(b);const HO=HD&&LAB.ol!=='clean';if(LAB.mk&&flat){drawMkFlat(b,p,f,ol,px,lw,s,HD);continue;}
-    if(!flat){ctx.fillStyle=p&&p.wallc?p.wallc:C.wall;ctx.fill(b.walls);ctx.strokeStyle=ol;ctx.lineWidth=lw*(HO?.85:.7);ctx.stroke(HO?b.handW:b.walls);if(HD&&p&&s>.85&&!b._fw&&LAB.wins==='on'){ctx.fillStyle=C.ticket;ctx.fill(b.wins);ctx.lineWidth=.7*px;ctx.stroke(b.wins);}ctx.save();ctx.translate(0,-b.hh);}
+    if(!flat){ctx.fillStyle=p&&p.wallc?p.wallc:C.wall;ctx.fill(b.walls);ctx.strokeStyle=ol;ctx.lineWidth=lw*(HO?.85:.7);ctx.stroke(HO?b.handW:b.path);if(HD&&p&&s>.85&&!b._fw&&LAB.wins==='on'){ctx.fillStyle=C.ticket;ctx.fill(b.wins);ctx.lineWidth=.7*px;ctx.stroke(b.wins);}ctx.save();ctx.translate(0,-b.hh);}
     ctx.fillStyle=f;if(HO&&p){ctx.fillStyle=C.ticket;ctx.fill(b.path,'evenodd');ctx.fillStyle=f;ctx.save();ctx.translate(2.6*px,2*px);ctx.fill(b.path,'evenodd');ctx.restore();}else if((TH.misreg||LAB.offset)&&p){ctx.save();ctx.translate(3*px,3*px);ctx.fill(b.path,'evenodd');ctx.restore();}else ctx.fill(b.path,'evenodd');
     if(p&&alsoT(p)){ctx.save();ctx.clip(b.path,'evenodd');ctx.fillStyle=mix(base,C.hi,.35);ctx.fill(b.path,'evenodd');vpat(ctx,'wide',mix(C.hi,C.outline,.12),b.bb,px,'bold');ctx.restore();}
     else if(p&&p.pats&&p.pats.length&&s>.5&&f===base){const P=p.pats,M=LAB.mix,st=LAB.ps;ctx.save();ctx.clip(b.path,'evenodd');const bb=b.bb;
