@@ -202,10 +202,12 @@ test('busy time is drawn, moved and stretched on the open day, and My Schedule p
   const box = (await page.locator('.sq-wk-open .sq-wk-busy').first().boundingBox())!
   await dragDay(page, { x: box.x + box.width / 2, y: box.y + 3 }, await cellY(page, '18:00'))
   expect(await busy(page)).toEqual(['6–9pm'])
-  // A single tap on open time marks one hour. The day is taller since plans carry names, so bring noon on screen.
+  // A tap on open time must not mark busy time. Deliberately drag to add the noon block.
   await page.evaluate(y => scrollBy(0, y - innerHeight / 2), (await cellY(page, '12:00')).y)
   const noon = await cellY(page, '12:00')
   await page.mouse.click(noon.x, noon.y)
+  expect(await busy(page)).toEqual(['6–9pm'])
+  await dragDay(page, await cellY(page, '12:00'), await cellY(page, '12:55'))
   expect(await busy(page)).toContain('12–1pm')
   await shot('stretched')
 })
