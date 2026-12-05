@@ -12,5 +12,6 @@ Everything below opens in the browser. The rest of this folder holds working not
 | Usability test: summary, questions, notes from each session | [SIDEQUEST_USABILITY_TESTING.md](SIDEQUEST_USABILITY_TESTING.md) |
 | Usability test: everything above plus all five signed sheets, one PDF | [SideQuest-Usability-Study.pdf](SideQuest-Usability-Study.pdf) |
 | Demo video (4:59) | [SideQuest-demo-video.mp4](SideQuest-demo-video.mp4) |
+| Extra credit: where it is in the video, how it works, why | [EXTRA_CREDIT.md](EXTRA_CREDIT.md) |
 | Implementation code | [app/src](../app/src), server in [app/server](../app/server), database in [supabase](../supabase) |
 | Unit tests | [app/tests](../app/tests), browser tests in [app/e2e](../app/e2e) |
