@@ -160,12 +160,13 @@ for (const width of [390, 1280]) {
     expect(await stored()).toBe(before)
     await page.reload()
     frame = await mapFrame(page)
-    // The design review keeps busy time in memory too, so after a reload there is no free-time
-    // information: the filter is hidden, untouched, and every event shows.
+    // Busy time is kept in the browser, so after a reload the filter is still offered. The choice to
+    // turn it off is forgotten: the page is still #map-fits, so the filter starts on again, untouched,
+    // and lists the same events that fit.
     const fresh = await frame.evaluate(`JSON.stringify(window.__map.FIT)`) as string
-    expect(JSON.parse(fresh)).toMatchObject({ shown: false, on: false, touched: false })
+    expect(JSON.parse(fresh)).toMatchObject({ shown: true, on: true, touched: false })
     const after = await state(frame)
-    expect(after.list).toEqual(after.all)
+    expect([...after.list].sort()).toEqual([...listed].sort())
   })
 }
 
