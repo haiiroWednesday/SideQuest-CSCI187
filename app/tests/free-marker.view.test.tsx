@@ -55,8 +55,34 @@ describe('dragging on the open day', () => {
     fireEvent.pointerUp(bar, { clientY: x('13:50', 3), pointerId: 1 })
     expect(onReshape).toHaveBeenCalledWith(null, cell('13:10'), cell('13:50'))
   })
-  it('a tap with no drag marks one hour', () => {
+  it('a tap on blank busy time creates no block', () => {
     const { bar, onReshape } = setup()
+    fireEvent.pointerDown(bar, { button: 0, clientY: row('15:00') * 5 + 1, pointerId: 1 })
+    fireEvent.pointerUp(bar, { clientY: row('15:00') * 5 + 1, pointerId: 1 })
+    expect(onReshape).not.toHaveBeenCalled()
+  })
+  it('ignores pointer jitter crossing a cell boundary and a cancelled drag', () => {
+    const { bar, onReshape } = setup()
+    const y = row('15:00') * 5 + 4
+    fireEvent.pointerDown(bar, { button: 0, clientY: y, pointerId: 1 })
+    fireEvent.pointerMove(bar, { clientY: y + 2, pointerId: 1 })
+    fireEvent.pointerUp(bar, { clientY: y + 2, pointerId: 1 })
+    expect(onReshape).not.toHaveBeenCalled()
+    fireEvent.pointerDown(bar, { button: 0, clientY: y, pointerId: 1 })
+    fireEvent.pointerMove(bar, { clientY: y + 60, pointerId: 1 })
+    fireEvent.pointerCancel(bar, { pointerId: 1 })
+    expect(onReshape).not.toHaveBeenCalled()
+  })
+  it('creates a busy block only after a deliberate drag', () => {
+    const { bar, onReshape } = setup()
+    const y = (time: string) => row(time) * 5 + 2
+    fireEvent.pointerDown(bar, { button: 0, clientY: y('15:00'), pointerId: 1 })
+    fireEvent.pointerMove(bar, { clientY: y('15:55'), pointerId: 1 })
+    fireEvent.pointerUp(bar, { clientY: y('15:55'), pointerId: 1 })
+    expect(onReshape).toHaveBeenCalledExactlyOnceWith(null, cell('15:00'), cell('16:00') - 1)
+  })
+  it('preserves the inactive Free mode tap shortcut', () => {
+    const { bar, onReshape } = setup('free')
     fireEvent.pointerDown(bar, { button: 0, clientY: row('15:00') * 5 + 1, pointerId: 1 })
     fireEvent.pointerUp(bar, { clientY: row('15:00') * 5 + 1, pointerId: 1 })
     expect(onReshape).toHaveBeenCalledWith(null, cell('15:00'), cell('16:00') - 1)
