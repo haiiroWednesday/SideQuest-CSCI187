@@ -248,7 +248,8 @@ export function createCampusCalendarCatalog(base: EventCatalogPort, publisher: C
   sources = CLUB_CALENDARS, fetcher = fetch, clock = Date.now, log = (message: string) => console.warn(message),
 }: { sources?: readonly CampusCalendarSource[]; fetcher?: typeof fetch; clock?: () => number; log?: (message: string) => void } = {}) {
   const snapshots = new Map<string, { events: CampusEvent[]; at: number; sameVenueIsSame: boolean }>()
-  let published = ''
+  const failedSources = new Set<string>()
+  let published = '[]'
   let pending: Promise<boolean> | undefined
 
   const fresh = () => [...snapshots.values()].filter(s => clock() - s.at < MAX_SNAPSHOT_AGE_MS)
@@ -268,13 +269,21 @@ export function createCampusCalendarCatalog(base: EventCatalogPort, publisher: C
       await Promise.all(sources.map(async source => {
         const last = snapshots.get(source.id)
         if (source.kind === 'custom' && source.everyMs && last && clock() - last.at < source.everyMs) return
-        try { snapshots.set(source.id, { events: await load(source), at: clock(), sameVenueIsSame: source.kind === 'athletics' || source.kind === 'page' && source.sameVenueIsSame === true }) }
-        catch (error) { allOk = false; log(`Could not read the ${source.name} calendar: ${error instanceof Error ? error.message : 'unknown error'}`) }
+        try {
+          snapshots.set(source.id, { events: await load(source), at: clock(), sameVenueIsSame: source.kind === 'athletics' || source.kind === 'page' && source.sameVenueIsSame === true })
+          failedSources.delete(source.id)
+        } catch (error) {
+          allOk = false
+          failedSources.add(source.id)
+          log(`Could not read the ${source.name} calendar: ${error instanceof Error ? error.message : 'unknown error'}`)
+        }
       }))
-      const ids = current().map(event => event.id).sort().join(',')
-      if (ids !== published) {
-        published = ids
-        try { publisher.publish(ids.split(',')[0] ?? 'calendars') } catch { /* A failed broadcast cannot discard a snapshot. */ }
+      // Stable occurrence IDs can survive a time, title or venue correction.
+      const events = current().sort((a, b) => a.id.localeCompare(b.id))
+      const signature = JSON.stringify(events)
+      if (signature !== published) {
+        published = signature
+        try { publisher.publish(events[0]?.id ?? 'calendars') } catch { /* A failed broadcast cannot discard a valid snapshot. */ }
       }
       return allOk
     })().finally(() => { pending = undefined })
@@ -305,8 +314,16 @@ export function createCampusCalendarCatalog(base: EventCatalogPort, publisher: C
     async getById(id) {
       if (!isCampusCalendarId(id)) return base.getById(id)
       if (pending && snapshots.size === 0) await pending
-      if (snapshots.size === 0) throw new EventCatalogError('unavailable', 'Club calendar details are temporarily unavailable. Please try again.')
-      return current().find(event => event.id === id.toLowerCase()) ?? null
+      const found = current().find(event => event.id === id.toLowerCase())
+      if (found) return found
+      // The occurrence UUID does not encode its provider. Absence is inconclusive until all
+      // configured sources have a fresh successful snapshot.
+      const complete = sources.length > 0 && sources.every(source => {
+        const snapshot = snapshots.get(source.id)
+        return snapshot && clock() - snapshot.at < MAX_SNAPSHOT_AGE_MS && !failedSources.has(source.id)
+      })
+      if (!complete) throw new EventCatalogError('unavailable', 'Club calendar details are temporarily unavailable. Please try again.')
+      return null
     },
   }
 
