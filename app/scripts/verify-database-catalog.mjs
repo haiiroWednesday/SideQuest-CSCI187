@@ -97,7 +97,8 @@ export async function verifyDatabaseCatalog({ browser, base, admin, app, json, p
       }
       await page.reload()
       await expect(card(page, title)).toHaveCount(2, { timeout: 20_000 })
-      if (expectQuiet) await expect(page.getByRole('dialog', { name: 'When are you busy?' })).toHaveCount(0)
+      // Dec 5: with the week still empty, a reload asks again (Not now lasts until the page loads again).
+      if (expectQuiet) await expect(page.getByRole('dialog', { name: 'When are you busy?' })).toBeVisible()
     } finally {
       await context.close()
     }
