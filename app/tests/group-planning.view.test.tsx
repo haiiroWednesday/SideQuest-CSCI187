@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { GroupPlanningView } from '../src/view/GroupPlanningView'
 import type { GroupClientPort, GroupDetail } from '../src/controller/groupClient'
 
@@ -88,20 +88,40 @@ describe('authenticated group page: proposal, participant and recoverable errors
     const plan: GroupDetail = {
       ...basePlan, participants: [{ userId: amy, response: 'if', ifCondition: 'Original' }],
     }
+    let finishRefresh!: (plan: GroupDetail) => void
+    const refresh = new Promise<GroupDetail>(resolve => { finishRefresh = resolve })
     const client: GroupClientPort = {
       list: vi.fn(async () => [plan]),
       create: vi.fn(async () => plan),
-      get: vi.fn().mockResolvedValueOnce(plan).mockResolvedValueOnce({ ...plan, revision: 1 }),
+      get: vi.fn().mockResolvedValueOnce(plan).mockReturnValueOnce(refresh),
       act: vi.fn(async () => plan),
     }
     render(<GroupPlanningView actorId={amy} client={client} events={events} routes={routes} />)
-    fireEvent.click(await screen.findByRole('button', { name: /Music workshop/ }))
-    const note = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: /Your note for the group/ })
-    fireEvent.change(note, { target: { value: 'Draft before refresh' } })
+    const pick = await screen.findByRole('button', { name: /Music workshop/ })
+    await act(async () => { fireEvent.click(pick) })
+    const note = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: /Your note for the group/ })
+    const save = () => screen.getByRole('button', { name: 'Save note' })
+    // A textarea can be mounted while its fieldset is disabled. Wait for the
+    // loaded, editable form and its initial server value before simulating typing.
+    await waitFor(() => {
+      expect(note().matches(':disabled')).toBe(false)
+      expect(note().value).toBe('Original')
+    })
+    fireEvent.change(note(), { target: { value: 'Draft before refresh' } })
+    expect(note().value).toBe('Draft before refresh')
+    expect(save().matches(':disabled')).toBe(false)
     fireEvent.click(screen.getByRole('button', { name: 'Refresh responses' }))
-    await waitFor(() => expect(client.get).toHaveBeenCalledTimes(2))
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Save note' }).hasAttribute('disabled')).toBe(false))
-    expect(note.value).toBe('Draft before refresh')
+    expect(client.get).toHaveBeenCalledTimes(2)
+    expect(note().matches(':disabled')).toBe(true)
+    expect(note().value).toBe('Draft before refresh')
+    await act(async () => { finishRefresh({ ...plan, revision: 1 }) })
+    expect(note().matches(':disabled')).toBe(false)
+    expect(note().value).toBe('Draft before refresh')
+    expect(save().matches(':disabled')).toBe(false)
+    fireEvent.click(save())
+    await waitFor(() => expect(client.act).toHaveBeenCalledWith(plan.id, {
+      action: 'respond', expectedRevision: 1, response: 'if', condition: 'Draft before refresh',
+    }))
   })
 
   it('distinguishes a failed group-list request from a genuinely empty list and recovers on retry', async () => {
