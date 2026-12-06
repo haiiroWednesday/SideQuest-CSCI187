@@ -4,7 +4,7 @@ import { isValidDate, toMinutes } from '../model/events'
 import type { CampusEvent } from '../model/eventCatalog'
 
 export const CAMPUS_TIME_ZONE = 'America/Los_Angeles'
-export type CalendarEvent = Pick<CampusEvent, 'id' | 'title' | 'description' | 'location' | 'date' | 'start' | 'end'>
+export type CalendarEvent = Pick<CampusEvent, 'id' | 'title' | 'description' | 'location' | 'date' | 'start' | 'end' | 'endAssumed'>
 
 // Building an Intl formatter is slow and this runs twice per Discover card, so make one and reuse it.
 let campusClock: Intl.DateTimeFormat | null = null
@@ -43,6 +43,7 @@ function googleTimestamp(instant: Date): string {
 }
 
 export function googleCalendarDraftUrl(event: CalendarEvent): string | null {
+  if (event.endAssumed) return null // A draft must not present an estimated end as verified.
   const from = calendarInstant(event.date, event.start)
   const to = calendarInstant(event.date, event.end)
   if (!from || !to || to.getTime() <= from.getTime() || !event.title.trim()) return null
