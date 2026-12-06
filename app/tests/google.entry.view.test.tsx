@@ -53,4 +53,22 @@ describe('Account leads to Google Calendar', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /^Account/ })[0])
     expect(screen.getByRole('button', { name: /Google Calendar/ }).textContent).toContain('Bring in busy time')
   })
+
+  // Dec 5, Cyn: connected, the row still said "Bring in busy time", as if Google were not connected.
+  it('signed in with Google connected, the row says Connected; not connected, it offers to bring in', async () => {
+    const { AccountButton } = await import('../src/view/AccountPanel')
+    const { AccountContext } = await import('../src/view/accountContext')
+    const { fireEvent, findByText } = await import('@testing-library/react')
+    const routes = { discover: '#discover', schedule: '#schedule', onSignOut: async () => {} } as never
+    const on = render(<AccountContext.Provider value={{ googleConnect: () => {}, googleConnected: async () => true }}><AccountButton routes={routes} /></AccountContext.Provider>)
+    fireEvent.click(screen.getAllByRole('button', { name: /^Account/ })[0])
+    const row = screen.getByRole('button', { name: /Google Calendar/ })
+    await findByText(row, /Connected/)
+    expect(row.textContent).not.toContain('Bring in busy time')
+    on.unmount()
+    render(<AccountContext.Provider value={{ googleConnect: () => {}, googleConnected: async () => false }}><AccountButton routes={routes} /></AccountContext.Provider>)
+    fireEvent.click(screen.getAllByRole('button', { name: /^Account/ })[0])
+    await new Promise(r => setTimeout(r, 0))
+    expect(screen.getByRole('button', { name: /Google Calendar/ }).textContent).toContain('Bring in busy time')
+  })
 })

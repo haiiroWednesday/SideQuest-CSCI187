@@ -169,7 +169,11 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
     : googleClient || demoGoogle
       ? () => { window.location.hash = '#schedule'; setGoogleAsk(n => n + 1) }
       : undefined), [googleConnect, googleClient, demoGoogle, guestGoogle, startGuestGoogle])
-  const accountOffers = useMemo(() => ({ googleConnect: connectGoogle }), [connectGoogle])
+  // Signed in, the Account row asks the server whether Google is connected, so it never offers to connect again.
+  const googleConnected = useMemo(() => googleClient
+    ? () => googleClient.status(true).then(s => Boolean(s.calendar.connected))
+    : undefined, [googleClient])
+  const accountOffers = useMemo(() => ({ googleConnect: connectGoogle, googleConnected }), [connectGoogle, googleConnected])
   // The review build's stand-in Google panel is reached from Account and My Schedule only; first-run setup keeps
   // its approved look and offers Google only when the build passes googleConnect (?gsetup).
   const setupGoogle = demoGoogle && !googleConnect ? undefined : connectGoogle
