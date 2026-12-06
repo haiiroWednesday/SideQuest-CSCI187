@@ -196,8 +196,9 @@ export function toStub(event: ScreenEvent, now: Date, planned: ReadonlySet<strin
   const host = event.hostName?.trim() || null
   const description = event.description?.trim() ?? ''
   const club = isCampusCalendarId(event.id)
+  const official = isScuCalendarId(event.id)
   const label = club ? CAMPUS_CALENDAR_SOURCE_LABEL : SCU_CALENDAR_SOURCE_LABEL
-  const sourceIndex = isScuCalendarId(event.id) || club ? description.lastIndexOf(label) : -1
+  const sourceIndex = official || club ? description.lastIndexOf(label) : -1
   const rest = sourceIndex < 0 ? '' : description.slice(sourceIndex + label.length)
   const source = sourceIndex < 0 || club ? null : parseScuCalendarSource(rest)
   const sourceUrl = club ? (sourceIndex < 0 ? null : parseCampusCalendarSource(rest)) : source && scuCalendarId(source.occurrenceId) === event.id ? source.href : null
@@ -215,7 +216,11 @@ export function toStub(event: ScreenEvent, now: Date, planned: ReadonlySet<strin
       tagLabels: event.tags.filter(isEventTag).map(tagLabel),
       tagSourceText: TAG_SOURCE_TEXT[isTagSource(event.tagsBy) ? event.tagsBy : 'host'],
     } : {}),
-    sourceText: EVENT_SOURCE_TEXT[isEventSource(event.source) ? event.source : 'host'],
+    // Imported IDs are reserved by the catalog adapters; absent legacy metadata must not
+    // make a read-only listing look like a student post. Only validated URLs become links.
+    sourceText: official ? "From SCU's events calendar"
+      : club ? 'From a public campus listing'
+        : EVENT_SOURCE_TEXT[isEventSource(event.source) ? event.source : 'host'],
     date: event.date,
     dateText: displayDate(event.date),
     dayLabel: dayLabelOf(day),

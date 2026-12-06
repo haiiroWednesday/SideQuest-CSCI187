@@ -36,6 +36,22 @@ type DetailProps = {
   extras?: React.ReactNode
 }
 
+/** Shared by Discover and My Schedule, in both card styles. Only the presenter validates URLs. */
+function EventProvenance({ event }: { event: StubModel }) {
+  if (!event.sourceText && !event.sourceUrl) return null
+  return (
+    <p className="sq-source-line">
+      {event.sourceText}
+      {event.sourceUrl && <>
+        {event.sourceText && ' · '}
+        <a href={event.sourceUrl} target="_blank" rel="noopener noreferrer">
+          {event.sourceName ?? 'Official event listing'}
+        </a>
+      </>}
+    </p>
+  )
+}
+
 function VerifiedEventDetails({ event, onPlan, onRemove, planningBlocked }: {
   event: StubModel
   onPlan?: (eventId: string) => void
@@ -70,9 +86,9 @@ function VerifiedEventDetails({ event, onPlan, onRemove, planningBlocked }: {
         </dl>
         {event.dropIn && <p className="sq-dropin-line">{event.dropIn.line}</p>}
         <p className="sq-sticker-desc">{event.description ?? 'No description was provided.'}</p>
+        <EventProvenance event={event} />
         <div className="sq-venue-map-links">
           {event.location.trim() && <a className="sq-map-link" href={`#map/${encodeURIComponent(event.location.trim())}`}>Find it on the SideQuest map</a>}
-          {event.sourceUrl && <a href={event.sourceUrl} target="_blank" rel="noopener noreferrer">{event.sourceName ?? 'Official SCU event listing'}</a>}
           <a href={OFFICIAL_SCU_CAMPUS_MAP} target="_blank" rel="noopener noreferrer">Browse official SCU campus map</a>
           {googleMapsVenueSearchUrl(event.location) && (
             <a href={googleMapsVenueSearchUrl(event.location)!} target="_blank" rel="noopener noreferrer">
@@ -150,6 +166,7 @@ function QuietDetails({ event, onPlan, onRemove, planningBlocked }: { event: Stu
         {event.planned && <GoNoteRow eventId={event.id} />}
         {event.dropIn && <p className="sq-dropin-line">{event.dropIn.line}</p>}
         {event.description && !/Sample data for the design review/.test(event.description) && <p className="sq-sticker-desc">{event.description}</p>}
+        <EventProvenance event={event} />
         <QuietHandoffs event={event} />
       </div>
       {/* H3 (Nov 26): the share box and Plan it travel together and stay in reach while the card is read. */}

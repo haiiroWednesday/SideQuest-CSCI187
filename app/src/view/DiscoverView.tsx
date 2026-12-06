@@ -468,7 +468,6 @@ export function DiscoverView({
     const food = foodControlFor?.(stub.id) ?? null
     return <>
       {food && onShareFood && <FoodNowControl state={food} onShare={() => onShareFood(stub.id)} />}
-      {stub.sourceText && <p className="sq-source-line">{stub.sourceText}</p>}
       {onReport && canReportEvent?.(stub.id) && <ReportPost key={stub.id} reported={reportedEvent?.(stub.id)} onReport={reason => onReport(stub.id, reason)} />}
     </>
   }

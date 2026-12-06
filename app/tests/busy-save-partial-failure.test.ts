@@ -28,6 +28,97 @@ describe('a busy-time save that fails part way', () => {
     expect(await saved(store)).toEqual(['09:00-11:00'])
   })
 
+  it('removes an earlier successful addition when a later addition fails', async () => {
+    const store = createMemoryPersonalTables().forUser(USER)
+    const busy = createAccountBusyController(store)
+    await busy.save({ [DAY]: cells('09:00', '10:00') })
+    const add = store.addBusy.bind(store)
+    vi.spyOn(store, 'addBusy').mockImplementation(async draft => {
+      if (draft.start === '15:00') throw new PersonalStoreError('unavailable', 'Connection lost.')
+      return add(draft)
+    })
+    const result = await busy.save({ [DAY]: [...cells('09:00', '10:00'), ...cells('13:00', '14:00'), ...cells('15:00', '16:00')] })
+    expect(result.error).toBe('Connection lost.')
+    expect(await saved(store)).toEqual(['09:00-10:00'])
+    expect(result.marks).toEqual({ [DAY]: cells('09:00', '10:00') })
+  })
+
+  it('restores a removed old row and discards a new row if a later removal fails', async () => {
+    const store = createMemoryPersonalTables().forUser(USER)
+    const busy = createAccountBusyController(store)
+    const original = [...cells('09:00', '10:00'), ...cells('11:00', '12:00')]
+    await busy.save({ [DAY]: original })
+    const second = (await store.listBusy()).find(row => row.start === '11:00')!
+    const remove = store.removeBusy.bind(store)
+    vi.spyOn(store, 'removeBusy').mockImplementation(async id => {
+      if (id === second.id) throw new PersonalStoreError('unavailable', 'Connection lost.')
+      return remove(id)
+    })
+    const result = await busy.save({ [DAY]: cells('13:00', '14:00') })
+    expect(result.error).toBe('Connection lost.')
+    expect(await saved(store)).toEqual(['09:00-10:00', '11:00-12:00'])
+    expect(result.marks).toEqual({ [DAY]: original })
+  })
+
+  it('shows confirmed server state and admits incomplete rollback when compensation fails', async () => {
+    const store = createMemoryPersonalTables().forUser(USER)
+    const busy = createAccountBusyController(store)
+    await busy.save({ [DAY]: cells('09:00', '10:00') })
+    const add = store.addBusy.bind(store)
+    vi.spyOn(store, 'addBusy').mockImplementation(async draft => {
+      if (draft.start === '15:00') throw new PersonalStoreError('unavailable', 'Connection lost.')
+      return add(draft)
+    })
+    vi.spyOn(store, 'removeBusy').mockRejectedValue(new PersonalStoreError('unavailable', 'Still offline.'))
+    const result = await busy.save({ [DAY]: [...cells('13:00', '14:00'), ...cells('15:00', '16:00')] })
+    expect(result.error).toContain('Some changes may remain saved.')
+    expect(await saved(store)).toEqual(['09:00-10:00', '13:00-14:00'])
+    expect(result.marks).toEqual({ [DAY]: [...cells('09:00', '10:00'), ...cells('13:00', '14:00')] })
+  })
+
+  it('recovers a deletion-only failure and confirms the restored week after reload', async () => {
+    const store = createMemoryPersonalTables().forUser(USER)
+    const busy = createAccountBusyController(store)
+    const initial = { [DAY]: [...cells('09:00', '10:00'), ...cells('13:00', '14:00')] }
+    await busy.save(initial)
+    const remove = store.removeBusy.bind(store)
+    vi.spyOn(store, 'removeBusy').mockImplementationOnce(remove)
+      .mockRejectedValueOnce(new PersonalStoreError('unavailable', 'Network unavailable.'))
+    const result = await busy.save({})
+    expect(result.error).toBe('Network unavailable.')
+    expect(result.marks).toEqual(initial)
+    expect(await saved(store)).toEqual(['09:00-10:00', '13:00-14:00'])
+    expect((await createAccountBusyController(store).load()).marks).toEqual(initial)
+  })
+
+  it('does not claim rollback succeeded when a write committed but its response was lost', async () => {
+    const store = createMemoryPersonalTables().forUser(USER)
+    const busy = createAccountBusyController(store)
+    await busy.save({ [DAY]: cells('09:00', '10:00') })
+    const add = store.addBusy.bind(store)
+    vi.spyOn(store, 'addBusy').mockImplementationOnce(async draft => {
+      await add(draft)
+      throw new PersonalStoreError('unavailable', 'Response lost.')
+    })
+    const result = await busy.save({ [DAY]: [...cells('09:00', '10:00'), ...cells('13:00', '14:00')] })
+    expect(result.error).toContain('Some changes may remain saved.')
+    expect(await saved(store)).toEqual(['09:00-10:00', '13:00-14:00'])
+    expect(result.marks).toEqual({ [DAY]: [...cells('09:00', '10:00'), ...cells('13:00', '14:00')] })
+  })
+
+  it('does not remove calendar intervals while compensating a failed manual save', async () => {
+    const store = createMemoryPersonalTables().forUser(USER)
+    const busy = createAccountBusyController(store)
+    const imported = await store.addBusy({ date: DAY, start: '07:00', end: '08:00', source: 'calendar' })
+    await busy.load()
+    await busy.save({ [DAY]: cells('09:00', '10:00') })
+    vi.spyOn(store, 'addBusy').mockRejectedValueOnce(new PersonalStoreError('unavailable', 'Offline.'))
+    const result = await busy.save({ [DAY]: cells('13:00', '14:00') })
+    expect(result.error).toBe('Offline.')
+    expect(result.marks).toEqual({ [DAY]: cells('09:00', '10:00') })
+    expect((await store.listBusy()).filter(row => row.source === 'calendar')).toEqual([imported])
+  })
+
   it('never deletes before the new stretch is saved', async () => {
     const store = createMemoryPersonalTables().forUser(USER)
     const busy = createAccountBusyController(store)
