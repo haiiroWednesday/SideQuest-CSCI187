@@ -7,7 +7,7 @@ import { ACCOUNT_LISTING_PLANS_KEY, createAccountScheduleController, listingPlan
 import { createMemoryPersonalTables } from '../src/model/personalData'
 import { scuCalendarId } from '../src/model/scuCalendarId'
 import { campusCalendarId } from '../src/model/campusCalendarId'
-import type { DeviceStorage } from '../src/model/deviceStorage'
+import { memoryStorage, type DeviceStorage } from '../src/model/deviceStorage'
 import type { CampusEvent, EventCatalogPort } from '../src/model/eventCatalog'
 
 const USER = '11111111-1111-4111-8111-111111111111'
@@ -68,6 +68,19 @@ describe('signed-in plans of campus listings', () => {
     const result = await schedule.add(SCU)
     expect(result.schedule.ids).toEqual([])
     expect(result.error).toBe('This browser could not save that plan. Try again.')
+  })
+
+  it('does not claim an imported plan is saved in visit-only memory, but still saves student posts', async () => {
+    const store = createMemoryPersonalTables().forUser(USER)
+    memoryStorage.removeItem(KEY)
+    const schedule = createAccountScheduleController(catalog, store, () => memoryStorage)
+    const result = await schedule.add(SCU)
+    expect(result.error).toContain('blocks persistent storage')
+    expect(result.message).toBeNull()
+    expect(result.schedule.ids).toEqual([])
+    expect(memoryStorage.getItem(KEY)).toBeNull()
+    expect((await schedule.add(POSTED)).error).toBeNull()
+    expect(await store.listPlans()).toEqual([POSTED])
   })
 
   it('ignores damaged browser data and anything that is not a listing ID', async () => {
