@@ -267,6 +267,7 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
     catalog,
     photos,
     refresh,
+    unavailableSources: () => current() ? [] : ['SCU official calendar'],
     start() {
       void refresh()
       const interval = setInterval(() => { void refresh() }, REFRESH_MS)
@@ -280,7 +281,7 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
 }
 
 export function withScuCalendar(posted: EventCatalogPort | null, enabled: unknown, publisher: CatalogPublisherPort) {
-  if (!posted || enabled !== 'true') return { catalog: posted, stop: undefined, photos: undefined }
+  if (!posted || enabled !== 'true') return { catalog: posted, stop: undefined, photos: undefined, unavailableSources: () => [] as string[] }
   const live = createScuCalendarCatalog(posted, publisher)
-  return { catalog: live.catalog, stop: live.start(), photos: live.photos }
+  return { catalog: live.catalog, stop: live.start(), photos: live.photos, unavailableSources: live.unavailableSources }
 }
