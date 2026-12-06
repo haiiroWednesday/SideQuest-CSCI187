@@ -72,6 +72,52 @@ describe('Discover: showing all events and clearing busy time are two different 
   })
 })
 
+describe('Undo of busy time', () => {
+  it('restores cleared time without removing a later unrelated busy interval', async () => {
+    planned(ceramics.id)
+    render(<App catalog={{ catalog: port(), shared: true }} quiet now={now} />)
+    await go('#schedule')
+    await busy3to6()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear busy time' }))
+    const toast = screen.getByText('Busy time cleared.').closest('.sq-toast') as HTMLElement
+    const edit = screen.getByRole('button', { name: /^Edit busy times$/ })
+    if (edit.getAttribute('aria-expanded') !== 'true') fireEvent.click(edit)
+    const pick = (label: RegExp, hour: string) => {
+      fireEvent.click(screen.getByRole('button', { name: label }))
+      const pop = screen.getAllByRole('dialog').at(-1)!
+      fireEvent.click(within(pop).getByRole('button', { name: hour }))
+      fireEvent.click(within(pop).getByRole('button', { name: ':00' }))
+    }
+    pick(/^Busy from, /, '11am')
+    pick(/^until, /, '12pm')
+    fireEvent.click(screen.getByRole('button', { name: /^Add( another)?$/ }))
+    fireEvent.click(within(toast).getByRole('button', { name: 'Undo' }))
+    expect(screen.getByRole('button', { name: 'Free again 3–6pm' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Free again 11am–noon' })).toBeTruthy()
+  })
+
+  it('clears the previous account’s busy-time Undo when the account changes', async () => {
+    const tables = createMemoryPersonalTables()
+    const first = tables.forUser(id(8)), second = tables.forUser(id(9))
+    await first.addBusy({ date: '2030-11-08', start: '15:00', end: '18:00', source: 'typed' })
+    const connection = { catalog: port(), shared: true }
+    const app = (personalStore: typeof first) => <App catalog={connection} quiet now={now} personalStore={personalStore} />
+    const { rerender } = render(app(first))
+    await go('#schedule')
+    await screen.findByText('Busy 3–6pm')
+    const edit = screen.getByRole('button', { name: /^Edit busy times$/ })
+    if (edit.getAttribute('aria-expanded') !== 'true') fireEvent.click(edit)
+    fireEvent.click(screen.getByRole('button', { name: 'Clear busy time' }))
+    await waitFor(async () => expect(await first.listBusy()).toEqual([]))
+    expect(screen.getByText('Busy time cleared.')).toBeTruthy()
+    rerender(app(second))
+    await waitFor(() => expect(screen.queryByText('Busy time cleared.')).toBeNull())
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true })
+    expect(await first.listBusy()).toEqual([])
+    expect(await second.listBusy()).toEqual([])
+  })
+})
+
 describe('My Schedule reads the busy time marked on its own week', () => {
   it('shows it under its day and never offers "free" over it', async () => {
     planned(ceramics.id, film.id)
