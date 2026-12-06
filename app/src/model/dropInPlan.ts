@@ -42,24 +42,51 @@ export function arrangeVisits(plans: readonly PlanSpan[]): Visit[] | null {
   // it can never hurt a later one. So it is enough to try every order, earliest start each time (Dec 4: the old
   // earliest-closing-first search missed a drop-in that opens first and closes later; see dropInPlan.test.ts).
   // An order already found hopeless from the same point is not tried again.
+  // Even ignoring individual release times, this many visits can fit before a deadline.
+  // Fixed plans divide the available time into separate, non-interchangeable gaps.
+  const slotsBefore = (from: number, until: number): number => {
+    let slots = 0
+    for (const block of blocks) {
+      if (block.to <= from) continue
+      if (block.from >= until) break
+      slots += Math.floor(Math.max(0, block.from - from) / MIN_DROP_IN_MINUTES)
+      from = Math.max(from, block.to)
+    }
+    return slots + Math.floor(Math.max(0, until - from) / MIN_DROP_IN_MINUTES)
+  }
+  const bits = drops.map((_, k) => 1n << BigInt(k))
+  const byDeadline = drops.map((_, k) => k).sort((a, b) => drops[a].p.b - drops[b].p.b)
   const hopeless = new Set<string>()
-  const place = (left: number, cursor: number): boolean => {
-    if (left === 0) return true
+  const place = (left: bigint, cursor: number): boolean => {
+    if (left === 0n) return true
     const key = `${left}:${cursor}`
     if (hopeless.has(key)) return false
-    for (let k = 0; k < drops.length; k++) {
-      if (!(left & (1 << k))) continue
+    const starts = new Map<number, number>()
+    let first = Infinity
+    for (const k of byDeadline) {
+      if (!(left & bits[k])) continue
       const from = earliest(drops[k].p, cursor)
-      if (from === null) continue
+      if (from === null) { hopeless.add(key); return false }
+      starts.set(k, from)
+      first = Math.min(first, from)
+      if (slotsBefore(first, drops[k].p.b) < starts.size) { hopeless.add(key); return false }
+    }
+    // Identical windows are interchangeable; exploring their permutations cannot change feasibility.
+    const tried = new Set<string>()
+    for (let k = 0; k < drops.length; k++) {
+      const from = starts.get(k)
+      if (from === undefined) continue
+      const window = `${drops[k].p.a}:${drops[k].p.b}`
+      if (tried.has(window)) continue
+      tried.add(window)
       visits[drops[k].i] = { from, to: from + MIN_DROP_IN_MINUTES }
-      if (place(left & ~(1 << k), from + MIN_DROP_IN_MINUTES)) return true
+      if (place(left & ~bits[k], from + MIN_DROP_IN_MINUTES)) return true
       visits[drops[k].i] = null
     }
     hopeless.add(key)
     return false
   }
-  // Plans are one day's overlapping group, a handful at most; 30 drop-ins at once is far past any real schedule.
-  if (drops.length > 30 || !place((1 << drops.length) - 1, -Infinity)) return null
+  if (!place((1n << BigInt(drops.length)) - 1n, -Infinity)) return null
 
   // Widen each drop-in into the clear time around it, earliest first, so two drop-ins never grow into each other.
   const placed = visits as Visit[]
