@@ -93,7 +93,7 @@ describe('Undo of busy time', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Add( another)?$/ }))
     fireEvent.click(within(toast).getByRole('button', { name: 'Undo' }))
     expect(screen.getByRole('button', { name: 'Free again 3–6pm' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Free again 11am–noon' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Free again 11am–12pm' })).toBeTruthy()
   })
 
   it('clears the previous account’s busy-time Undo when the account changes', async () => {
