@@ -1546,7 +1546,7 @@ const FIT={shown:false,on:false,touched:false,line:''};
 const norm=t=>' '+String(t||'').toLowerCase().replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ').trim()+' ';
 /* A venue is pinned only when its text names a place on this map (a building name, its short name, an alias or a room inside it). Anything else stays off the map. */
 function placeFor(loc){const v=norm(loc);let best=null,bl=0;
-  for(const p of PL){for(const k of [p.label,p.name,...(p.alias||[]).filter(a=>a.length>=4),...(p.inside||[])]){const kk=norm(k);if(kk.length>5&&v.includes(kk)&&kk.length>bl){best=p;bl=kk.length;}}}
+  for(const p of PL){for(const k of [p.label,p.name,...(p.alias||[]).filter(a=>a.length>=4),...(p.inside||[])]){const kk=norm(k);if(kk.length>5&&!(p.label==='Caltrain'&&[' train ',' station ',' vta ',' transit '].includes(kk))&&v.includes(kk)&&kk.length>bl){best=p;bl=kk.length;}}}
   return best;}
 function setEvents(list){EV.list=list;EV.at=new Map();for(const e of list){const p=placeFor(e.location);if(!p)continue;if(!EV.at.has(p))EV.at.set(p,[]);EV.at.get(p).push(e);}
   MK.t0=0;if(DISC&&EV.at.size&&!S.sel){const bb=[...EV.at.keys()].reduce((a,p)=>[Math.min(a[0],p.bb[0]),Math.min(a[1],p.bb[1]),Math.max(a[2],p.bb[2]),Math.max(a[3],p.bb[3])],[1e9,1e9,-1e9,-1e9]);fitBox(growBB(bb,260),2.6,false);}
