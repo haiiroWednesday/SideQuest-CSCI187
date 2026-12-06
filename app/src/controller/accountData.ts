@@ -294,42 +294,71 @@ export function createAccountBusyController(store: PersonalStorePort) {
       const run = queue.then(async (): Promise<BusySaveResult> => {
         const target = wanted
         const plan = planBusySync(rows, target)
-        try {
-          let removed = false
-          const removeAll = async () => {
-            if (removed) return
-            removed = true
-            for (const row of plan.remove) {
-              try { await store.removeBusy(row.id) }
-              catch (error) { if (!(error instanceof PersonalStoreError && error.kind === 'not-found')) throw error }
-              rows = rows.filter(item => item.id !== row.id)
-            }
+        const added: BusyRange[] = []
+        const removed: BusyRange[] = []
+        const removeAll = async () => {
+          for (const row of plan.remove) {
+            try { await store.removeBusy(row.id); removed.push(row) }
+            catch (error) { if (!(error instanceof PersonalStoreError && error.kind === 'not-found')) throw error }
+            rows = rows.filter(item => item.id !== row.id)
           }
-          // New stretches are saved before old ones are deleted (Dec 4 audit, ADV-07). If saving a new one fails,
-          // the old ones are all still on the server, so a reload shows the student's last saved week, never less.
-          const added: BusyRange[] = []
-          try {
-            for (const draft of plan.add) { const row = await store.addBusy(draft); added.push(row); rows = [...rows, row] }
-          } catch (error) {
-            // Only the 300-stretch cap can need room first. Then delete, add, and put the old stretches back on failure.
+        }
+        const addRemaining = async () => {
+          for (const draft of plan.add.slice(added.length)) {
+            const row = await store.addBusy(draft)
+            added.push(row)
+            rows = [...rows, row]
+          }
+        }
+        try {
+          // Keep old stretches until replacements are saved. The cap may require room first.
+          let madeRoom = false
+          try { await addRemaining() }
+          catch (error) {
             if (!(error instanceof PersonalStoreError && error.kind === 'limit')) throw error
             await removeAll()
-            try {
-              for (const draft of plan.add.slice(added.length)) rows = [...rows, await store.addBusy(draft)]
-            } catch (retry) {
-              for (const row of plan.remove) {
-                try { const back = await store.addBusy({ date: row.date, start: row.start, end: row.end, source: row.source }); rows = [...rows, back] }
-                catch { break }
-              }
-              throw retry
-            }
+            madeRoom = true
+            await addRemaining()
           }
-          await removeAll()
+          if (!madeRoom) await removeAll()
           return { marks: wanted, error: null, stale: id !== sequence }
         } catch (error) {
-          // Only this change is taken back. The next save syncs the server to the bar again.
+          // The port exposes individual writes, not an atomic transaction. Compensate for every
+          // confirmed write, even if a later deletion fails, and report an uncertain rollback honestly.
+          let rollbackFailed = false
+          for (const row of added) {
+            try {
+              await store.removeBusy(row.id)
+              rows = rows.filter(item => item.id !== row.id)
+            } catch (failure) {
+              if (failure instanceof PersonalStoreError && failure.kind === 'not-found') rows = rows.filter(item => item.id !== row.id)
+              else rollbackFailed = true
+            }
+          }
+          for (const row of removed) {
+            try {
+              const restored = await store.addBusy({ date: row.date, start: row.start, end: row.end, source: row.source })
+              rows = [...rows, restored]
+            } catch { rollbackFailed = true }
+          }
           wanted = undoChange(wanted, before, marks)
-          return { marks: wanted, error: problem(error, 'Your busy time was not saved. Try again.'), stale: id !== sequence }
+          // A lost response can mean the server committed without confirming it. Re-read before
+          // presenting the outcome, and do not undo a newer queued user edit.
+          try {
+            rows = (await store.listBusy()).filter(row => row.source !== 'calendar')
+            const actual = rangesToMarks(rows)
+            if (id === sequence && JSON.stringify(actual) !== JSON.stringify(wanted)) {
+              wanted = actual
+              rollbackFailed = true
+            }
+          } catch { rollbackFailed = true }
+          return {
+            marks: wanted,
+            error: rollbackFailed
+              ? 'Your busy-time change could not be fully confirmed or restored. Check your saved week before trying again.'
+              : problem(error, 'Your busy time was not saved. Try again.'),
+            stale: id !== sequence,
+          }
         }
       })
       queue = run
