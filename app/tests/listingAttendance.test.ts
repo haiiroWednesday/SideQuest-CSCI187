@@ -88,3 +88,39 @@ describe('conflicting and sub-window permission', () => {
     expect(listingAllowsDropIn(text)).toBe(expected)
   })
 })
+
+// The length-permission rule must still refuse narrower windows and conflicting restrictions.
+describe('flexible visit length restrictions', () => {
+  it.each([
+  [
+    "Drop in and stay for as long as you want. Registration is required.",
+    false
+  ],
+  [
+    "Drop in and stay for as long as you want. Doors close at 2.",
+    false
+  ],
+  [
+    "Drop in and stay for as long as you want during the reception.",
+    false
+  ],
+  [
+    "Drop in and stay for as long as you want. This is not a drop-in event.",
+    false
+  ],
+  [
+    "Come and go between classes—no registration required! You must attend the entire session.",
+    false
+  ],
+  [
+    "Drop in for as long as you can within that window.",
+    false
+  ],
+  [
+    "Drop in and stay for as long as you want. You have an assigned arrival window.",
+    false
+  ]
+] as const)('%s', (text, expected) => {
+    expect(listingAllowsDropIn(text)).toBe(expected)
+  })
+})

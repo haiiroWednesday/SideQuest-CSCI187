@@ -40,6 +40,19 @@ const examples: readonly [name: string, excerpt: string, expected: boolean, sour
   ["Pacific University Opportunity Hub Warm-Up","Drop in anytime to share your thoughts and start your weekend on a sweet note!",false,"https://www.pacificu.edu/calendar/opportunity-hub-warm"],
   ["UMass Welcome schedule film screening","Admission is free, but space is limited.",false,"https://www.umass.edu/new-student/welcome-u-fall-2026-full-schedule"],
   ["SCU Grand Reunion remote work","Drop in at any time and find your old (or new) study spot",false,"https://www.scu.edu/alumni/events/reunions/grand-reunion-2026-schedule/"],
+  // Second sample: tested after the first revision; NC State's referenced window stays held.
+  ["Boston College KPMG Info Session","Come when you can for as long as you can !",true,"https://events.bc.edu/event/kpmg_drop_in_info_session"],
+  ["NC State veterinary open house","visitors are invited to drop in for as long as they can within that window.",false,"https://cvm.ncsu.edu/outreach/open-house/"],
+  ["Champlain game developer watch party","Drop in and stay for as long as you want.",true,"https://www.champlain.edu/event/game-devs-of-color-live-stream-watch-party-2/2026-09-22/"],
+  ["Pomona Coffee & Conversation","Stop by whenever your schedule allows and stay for as long as you’d like.",true,"https://cdo.pomona.edu/events/2026/09/30/coffee-conversation-connect-with-claremont-alumni/"],
+  ["Cornell Tatkon event","Pop in and stay for as little or as long as you like.",true,"https://scl.cornell.edu/residential-life/new-student-programs/tatkon-center-first-year-students/spring-2021-events"],
+  ["Smith Arts Day film loop","attendees are welcome to drop in anytime and stay for as long as they’d like.",true,"https://www1.smith.edu/your-campus/smitharts/smith-office-arts-sofa/smith-arts-day"],
+  ["Dalton State mixer","No registration required—stop by in between classes or stay as long as you like!",true,"https://www.daltonstate.edu/event/student-engagement-mixer/"],
+  ["Ozarks Tech mask decorating","Come and go between classes—no registration required!",true,"https://ozarkstech.edu/college-events/mask-decorating-for-fall-ball-mystic-masquerade/"],
+  ["Michigan leadership consulting","Drop-in for as long as you need (within our 1-hour windows, see below!)",false,"https://events.umich.edu/event/81842"],
+  ["Alabama Fixathon","Registration required: Blackboard Ally Fix Your Content Day Fixathon. During this come-and-go web conference",false,"https://calendar.ua.edu/event/blackboard_ally_fix_your_content_day_fixathon_8800"],
+  ["Northeastern ceramics","Drop in anytime during this 2-hour workshop and work at your own pace. To add color and complete your project, participants must attend a follow-up underglaze workshop",false,"https://makerspaces.northeastern.edu/events/ceramics-creatures-critters-mini-figurines-3/"],
+  ["UCF New Knight Nurse Celebration","Please refer to your event invitation email or the timeline of events above for your assigned arrival window",false,"https://nursing.ucf.edu/news/faq/events/"],
 ]
 
 describe('real university organizer wording', () => {
