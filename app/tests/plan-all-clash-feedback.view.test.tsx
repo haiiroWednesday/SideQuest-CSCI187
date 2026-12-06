@@ -47,6 +47,17 @@ describe('bulk planning feedback', () => {
     expect(saved()).toEqual([])
   })
 
+  it('does not erase an action failure when a background refresh succeeds', async () => {
+    const result = await setup()
+    await act(async () => { await result.current.add(id(7)) })
+    const error = result.current.error
+    expect(error).toBeTruthy()
+    await act(async () => { await result.current.refreshInBackground() })
+    expect(result.current.error).toBe(error)
+    await act(async () => { await result.current.refresh() })
+    expect(result.current.error).toBeNull()
+  })
+
   it('invalidates Undo when another tab has changed the saved IDs', async () => {
     const result = await setup()
     await act(async () => { await result.current.add(ceramics.id) })
