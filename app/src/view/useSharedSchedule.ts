@@ -4,7 +4,7 @@ import { createAccountScheduleController } from '../controller/accountData'
 import type { PersonalStorePort } from '../controller/personalClient'
 import type { EventCatalogPort } from '../controller/postEvent'
 import { SCHEDULE_RECOVERY_CONFIRMATION } from './scheduleRecovery'
-import { addedText, removedText } from '../controller/planFeedback'
+import { addedText, namedList, removedText } from '../controller/planFeedback'
 
 /** The last plan change, so its toast can offer Undo. `revision` tells one change from the next. */
 export type PlanChange = { kind: 'added' | 'removed'; ids: string[]; revision: number }
@@ -48,10 +48,19 @@ export function useSharedSchedule(catalog: EventCatalogPort, store?: PersonalSto
     return { result: { ...after, warning: null, message: removedText(titles) }, change: { kind: 'removed' as const, ids: gone } }
   }
   const addedTo = (ids: readonly string[]) => (before: SharedScheduleResult, after: SharedScheduleResult) => {
-    const fresh = ids.filter(id => !before.schedule.ids.includes(id) && after.schedule.ids.includes(id))
+    const fresh = [...new Set(ids)].filter(id => !before.schedule.ids.includes(id) && after.schedule.ids.includes(id))
     if (!fresh.length) return { result: after, change: null }
-    const message = fresh.length > 1 ? addedText(fresh.length) : after.message
-    return { result: { ...after, message, warning: fresh.length > 1 ? null : after.warning }, change: { kind: 'added' as const, ids: fresh } }
+    const batch = ids.length > 1
+    const message = batch ? addedText(fresh.length, titleOf(after, fresh[0])) : after.message
+    // Read the final schedule, not just the last add: an earlier new plan may clash even when
+    // the last one fits. The controller has already accounted for feasible drop-in visits.
+    const conflicts = after.schedule.entries.filter(entry => fresh.includes(entry.event.id) && entry.conflict)
+    const warning = batch
+      ? conflicts.length
+        ? `${message} Schedule overlap: ${namedList(conflicts.map(entry => entry.event.title))}. Check your times in My Schedule.`
+        : null
+      : after.warning
+    return { result: { ...after, message, warning }, change: { kind: 'added' as const, ids: fresh } }
   }
   const refresh = useCallback(() => run(() => controller.read()), [controller, run])
   const refreshInBackground = useCallback(() => run(() => controller.read(), undefined, true), [controller, run])
