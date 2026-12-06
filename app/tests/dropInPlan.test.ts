@@ -127,7 +127,7 @@ describe('keeping a whole line', () => {
 describe('arrangeVisits finds a way whenever one exists', () => {
   const MIN = MIN_DROP_IN_MINUTES
   const valid = (plans: PlanSpan[], visits: Visit[]) => visits.every((v, i) =>
-    v.from >= plans[i].a && v.to <= plans[i].b && v.to - v.from >= (plans[i].dropin ? MIN : plans[i].b - plans[i].a)
+    v.from >= plans[i].a && v.to <= plans[i].b && v.to - v.from >= (plans[i].dropin ? Math.min(MIN, plans[i].b - plans[i].a) : plans[i].b - plans[i].a)
     && visits.every((w, j) => j === i || v.to <= w.from || w.to <= v.from))
 
   it('keeps a drop-in that opens first and closes later (audit counterexample)', () => {
@@ -137,8 +137,10 @@ describe('arrangeVisits finds a way whenever one exists', () => {
     expect(valid(plans, visits!)).toBe(true)
   })
 
-  it('needs exactly the minimum: 19 short, 20 enough, 21 enough', () => {
-    expect(arrangeVisits([{ a: 600, b: 600 + MIN - 1, dropin: true }])).toBeNull()
+  it('accepts a whole short drop-in, but requires 20 minutes for a partial visit', () => {
+    expect(arrangeVisits([{ a: 600, b: 600 + MIN - 1, dropin: true }])).toEqual([{ from: 600, to: 619 }])
+    expect(arrangeVisits([drop('10:00', '10:15'), drop('10:10', '11:00')])).toEqual([{ from: 600, to: 615 }, { from: 615, to: 660 }])
+    expect(arrangeVisits([drop('10:00', '10:15'), set('10:14', '11:00')])).toBeNull()
     expect(arrangeVisits([{ a: 600, b: 600 + MIN, dropin: true }])).not.toBeNull()
     expect(arrangeVisits([{ a: 600, b: 600 + MIN + 1, dropin: true }])).not.toBeNull()
     // Two drop-ins sharing 39 minutes cannot both get 20; 40 is enough.
@@ -160,9 +162,9 @@ describe('arrangeVisits finds a way whenever one exists', () => {
   // Brute force: every drop-in tries every start on the 5-minute grid. With every time a multiple of 5 and a
   // 20-minute visit, some way exists on the grid whenever any way exists, so this is the true answer.
   const bruteForce = (plans: PlanSpan[]): boolean => {
-    const fixed = plans.filter(p => !p.dropin).map(p => ({ from: p.a, to: p.b }))
+    const fixed = plans.filter(p => !p.dropin || p.b - p.a < MIN).map(p => ({ from: p.a, to: p.b }))
     if (fixed.some((v, i) => fixed.some((w, j) => j > i && v.from < w.to && w.from < v.to))) return false
-    const drops = plans.filter(p => p.dropin)
+    const drops = plans.filter(p => p.dropin && p.b - p.a >= MIN)
     const go = (k: number, taken: Visit[]): boolean => {
       if (k === drops.length) return true
       for (let from = drops[k].a; from + MIN <= drops[k].b; from += step) {
@@ -196,6 +198,28 @@ describe('arrangeVisits finds a way whenever one exists', () => {
       const answer = arrangeVisits(plans) !== null
       for (const order of [[2, 0, 1, 3], [3, 1, 2, 0], [1, 3, 0, 2]]) expect(arrangeVisits(order.map(i => plans[i])) !== null).toBe(answer)
     }
+  })
+
+  it('fits 31 drop-ins when exactly enough time exists and rejects one more', () => {
+    const plans = Array.from({ length: 31 }, () => ({ a: 420, b: 420 + 31 * MIN, dropin: true }))
+    const visits = arrangeVisits(plans)
+    expect(visits).not.toBeNull()
+    expect(valid(plans, visits!)).toBe(true)
+    expect(arrangeVisits([...plans, plans[0]])).toBeNull()
+  })
+
+  it('rejects impossible crowded groups without enumerating identical permutations', () => {
+    const start = performance.now()
+    const plans = Array.from({ length: 100 }, () => ({ a: 0, b: 1439, dropin: true }))
+    expect(arrangeVisits(plans)).toBeNull()
+    const short = Array.from({ length: 30 }, () => ({ a: 600, b: 600 + 29 * MIN, dropin: true }))
+    expect(arrangeVisits(short)).toBeNull()
+    // Total free minutes alone are insufficient if a fixed plan splits the time into short gaps.
+    expect(arrangeVisits([
+      { a: 600, b: 659, dropin: true },
+      { a: 619, b: 640, dropin: false },
+    ])).toBeNull()
+    expect(performance.now() - start).toBeLessThan(1000)
   })
 
   it('answers quickly for a crowded day of 12 overlapping drop-ins', () => {

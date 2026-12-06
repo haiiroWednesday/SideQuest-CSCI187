@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { presentBrowseDetail } from '../src/controller/screenModels'
 import { googleCalendarDraftUrl, CAMPUS_TIME_ZONE } from '../src/controller/calendarExport'
 
 const event = {
@@ -30,6 +31,12 @@ describe('Google Calendar draft export with California time', () => {
   it('refuses ambiguous or nonexistent clocks around daylight-saving transitions', () => {
     expect(googleCalendarDraftUrl({ ...event, date: '2026-03-08', start: '02:30', end: '03:30' })).toBeNull()
     expect(googleCalendarDraftUrl({ ...event, date: '2026-11-01', start: '01:15', end: '02:15' })).toBeNull()
+  })
+  it('does not export a guessed end, including through the real ticket presenter', () => {
+    const uncertain = { ...event, endAssumed: true as const }
+    expect(googleCalendarDraftUrl(uncertain)).toBeNull()
+    expect(presentBrowseDetail(uncertain, [], new Date('2026-11-20T23:00:00Z')).calendarUrl).toBeNull()
+    expect(presentBrowseDetail(event, [], new Date('2026-11-20T23:00:00Z')).calendarUrl).not.toBeNull()
   })
   it('does not fabricate an end time or duration when records are invalid', () => {
     expect(googleCalendarDraftUrl({ ...event, end: '' })).toBeNull()
