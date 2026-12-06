@@ -80,7 +80,7 @@ export function WeekBusy({ model, onDate, onReshape, onRemove, onUnplan, onOpenP
           : <ClosedDay key={day.date} day={day} onOpen={() => onDate(day.date)} freeMode={freeMode} labels={!phone} />)}
       </div>
       {!early && <button type="button" className="sq-text-button sq-week-nightbtn" aria-pressed={night} onClick={() => setNight(on => !on)}>
-        {night ? 'Hide the night' : 'Show the night'}
+        {night ? 'Hide midnight to 7am' : 'Show midnight to 7am'}
       </button>}
     </div>
   )
