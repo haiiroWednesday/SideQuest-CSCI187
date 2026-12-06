@@ -13,5 +13,5 @@ test('map routing distinguishes a named transit center from other boarding stops
     await expect(page.locator('#meNote')).toContainText("Can't find")
   }
   expect(await route('Santa Clara Transit Center, Bay 7')).toBe('Caltrain')
-  await expect(page.locator('#meNote')).toContainText('Santa Clara')
+  await expect(page.locator('#meNote')).toContainText('Caltrain')
 })
