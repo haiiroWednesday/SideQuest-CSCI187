@@ -15,14 +15,16 @@
   .sq-step-filters .sq-categories-intro p { display: none; }
   .sq-step-filters .sq-category-choices { flex-direction: column; flex-wrap: nowrap; gap: 6px; }
   .sq-step-filters .sq-category-option { width: 100%; justify-content: flex-start; }
-  .sq-step-filters .sq-category-number { margin-left: auto; }
+  .sq-step-filters .sq-category-name { flex: 1; }
   .sq-step-filters .sq-tagfilters { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
   .sq-step-filters .sq-tagchip { width: 100%; justify-content: flex-start; }
-  .sq-step-filters .sq-tagchip b { margin-left: auto; }
+  .sq-step-filters .sq-tagchip > span { flex: 1; text-align: left; }
 }
 /* Both groups let you pick several, so both show a box that takes a tick when chosen. */
-.sq-pick-box { flex: none; display: inline-grid; place-items: center; width: 16px; height: 16px; border: 1.5px solid currentColor;
-  border-radius: 3px; font: normal 800 11px/1 var(--font-sans); opacity: .6; }
+/* The box sits in the chip's left padding, so the chip's own even gaps are untouched. */
+:is(.sq-category-option, .sq-tagchip):has(> .sq-pick-box) { position: relative; padding-left: 31px !important; }
+.sq-pick-box { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 16px;
+  height: 16px; border: 1.5px solid currentColor; border-radius: 3px; font: normal 800 11px/1 var(--font-sans); opacity: .6; }
 [aria-pressed="true"] > .sq-pick-box { opacity: 1; }
 @media (max-width: 1099px) {
   .sq-discover-page .sq-step-filters { display: contents; }
