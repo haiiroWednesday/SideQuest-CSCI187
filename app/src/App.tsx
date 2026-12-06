@@ -52,6 +52,7 @@ import { addPostedId, readPostedIds } from './controller/myPosts'
 // Last stylesheet in: the one type scale for every page in design mode.
 import './view/type-scale.css'
 import './view/taste.css'
+import './view/filter-sidebar.css'
 
 const baseRoutes = { discover: '#discover', map: '#map', schedule: '#schedule', someday: '#someday', post: '#post' }
 export type VerifiedGroupSession = {

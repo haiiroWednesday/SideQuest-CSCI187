@@ -1,0 +1,30 @@
+/* Dec 6 (usability finding 2: filters went unseen): on a laptop the filters stand in a sidebar that stays in view
+   while the events scroll. Same chips, tape and brush as before, stacked. On a phone the category row sticks under
+   the header. */
+@media (min-width: 1100px) {
+  .sq-discover-page .sq-main:has(> .sq-step-filters) {
+    display: grid; grid-template-columns: 268px minmax(0, 1fr); column-gap: 40px; row-gap: 0; align-items: start;
+  }
+  .sq-discover-page .sq-main:has(> .sq-step-filters) > * { grid-column: 2; }
+  .sq-discover-page .sq-main > .sq-step-filters {
+    grid-column: 1; grid-row: 1 / span 40; position: sticky; top: 24px; align-self: start;
+    max-height: calc(100vh - 40px); overflow-y: auto; overscroll-behavior: contain; padding: 4px 6px 18px 2px; scrollbar-width: thin;
+  }
+  .sq-step-filters .sq-categories { margin: 6px 0 14px; }
+  .sq-step-filters .sq-categories-intro { margin-bottom: 10px; }
+  .sq-step-filters .sq-categories-intro p { display: none; }
+  .sq-step-filters .sq-category-choices { flex-direction: column; flex-wrap: nowrap; gap: 6px; }
+  .sq-step-filters .sq-category-option { width: 100%; justify-content: flex-start; }
+  .sq-step-filters .sq-category-number { margin-left: auto; }
+  .sq-step-filters .sq-tagfilters { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+  .sq-step-filters .sq-tagchip { width: 100%; justify-content: flex-start; }
+  .sq-step-filters .sq-tagchip b { margin-left: auto; }
+}
+/* Both groups let you pick several, so both show a box that takes a tick when chosen. */
+.sq-pick-box { flex: none; display: inline-grid; place-items: center; width: 16px; height: 16px; border: 1.5px solid currentColor;
+  border-radius: 3px; font: normal 800 11px/1 var(--font-sans); opacity: .6; }
+[aria-pressed="true"] > .sq-pick-box { opacity: 1; }
+@media (max-width: 1099px) {
+  .sq-discover-page .sq-step-filters { display: contents; }
+  .sq-step-filters .sq-categories { position: sticky; top: 0; z-index: 30; background: var(--sq-page, #fbf7f0); margin-top: 0; padding-top: 8px; }
+}

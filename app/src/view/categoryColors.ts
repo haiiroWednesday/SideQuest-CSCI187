@@ -10,8 +10,10 @@ export const CATEGORY_COLORS: Record<EventCategory | 'all', [string, string, str
   arts: ['#b8327a', '#f7dcea', '#7d1f52'],
   learning: ['#2f6fbf', '#dce8f7', '#1f4c85'],
   social: ['#e8961c', '#fcebd0', '#8a530b'],
-  sports: ['#3f9a45', '#dcf0dc', '#25652a'],
-  service: ['#d9472f', '#fbe0da', '#8e2a1a'],
+  // Dec 6: lime, so Sports no longer reads as a second Wellness green.
+  sports: ['#7d9f16', '#eef4d3', '#4c6309'],
+  // Dec 6: still red, with a touch more orange.
+  service: ['#dc4d26', '#fbe1d8', '#8f2c15'],
   wellness: ['#169c8f', '#d5f1ed', '#0e655d'],
   faith: ['#6f4bb8', '#e9e1f7', '#47297f'],
   other: ['#8a7b72', '#eee7e1', '#5c504a'],

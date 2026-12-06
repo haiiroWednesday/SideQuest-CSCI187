@@ -29,6 +29,8 @@ export function CategoryFilters({ categories, onChange }: {
             onClick={() => onChange(item.id)}
             style={categoryStyle(item.id)}
           >
+            {/* Several can be chosen, so each shows a box that takes a tick (Dec 6). All activities is the reset. */}
+            {item.id !== 'all' && <i className="sq-pick-box" aria-hidden="true">{on ? '✓' : ''}</i>}
             <span className="sq-category-symbol" aria-hidden="true">
               <svg className="sq-category-dab" viewBox="0 0 40 40"><path d="M20 3C29 2 37 9 37 19S30 37 20 37 3 31 4 20 11 4 20 3Z" /></svg>
               {isIconName(item.id) ? <Icon name={item.id} /> : item.symbol}

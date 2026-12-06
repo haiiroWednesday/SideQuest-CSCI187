@@ -11,7 +11,7 @@ export function TagFilters({ model, onChange, fit = null }: { model: TagFiltersM
     <div className="sq-tagfilters" role="group" aria-label="Only show events with">
       <span className="sq-tagfilters-name" aria-hidden="true">Only</span>
       {fit && <button type="button" className={`sq-tagchip sq-fitchip${fit.on ? ' sq-on' : ''}`} aria-pressed={fit.on} onClick={fit.toggle}>
-        {fit.on && <i className="sq-tagchip-tick" aria-hidden="true">✓</i>}<span>Fits my free time</span>
+        <i className="sq-tagchip-tick sq-pick-box" aria-hidden="true">{fit.on ? '✓' : ''}</i><span>Fits my free time</span>
       </button>}
       {model.options.map(tag => {
         const on = model.selected.includes(tag.id)
@@ -19,7 +19,7 @@ export function TagFilters({ model, onChange, fit = null }: { model: TagFiltersM
           <button key={tag.id} type="button" className={`sq-tagchip${on ? ' sq-on' : ''}`} aria-pressed={on}
             disabled={!on && tag.count === 0}
             onClick={() => onChange(on ? model.selected.filter(id => id !== tag.id) : [...model.selected, tag.id])}>
-            {on && <i className="sq-tagchip-tick" aria-hidden="true">✓</i>}<span>{tag.label}</span><b aria-label={`${tag.count} events`}>{tag.count}</b>
+            <i className="sq-tagchip-tick sq-pick-box" aria-hidden="true">{on ? '✓' : ''}</i><span>{tag.label}</span><b aria-label={`${tag.count} events`}>{tag.count}</b>
           </button>
         )
       })}
