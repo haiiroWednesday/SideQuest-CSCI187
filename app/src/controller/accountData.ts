@@ -294,6 +294,7 @@ export function createAccountBusyController(store: PersonalStorePort) {
       const run = queue.then(async (): Promise<BusySaveResult> => {
         const target = wanted
         const plan = planBusySync(rows, target)
+        const snapshot = rows.map(row => JSON.stringify([row.date, row.start, row.end, row.source])).sort()
         const added: BusyRange[] = []
         const removed: BusyRange[] = []
         const add = async (draft: BusyDraft) => {
@@ -341,14 +342,17 @@ export function createAccountBusyController(store: PersonalStorePort) {
           }
           // A refused response may also have reached the server before the connection failed.
           // Re-read confirmed state before reporting recovery, without changing imported Google rows.
-          try { rows = (await store.listBusy()).filter(row => row.source !== 'calendar') }
-          catch { restored = false }
+          try {
+            rows = (await store.listBusy()).filter(row => row.source !== 'calendar')
+            const actual = rows.map(row => JSON.stringify([row.date, row.start, row.end, row.source])).sort()
+            if (JSON.stringify(actual) !== JSON.stringify(snapshot)) restored = false
+          } catch { restored = false }
           wanted = undoChange(wanted, before, marks)
           if (id === sequence) wanted = rangesToMarks(rows)
           const message = problem(error, 'Your busy time was not saved. Try again.')
           return {
             marks: wanted,
-            error: restored ? message : `${message} Some changes may remain saved. Refresh My Schedule to check your busy time.`,
+            error: restored ? message : `${message} Some changes may remain saved. Reload the page to check your busy time.`,
             stale: id !== sequence,
           }
         }
