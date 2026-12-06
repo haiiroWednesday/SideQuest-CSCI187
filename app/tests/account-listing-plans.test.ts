@@ -88,6 +88,56 @@ describe('signed-in plans of campus listings', () => {
     expect(back.schedule.ids).toEqual([SCU])
   })
 
+  it('does not lose or resurrect another tab’s plans when a stale tab writes', async () => {
+    const store = createMemoryPersonalTables().forUser(USER)
+    const browser = device()
+    const a = createAccountScheduleController(catalog, store, () => browser)
+    const b = createAccountScheduleController(catalog, store, () => browser)
+    await a.read()
+    await b.read()
+    await a.add(SCU)
+    expect((await b.add(CLUB)).schedule.ids).toEqual([SCU, CLUB])
+    await a.remove(SCU)
+    expect((await b.add(POSTED)).schedule.ids.sort()).toEqual([POSTED, CLUB].sort())
+    expect(JSON.parse(browser.data.get(KEY)!)).toEqual([CLUB])
+    expect((await a.read()).schedule.ids).toEqual([POSTED, CLUB])
+  })
+
+  it('preserves another tab’s write during an asynchronous event lookup', async () => {
+    const store = createMemoryPersonalTables().forUser(USER)
+    const browser = device()
+    let release!: () => void
+    let entered!: () => void
+    const waiting = new Promise<void>(resolve => { release = resolve })
+    const started = new Promise<void>(resolve => { entered = resolve })
+    const slowCatalog: EventCatalogPort = {
+      ...catalog,
+      getById: async id => {
+        if (id === CLUB) { entered(); await waiting }
+        return catalog.getById(id)
+      },
+    }
+    const slow = createAccountScheduleController(slowCatalog, store, () => browser)
+    const fast = createAccountScheduleController(catalog, store, () => browser)
+    await slow.read()
+    const pending = slow.add(CLUB)
+    await started
+    await fast.add(SCU)
+    release()
+    expect((await pending).schedule.ids.sort()).toEqual([SCU, CLUB].sort())
+    expect(JSON.parse(browser.data.get(KEY)!).sort()).toEqual([SCU, CLUB].sort())
+  })
+
+  it('recognizes only storage changes for the active account or a full storage clear', () => {
+    const browser = device()
+    const controller = createAccountScheduleController(catalog, createMemoryPersonalTables().forUser(USER), () => browser)
+    const change = (key: string | null, storageArea: DeviceStorage = browser) => ({ key, storageArea } as StorageEvent)
+    expect(controller.handlesStorageChange(change(KEY))).toBe(true)
+    expect(controller.handlesStorageChange(change(null))).toBe(true)
+    expect(controller.handlesStorageChange(change(listingPlansKey(OTHER)))).toBe(false)
+    expect(controller.handlesStorageChange(change(KEY, device()))).toBe(false)
+  })
+
   it('drops the old list that every account shared, unread', async () => {
     const browser = device({ [ACCOUNT_LISTING_PLANS_KEY]: JSON.stringify([SCU]) })
     const result = await createAccountScheduleController(catalog, createMemoryPersonalTables().forUser(OTHER), () => browser).read()
