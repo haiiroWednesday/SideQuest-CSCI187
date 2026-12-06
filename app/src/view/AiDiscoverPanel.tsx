@@ -103,6 +103,11 @@ export function AiDiscoverPanel({ visibleEventIds, searchable, onChoose }: {
   // intact, but visible suggestions use the current catalog's facts, not the old response.
   const matches = wordsNote ? searchByWords(searchable, query) : result?.matches.map(item => currentById.get(item.id) ?? item) ?? []
   const hidden = matches.filter(item => !listed.has(item.id)).length
+  const changed = !wordsNote && result?.matches.some(item => {
+    const current = currentById.get(item.id)
+    return current && (current.date !== item.date || current.start !== item.start || current.end !== item.end || current.endAssumed !== item.endAssumed)
+  })
+  const uncertainEnd = matches.some(item => item.endAssumed)
   // The letter card: gold torn paper taped on, the maroon ASK stub, a round
   // postmark, the bird landing on its edge, and the wish written on ruled lines.
   return (
@@ -138,7 +143,7 @@ export function AiDiscoverPanel({ visibleEventIds, searchable, onChoose }: {
           {result && (
             <div className="sq-ai-results" aria-live="polite">
               <p className="sq-ai-note">
-                {wordsNote ?? aiTimeNote(result.timeInterpretation)}
+                {wordsNote ?? (changed ? 'Event times have changed. Check the current details before planning.' : uncertainEnd && result.timeInterpretation.applied === 'full_window' ? 'Likely fits the times you asked for. Some end times are estimated.' : aiTimeNote(result.timeInterpretation))}
               </p>
               {matches.length ? (
                 <ul>
@@ -153,14 +158,14 @@ export function AiDiscoverPanel({ visibleEventIds, searchable, onChoose }: {
                       ) : (
                         <span className="sq-ai-hidden-result">
                           <strong>{item.title}</strong>
-                          <small>Outside the current Discover filter</small>
+                          <small>Not in the current Discover list</small>
                         </span>
                       )}
                     </li>
                   ))}
                 </ul>
               ) : <p className="sq-ai-note">{wordsNote ? WORDS_EMPTY : aiEmptyNote(result.timeInterpretation)}</p>}
-              {hidden > 0 && <p className="sq-ai-note">Adjust your Discover filters to view {hidden} hidden suggestion{hidden === 1 ? '' : 's'}.</p>}
+              {hidden > 0 && <p className="sq-ai-note">{hidden} suggestion{hidden === 1 ? ' is' : 's are'} outside the current list. Adjust filters or search again.</p>}
               {result.catalogTruncated && <p className="sq-ai-note">Only the soonest events were checked. Name a day to look further ahead.</p>}
             </div>
           )}
