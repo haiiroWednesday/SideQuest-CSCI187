@@ -442,10 +442,10 @@
 
 /* ---------- Clock-driven notes, shared by Discover and My Schedule ---------- */
 .sq-live { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; margin-top: 2px; font: 700 14.5px var(--font-sans); color: var(--sq-red); }
-.sq-live-now::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--sq-red); box-shadow: 0 0 0 4px rgba(163, 32, 53, .18); animation: sq-pulse 1.6s ease-in-out infinite; }
-@keyframes sq-pulse { 50% { box-shadow: 0 0 0 7px rgba(163, 32, 53, .06); } }
+.sq-live-now::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--sq-red); box-shadow: 0 0 0 4px rgba(163, 32, 53, .18); animation: sq-pulse 1.1s ease-in-out infinite; }
+@keyframes sq-pulse { 50% { opacity: .2; box-shadow: 0 0 0 7px rgba(163, 32, 53, .06); } }
 .sq-stub-now { border-color: var(--sq-red); }
-.sq-stub-now .sq-stub-time { background: #f6d9d3; }
+/* Dec 6: a live event keeps its category colours. The blinking dot and "Now" say it is on, like a recording light. */
 .sq-nx { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 6px 14px; border-radius: 999px; background: var(--sq-red); color: var(--sq-on-red); font: 800 13px var(--font-sans); letter-spacing: 1.6px; }
 .sq-nx i { font-style: normal; letter-spacing: .3px; color: #f7c14e; }
 .sq-nx.sq-live-soon { background: var(--sq-sticky); color: var(--sq-red); letter-spacing: .3px; }

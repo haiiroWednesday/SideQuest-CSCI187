@@ -1,0 +1,361 @@
+{
+  "purpose": "New source-linked faith and contrast cases. One case per recurring Ash Wednesday service type; descriptions paraphrased. Some titles appeared in earlier unarchived exploratory data; deduplicated against archived records. Manually labeled; not an independent holdout after tuning.",
+  "baseline": "4a95a0813bbfb6ccc16751d47e890c57a53ab49c",
+  "records": [
+    {
+      "title": "Student Candlelight Mass",
+      "hostName": "Center for Spirituality and Faith",
+      "location": "Mission Santa Clara de Asis",
+      "description": "Wednesday student worship service.",
+      "acceptable": [
+        "faith"
+      ],
+      "source": "https://events.scu.edu/week",
+      "predictions": [
+        "faith",
+        "faith"
+      ]
+    },
+    {
+      "title": "Misa en Español",
+      "hostName": "Center for Spirituality and Faith",
+      "location": "",
+      "description": "Monthly Mass in Spanish followed by refreshments.",
+      "acceptable": [
+        "faith"
+      ],
+      "source": "https://events.scu.edu/campus-calendar/all",
+      "predictions": [
+        "faith",
+        "faith"
+      ]
+    },
+    {
+      "title": "10AM Mass",
+      "hostName": "Center for Spirituality and Faith",
+      "location": "Mission Church Santa Clara University",
+      "description": "Sunday morning worship.",
+      "acceptable": [
+        "faith"
+      ],
+      "source": "https://events.scu.edu/Mission-and-Ministry/event/323640-10am-mass",
+      "predictions": [
+        "faith",
+        "faith"
+      ]
+    },
+    {
+      "title": "5PM Student Mass",
+      "hostName": "Center for Spirituality and Faith",
+      "location": "Mission Santa Clara de Asis",
+      "description": "Sunday student Mass.",
+      "acceptable": [
+        "faith"
+      ],
+      "source": "https://www.scu.edu/csf/events/",
+      "predictions": [
+        "faith",
+        "faith"
+      ]
+    },
+    {
+      "title": "Ash Wednesday 7:15 AM Mass",
+      "hostName": "Center for Spirituality and Faith",
+      "location": "Mission Santa Clara de Asis",
+      "description": "Ash Wednesday liturgy.",
+      "acceptable": [
+        "faith"
+      ],
+      "source": "https://www.scu.edu/mission-and-ministry/calendar/",
+      "predictions": [
+        "faith",
+        "faith"
+      ]
+    },
+    {
+      "title": "Hanukkah Menorah Lighting",
+      "hostName": "Center for Spirituality and Faith",
+      "location": "Benson Memorial Center",
+      "description": "Menorah lighting.",
+      "acceptable": [
+        "faith"
+      ],
+      "source": "https://events.scu.edu/week",
+      "predictions": [
+        "faith",
+        "faith"
+      ]
+    },
+    {
+      "title": "Posadas 2026",
+      "hostName": "Unidas Somos Mas Fuertes and SCU",
+      "location": "Locatelli Center",
+      "description": "Annual Posadas community celebration.",
+      "acceptable": [
+        "faith",
+        "social"
+      ],
+      "source": "https://events.scu.edu/week",
+      "predictions": [
+        "social",
+        "social"
+      ]
+    },
+    {
+      "title": "Shabbat Dinner",
+      "hostName": "Jewish Student Union and interfaith team",
+      "location": "Hillel Silicon Valley",
+      "description": "Friday Sabbath meal with songs and spiritual connection.",
+      "acceptable": [
+        "faith",
+        "social"
+      ],
+      "source": "https://events.scu.edu/campus-ministry/event/369221-shabbat-dinner",
+      "predictions": [
+        "social",
+        "faith"
+      ]
+    },
+    {
+      "title": "Mosaic Dinner",
+      "hostName": "Center for Spirituality and Faith",
+      "location": "",
+      "description": "Multifaith and multicultural gathering over a shared meal.",
+      "acceptable": [
+        "faith",
+        "social"
+      ],
+      "source": "https://preview.scu.edu/csf/spiritual-diversity/",
+      "predictions": [
+        "social",
+        "social"
+      ]
+    },
+    {
+      "title": "Iftar & Lenten Fish Fry",
+      "hostName": "Muslim Student Association and College Catholics",
+      "location": "",
+      "description": "Shared meal and discussion of Ramadan and Lent.",
+      "acceptable": [
+        "faith",
+        "social"
+      ],
+      "source": "https://www.scu.edu/csf/stories/chocolate-iftar-and-finding-belonging.html",
+      "predictions": [
+        "other",
+        "faith"
+      ]
+    },
+    {
+      "title": "Langar",
+      "hostName": "Sikh Student Association",
+      "location": "",
+      "description": "Communal Sikh meal served by volunteers.",
+      "acceptable": [
+        "faith",
+        "service",
+        "social"
+      ],
+      "source": "https://www.scu.edu/news-and-events/feature-stories/2017/stories/celebrating-an-age-old-tradition.html",
+      "predictions": [
+        "other",
+        "faith"
+      ]
+    },
+    {
+      "title": "Awareness - a Spiritual (but not religious) Retreat",
+      "hostName": "Ignatian Center and Campus Ministry",
+      "location": "",
+      "description": "Student retreat for spiritual reflection.",
+      "acceptable": [
+        "faith",
+        "wellness"
+      ],
+      "source": "https://www.scu.edu/email/mission-and-ministry/2026/april-news/",
+      "predictions": [
+        "faith",
+        "faith"
+      ]
+    },
+    {
+      "title": "2026 Career Clarity Retreat: Calmly Preparing for the Future",
+      "hostName": "Career Center, Campus Ministry and Wellness Center",
+      "location": "",
+      "description": "Reflection and practical tools for career uncertainty.",
+      "acceptable": [
+        "other",
+        "wellness",
+        "faith"
+      ],
+      "source": "https://events.scu.edu/event/351354-2026-career-clarity-retreat-calmly-preparing-for",
+      "predictions": [
+        "other",
+        "other"
+      ]
+    },
+    {
+      "title": "Getting to the Root: The Church and the Preferential Option for the Poor",
+      "hostName": "",
+      "location": "",
+      "description": "Educational workshop about Catholic social teaching.",
+      "acceptable": [
+        "learning",
+        "faith"
+      ],
+      "source": "https://events.scu.edu/week",
+      "predictions": [
+        "other",
+        "other"
+      ]
+    },
+    {
+      "title": "Jesuit Education Today: A Mission for Justice",
+      "hostName": "",
+      "location": "",
+      "description": "Faculty and staff reading group on Jesuit higher education.",
+      "acceptable": [
+        "learning",
+        "faith",
+        "service"
+      ],
+      "source": "https://www.scu.edu/email/mission-and-ministry/2025/jan-news/",
+      "predictions": [
+        "other",
+        "learning"
+      ]
+    },
+    {
+      "title": "From Busy to Balanced – A 30-Minute Meditation Reset",
+      "hostName": "",
+      "location": "",
+      "description": "Meditation reset.",
+      "acceptable": [
+        "wellness"
+      ],
+      "source": "https://events.scu.edu/all",
+      "predictions": [
+        "wellness",
+        "wellness"
+      ]
+    },
+    {
+      "title": "Writing Retreat – Quiet Time to Write & Recharge",
+      "hostName": "",
+      "location": "",
+      "description": "Quiet writing time.",
+      "acceptable": [
+        "learning",
+        "wellness",
+        "other"
+      ],
+      "source": "https://events.scu.edu/week",
+      "predictions": [
+        "other",
+        "other"
+      ]
+    },
+    {
+      "title": "Faculty and Artist Lunch Time Conversation with Teaching Professor Renee Billingslea",
+      "hostName": "",
+      "location": "de Saisset Museum",
+      "description": "Guided walk through an exhibition.",
+      "acceptable": [
+        "arts",
+        "learning"
+      ],
+      "source": "https://events.scu.edu/campus-calendar/all",
+      "predictions": [
+        "arts",
+        "arts"
+      ]
+    },
+    {
+      "title": "Music@Noon – Student Recital Sprint",
+      "hostName": "",
+      "location": "Music Recital Hall",
+      "description": "Student music recital.",
+      "acceptable": [
+        "arts"
+      ],
+      "source": "https://events.scu.edu/campus-calendar/all",
+      "predictions": [
+        "arts",
+        "arts"
+      ]
+    },
+    {
+      "title": "Alumni for Others at Second Harvest of Silicon Valley",
+      "hostName": "",
+      "location": "Second Harvest - Cypress Center",
+      "description": "Sort and pack food for neighbors in need.",
+      "acceptable": [
+        "service"
+      ],
+      "source": "https://events.scu.edu/week",
+      "predictions": [
+        "social",
+        "service"
+      ]
+    },
+    {
+      "title": "Santa Clara University Men’s Basketball vs Fresno State",
+      "hostName": "",
+      "location": "Leavey Event Center",
+      "description": "Basketball game with a toy donation drive.",
+      "acceptable": [
+        "sports"
+      ],
+      "source": "https://events.scu.edu/week",
+      "predictions": [
+        "sports",
+        "sports"
+      ]
+    },
+    {
+      "title": "Counseling Psychology Programs Info Session",
+      "hostName": "",
+      "location": "",
+      "description": "Information about training for mental health professionals.",
+      "acceptable": [
+        "learning",
+        "other",
+        "wellness"
+      ],
+      "source": "https://events.scu.edu/week",
+      "predictions": [
+        "wellness",
+        "wellness"
+      ]
+    },
+    {
+      "title": "CPT Workshop",
+      "hostName": "",
+      "location": "",
+      "description": "International student internship authorization information.",
+      "acceptable": [
+        "learning",
+        "other"
+      ],
+      "source": "https://events.scu.edu/week",
+      "predictions": [
+        "learning",
+        "learning"
+      ]
+    },
+    {
+      "title": "Christmas Tree Lighting 2026",
+      "hostName": "",
+      "location": "",
+      "description": "Campus holiday gathering.",
+      "acceptable": [
+        "social",
+        "other"
+      ],
+      "source": "https://events.scu.edu/week",
+      "predictions": [
+        "other",
+        "other"
+      ]
+    }
+  ]
+}

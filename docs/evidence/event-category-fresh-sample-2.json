@@ -167,7 +167,6 @@
       "location": "Mission Church",
       "description": "Religious service.",
       "acceptable": [
-        "other",
         "faith"
       ],
       "predictions": [
@@ -175,6 +174,10 @@
         "other",
         "other",
         "other"
+      ],
+      "priorAcceptable": [
+        "other",
+        "faith"
       ]
     },
     {
@@ -876,5 +879,9 @@
         "arts"
       ]
     }
-  ]
+  ],
+  "taxonomyReview": {
+    "base": "4a95a0813bbfb6ccc16751d47e890c57a53ab49c",
+    "note": "Eight-category review. Prior acceptable labels retained on modified records; historical prediction arrays unchanged."
+  }
 }

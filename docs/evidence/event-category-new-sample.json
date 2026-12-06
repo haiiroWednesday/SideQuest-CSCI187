@@ -570,13 +570,17 @@
       "location": "Jesuit Community Residence",
       "description": "Conversation about vocation and spiritual life with refreshments.",
       "acceptable": [
-        "other",
-        "faith"
+        "faith",
+        "learning"
       ],
       "predictions": [
         "other",
         "other",
         "other"
+      ],
+      "priorAcceptable": [
+        "other",
+        "faith"
       ]
     },
     {
@@ -639,13 +643,16 @@
       "location": "Mission Church",
       "description": "Religious service and award presentation.",
       "acceptable": [
-        "other",
         "faith"
       ],
       "predictions": [
         "other",
         "other",
         "learning"
+      ],
+      "priorAcceptable": [
+        "other",
+        "faith"
       ]
     },
     {
@@ -707,12 +714,16 @@
       "location": "Nobili Dining Room",
       "description": "Meet religious sisters, brothers and priests over pizza.",
       "acceptable": [
-        "other",
+        "faith",
         "social"
       ],
       "predictions": [
         "other",
         "social",
+        "social"
+      ],
+      "priorAcceptable": [
+        "other",
         "social"
       ]
     },
@@ -759,7 +770,7 @@
       "location": "Center for Spirituality and Faith | Benson 105",
       "description": "Catholic justice gathering with prayer and advocacy.",
       "acceptable": [
-        "other",
+        "faith",
         "service",
         "learning"
       ],
@@ -767,6 +778,11 @@
         "social",
         "social",
         "social"
+      ],
+      "priorAcceptable": [
+        "other",
+        "service",
+        "learning"
       ]
     },
     {
@@ -777,13 +793,16 @@
       "location": "Mission Church",
       "description": "Commemorative religious service.",
       "acceptable": [
-        "other",
         "faith"
       ],
       "predictions": [
         "other",
         "other",
         "other"
+      ],
+      "priorAcceptable": [
+        "other",
+        "faith"
       ]
     },
     {
@@ -812,12 +831,16 @@
       "description": "Presentation on religious and cultural memory.",
       "acceptable": [
         "learning",
-        "other"
+        "faith"
       ],
       "predictions": [
         "other",
         "other",
         "learning"
+      ],
+      "priorAcceptable": [
+        "learning",
+        "other"
       ]
     },
     {
@@ -829,13 +852,17 @@
       "description": "Educational session on cultural and spiritual traditions.",
       "acceptable": [
         "learning",
-        "other",
         "faith"
       ],
       "predictions": [
         "other",
         "other",
         "other"
+      ],
+      "priorAcceptable": [
+        "learning",
+        "other",
+        "faith"
       ]
     },
     {
@@ -864,13 +891,22 @@
       "description": "Educational presentation about altar traditions.",
       "acceptable": [
         "learning",
-        "other"
+        "faith",
+        "arts"
       ],
       "predictions": [
         "other",
         "other",
         "learning"
+      ],
+      "priorAcceptable": [
+        "learning",
+        "other"
       ]
     }
-  ]
+  ],
+  "taxonomyReview": {
+    "base": "4a95a0813bbfb6ccc16751d47e890c57a53ab49c",
+    "note": "Eight-category review. Prior acceptable labels retained on modified records; historical prediction arrays unchanged."
+  }
 }

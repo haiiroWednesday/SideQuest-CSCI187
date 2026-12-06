@@ -1,6 +1,6 @@
 # Event category quality
 
-The category is a provisional display/filter suggestion, not verified organizer metadata. The seven category IDs, data contract and strict free-time fit remain unchanged.
+The category is a provisional display/filter suggestion, not verified organizer metadata. The eight category IDs include Faith & spirituality as of December 6. The data contract and strict free-time fit remain unchanged.
 
 ## Two distinct checks
 
@@ -30,3 +30,7 @@ The frozen reference for the five source-linked batches is 162/163 acceptable, z
 ### Sixth sample and compile fix
 
 The sixth archived sample contains 56 previously unseen titles (deduplicated against the five archived JSON datasets). The frozen pre-tuning classifier achieved 43/56; this candidate achieves 52/56 after tuning, so the latter is a development score. SCU's reunion schedule supplies publisher categories for 42 records, manually mapped to acceptable SideQuest labels. The sample is heavily reunion-weighted, not representative. The TypeScript narrowing fix guards against a social venue in a non-social list; it has no runtime effect. New combined CI floors retain bounded tolerances and do not replace independent evaluation.
+
+## Eight-category benchmark review (December 6)
+
+Reviewed all 253 archived records for the Faith & spirituality taxonomy. 21 expected-label sets changed; prior acceptable labels are retained in JSON or Git history, and historical prediction arrays are unchanged. Explicit worship now expects Faith; hybrid religious/cultural/social/educational activities allow reasonable alternatives. Do not compare seven-category scores to eight-category scores without mapping the label space. The archived reference before and after this candidate is 244/253 and 248/253. The new 24-record sample scores 19/24 before tuning and 23/24 after tuning. Source pages include historical and recurring events; text is paraphrased and judgments have one reviewer. These are development results, not production accuracy. Keep prior quality floors where feasible; new batch and combined floors tolerate individual mistakes. No icon, art, UI, ingestion, or schema changes.

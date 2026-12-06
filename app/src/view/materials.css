@@ -340,7 +340,7 @@
 
 /* ---- Brush shapes are for buttons only. Labels, counts and marks use flat ink. ---- */
 .sq-live-now { display: inline-flex !important; align-items: center; gap: 7px; font: 700 14.5px var(--font-sans) !important; color: var(--sq-red, #a32035) !important; }
-.sq-live-now::before { content: "" !important; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--sq-red, #a32035); box-shadow: 0 0 0 4px rgba(163, 32, 53, .18); animation: sq-pulse 1.6s ease-in-out infinite; }
+.sq-live-now::before { content: "" !important; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--sq-red, #a32035); box-shadow: 0 0 0 4px rgba(163, 32, 53, .18); animation: sq-pulse 1.1s ease-in-out infinite; }
 .sq-live-until { font-weight: 600; color: var(--sq-ink); }
 @media (prefers-reduced-motion: reduce) { .sq-live-now::before { animation: none; } }
 .sq-nx { background: none !important; padding: 0 !important; margin: 4px 22px 0 !important; color: var(--sq-red-deep, #751728) !important; font: 800 12px var(--font-sans) !important; letter-spacing: .12em; }
