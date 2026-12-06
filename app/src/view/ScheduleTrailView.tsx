@@ -151,7 +151,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
             <h1 id="sq-schedule-title">My Schedule</h1>
             {/* Someday is put away for now: no link here. The page still opens at #someday. */}
             {routes?.groups && <nav className="sq-look-links" aria-label="Also in My Schedule"><a className="sq-look-link sq-look-link-groups" href={routes.groups}>Groups</a></nav>}
-            <p className="sq-device">{accountStorage ? 'Saved to your account' : 'Saved on this device'}</p>
+            <p className="sq-device">{accountStorage ? 'Busy time and student-post plans sync. Campus listing plans stay on this device.' : 'Saved on this device'}</p>
           </div>
           {screen.status === 'ready' && screen.overlapCount > 0 && !quiet && (
             <dl className="sq-stats">
@@ -232,7 +232,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
               <div className={`sqm-days${mode === 'trail' ? ' sqm-days-trail' : ''}`}>
                 {/* The key sits on top of the lines it explains, not at the far end of the tabs. */}
                 <CategoryKey stubs={allStubs} />
-                {day && !shownDays.some(d => d.date === day) && <p className="sq-trail-none">Nothing planned this day.{routes?.discover && <> <a href={`${routes.discover}/${day}`}>See what fits</a></>}</p>}
+                {day && !shownDays.some(d => d.date === day) && <p className="sq-trail-none">Nothing planned this day.{routes?.discover && <> <a href={`${routes.discover}/${day}`}>Browse events</a></>}</p>}
                 {shownDays.map(day => {
                   const open = day.events.find(stub => stub.id === openId)
                   const at = open ? day.events.indexOf(open) : -1

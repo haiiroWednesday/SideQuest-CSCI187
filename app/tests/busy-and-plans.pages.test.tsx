@@ -73,6 +73,32 @@ describe('Discover: showing all events and clearing busy time are two different 
 })
 
 describe('My Schedule reads the busy time marked on its own week', () => {
+  it('names the hidden early hours explicitly and toggles the actual calendar rows', async () => {
+    render(<App catalog={{ catalog: port(), shared: true }} quiet now={now} />)
+    await go('#schedule')
+    const show = await screen.findByRole('button', { name: 'Show midnight to 7am' })
+    expect(show.getAttribute('aria-pressed')).toBe('false')
+    expect(document.querySelector('.sq-wk-night')).toBeNull()
+    fireEvent.click(show)
+    const hide = screen.getByRole('button', { name: 'Hide midnight to 7am' })
+    expect(hide.getAttribute('aria-pressed')).toBe('true')
+    expect(document.querySelector('.sq-wk-night')).not.toBeNull()
+    fireEvent.click(hide)
+    expect(screen.getByRole('button', { name: 'Show midnight to 7am' }).getAttribute('aria-pressed')).toBe('false')
+    expect(document.querySelector('.sq-wk-night')).toBeNull()
+  })
+
+  it('distinguishes account-synced student-post plans from device-only campus listings', async () => {
+    const store = createMemoryPersonalTables().forUser(id(9))
+    render(<App catalog={{ catalog: port(), shared: true }} quiet personalStore={store} now={now} />)
+    await go('#schedule')
+    expect(await screen.findByText('Busy time and student-post plans sync. Campus listing plans stay on this device.')).toBeTruthy()
+    expect(screen.queryByText('Saved to your account')).toBeNull()
+    cleanup()
+    render(<App catalog={{ catalog: port(), shared: true }} quiet now={now} />)
+    expect(await screen.findByText('Saved on this device')).toBeTruthy()
+  })
+
   it('shows it under its day and never offers "free" over it', async () => {
     planned(ceramics.id, film.id)
     render(<App catalog={{ catalog: port(), shared: true }} quiet now={now} />)
