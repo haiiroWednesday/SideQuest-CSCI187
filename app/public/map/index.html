@@ -1042,8 +1042,10 @@ function buildLabels(){
   if(LAB.ground==='quarters')for(const z of ZONES)LB.push({t:[z.name],x:z.x,y:z.y,font:`${TH.di} ${TH.dw} ${Math.round((big?34:27)*Math.max(.6,TH.ds))}px ${TH.disp}`,lh:30,halo:C.haloG,col:C.dark?mix(z.col,'#ffffff',.55):z.col,prio:9000,base:0,max:.98,zone:z});
   for(const a of D.a)if(a.n){const b=bbox(a.r[0]);LB.push({t:wrap(a.n),x:(b[0]+b[2])/2,y:(b[1]+b[3])/2,font:fA,lh:Math.round(LS*.9),halo:C.haloG,col:C.areaInk,prio:120,base:1.1});}
   for(const b of D.b)if(b.n&&!b.c){const bb=bbox(b.r[0]);if((bb[2]-bb[0])*(bb[3]-bb[1])<30000)continue;LB.push({t:wrap(b.n.replace(/ – .*/,'')),x:(bb[0]+bb[2])/2,y:(bb[1]+bb[3])/2,font:fN,lh:13,halo:C.haloG,col:C.streetInk,prio:60,base:1.5});}
+  /* off campus: places to eat and the apartment blocks students live in, as a dot and a small name (Cyn, Dec 5) */
+  for(const q of D.poi||[]){const home=q[3]==='home';LB.push({t:[q[0]],x:q[1],y:q[2],font:home?`700 ${big?12:11.5}px ${TH.sans}`:fN,lh:13,halo:C.haloG,col:mix(home?TC.home:TC.life,C.streetInk,.25),prio:home?90:65,base:home?.9:1.5,poi:home?TC.home:TC.life});}
   for(const s of D.sl){LB.push({t:[s[0].toUpperCase()],x:s[1],y:s[2],ang:s[3],font:fS,lh:12,halo:C.haloG,col:s[4]==='p'&&lum(C.walk)<lum(C.ground)-.2?C.walk:C.streetInk,track:1.6,prio:s[4]==='M'?420:s[4]==='p'?380:200,base:s[4]==='M'?0:s[4]==='p'?.75:.95,street:1});}
-  for(const l of LB){ctx.font=l.font;let w=0;for(const t of l.t)w=Math.max(w,ctx.measureText(t).width+(l.track?l.track*t.length:0));l.w=w+12;l.h=l.t.length*l.lh+8;
+  for(const l of LB){ctx.font=l.font;let w=0;for(const t of l.t)w=Math.max(w,ctx.measureText(t).width+(l.track?l.track*t.length:0));l.w=w+12;l.h=l.t.length*l.lh+8;if(l.poi)l.w+=12;
     if(l.tag){l.tw=w;l.nw=l.num?ctx.measureText(l.num).width+14:0;l.w=w+l.nw+22;l.h=28;}
     if(l.ang){const c=Math.abs(Math.cos(l.ang)),s=Math.abs(Math.sin(l.ang));const w2=l.w*c+l.h*s,h2=l.w*s+l.h*c;l.w=w2;l.h=h2;}}
   if(LAB.label==='stem'){ /* small buildings: pull the name out on one clean stem, in a fixed direction so it never jumps */
@@ -1175,7 +1177,7 @@ function draw(){
   ctx.textAlign='center';ctx.textBaseline='middle';
   const must=new Set([S.sel,S.start]);if(S.quest)for(const p of S.quest.stops)must.add(p);if(S.meet.a)must.add(S.meet.a);if(S.meet.b)must.add(S.meet.b);for(const t of S.meet.top)must.add(t.p);
   for(let i=LB.length-1;i>=0;i--){const l=LB[i];const forced=l.place&&must.has(l.place);let a=forced?1:Math.max(0,Math.min(1,(s/l.min-1)/.07+1));if(l.max)a=Math.min(a,Math.max(0,Math.min(1,(l.max-s)/.1+1)));if(a<=0)continue;if(l.place&&l.place===S.sel)continue;
-    const[x,y]=labelPos(l);if(x<-160||x>W+160||y<-40||y>H+40)continue;if(MKP&&!(l.place&&(EV.at.has(l.place)||l.place===S.sel))&&hitAny(lbox(l,x,y),MKP))continue;drawLabel(l,x,y,a,l.col);}
+    const[x,y]=labelPos(l);if(x<-160||x>W+160||y<-40||y>H+40)continue;if(MKP&&!(l.place&&(EV.at.has(l.place)||l.place===S.sel))&&hitAny(lbox(l,x,y),MKP))continue;if(l.poi){ctx.save();ctx.globalAlpha=a;ctx.fillStyle=l.poi;ctx.strokeStyle=C.haloG;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x-l.w/2+7,y,3.6,0,6.3);ctx.stroke();ctx.fill();ctx.restore();drawLabel(l,x+6,y,a,l.col);}else drawLabel(l,x,y,a,l.col);}
   if(S.sel){const l=LB.find(l=>l.place===S.sel);if(l){const[x,y]=labelPos(l);const bw=l.w+26,bh=l.h+16;if(!l.tag){ctx.fillStyle=C.halo;ctx.beginPath();ctx.ellipse(x,y,bw/2-4,bh/2-3,0,0,6.3);ctx.fill();}drawLabel(l,x,y,1,C.red);if(imgs['pen-loop'].naturalWidth)ctx.drawImage(imgs['pen-loop'],x-bw/2,y-bh/2,bw,bh);}}
   drawNotes();drawEventPins();placeMe();
 }
