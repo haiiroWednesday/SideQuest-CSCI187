@@ -17,14 +17,14 @@ export function useSharedSchedule(catalog: EventCatalogPort, store?: PersonalSto
   const [result, setResult] = useState(() => controller.initial())
   // Every account/controller has a separate work queue. A stale callback must not
   // update the new account, and a background read must not overtake an unfinished write.
-  const work = useRef({ controller, tail: Promise.resolve(), pendingWrites: 0 })
+  const work = useRef({ controller, tail: Promise.resolve(), pendingWrites: 0, actionError: null as string | null })
   const generation = useRef(0)
   const revision = useRef(0)
   const latest = useRef(result)
   latest.current = result
   const [change, setChange] = useState<PlanChange | null>(null)
   if (work.current.controller !== controller) {
-    work.current = { controller, tail: Promise.resolve(), pendingWrites: 0 }
+    work.current = { controller, tail: Promise.resolve(), pendingWrites: 0, actionError: null as string | null }
     generation.current++
     revision.current++
     setResult(controller.initial())
@@ -52,13 +52,15 @@ export function useSharedSchedule(catalog: EventCatalogPort, store?: PersonalSto
         const sameConflicts = before.schedule.entries.length === next.schedule.entries.length
           && before.schedule.entries.every(entry => next.schedule.entries.some(fresh =>
             fresh.event.id === entry.event.id && fresh.conflict?.id === entry.conflict?.id))
-        const refreshed = { ...next, message: before.message, warning: sameConflicts ? before.warning : null }
+        if (!background) scope.actionError = null
+        const refreshed = { ...next, message: before.message, warning: sameConflicts ? before.warning : null, error: scope.actionError }
         latest.current = refreshed
         setResult(refreshed)
         return
       }
       let made: Omit<PlanChange, 'revision'> | null = null
       if (describe) ({ result: next, change: made } = describe(before, next))
+      scope.actionError = read ? null : next.error
       revision.current++
       latest.current = next
       setResult(next)
