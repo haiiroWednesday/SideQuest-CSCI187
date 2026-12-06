@@ -192,3 +192,40 @@ test('location is opt-in; stop invalidates queued fixes even when the watch ID i
   expect(await page.evaluate(() => (window as any).__map.ME.on)).toBe(false)
   await expect(page.locator('.me-arrow')).toBeHidden()
 })
+
+test('a live walk recovers after leaving campus and returning to the same position', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation'])
+  await context.setGeolocation({ ...MISSION, accuracy: 15 })
+  await page.goto('/map/index.html?walk=Ricard%20Observatory')
+  await page.getByRole('button', { name: 'Use my location' }).click()
+  const state = () => page.evaluate(() => {
+    const w = (window as any).__map.WALK
+    return { points: w.pts?.length ?? 0, origin: w.at, metres: w.m, join: w.join }
+  })
+  await expect.poll(async () => (await state()).points).toBeGreaterThan(0)
+  const original = await state()
+  await context.setGeolocation({ latitude: 37.3352, longitude: -121.8811, accuracy: 15 })
+  await expect(page.locator('#meNote')).toContainText("You're off campus")
+  expect(await state()).toEqual({ points: 0, origin: null, metres: 0, join: null })
+  await context.setGeolocation({ ...MISSION, accuracy: 15 })
+  await expect.poll(async () => (await state()).points).toBeGreaterThan(0)
+  expect((await state()).origin).toEqual(original.origin)
+  await expect(page.locator('#meNote')).toContainText('to Ricard Observatory')
+  await expect(page.locator('#meNote')).not.toContainText("You're off campus")
+})
+
+test('an unrecognized walking destination never leaves a previous route active', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation'])
+  await context.setGeolocation({ ...MISSION, accuracy: 15 })
+  await page.goto('/map/index.html?walk=Ricard%20Observatory')
+  await page.getByRole('button', { name: 'Use my location' }).click()
+  await expect.poll(() => page.evaluate(() => (window as any).__map.WALK.pts?.length ?? 0)).toBeGreaterThan(0)
+  await page.evaluate(() => (window as any).__map.walkTo('Unmapped fictional destination 8472'))
+  await expect(page.locator('#meNote')).toContainText("Can't find Unmapped fictional destination 8472")
+  expect(await page.evaluate(() => {
+    const m = (window as any).__map
+    return { place: m.WALK.place, run: m.WALK.run, route: m.WALK.pts, origin: m.WALK.at, metres: m.WALK.m, tracking: m.ME.on }
+  })).toEqual({ place: null, run: null, route: null, origin: null, metres: 0, tracking: false })
+  await context.setGeolocation({ ...HOME, accuracy: 15 })
+  await expect(page.locator('#meNote')).toContainText("Can't find Unmapped fictional destination 8472")
+})
