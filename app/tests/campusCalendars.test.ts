@@ -319,3 +319,34 @@ describe('a club calendar entry SCU already lists is shown once', () => {
     expect((await live.catalog.listUpcoming()).map(e => e.title).sort()).toEqual(['Compost Workshop', 'Glean Team'])
   })
 })
+
+describe('public source availability', () => {
+  it('distinguishes an empty successful feed from missing and expired snapshots, retaining other catalog events', async () => {
+    const base = createEventCatalog(createInMemoryEventTable(), () => NOW)
+    await base.create({ title: 'Student post', hostName: 'Club', description: 'x', location: 'Benson', date: '2026-12-03', start: '13:00', end: '14:00' })
+    let time = NOW.getTime()
+    let fails = true
+    const fetcher = vi.fn(async () => fails
+      ? new Response('offline', { status: 503 })
+      : new Response(ics(), { status: 200, headers: { 'content-type': 'text/calendar' } }))
+    const live = createCampusCalendarCatalog(base, { publish: () => {} }, { sources: [source], fetcher: fetcher as unknown as typeof fetch, clock: () => time, log: () => {} })
+    expect(live.unavailableSources()).toEqual([source.name])
+    await live.refresh()
+    expect(live.unavailableSources()).toEqual([source.name])
+    expect((await live.catalog.listUpcoming()).map(e => e.title)).toEqual(['Student post'])
+    fails = false
+    await live.refresh()
+    expect(live.unavailableSources()).toEqual([])
+    fails = true
+    time += 60_000
+    await live.refresh()
+    expect(live.unavailableSources()).toEqual([])
+    time += 6 * 60 * 60 * 1000
+    await live.refresh()
+    expect(live.unavailableSources()).toEqual([source.name])
+    expect((await live.catalog.listUpcoming()).map(e => e.title)).toEqual(['Student post'])
+    fails = false
+    await live.refresh()
+    expect(live.unavailableSources()).toEqual([])
+  })
+})
