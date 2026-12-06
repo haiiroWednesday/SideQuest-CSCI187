@@ -28,11 +28,11 @@ type KnownCategory = Exclude<EventCategory, 'other'>
 const rules: ReadonlyArray<{ id: Exclude<EventCategory, 'other'>; words: RegExp }> = [
   { id: 'arts', words: /\b(art|arts|painting|drawing|ceramics|poetry|poem|film|cinema|theater|theatre|music|concert|choir|singing|dance|dancing|exhibition|gallery|photography|orchestra|jazz|performance|recital|comedy|improv|movie|crafts?|crafting|djs?|hip.hop|artist talk|artist lecture|film screening|video screening|exhibit|museum|performing arts|one.act)\b/i },
   { id: 'sports', words: /\b(sport|sports|soccer|basketball|tennis|volleyball|football|baseball|hiking|hike|climbing|running|cycling|outdoors|swimming|yoga outdoors|fitness run|water polo|softball|athletics|zumba|strength training|pump strength|weightlifting|pickleball|golf(?:ing)?|lacrosse|badminton|rugby|dodgeball|ultimate frisbee|kickball|spikeball|bike hour|cardio|aerobics|resistance training|strength and conditioning|nba|wnba|golden state warriors|utah jazz)\b/i },
-  { id: 'learning', words: /\b(stem|science|physics|chemistry|biology|engineering|robotics|coding|programming|computer|mathematics|math|lecture|seminar|research|hackathon|workshop|academic|astronomy|ai|artificial intelligence|academic advising|peer advising|group advising|presentation|publishing|lightning talks|guest speaker|scholarly|library resources|teach.in|book discussion|negotiation simulation|panel discussion|expert panels?|advocacy panel|moderated (?:climate )?discussion|talk (?:by|about|on)|discussion featuring|climate discussion|symposium|certificate training|ethical decision.making training|book signing|estate planning|keynote)\b/i },
-  { id: 'service', words: /\b(volunteer|volunteering|charity|donation|donate|community service|mutual aid|environmental|sustainability|clean.?up|fundraiser|service project|food pantry|pantry|food bank|food drive|glean|gleaning|compost|composting|food insecurity|community support|climate action|climate advocacy)\b/i },
+  { id: 'learning', words: /\b(stem|science|physics|chemistry|biology|engineering|robotics|coding|programming|computer|mathematics|math|lecture|seminar|research|hackathon|workshop|academic|astronomy|ai|artificial intelligence|academic advising|peer advising|group advising|presentation|publishing|lightning talks|guest speaker|scholarly|library resources|teach.in|book discussion|reading group|negotiation simulation|panel discussion|expert panels?|advocacy panel|moderated (?:climate )?discussion|talk (?:by|about|on)|discussion featuring|climate discussion|symposium|certificate training|ethical decision.making training|book signing|estate planning|keynote)\b/i },
+  { id: 'service', words: /\b(volunteer|volunteering|charity|donation|donate|community service|mutual aid|environmental|sustainability|clean.?up|fundraiser|service project|food pantry|pantry|food bank|food drive|glean|gleaning|compost|composting|food insecurity|community support|climate action|climate advocacy|food sorting|sort and pack food)\b/i },
   { id: 'social', words: /\b(food|dinner|lunch|breakfast|brunch|pizza|coffee|tea|potluck|mixer|meetup|social|game night|board games|celebration|party|cooking|baking|boba|donuts|doughnuts|snacks|study break|sweet treats|treats|bbq|barbecue|picnic|reception|ice cream|prom|harvest festival|cocktail hour|happy hour|bonfire|alumni hangout|plant.based dining|luncheon|cookie decorating)\b/i },
   // Dec 6: SCU is a Catholic university and Masses are about half its calendar. They had no home but Other.
-  { id: 'faith', words: /\b(worship|prayer|praying|rosary|liturgy|liturgical|eucharist|adoration|sacraments?|reconciliation|vespers|spirituality|spiritual|faith|campus ministry|catholic|interfaith|multifaith|bible|scripture)\b/i },
+  { id: 'faith', words: /\b(worship|prayers?|praying|rosary|liturgy|liturgical|eucharist|adoration|sacraments?|reconciliation|vespers|spirituality|spiritual|faith|campus ministry|catholic|interfaith|multifaith|bible|scripture|religious (?:reflection|text|service)|advent|ignatian examen|shabbat|hanukkah|menorah|iftar|langar|ramadan|lenten|jum[’'’]?ah|jumu[’']?ah|misa en espa[ñn]ol|simbang gabi)\b/i },
   { id: 'wellness', words: /\b(wellness|mindfulness|meditation|mental health|self.care|yoga|stress relief|vinyasa|pilates|zen|mindful breathing|wellbeing|well.being|therapy)\b/i },
 ]
 
@@ -61,7 +61,7 @@ const venueHints = WALK_PLACES.flatMap(place => {
   return [{ category, keys: [...labels, ...specificAliases].map(normalizePlace) }]
 })
 
-// These phrases describe purposes that the current seven-category taxonomy
+// These phrases describe purposes that the current eight-category taxonomy
 // does not represent well. Do not force them into a category because of the venue,
 // refreshments, the word "social", or the host department.
 const unrepresentedPurpose = /\b(career fair|internship fair|internships fair|job fair|recruitment|recruiting|resume (?:review|refresh)|employer information session|indigenous people[’']?s day)\b/i
@@ -115,6 +115,14 @@ export function suggestedEventCategory(event: CategoryCandidate): EventCategory 
   const text = (event.description ?? '').replace(/https?:\/\/\S+/gi, '')
   if (outsideTaxonomy(event)) return 'other'
   if (worshipTitle(event.title)) return 'faith'
+  // Religious observances can involve a meal without losing their spiritual purpose.
+  if (/\b(?:misa\s+en\s+espa[ñn]ol|shabbat|iftar|langar|hanukkah menorah lighting|simbang gabi|jum[’']?ah|jumu[’']?ah)\b/i.test(event.title)
+      && !/\b(?:lecture|seminar|research|exhibition|workshop|history of)\b/i.test(event.title)) return 'faith'
+  // The format matters: an educational talk about religion may remain Learning,
+  // whereas seasonal reflection and religious texts can indicate Faith.
+  if (/\b(?:advent|easter|ignatian examen)\b/i.test(event.title)
+      && /\b(?:prayers?|retreat|reflection|examen)\b/i.test(event.title)) return 'faith'
+  if (/\b(?:sort and pack food|food sorting)\b/i.test(text) && /\b(?:food|harvest|pantry)\b/i.test(event.title + ' ' + (event.location ?? ''))) return 'service'
   const format = formatCategory(event.title)
   if (format) return format
   const title = matchesIn(event.title)

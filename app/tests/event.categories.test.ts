@@ -110,3 +110,17 @@ it('recognizes explicit event formats despite organizer or venue context', () =>
   expect(suggestedEventCategory({ title: 'Reunion Mass', hostName: '', description: 'Religious service with music.' })).toBe('faith')
   expect(suggestedEventCategory({ title: 'Professional Headshots', hostName: 'Engineering Department' })).toBe('other')
 })
+
+describe('faith and other activity boundaries', () => {
+  it('recognizes worship and observance across traditions', () => {
+    expect(suggestedEventCategory({ title: 'Misa en Español', hostName: '', description: 'Food afterwards.' })).toBe('faith')
+    expect(suggestedEventCategory({ title: 'Iftar meal', hostName: 'Muslim Student Association' })).toBe('faith')
+    expect(suggestedEventCategory({ title: 'Langar', hostName: 'Sikh Student Association' })).toBe('faith')
+    expect(suggestedEventCategory({ title: 'Shabbat Dinner', hostName: 'Jewish Student Union' })).toBe('faith')
+  })
+  it('does not infer faith just from a religious location or organizer', () => {
+    expect(suggestedEventCategory({ title: 'Choir concert', hostName: '', location: 'Mission Church' })).toBe('arts')
+    expect(suggestedEventCategory({ title: 'Coffee and Donuts', hostName: 'Center for Spirituality and Faith' })).toBe('social')
+    expect(suggestedEventCategory({ title: 'Stress relief meditation', hostName: '' })).toBe('wellness')
+  })
+})
