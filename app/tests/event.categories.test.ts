@@ -18,7 +18,7 @@ describe('conservative event category suggestions', () => {
   })
   it('exposes stable category IDs and rejects unsupported filter values', () => {
     expect(EVENT_CATEGORIES.map(category => category.id)).toEqual([
-      'arts', 'sports', 'learning', 'service', 'social', 'wellness', 'other',
+      'arts', 'sports', 'learning', 'service', 'social', 'wellness', 'faith', 'other',
     ])
     expect(isEventCategorySelection('all')).toBe(true)
     expect(isEventCategorySelection('arts')).toBe(true)
@@ -99,7 +99,7 @@ describe('purpose-aware context', () => {
     expect(suggestedEventCategory({ title: 'AI research seminar', hostName: 'Career Center' })).toBe('learning')
   })
   it('distinguishes worship from scientific mass and social activities from background music', () => {
-    expect(suggestedEventCategory({ title: 'The Red Mass', hostName: '', description: 'Award presentation.' })).toBe('other')
+    expect(suggestedEventCategory({ title: 'The Red Mass', hostName: '', description: 'Award presentation.' })).toBe('faith')
     expect(suggestedEventCategory({ title: 'Physics: mass of a particle', hostName: '' })).toBe('learning')
     expect(suggestedEventCategory({ title: 'Community BBQ', hostName: '', description: 'Live music and games.' })).toBe('social')
   })
@@ -107,6 +107,6 @@ describe('purpose-aware context', () => {
 
 it('recognizes explicit event formats despite organizer or venue context', () => {
   expect(suggestedEventCategory({ title: 'Engineering Alumni Reception', hostName: 'Engineering Department', location: 'SCDI' })).toBe('social')
-  expect(suggestedEventCategory({ title: 'Reunion Mass', hostName: '', description: 'Religious service with music.' })).toBe('other')
+  expect(suggestedEventCategory({ title: 'Reunion Mass', hostName: '', description: 'Religious service with music.' })).toBe('faith')
   expect(suggestedEventCategory({ title: 'Professional Headshots', hostName: 'Engineering Department' })).toBe('other')
 })

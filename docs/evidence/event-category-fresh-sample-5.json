@@ -384,7 +384,8 @@
       "location": "Mission Church",
       "description": "Meeting and religious service.",
       "acceptable": [
-        "other"
+        "other",
+        "faith"
       ],
       "predictions": [
         "other",

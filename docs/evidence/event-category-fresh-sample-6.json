@@ -429,7 +429,8 @@
       "description": "Guided prayer and reflection.",
       "acceptable": [
         "other",
-        "wellness"
+        "wellness",
+        "faith"
       ],
       "publisherCategory": "Service/Spirituality",
       "predictions": [
@@ -614,7 +615,8 @@
       "location": "Mission Church",
       "description": "Religious service with music and homily.",
       "acceptable": [
-        "other"
+        "other",
+        "faith"
       ],
       "publisherCategory": "Service/Spirituality",
       "predictions": [
@@ -774,7 +776,8 @@
       "location": "Mission Santa Clara de Asis",
       "description": "Religious sacrament.",
       "acceptable": [
-        "other"
+        "other",
+        "faith"
       ],
       "predictions": [
         "other",

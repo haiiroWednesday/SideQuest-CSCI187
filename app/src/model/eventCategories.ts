@@ -10,6 +10,7 @@ export const EVENT_CATEGORIES = [
   { id: 'service', label: 'Service & community', symbol: '♡' },
   { id: 'social', label: 'Food & social', symbol: '✳' },
   { id: 'wellness', label: 'Wellness', symbol: '☼' },
+  { id: 'faith', label: 'Faith & spirituality', symbol: '✝' },
   { id: 'other', label: 'Other', symbol: '·' },
 ] as const
 
@@ -30,6 +31,8 @@ const rules: ReadonlyArray<{ id: Exclude<EventCategory, 'other'>; words: RegExp 
   { id: 'learning', words: /\b(stem|science|physics|chemistry|biology|engineering|robotics|coding|programming|computer|mathematics|math|lecture|seminar|research|hackathon|workshop|academic|astronomy|ai|artificial intelligence|academic advising|peer advising|group advising|presentation|publishing|lightning talks|guest speaker|scholarly|library resources|teach.in|book discussion|negotiation simulation|panel discussion|expert panels?|advocacy panel|moderated (?:climate )?discussion|talk (?:by|about|on)|discussion featuring|climate discussion|symposium|certificate training|ethical decision.making training|book signing|estate planning|keynote)\b/i },
   { id: 'service', words: /\b(volunteer|volunteering|charity|donation|donate|community service|mutual aid|environmental|sustainability|clean.?up|fundraiser|service project|food pantry|pantry|food bank|food drive|glean|gleaning|compost|composting|food insecurity|community support|climate action|climate advocacy)\b/i },
   { id: 'social', words: /\b(food|dinner|lunch|breakfast|brunch|pizza|coffee|tea|potluck|mixer|meetup|social|game night|board games|celebration|party|cooking|baking|boba|donuts|doughnuts|snacks|study break|sweet treats|treats|bbq|barbecue|picnic|reception|ice cream|prom|harvest festival|cocktail hour|happy hour|bonfire|alumni hangout|plant.based dining|luncheon|cookie decorating)\b/i },
+  // Dec 6: SCU is a Catholic university and Masses are about half its calendar. They had no home but Other.
+  { id: 'faith', words: /\b(worship|prayer|praying|rosary|liturgy|liturgical|eucharist|adoration|sacraments?|reconciliation|vespers|spirituality|spiritual|faith|campus ministry|catholic|interfaith|multifaith|bible|scripture)\b/i },
   { id: 'wellness', words: /\b(wellness|mindfulness|meditation|mental health|self.care|yoga|stress relief|vinyasa|pilates|zen|mindful breathing|wellbeing|well.being|therapy)\b/i },
 ]
 
@@ -61,7 +64,7 @@ const venueHints = WALK_PLACES.flatMap(place => {
 // These phrases describe purposes that the current seven-category taxonomy
 // does not represent well. Do not force them into a category because of the venue,
 // refreshments, the word "social", or the host department.
-const unrepresentedPurpose = /\b(career fair|internship fair|internships fair|job fair|recruitment|recruiting|resume (?:review|refresh)|employer information session|catholic social teaching|indigenous people[’']?s day|weekday noon mass)\b/i
+const unrepresentedPurpose = /\b(career fair|internship fair|internships fair|job fair|recruitment|recruiting|resume (?:review|refresh)|employer information session|indigenous people[’']?s day)\b/i
 const careerContext = /\b(hiring managers?|recruiters?|full.time roles?|internship opportunities|resume review)\b/i
 
 function matchesIn(text: string): KnownCategory[] {
@@ -85,15 +88,20 @@ function venueCategory(location: string): KnownCategory | undefined {
   return matches.size === 1 ? [...matches][0] : undefined
 }
 
-/** Purposes the seven categories do not cover: career fairs, recruiting chats, worship, headshots. */
+/** Purposes the categories do not cover: career fairs, recruiting chats, headshots. */
 function outsideTaxonomy(event: CategoryCandidate): boolean {
   if (unrepresentedPurpose.test(event.title)) return true
-  // Career-center coffee chats are explicitly employer engagement, and a Mass
-  // remains a worship service even when an award or music is part of it.
+  // Career-center coffee chats are explicitly employer engagement.
   const careerHost = /\bcareer center\b/i.test(event.hostName)
   const recruitingTitle = /\b(coffee chats?|career(?:s)?|job search|internships?)\b/i.test(event.title)
-  const worshipTitle = /^\s*(?:the\s+)?(?:mass\s+(?:of|at|for|celebrated)\b|(?:daily|student|noon|red|reunion|sunday|wednesday|family)\s+(?:noon\s+)?mass\b|mass\s*$)/i.test(event.title)
-  return (careerHost && recruitingTitle) || worshipTitle || /\bprofessional headshots?\b/i.test(event.title)
+  return (careerHost && recruitingTitle) || /\bprofessional headshots?\b/i.test(event.title)
+}
+
+/** A Mass or another service of worship, named in the title. A Mass stays worship when an award or music is part of it,
+ *  and a physics talk about mass is not one. */
+function worshipTitle(title: string): boolean {
+  if (/\b(?:physics|particle|spectrometr\w*|critical mass|mass (?:communication|media|transit|production|incarceration|timber))\b/i.test(title)) return false
+  return /\bmass(?:es)?\b|\bsacrament of\b|\breconciliation\b|\b(?:rosary|vespers|adoration|liturgy|prayer service)\b/i.test(title)
 }
 
 /** Explicit event formats in the title that are more informative than a department name. */
@@ -106,6 +114,7 @@ function formatCategory(title: string): KnownCategory | undefined {
 export function suggestedEventCategory(event: CategoryCandidate): EventCategory {
   const text = (event.description ?? '').replace(/https?:\/\/\S+/gi, '')
   if (outsideTaxonomy(event)) return 'other'
+  if (worshipTitle(event.title)) return 'faith'
   const format = formatCategory(event.title)
   if (format) return format
   const title = matchesIn(event.title)
