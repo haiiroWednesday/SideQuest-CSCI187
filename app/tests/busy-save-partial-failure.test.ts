@@ -28,6 +28,45 @@ describe('a busy-time save that fails part way', () => {
     expect(await saved(store)).toEqual(['09:00-11:00'])
   })
 
+  it('restores a confirmed deletion if the next deletion fails', async () => {
+    const store = createMemoryPersonalTables().forUser(USER)
+    const busy = createAccountBusyController(store)
+    const initial = { [DAY]: [...cells('09:00', '10:00'), ...cells('13:00', '14:00')] }
+    await busy.save(initial)
+    const remove = store.removeBusy.bind(store)
+    vi.spyOn(store, 'removeBusy').mockImplementationOnce(remove).mockRejectedValueOnce(new PersonalStoreError('unavailable', 'Network unavailable.'))
+    const result = await busy.save({})
+    expect(result.error).toBe('Network unavailable.')
+    expect(result.marks).toEqual(initial)
+    expect(await saved(store)).toEqual(['09:00-10:00', '13:00-14:00'])
+    const reloaded = createAccountBusyController(store)
+    expect((await reloaded.load()).marks).toEqual(initial)
+  })
+
+  it('removes a newly inserted stretch when a later insertion fails', async () => {
+    const store = createMemoryPersonalTables().forUser(USER)
+    const busy = createAccountBusyController(store)
+    const add = store.addBusy.bind(store)
+    vi.spyOn(store, 'addBusy').mockImplementationOnce(add).mockRejectedValueOnce(new PersonalStoreError('unavailable', 'Network unavailable.'))
+    const result = await busy.save({ [DAY]: [...cells('09:00', '10:00'), ...cells('13:00', '14:00')] })
+    expect(result.error).toBe('Network unavailable.')
+    expect(result.marks).toEqual({})
+    expect(await saved(store)).toEqual([])
+  })
+
+  it('reports an incomplete rollback and displays confirmed remaining data', async () => {
+    const store = createMemoryPersonalTables().forUser(USER)
+    const busy = createAccountBusyController(store)
+    await busy.save({ [DAY]: [...cells('09:00', '10:00'), ...cells('13:00', '14:00')] })
+    const remove = store.removeBusy.bind(store)
+    vi.spyOn(store, 'removeBusy').mockImplementationOnce(remove).mockRejectedValueOnce(new Error('offline'))
+    vi.spyOn(store, 'addBusy').mockRejectedValueOnce(new Error('offline'))
+    const result = await busy.save({})
+    expect(result.error).toContain('could not be fully confirmed or restored')
+    expect(result.marks).toEqual({ [DAY]: cells('13:00', '14:00') })
+    expect(await saved(store)).toEqual(['13:00-14:00'])
+  })
+
   it('never deletes before the new stretch is saved', async () => {
     const store = createMemoryPersonalTables().forUser(USER)
     const busy = createAccountBusyController(store)
