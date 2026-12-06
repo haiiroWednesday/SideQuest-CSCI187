@@ -326,3 +326,5 @@ button.sq-stub:focus-visible, .sq-stub > button:focus-visible, .sq-stub[tabindex
 }
 /* Disabled buttons share one look: pale brush, pale text, so "not yet" never reads as clickable. */
 .sq-plan-button:disabled { background: #cdbfb4 !important; color: #fffaf2 !important; box-shadow: none !important; }
+/* A counter past its limit is part of the same error, so it takes the same red. */
+:is(.field-count, .sq-someday-counter, small)[data-over-limit] { color: var(--sq-err) !important; }
