@@ -119,7 +119,7 @@ function Blocks({ day, hidden, freeMode, labels, front = null, picked = -1, onRe
       const p = b.plan, up = front === p.id
       const size = b.clear < 6 ? ' sq-wk-short' : b.clear >= 15 ? ' sq-wk-roomy' : ''
       return (
-        <span key={p.id} data-plan={p.id} data-cat={p.category} className={'sq-wk-plan' + (up ? ' sq-wk-front' : '') + size + (b.width < 0.45 ? ' sq-wk-thin' : '') + (p.assumed ? ' sq-wk-tail' : '')}
+        <span key={p.id} data-plan={p.id} data-cat={p.category} title={p.label ? `${p.title} · ${p.label}` : p.title} className={'sq-wk-plan' + (up ? ' sq-wk-front' : '') + size + (b.width < 0.45 ? ' sq-wk-thin' : '') + (p.assumed ? ' sq-wk-tail' : '')}
           style={{ ...at(p.first, p.last), ...categoryStyle(p.category), ...box(b, up), zIndex: up ? 60 : 1 + b.layer, '--h': (b.clear * CELL) / 60 } as React.CSSProperties}>
           <b>{p.title}</b><small>{p.label}</small>
           {/* Dec 2 playtest: Remove was hard to find. A plan tapped to the front gets the same × as busy time. */}

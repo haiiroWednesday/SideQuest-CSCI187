@@ -307,3 +307,22 @@ button.sq-stub:focus-visible, .sq-stub > button:focus-visible, .sq-stub[tabindex
 :root .sq-sticker-card .sq-quiet-planned { justify-content: flex-start; min-height: 0; margin: 4px 0 6px !important; }
 :root .sq-sticker-card:has(> .sq-quiet-top) .sq-going-words :is(small, span) { color: var(--h2-soft) !important; }
 :root .sq-sticker-card:has(> .sq-quiet-top) .sq-going-words b { color: var(--h2-ink) !important; }
+
+/* ---------- A field that needs fixing looks different from one that is fine ---------- */
+/* The red here is brighter than the maroon labels, and every message starts with a round "!", so "Please fix the
+   highlighted fields" points at something you can see. Focus keeps its own ring. */
+:root { --sq-err: #b42318; --sq-err-bg: #fdeceb; }
+:is(.event-form, .sq-someday-form, .sq-fr-new, .sq-oi-field, .sq-ai-form) :is(input, textarea, select)[aria-invalid="true"],
+.event-form button[aria-invalid="true"] {
+  border-color: var(--sq-err) !important; border-bottom: 2px solid var(--sq-err) !important; background: var(--sq-err-bg) !important;
+}
+:is(.event-form, .sq-someday-form) textarea[aria-invalid="true"] { border: 1.5px solid var(--sq-err) !important; }
+:is(.field-error, .sq-someday-field-error, .sq-oi-err) {
+  display: flex !important; align-items: flex-start; gap: 7px; color: var(--sq-err) !important; font: 600 14px/1.4 var(--font-sans) !important;
+}
+:is(.field-error, .sq-someday-field-error, .sq-oi-err)::before {
+  content: "!"; flex: none; width: 17px; height: 17px; margin-top: 1px; border-radius: 50%; background: var(--sq-err); color: #fff;
+  font: 800 12px/17px var(--font-sans); text-align: center;
+}
+/* Disabled buttons share one look: pale brush, pale text, so "not yet" never reads as clickable. */
+.sq-plan-button:disabled { background: #cdbfb4 !important; color: #fffaf2 !important; box-shadow: none !important; }

@@ -173,7 +173,7 @@ export function SomedayView({
 
             <section className="sq-someday-list" aria-labelledby="sq-ideas-heading">
               <h2 id="sq-ideas-heading">{quiet ? 'Ideas' : 'Saved possibilities'} <small>{ideas.length}</small></h2>
-              {ideas.length === 0 && !quiet && <p className="sq-empty-card">Start with an idea you want to remember</p>}
+              {ideas.length === 0 && <p className="sq-empty-card">{quiet ? 'No ideas yet. Hang one above, then connect it to a campus event when one comes up.' : 'Start with an idea you want to remember'}</p>}
               <ol>
                 {ideas.map(idea => {
                   const event = idea.eventId ? available.get(idea.eventId) : null
