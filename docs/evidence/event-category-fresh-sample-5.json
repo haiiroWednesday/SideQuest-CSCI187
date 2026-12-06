@@ -193,8 +193,7 @@
       "location": "Online",
       "description": "Daily religious reflections.",
       "acceptable": [
-        "other",
-        "wellness"
+        "faith"
       ],
       "predictions": [
         "other",
@@ -202,6 +201,10 @@
         "other",
         "other",
         "other"
+      ],
+      "priorAcceptable": [
+        "other",
+        "wellness"
       ]
     },
     {
@@ -290,7 +293,7 @@
       "location": "Online",
       "description": "Religious reflection.",
       "acceptable": [
-        "other",
+        "faith",
         "wellness"
       ],
       "predictions": [
@@ -299,6 +302,10 @@
         "other",
         "other",
         "other"
+      ],
+      "priorAcceptable": [
+        "other",
+        "wellness"
       ]
     },
     {
@@ -365,7 +372,7 @@
       "location": "",
       "description": "Seasonal religious reflection.",
       "acceptable": [
-        "other",
+        "faith",
         "wellness"
       ],
       "predictions": [
@@ -374,6 +381,10 @@
         "other",
         "other",
         "other"
+      ],
+      "priorAcceptable": [
+        "other",
+        "wellness"
       ]
     },
     {
@@ -384,7 +395,6 @@
       "location": "Mission Church",
       "description": "Meeting and religious service.",
       "acceptable": [
-        "other",
         "faith"
       ],
       "predictions": [
@@ -393,7 +403,15 @@
         "other",
         "other",
         "other"
+      ],
+      "priorAcceptable": [
+        "other",
+        "faith"
       ]
     }
-  ]
+  ],
+  "taxonomyReview": {
+    "base": "4a95a0813bbfb6ccc16751d47e890c57a53ab49c",
+    "note": "Eight-category review. Prior acceptable labels retained on modified records; historical prediction arrays unchanged."
+  }
 }

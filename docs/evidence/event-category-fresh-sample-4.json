@@ -108,7 +108,7 @@
       "location": "St Ignatius Lawn",
       "description": "Community reading of a religious text.",
       "acceptable": [
-        "other",
+        "faith",
         "learning",
         "service",
         "arts"
@@ -119,6 +119,12 @@
         "other",
         "other",
         "other"
+      ],
+      "priorAcceptable": [
+        "other",
+        "learning",
+        "service",
+        "arts"
       ]
     },
     {
@@ -366,5 +372,9 @@
         "learning"
       ]
     }
-  ]
+  ],
+  "taxonomyReview": {
+    "base": "4a95a0813bbfb6ccc16751d47e890c57a53ab49c",
+    "note": "Eight-category review. Prior acceptable labels retained on modified records; historical prediction arrays unchanged."
+  }
 }
