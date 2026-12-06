@@ -131,6 +131,12 @@ main{flex:1;min-height:0;display:flex;position:relative}
 .started{display:inline-flex;align-items:center;gap:8px;font:600 16px var(--font-sans);color:var(--sq-muted);min-height:50px}
 .started img{width:26px;height:23px}
 
+.pill.ksym{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:64px;min-height:66px;padding:7px 6px 6px!important;font:650 11.5px/1 var(--font-sans)}
+.pill.ksym .kb,.evkeys .kb{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;box-shadow:0 0 0 1.5px #fffaf2,0 1px 2px rgba(48,36,33,.35)}
+.kb.sq{border-radius:6px!important}
+.evkeys .kb{width:22px;height:22px}.evkeys .kb svg{width:15px;height:15px}
+.kb svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pill.ksym[aria-pressed="true"]::after{top:auto!important;bottom:3px;height:17px!important;transform:rotate(-1.5deg)!important}
 .pill .dot{display:none;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:-1px}
 body.dots .pill .dot{display:inline-block}
 .legend{position:absolute;left:14px;bottom:74px;max-width:330px;background:var(--sq-ticket-bg);border:1.5px solid var(--sq-rule-strong);border-radius:var(--r-stub);padding:4px 12px 10px;z-index:3;font:500 13.5px/1.3 var(--font-sans)}
@@ -144,6 +150,8 @@ body.dots .pill .dot{display:inline-block}
 .legend li{display:flex;align-items:center;gap:7px;min-width:0}
 .legend li i{flex:none;width:22px;height:15px;border:1.2px solid var(--sq-ink);border-radius:3px;background-size:100% 100%}
 .legend:not(.open) .lg-body{display:none}
+/* The key never grows past the map: it scrolls inside instead of sliding under the header. */
+.legend.open .lg-body{max-height:calc(100vh - 230px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .legend:not(.open){padding-bottom:2px}
 @media (max-width:899px){.legend{left:8px;bottom:126px;max-width:calc(100% - 76px);font-size:12.5px}}
 .lab-btn{position:absolute;right:14px;top:12px;min-height:48px;padding:0 20px;border:0;border-radius:var(--r-pill);background:var(--sq-gold);color:var(--on-hi);font:700 16px var(--font-sans);cursor:pointer;z-index:6}
@@ -281,7 +289,10 @@ body.embed .find{margin-right:0!important}
 .me-edge:focus-visible,#zme:focus-visible{outline:3px solid #751728;outline-offset:2px}
 #zme[aria-pressed="true"]{color:#a32035!important}
 #zme[aria-pressed="true"] svg circle{stroke:#d4901c;filter:drop-shadow(0 0 3px rgba(255,205,110,.9))}
-.me-note{position:relative;align-self:flex-start;z-index:5;margin:0;width:max-content;max-width:min(520px,100%);padding:10px 14px;background:#fffaf2;font:500 14px/1.35 var(--font-sans,system-ui);color:#302421;box-shadow:0 2px 8px -3px rgba(48,36,33,.5);text-align:left}
+/* Dec 6: the note is a strip of torn paper like the filters above it, with the app's brush for its main action and a
+   pen underline for the rest. It was a white card with boxed buttons, a look the rest of SideQuest does not use. */
+.me-note{position:relative;isolation:isolate;align-self:flex-start;z-index:5;margin:0;width:max-content;max-width:min(520px,100%);padding:12px 18px 12px 16px;font:500 14px/1.35 var(--font-sans,system-ui);color:#302421;text-align:left}
+.me-note::before{content:"";position:absolute;inset:0;z-index:-1;background:#fffaf2;filter:drop-shadow(0 1px 1.5px rgba(60,40,30,.22));-webkit-mask:url(marks/mat-torn.svg) 0 0/100% 100% no-repeat;mask:url(marks/mat-torn.svg) 0 0/100% 100% no-repeat}
 .me-note[hidden]{display:none}
 .evkeys li{display:flex;align-items:center;gap:8px}
 .me-note b{font:600 13px/1.35 var(--font-sans,system-ui)}
@@ -319,14 +330,16 @@ body.embed .pills button{min-height:40px;padding:0 12px;font-size:15px}
 .me-note .linkish:focus-visible{outline:3px solid #751728;outline-offset:2px}
 /* Testing Walk there from anywhere (Nov 24): a pretend spot you place yourself, and a walk played for you.
    Nothing about either is stored or sent; both live in this page's memory only. */
-.me-note .nb{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 14px;margin:6px 6px 0 0;border:1.5px solid #a32035;border-radius:3px;background:#fffaf2;color:#a32035;font:650 14px var(--font-sans,system-ui);cursor:pointer;white-space:nowrap;vertical-align:middle}
-.me-note .nb.go{background:#a32035;color:#fffaf2}
+.me-note .nb{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 6px;margin:4px 12px 0 0;border:0;border-radius:0;background:none;color:#a32035;font:700 14px var(--font-sans,system-ui);cursor:pointer;white-space:nowrap;vertical-align:middle}
+.me-note .nb:not(.go)::after{content:"";position:absolute;left:4px;right:4px;bottom:9px;height:5px;background:#a32035;opacity:.75;-webkit-mask:url(marks/pen-underline.svg) 0 0/100% 100% no-repeat;mask:url(marks/pen-underline.svg) 0 0/100% 100% no-repeat}
+.me-note .nb.go{padding:0 18px;color:#fffaf2}
+.me-note .nb.go::before{content:"";position:absolute;inset:5px -3px;z-index:-1;background:#a32035;-webkit-mask:url(marks/mat-brush.svg) 0 0/100% 100% no-repeat;mask:url(marks/mat-brush.svg) 0 0/100% 100% no-repeat}
 .me-note .nb:focus-visible{outline:3px solid #751728;outline-offset:2px}
 .me-note .nbs{display:block}
 .me-note:not(.walking){max-width:min(360px,100%)}
 /* No route: one short row at every size, so the note stops covering the map (Dec 6). The button's own label says what
    it does, and the browser asks before sharing a position. */
-.me-note:not(.walking):has(> .why):not([hidden]){display:flex;align-items:center;gap:10px;padding:4px 6px 4px 12px}
+.me-note:not(.walking):has(> .why):not([hidden]){display:flex;align-items:center;gap:8px;padding:2px 10px 2px 14px}
 .me-note:not(.walking) .why{display:none}.me-note:not(.walking) .nbs{display:block}.me-note:not(.walking) .nb{margin:0}
 .me-note .nb{white-space:normal;text-align:center}
 .me-note:not(.walking) .nb{margin-bottom:2px}
@@ -608,8 +621,40 @@ function patOf(key,col){const k=key+col;if(!patCache.has(k))patCache.set(k,pat(1
 const KINDPAT={class:'diag',home:'grid',life:'dots',arts:'horiz',sport:'vert',office:'back',park:'wide'};
 const SCHOOLS=[['Arts and Sciences','#2f4f8f','diag',["O'Connor","St. Joseph's",'Kenna','Vari','Alumni Science','Daly Science','Dowd','Music and Dance','Mayer Theatre']],['Engineering and SCDI','#1f6f6b','grid',['SCDI','Heafey','Bergin']],['Business','#9a5b2e','horiz',['Lucas']],['Law','#6a4a8c','vert',['Charney']],['Education','#4f6b2a','dots',['Guadalupe Hall']]];
 const ERAS=[['Before 1940','#a5532c','bricks',y=>y<1940],['1940 to 1979','#c99a3e','grid',y=>y<1980],['1980 to 2005','#6f8f5e','diag',y=>y<2006],['Since 2006','#4f7fa6','horiz',y=>true]];
+/* Dec 6: each kind of place is a symbol in a coloured badge, the way a park or campus brochure marks them: round for
+   most, square for parking like the sign. The filter row shows the badges with a short name, and the map puts the food
+   and parking badges where those are (plus the picked kind's badge on its buildings), so nobody needs the key to read
+   them. Dining spots are from SCU Dining's list. */
+const KS={class:['Classes',['M4 6.5C6.5 5.5 9.5 5.5 12 7C14.5 5.5 17.5 5.5 20 6.5V18C17.5 17 14.5 17 12 18.5C9.5 17 6.5 17 4 18Z','M12 7V18.5']],
+  home:['Housing',['M4 11.5L12 5L20 11.5','M6.5 10V19H17.5V10','M10.5 19V14.5H13.5V19']],
+  life:['Food & life',['M8 4V20','M5.8 4V8.2C5.8 9.6 6.6 10.4 8 10.4C9.4 10.4 10.2 9.6 10.2 8.2V4','M16.2 20V4C14 5.6 13.2 8.4 13.6 12H16.2']],
+  arts:['Arts',['M12 4C7.5 4 4 7.4 4 11.6C4 15.4 7 18.5 10.6 18.5C11.9 18.5 12.4 17.6 12 16.6C11.5 15.3 12.3 14.2 13.7 14.2H16C18.4 14.2 20 12.6 20 10.4C20 6.8 16.4 4 12 4Z','M8 10.4L8.1 10.4','M11 7.6L11.1 7.6','M14.8 8.2L14.9 8.2']],
+  sport:['Athletics',['M12 4.5A7.5 7.5 0 1 0 12 19.5A7.5 7.5 0 1 0 12 4.5Z','M6.4 7.2C9 9.5 9 14.5 6.4 16.8','M17.6 7.2C15 9.5 15 14.5 17.6 16.8']],
+  office:['Offices',['M4.5 8.5H19.5V18.5H4.5Z','M9 8.5V6H15V8.5','M4.5 13H19.5']],
+  park:['Parking',['M9 19.5V4.5H13.2C15.7 4.5 17.2 6.2 17.2 8.5C17.2 10.8 15.7 12.5 13.2 12.5H9'],1],
+  gnr:['Restrooms',['M12 4A1.9 1.9 0 1 0 12 7.8A1.9 1.9 0 1 0 12 4Z','M8.2 14L9.6 9.8H14.4L15.8 14','M10 14V20','M14 14V20']],
+  open:['Open now',['M12 4.5A7.5 7.5 0 1 0 12 19.5A7.5 7.5 0 1 0 12 4.5Z','M12 8V12.2L14.8 14']],
+  fit:['Free time',['M5.5 12.5L10.3 17.2L18.5 7.2']]};
+const KCOL={gnr:'#3a3330',open:'#9a6a00',fit:'#a32035'};
+const kcol=k=>KCOL[k]||(PALS[LAB.pal]||TC)[k]||'#5c504a';
+const kbadge=k=>`<span class="kb${KS[k][2]?' sq':''}" style="background:${kcol(k)}"><svg viewBox="0 0 24 24" aria-hidden="true">${KS[k][1].map(d=>`<path d="${d}"/>`).join('')}</svg></span>`;
+const kpill=(k,n,id)=>`<button class="pill ksym"${id?` id="${id}" hidden`:` data-th="${k}"`} aria-pressed="false" aria-label="${esc(n)}" title="${esc(n)}">${kbadge(k)}<span class="kn">${KS[k][0]}</span></button>`;
+const KP={};for(const k in KS)KP[k]=KS[k][1].map(d=>new Path2D(d));
+const FOOD_AT=['Benson','Adobe Lodge','Library','SCDI','Charney','Athletic Excellence'];
+function inPoly(x,y,r){let c=false;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2){const xi=r[i],yi=r[i+1],xj=r[j],yj=r[j+1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;}return c;}
+let LOT_AT=null;
+function lotSpots(){return LOT_AT||(LOT_AT=D.a.filter(a=>a.k==='lot').map(a=>{const r=a.r[0],n=r.length/2;let A=0,cx=0,cy=0;for(let i=0;i<n;i++){const j=(i+1)%n,f=r[2*i]*r[2*j+1]-r[2*j]*r[2*i+1];A+=f;cx+=(r[2*i]+r[2*j])*f;cy+=(r[2*i+1]+r[2*j+1])*f;}A/=2;return Math.abs(A)>150000?[cx/(6*A),cy/(6*A)]:null;}).filter(c=>c&&inPoly(c[0],c[1],D.camp)));}
+function kindsAt(p){const ks=[];if(FOOD_AT.includes(p.label))ks.push('life');if(p.th.includes('park'))ks.push('park');
+  const t=S.theme;if(t&&t!=='open'&&t!=='life'&&!ks.includes(t)&&(t==='gnr'?p.gnr:p.th.includes(t)))ks.push(t);return ks;}
+function kdraw(k,x,y,r){if(KS[k][2])rrect(x-r,y-r,2*r,2*r,3);else{ctx.beginPath();ctx.arc(x,y,r,0,6.3);}ctx.fillStyle=kcol(k);ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#fffaf2';ctx.stroke();
+  const q=(r*1.5)/24;ctx.save();ctx.translate(x-12*q,y-12*q);ctx.scale(q,q);ctx.strokeStyle='#fff';ctx.lineWidth=2.2;ctx.lineCap='round';ctx.lineJoin='round';for(const d of KP[k])ctx.stroke(d);ctx.restore();}
+/* A badge stands at the foot of its building, like a sign by the door; a lot's P sits in the middle of the lot. */
+function drawKindSyms(){const r=Math.max(8,Math.min(11,9.5*cam.s));
+  for(const[x,y]of lotSpots()){const[q0,q1]=w2s(x,y);if(q0<-20||q1<-20||q0>W+20||q1>H+20)continue;kdraw('park',q0,q1,r);}
+  for(const p of PL){const ks=kindsAt(p);if(!ks.length)continue;const[q0,q1]=w2s(p.xy[0],p.bb[3]);if(q0<-40||q1<-20||q0>W+40||q1>H+20)continue;
+    ks.forEach((k,i)=>kdraw(k,q0+(i-(ks.length-1)/2)*(2*r+3),q1-r+2,r));}}
 const INSIDE=[['Food','dots',p=>['Benson','Adobe Lodge','Library'].includes(p.label)],['Shows, games, exhibits','diag',p=>['Mayer Theatre','Music and Dance','de Saisset Museum','Dowd','Mission Church','Leavey Center','Locatelli'].includes(p.label)],['All-gender restroom','plus',p=>!!p.gnr],['People live here','grid',p=>p.th[0]==='home']];
-const ALSO=[['Food','dots',['Library','Athletic Excellence'],'life'],['Classes or studios','diag',['Dowd','Music and Dance','Mayer Theatre'],'class'],['Offices and help desks','horiz',['Varsi',"O'Connor",'Library','Kenna','Heafey','Nobili','Mayer Theatre','Main Parking'],'office'],['Study space','grid',['Athletic Excellence','Heafey'],'life'],['Events','back',['Locatelli','Stevens Stadium','Mission Church'],'arts']];
+const ALSO=[['Classes or studios','diag',['Dowd','Music and Dance','Mayer Theatre'],'class'],['Offices and help desks','horiz',['Varsi',"O'Connor",'Library','Kenna','Heafey','Nobili','Mayer Theatre','Main Parking'],'office'],['Study space','grid',['Athletic Excellence','Heafey'],'life'],['Events','back',['Locatelli','Stevens Stadium','Mission Church'],'arts']];
 for(const p of PL){p.also=ALSO.filter(t=>t[2].includes(p.label)&&!p.th.includes(t[3]));p.alsoTh=new Set(p.also.map(t=>t[3]));}
 const isTheme=(p,t)=>t&&(t==='gnr'?p.gnr:t==='open'?openNowAt(p.label):p.th.includes(t));
 const isAlso=(p,t)=>t&&t!=='gnr'&&t!=='open'&&!isTheme(p,t)&&p.alsoTh.has(t);
@@ -642,7 +687,8 @@ function buildLegend(PAL){legend.hidden=false;const NAMES={kind:'kind of place',
   /* On the Map tab the ink marker is every event that is not yours. With "Fits my free time" on, those are the ones that fit. */
   const swatch=(fill,stroke,mark)=>`<svg width="44" height="18" viewBox="0 0 44 18" aria-hidden="true" style="flex:none"><path d="M1 2H43V7A2.2 2.2 0 0 0 43 11V16H1V11A2.2 2.2 0 0 0 1 7Z" fill="#fffaf2" stroke="${stroke}" stroke-width="1.4"/>${fill?`<rect x="1.7" y="2.7" width="${mark==='host'?21:14}" height="12.6" fill="${fill}"/>`:''}${mark==='plan'?'<path d="M5.8 4.5H11.2V13.5L8.5 11.2L5.8 13.5Z" fill="#fff"/>':mark==='host'?'<text x="3.6" y="11.6" font-size="6.6" font-weight="900" font-family="system-ui,sans-serif" fill="#1b1512">HOST</text>':''}</svg>`;
   const yours=EMBED?`<h4>${DISC?'On the map':'Events'}</h4><ul class="evkeys"><li>${swatch('#e8aa24','#e8aa24','host')}<span>You're hosting</span></li><li>${swatch('#a32035','#a32035','plan')}<span>In My Schedule</span></li><li>${swatch('','#5b4a42','')}<span>${DISC||FIT.on?'Fits your free time':'Other events'}</span></li></ul>`:'';
-  legendBody.innerHTML=yours+lines+(S.theme!=='gnr'?`<h4>Gold is your pick</h4><ul><li><i style="background:${C.hi}"></i><span>Main use</span></li><li><i style="background:${mix(C.ticket,C.hi,.35)};background-image:${patSVG('wide',mix(C.hi,C.outline,.12))}"></i><span>Also here</span></li></ul>`:'')+(LAB.cm!=='off'?`<h4>Colour is ${NAMES[LAB.cm]}</h4>${rows(LAB.cm,false)}`:'')+(LAB.pm!=='off'?`<h4>Pattern is ${NAMES[LAB.pm]}</h4>${rows(LAB.pm,true)}`:'');}
+  const syms=`<h4>Symbols</h4><ul class="evkeys"><li>${kbadge('life')}<span>Places to eat</span></li><li>${kbadge('park')}<span>Parking</span></li></ul>`;
+  legendBody.innerHTML=yours+syms+lines+(S.theme!=='gnr'?`<h4>Gold is your pick</h4><ul><li><i style="background:${C.hi}"></i><span>Main use</span></li><li><i style="background:${mix(C.ticket,C.hi,.35)};background-image:${patSVG('wide',mix(C.hi,C.outline,.12))}"></i><span>Also here</span></li></ul>`:'')+(LAB.cm!=='off'?`<h4>Colour is ${NAMES[LAB.cm]}</h4>${rows(LAB.cm,false)}`:'')+(LAB.pm!=='off'?`<h4>Pattern is ${NAMES[LAB.pm]}</h4>${rows(LAB.pm,true)}`:'');}
 document.getElementById('legendBtn').onclick=()=>{const o=legend.classList.toggle('open');document.getElementById('legendBtn').setAttribute('aria-expanded',String(o));};
 if(innerWidth>=900&&!new URLSearchParams(location.search).has('embed')){legend.classList.add('open');document.getElementById('legendBtn').setAttribute('aria-expanded','true');}
 const PALS={pencil:{class:'#2f4f8f',home:'#1f6f6b',life:'#9a5b2e',arts:'#6a4a8c',sport:'#4f6b2a',office:'#5b6b76',park:'#8a7b6a',out:'#55712e',near:'#5b6b76'},first:TC,warm:WARM,duo:{class:'#2f4f8f',home:'#a8572f',life:'#6f6258',arts:'#6f6258',sport:'#6f6258',office:'#6f6258',park:'#6f6258',out:'#6f6258',near:'#6f6258'}};
@@ -657,7 +703,8 @@ function paintPlaces(){const mode=LAB.b==='plain'&&LAB.ground==='tint'?'soft':LA
     p.fill=f;p.ol=ol;p.rimc=mix(f||C.ticket,mode==='plain'?C.shadow:(f?mix(f,C.outline,.5):C.shadow),mode==='plain'?.55:.4);p.wallc=f?(mode==='hatch'?mix(mix(C.ticket,tc,.5),C.outline,.1):mix(f,C.outline,.34)):null;
     p.hatchC=null;if(h&&HATCH[h])p.hatchC=pat(16,16,g=>{g.strokeStyle=hexA(tc,.55);g.fillStyle=hexA(tc,.55);g.lineWidth=1.3;g.beginPath();HATCH[h](g);h==='life'?g.fill():g.stroke();});}
   document.body.classList.toggle('dots',(sem?LAB.cm==='kind':['soft','strong','hatch','solid','outline'].includes(mode))||LAB.label==='color'||LAB.label==='stem');
-  for(const b of themes.querySelectorAll('.dot'))b.style.background=(mode==='warm'?WARM:PAL)[b.parentElement.dataset.th]||'transparent';}
+  for(const b of themes.querySelectorAll('.dot'))b.style.background=(mode==='warm'?WARM:PAL)[b.parentElement.dataset.th]||'transparent';
+  for(const b of themes.querySelectorAll('.kb')){const k=b.parentElement.dataset.th;if(k&&!KCOL[k])b.style.background=(mode==='warm'?WARM:PAL)[k]||kcol(k);}}
 const CBS=CB.slice().sort((a,b)=>a.bb[3]-b.bb[3]);
 /* side walls: one quad per edge, all wound the same way. Mixed winding made the north and south quads cancel on a tall,
    shallow block (Swig is 40 m tall and 17 m deep), which left a white band through its middle. */
@@ -1188,7 +1235,7 @@ function draw(){
   for(let i=LB.length-1;i>=0;i--){const l=LB[i];const forced=l.place&&must.has(l.place);let a=forced?1:Math.max(0,Math.min(1,(s/l.min-1)/.07+1));if(l.max)a=Math.min(a,Math.max(0,Math.min(1,(l.max-s)/.1+1)));if(a<=0)continue;if(l.place&&l.place===S.sel)continue;
     const[x,y]=labelPos(l);if(x<-160||x>W+160||y<-40||y>H+40)continue;if(MKP&&!(l.place&&(EV.at.has(l.place)||l.place===S.sel))&&hitAny(lbox(l,x,y),MKP))continue;if(l.poi){ctx.save();ctx.globalAlpha=a;ctx.fillStyle=l.poi;ctx.strokeStyle=C.haloG;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x-l.w/2+7,y,3.6,0,6.3);ctx.stroke();ctx.fill();ctx.restore();drawLabel(l,x+6,y,a,l.col);}else drawLabel(l,x,y,a,l.col);}
   if(S.sel){const l=LB.find(l=>l.place===S.sel);if(l){const[x,y]=labelPos(l);const bw=l.w+26,bh=l.h+16;if(!l.tag){ctx.fillStyle=C.halo;ctx.beginPath();ctx.ellipse(x,y,bw/2-4,bh/2-3,0,0,6.3);ctx.fill();}drawLabel(l,x,y,1,C.red);if(imgs['pen-loop'].naturalWidth)ctx.drawImage(imgs['pen-loop'],x-bw/2,y-bh/2,bw,bh);}}
-  drawNotes();drawEventPins();placeMe();
+  drawNotes();drawKindSyms();drawEventPins();placeMe();
 }
 function labelPos(l){if(l.place&&l.place.labAt)return w2s(l.place.labAt[0],l.place.labAt[1]);if(l.place&&l.place.stkLow){const b=l.place.stkLow,q=w2s((b.bb[0]+b.bb[2])/2,b.bb[3]);q[1]+=l.h/2+4;return q;}if(LAB.port&&l.place&&l.place.port){const o=l.place.port.port,q=w2s(o.x,o.y);q[1]+=l.h/2+3;return q;}if(l.stem){const[x,y]=w2s(l.stem.cx,l.stem.cy),d=l.stem.ext*cam.s+22+l.stem.lh;return[x+l.stem.u[0]*d,y+l.stem.u[1]*d];}const q=w2s(l.x,l.y);if(LAB.ground==='lifted'&&l.place&&l.place.blds.length)q[1]-=l.place.blds[0].h*.9*cam.s;return q;}
 function funPaths(s,px){const M=LAB.pth;ctx.save();ctx.lineJoin='round';
@@ -1405,7 +1452,7 @@ function setMins(m){S.mins=m;S.reachT=REDUCE?1:0;for(const b of walk.querySelect
 walk.addEventListener('click',e=>{const b=e.target.closest('[data-min]');if(b){const m=+b.dataset.min;setMins(S.mins===m?0:m);}});
 document.getElementById('walkClear').onclick=()=>{setStart(null);if(S.sel)select(S.sel);};
 const themes=document.getElementById('themes');
-themes.innerHTML=D.themes.map(([k,n])=>`<button class="pill" data-th="${k}" aria-pressed="false"><i class="dot"></i>${esc(n)}</button>`).join('')+(HOURS?`<button class="pill" data-th="open" aria-pressed="false"><i class="dot"></i>Open now</button>`:'');
+themes.innerHTML=D.themes.map(([k,n])=>KS[k]?kpill(k,n):`<button class="pill" data-th="${k}" aria-pressed="false">${esc(n)}</button>`).join('')+(HOURS?kpill('open','Open now'):'');
 themes.addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;S.theme=S.theme===b.dataset.th?null:b.dataset.th;buildLegend(PALS[LAB.pal]||TC);for(const x of themes.querySelectorAll('[data-th]'))x.setAttribute('aria-pressed',String(x.dataset.th===S.theme));if(!S.sel)render();else{S.sel=null;S.route=null;render();}dirty();});
 
 /* ---------- search ---------- */
@@ -1595,7 +1642,7 @@ function evKey(){return;if(!EMBED||document.getElementById('evKey'))return;const
   k.innerHTML='<svg width="40" height="18" viewBox="0 0 40 18" aria-hidden="true"><path d="M1 2H39V7A2.2 2.2 0 0 0 39 11V16H1V11A2.2 2.2 0 0 0 1 7Z" fill="#fffaf2" stroke="#a32035" stroke-width="1.4"/><rect x="1.7" y="2.7" width="13" height="12.6" fill="#a32035"/></svg>In My Schedule <svg width="40" height="18" viewBox="0 0 40 18" aria-hidden="true" style="margin-left:10px"><path d="M1 2H39V7A2.2 2.2 0 0 0 39 11V16H1V11A2.2 2.2 0 0 0 1 7Z" fill="#fffaf2" stroke="#e8aa24" stroke-width="1.4"/><rect x="1.7" y="2.7" width="13" height="12.6" fill="#e8aa24"/></svg>You posted';
   document.querySelector('.tools').appendChild(k);}
 function openEvent(id){if(EMBED&&parent!==window)parent.postMessage({type:'sq-open',id},location.origin);}
-const fitChip=EMBED&&!DISC?(themes.insertAdjacentHTML('afterbegin','<button class="pill" id="fitChip" aria-pressed="false" hidden>Fits my free time</button>'),document.getElementById('fitChip')):null;
+const fitChip=EMBED&&!DISC?(themes.insertAdjacentHTML('afterbegin',kpill('fit','Fits my free time','fitChip')),document.getElementById('fitChip')):null;
 function fitSync(){if(!fitChip)return;fitChip.hidden=!FIT.shown;fitChip.setAttribute('aria-pressed',String(FIT.on));}
 function applyFit(){fitSync();setEvents(FIT.on?EV.all.filter(e=>e.fits):EV.all);buildLegend(PALS[LAB.pal]||TC);}
 function fitFromApp(f){const shown=!!(f&&f.shown)&&!DISC;FIT.line=String(f&&f.line||'');
@@ -1829,7 +1876,7 @@ addEventListener('pagehide',()=>{if(ME.on){stopLocation();locationPrompt();}});
 if(EMBED&&parent!==window)parent.postMessage({type:'sq-map-ready'},location.origin);
 {const w=new URLSearchParams(location.search).get('walk');if(w&&!EMBED)setTimeout(()=>walkTo(w),300);}
 compassSync();
-window.__map={turnBack,ROT,faceDeg,hoursAt,openNowAt,EV,FIT,MK,MUTE,ROUTE_INK,routeShown,ME,WALK,SIM,PICK,walkTo,stopWalk,pickSpot,setPretend,walkIt,ll2d,S,cam,PL,select,setStart,setMins,fitBox,LB,D,LAB,setLab,QUESTS,openQuest,applyTheme,THEMES,paintPlaces};
+window.__map={kindsAt,lotSpots,inCampus:(x,y)=>inPoly(x,y,D.camp),turnBack,ROT,faceDeg,hoursAt,openNowAt,EV,FIT,MK,MUTE,ROUTE_INK,routeShown,ME,WALK,SIM,PICK,walkTo,stopWalk,pickSpot,setPretend,walkIt,ll2d,S,cam,PL,select,setStart,setMins,fitBox,LB,D,LAB,setLab,QUESTS,openQuest,applyTheme,THEMES,paintPlaces};
 })();
 </script>
 </body>
