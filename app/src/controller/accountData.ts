@@ -294,42 +294,67 @@ export function createAccountBusyController(store: PersonalStorePort) {
       const run = queue.then(async (): Promise<BusySaveResult> => {
         const target = wanted
         const plan = planBusySync(rows, target)
-        try {
-          let removed = false
-          const removeAll = async () => {
-            if (removed) return
-            removed = true
-            for (const row of plan.remove) {
-              try { await store.removeBusy(row.id) }
-              catch (error) { if (!(error instanceof PersonalStoreError && error.kind === 'not-found')) throw error }
-              rows = rows.filter(item => item.id !== row.id)
-            }
+        const snapshot = rows.map(row => JSON.stringify([row.date, row.start, row.end, row.source])).sort()
+        const added: BusyRange[] = []
+        const removed: BusyRange[] = []
+        const add = async (draft: BusyDraft) => {
+          const row = await store.addBusy(draft)
+          added.push(row)
+          rows = [...rows, row]
+        }
+        const removeAll = async () => {
+          for (const row of plan.remove) {
+            if (!rows.some(item => item.id === row.id)) continue
+            try { await store.removeBusy(row.id); removed.push(row) }
+            catch (error) { if (!(error instanceof PersonalStoreError && error.kind === 'not-found')) throw error }
+            rows = rows.filter(item => item.id !== row.id)
           }
-          // New stretches are saved before old ones are deleted (Dec 4 audit, ADV-07). If saving a new one fails,
-          // the old ones are all still on the server, so a reload shows the student's last saved week, never less.
-          const added: BusyRange[] = []
+        }
+        try {
+          // Save new rows before removing old ones. Only the capacity limit may require making room first.
           try {
-            for (const draft of plan.add) { const row = await store.addBusy(draft); added.push(row); rows = [...rows, row] }
+            for (const draft of plan.add) await add(draft)
           } catch (error) {
-            // Only the 300-stretch cap can need room first. Then delete, add, and put the old stretches back on failure.
             if (!(error instanceof PersonalStoreError && error.kind === 'limit')) throw error
             await removeAll()
-            try {
-              for (const draft of plan.add.slice(added.length)) rows = [...rows, await store.addBusy(draft)]
-            } catch (retry) {
-              for (const row of plan.remove) {
-                try { const back = await store.addBusy({ date: row.date, start: row.start, end: row.end, source: row.source }); rows = [...rows, back] }
-                catch { break }
-              }
-              throw retry
-            }
+            for (const draft of plan.add.slice(added.length)) await add(draft)
           }
           await removeAll()
           return { marks: wanted, error: null, stale: id !== sequence }
         } catch (error) {
-          // Only this change is taken back. The next save syncs the server to the bar again.
+          // Compensate for every confirmed partial write, including a failed delete after an add.
+          // This is best effort: a second network failure must not be described as a successful rollback.
+          let restored = true
+          for (const row of added) {
+            try {
+              await store.removeBusy(row.id)
+              rows = rows.filter(item => item.id !== row.id)
+            } catch (failure) {
+              if (failure instanceof PersonalStoreError && failure.kind === 'not-found') rows = rows.filter(item => item.id !== row.id)
+              else restored = false
+            }
+          }
+          for (const row of removed) {
+            try {
+              const back = await store.addBusy({ date: row.date, start: row.start, end: row.end, source: row.source })
+              rows = [...rows, back]
+            } catch { restored = false }
+          }
+          // A refused response may also have reached the server before the connection failed.
+          // Re-read confirmed state before reporting recovery, without changing imported Google rows.
+          try {
+            rows = (await store.listBusy()).filter(row => row.source !== 'calendar')
+            const actual = rows.map(row => JSON.stringify([row.date, row.start, row.end, row.source])).sort()
+            if (JSON.stringify(actual) !== JSON.stringify(snapshot)) restored = false
+          } catch { restored = false }
           wanted = undoChange(wanted, before, marks)
-          return { marks: wanted, error: problem(error, 'Your busy time was not saved. Try again.'), stale: id !== sequence }
+          if (id === sequence) wanted = rangesToMarks(rows)
+          const message = problem(error, 'Your busy time was not saved. Try again.')
+          return {
+            marks: wanted,
+            error: restored ? message : `${message} Some changes may remain saved. Reload the page to check your busy time.`,
+            stale: id !== sequence,
+          }
         }
       })
       queue = run
