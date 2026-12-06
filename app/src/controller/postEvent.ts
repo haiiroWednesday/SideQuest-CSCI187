@@ -9,7 +9,7 @@ import { readCatalogWithDeadline, CatalogReadTimeoutError } from './catalogReads
 import { createHttpEventCatalog } from '../model/httpEventCatalog'
 import { deviceStorage } from '../model/deviceStorage'
 import { editKeyFor, saveEditKey } from './editKeys'
-import { addOwnedEvent, forgetOwnedEvent, ownsEvent } from './ownEvents'
+import { captureOwnershipChange, ownsEvent } from './ownEvents'
 
 export type { CampusEvent, CatalogFieldErrors, EventCatalogPort, EventDraft } from '../model/eventCatalog'
 
@@ -91,13 +91,14 @@ export async function postEvent(
   const fieldErrors = postingDraftErrors(draft, options.now)
   const first = firstFieldError(fieldErrors)
   if (first !== null) return { status: 'invalid', fieldErrors, error: 'Please fix the highlighted fields.' }
+  const changeOwnership = captureOwnershipChange(catalog)
   try {
     const posted: PostedEvent = catalog.createWithEditKey ? await catalog.createWithEditKey(draft) : await catalog.create(draft)
     const { editKey, ...event } = posted
     // Kept on this device so the poster can edit later; never kept in the event itself.
     if (editKey) saveEditKey(event.id, editKey)
     // A signed-in post belongs to this account: Edit and Delete appear right away.
-    if (catalog.updateOwn || catalog.deleteOwn) addOwnedEvent(event.id)
+    if (catalog.updateOwn || catalog.deleteOwn) changeOwnership(event.id, true)
     const where = options.shared === false ? 'in this browser only (shared catalog not connected)' : 'to the shared catalog'
     return { status: 'posted', event, message: `Posted “${event.title}” ${where}. Event ID: ${event.id}` }
   } catch (error) {
@@ -139,16 +140,17 @@ export async function editEvent(
 
 export type DeleteResult = { status: 'deleted' } | { status: 'failed'; error: string }
 
-/** Remove an event the signed-in account posted. The event stays posted on any failure. */
+/** Remove an event the signed-in account posted. A lost response may leave the outcome unknown. */
 export async function deleteEvent(catalog: EventCatalogPort, id: string): Promise<DeleteResult> {
   if (!catalog.deleteOwn) return { status: 'failed', error: 'Deleting needs a signed-in SCU account. Your event is unchanged.' }
+  const changeOwnership = captureOwnershipChange(catalog)
   try {
     await catalog.deleteOwn(id)
-    forgetOwnedEvent(id)
+    changeOwnership(id, false)
     return { status: 'deleted' }
   } catch (error) {
     if (error instanceof EventCatalogError) return { status: 'failed', error: error.message }
-    return { status: 'failed', error: 'Could not delete this event right now. It is still posted.' }
+    return { status: 'failed', error: 'Could not confirm the delete. Check Discover before trying again.' }
   }
 }
 
