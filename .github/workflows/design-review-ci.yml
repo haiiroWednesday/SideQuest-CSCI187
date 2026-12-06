@@ -11,8 +11,19 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+
+# Cancel superseded work on the same PR or feature branch. Keep default-branch
+# pushes and manual evidence runs independent; PR and push checks use different refs.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref_name == github.event.repository.default_branch)) && github.run_id || github.ref }}
+  cancel-in-progress: true
 jobs:
-  design-review:
+  design-review-shard:
+    name: design-review-shard (${{ matrix.shard }}/2)
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     defaults:
@@ -27,13 +38,25 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - name: Run design-review scenarios (local sample data only)
-        run: npm run test:ux
+        run: npm run test:ux -- --shard=${{ matrix.shard }}/2
       - name: Upload design-review evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sidequest-design-review-evidence
+          name: sidequest-design-review-evidence-${{ matrix.shard }}
           path: app/test-results/
           if-no-files-found: ignore
           retention-days: 14
 
+  # Preserve the previous check name for branch protection. A failed, skipped,
+  # or cancelled shard must never make the overall browser review green.
+  design-review:
+    needs: design-review-shard
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require all design-review shards to pass
+        env:
+          SHARDS_RESULT: ${{ needs.design-review-shard.result }}
+        run: test "$SHARDS_RESULT" = success
