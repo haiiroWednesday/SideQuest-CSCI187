@@ -12,6 +12,12 @@ on:
 permissions:
   contents: read
 
+# Cancel superseded work on the same PR or feature branch. Keep default-branch
+# pushes and manual evidence runs independent; PR and push checks use different refs.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref_name == github.event.repository.default_branch)) && github.run_id || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   sql-tests:
     runs-on: ubuntu-latest
