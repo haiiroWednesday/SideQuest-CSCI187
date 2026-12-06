@@ -55,6 +55,18 @@ Every change below was made after the December 1 sessions and is on the live sit
 
 **Not changed yet.** Findings 5 and 8 are still open: buildings still have more than one name ("SCDI" and its full name, "Mission" and "Mission Church"), and the map's pop-ups are the same size. From finding 2, the categories are no more visible than before, Discover still lists every day, and Ask SideQuest has no character. From finding 6, "See what fits" and "night" keep their wording. Ian expected a clash warning when he chose an event. A warning already appears at Plan it ("Schedule overlap"), so the next step is to make it harder to miss rather than to add one.
 
+## Proposed follow-up fixes, awaiting integration
+
+These pull requests are separate from the live changes above. Their existence does not establish deployment, passing checks on the latest master, or successful retesting by participants.
+
+- Finding 3, accidental busy-time creation: [#218](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/218) proposes requiring a deliberate drag, with mouse, touch and cancellation regression tests.
+- Findings 4 and 5, building search: [#219](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/219) proposes prioritizing exact names and aliases, including Mission and SCDI, and clearing stale results.
+- Finding 6, navigation and time labels: [#233](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/233) proposes clearer date-specific navigation and exact early-hour labels. It also distinguishes account-synced student-post plans from browser-only imported-listing plans.
+- Finding 6, clash warnings: [#234](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/234) proposes keeping the overlap warning when a batch of newly saved plans conflicts, including when its last event fits.
+- Finding 7, drop-ins: [#235](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/235) proposes preserving the 20-minute rule for large groups of drop-in plans while pruning impossible searches.
+
+Before marking any of these changes live, verify the merged commit, current CI results and behavior on the deployed build. For remaining visual suggestions (category visibility, shorter initial Discover list, map pop-up size and the Ask character), keep the approved design until revised layouts are reviewed. No participant observations or signatures have been added retrospectively.
+
 ## Notes from each session
 
 Each moderator's notes, as written during the session, are in [usability-notes](usability-notes/README.md). The notes below combine them.
@@ -112,7 +124,7 @@ These come from a team member, so they are kept apart from the student findings.
 - SideQuest should keep students inside its own screens rather than sending them to outside maps. Sara's detour back through Discover shows why.
 - After "Not now," the busy-time pop-up never comes back, so a student who skips it gets no reminder.
 - "Connect Google" in the pop-up opened My Schedule without the Google panel, and signing in landed on My Schedule. Both were fixed on Dec 3.
-- Nothing stopped a student from posting a made-up event, and the team can't screen posts as SideQuest grows. Students can now report a post, and enough reports hide it.
+- Nothing stopped a student from posting a made-up event, and the team can't screen posts as SideQuest grows. A report-and-hide workflow was implemented and tested in code, but is disabled on the deployed app until the reviewed SQL is applied and the server flag is enabled.
 
 ## Names and signatures
 
