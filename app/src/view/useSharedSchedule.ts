@@ -15,30 +15,59 @@ export function useSharedSchedule(catalog: EventCatalogPort, store?: PersonalSto
     ? createAccountScheduleController(catalog, store)
     : createSharedScheduleController(catalog), [catalog, store])
   const [result, setResult] = useState(() => controller.initial())
-  // Signing in or out swaps where plans live; start from that place's first state.
-  const shown = useRef(controller)
-  if (shown.current !== controller) { shown.current = controller; setResult(controller.initial()) }
+  // Every account/controller has a separate work queue. A stale callback must not
+  // update the new account, and a background read must not overtake an unfinished write.
+  const work = useRef({ controller, tail: Promise.resolve() })
   const generation = useRef(0)
-  // Increment for every completed action so repeated identical feedback gets
-  // a new toast identity without modifying persisted plans or catalog data.
   const revision = useRef(0)
-  // The newest result, for the titles of plans a removal is about to take away.
   const latest = useRef(result)
   latest.current = result
   const [change, setChange] = useState<PlanChange | null>(null)
-  const run = useCallback(async (action: () => Promise<SharedScheduleResult>, describe?: (before: SharedScheduleResult, after: SharedScheduleResult) => { result: SharedScheduleResult; change: Omit<PlanChange, 'revision'> | null }, background = false) => {
-    const current = ++generation.current
-    const before = latest.current
-    if (!background) setResult(previous => ({ ...previous, loading: true }))
-    let next = await action()
-    let made: Omit<PlanChange, 'revision'> | null = null
-    if (describe) ({ result: next, change: made } = describe(before, next))
-    if (generation.current === current) {
-      revision.current += 1
+  if (work.current.controller !== controller) {
+    work.current = { controller, tail: Promise.resolve() }
+    generation.current++
+    revision.current++
+    setResult(controller.initial())
+    setChange(null)
+  }
+  const run = useCallback((action: () => Promise<SharedScheduleResult>, describe?: (before: SharedScheduleResult, after: SharedScheduleResult) => { result: SharedScheduleResult; change: Omit<PlanChange, 'revision'> | null }, background = false, read = false) => {
+    const scope = work.current
+    if (scope.controller !== controller) return Promise.resolve()
+    const execute = async () => {
+      if (work.current !== scope) return
+      const current = ++generation.current
+      const before = latest.current
+      if (!background) setResult(previous => ({ ...previous, loading: true }))
+      let next: SharedScheduleResult
+      try { next = await action() }
+      catch {
+        next = { ...before, loading: false, message: null, warning: null, error: 'Your schedule could not be updated. Refresh it and try again.' }
+      }
+      if (work.current !== scope || generation.current !== current) return
+      // Navigation and live refreshes often read exactly the same plan IDs.
+      // Keep the feedback and Undo identity for the last write; changed IDs invalidate it.
+      if (read && !next.error && !next.schedule.blocked
+        && before.schedule.ids.length === next.schedule.ids.length
+        && before.schedule.ids.every(id => next.schedule.ids.includes(id))) {
+        const sameConflicts = before.schedule.entries.length === next.schedule.entries.length
+          && before.schedule.entries.every(entry => next.schedule.entries.some(fresh =>
+            fresh.event.id === entry.event.id && fresh.conflict?.id === entry.conflict?.id))
+        const refreshed = { ...next, message: before.message, warning: sameConflicts ? before.warning : null }
+        latest.current = refreshed
+        setResult(refreshed)
+        return
+      }
+      let made: Omit<PlanChange, 'revision'> | null = null
+      if (describe) ({ result: next, change: made } = describe(before, next))
+      revision.current++
+      latest.current = next
       setResult(next)
       setChange(made ? { ...made, revision: revision.current } : null)
     }
-  }, [])
+    const task = scope.tail.then(execute)
+    scope.tail = task.catch(() => {})
+    return task
+  }, [controller])
   const titleOf = (from: SharedScheduleResult, id: string) => from.schedule.entries.find(entry => entry.event.id === id)?.event.title
   /** Plans that were in My Schedule before and are gone after: the toast names each one. */
   const removedFrom = (ids: readonly string[]) => (before: SharedScheduleResult, after: SharedScheduleResult) => {
@@ -63,8 +92,8 @@ export function useSharedSchedule(catalog: EventCatalogPort, store?: PersonalSto
       : after.warning
     return { result: { ...after, message, warning }, change: { kind: 'added' as const, ids: fresh } }
   }
-  const refresh = useCallback(() => run(() => controller.read()), [controller, run])
-  const refreshInBackground = useCallback(() => run(() => controller.read(), undefined, true), [controller, run])
+  const refresh = useCallback(() => run(() => controller.read(), undefined, false, true), [controller, run])
+  const refreshInBackground = useCallback(() => run(() => controller.read(), undefined, true, true), [controller, run])
   useEffect(() => {
     void refresh()
     const onStorage = (event: StorageEvent) => { if (controller.handlesStorageChange(event)) void refresh() }
