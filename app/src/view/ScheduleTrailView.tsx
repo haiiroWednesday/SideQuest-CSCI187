@@ -115,19 +115,22 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
   // "My day": show the tickets for that event's day, with the event picked and in view.
   const focusDate = focusId ? screen.days.find(day => day.events.some(stub => stub.id === focusId))?.date ?? null : null
   useEffect(() => {
-    if (!focusId || !focusDate) return
+    if (!focusId || !focusDate || screen.status !== 'ready' || !shownDays.some(d => d.date === focusDate)) return
     setOpenId(focusId)
-    const t = window.setTimeout(() => {
-      const el = document.querySelector<HTMLElement>(`[data-event-id="${CSS.escape(focusId)}"]`) ?? document.getElementById(`sqm-day-${focusDate}`)
-      el?.scrollIntoView?.({ block: 'center' })
-    }, 60)
-    return () => window.clearTimeout(t)
-  }, [focusId, focusDate])
+    // The presenter already knows the preview date during loading, before the actual
+    // trail exists. Wait for the ready day and commit the navigation scroll after rendering.
+    const frame = requestAnimationFrame(() => {
+      const el = [...document.querySelectorAll<HTMLElement>('[data-event-id]')].find(node => node.dataset.eventId === focusId)
+        ?? document.getElementById(`sqm-day-${focusDate}`)
+      el?.scrollIntoView?.({ block: 'center', behavior: 'auto' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [focusId, focusDate, screen.status, day, weekDates.includes(focusDate ?? '')])
   // A ticket opened from the list shows under its day. On a short window that was below the fold, so the
   // student had to scroll to find it (Nov 29, found on real data): bring the whole panel into view.
   const openPanel = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
-    if (!openId) return
+    if (!openId || openId === focusId) return
     const frame = requestAnimationFrame(() => {
       const panel = openPanel.current
       if (!panel) return
@@ -135,7 +138,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
       panel.scrollIntoView?.({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' })
     })
     return () => cancelAnimationFrame(frame)
-  }, [openId])
+  }, [openId, focusId])
   const remove = (id: string, label: string) => onRemove && (
     <button type="button" className="sq-remove" aria-label={`Remove ${label} from plans`} onClick={() => onRemove(id)}>Remove</button>
   )
@@ -148,7 +151,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
             <h1 id="sq-schedule-title">My Schedule</h1>
             {/* Someday is put away for now: no link here. The page still opens at #someday. */}
             {routes?.groups && <nav className="sq-look-links" aria-label="Also in My Schedule"><a className="sq-look-link sq-look-link-groups" href={routes.groups}>Groups</a></nav>}
-            <p className="sq-device">{accountStorage ? 'Saved to your account' : 'Saved on this device'}</p>
+            <p className="sq-device">{accountStorage ? 'Busy time and student-post plans sync. Campus listing plans stay on this device.' : 'Saved on this device'}</p>
           </div>
           {screen.status === 'ready' && screen.overlapCount > 0 && !quiet && (
             <dl className="sq-stats">
@@ -229,7 +232,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
               <div className={`sqm-days${mode === 'trail' ? ' sqm-days-trail' : ''}`}>
                 {/* The key sits on top of the lines it explains, not at the far end of the tabs. */}
                 <CategoryKey stubs={allStubs} />
-                {day && !shownDays.some(d => d.date === day) && <p className="sq-trail-none">Nothing planned this day.{routes?.discover && <> <a href={`${routes.discover}/${day}`}>See what fits</a></>}</p>}
+                {day && !shownDays.some(d => d.date === day) && <p className="sq-trail-none">Nothing planned this day.{routes?.discover && <> <a href={`${routes.discover}/${day}`}>Browse events</a></>}</p>}
                 {shownDays.map(day => {
                   const open = day.events.find(stub => stub.id === openId)
                   const at = open ? day.events.indexOf(open) : -1

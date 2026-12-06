@@ -31,7 +31,7 @@
 - A student can bring in busy time from a typed or spoken sentence or from Google Calendar, and checks every proposed block before it is added.
 - My Schedule's plans already count as busy.
 - A set-time event fits only when the whole event sits inside a free stretch. Equal boundaries count.
-- A drop-in event fits when it shares at least 20 minutes with a free stretch.
+- A drop-in event fits when it is wholly inside a free stretch or shares at least 20 minutes with it. A shorter drop-in must fit in full.
 - A listing that gives a start and no end is drawn with an assumed two hours. It can be planned, but a fit that rests on the assumed end is only likely: SideQuest says "Likely fits" or "May run over", never "Fits", and every screen says "end not given".
 - Each showing is checked on its own. A production never fits because one of its other showings does.
 - Without busy time, Discover shows everything upcoming. Clearing busy time returns to that view without changing plans.
@@ -43,7 +43,7 @@
 - Adding the same event twice does not duplicate it. Removing a plan never deletes the public event.
 - A signed-in student's plans of student posts follow them across devices. Plans of campus listings (SCU calendar, clubs, athletics) are never stored on the server, so they stay in the browser where they were made, under that student's account ID. Another student who signs in on the same browser never sees them. Without signing in, plans stay on this device.
 - Overlapping plans are shown side by side without blocking the student.
-- Overlapping plans are no clash when there is any order of visits that keeps every set-time plan whole and gives each drop-in 20 minutes. SideQuest finds such an order whenever one exists and says when to drop in.
+- Overlapping plans are no clash when there is any order of visits that keeps every set-time plan whole and gives each drop-in at least 20 minutes or its entire duration when shorter. SideQuest finds such an order whenever one exists and says when to drop in.
 - A busy-time change that fails to save never deletes busy time that was already saved.
 - When a saved event can no longer be found, the student is told that it may have been cancelled or moved. A network failure is never shown as a missing event.
 

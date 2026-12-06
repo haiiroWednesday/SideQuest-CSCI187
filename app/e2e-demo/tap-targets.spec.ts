@@ -69,11 +69,14 @@ test('Post: every control is at least 44px on a phone', async ({ page }) => {
   expect(await smallTargets(page)).toEqual([])
 })
 
-test('a day with nothing planned: See what fits is thumb-sized', async ({ page }) => {
+test('a day with nothing planned: Browse events is thumb-sized and opens the selected day', async ({ page }) => {
   await seedPlans(page, [0, 2])
   await page.getByRole('button', { name: 'Wed 25 Nov' }).click()
-  const link = page.getByRole('link', { name: 'See what fits' }).first()
+  const link = page.getByRole('link', { name: 'Browse events', exact: true }).first()
   await link.waitFor()
   const box = (await link.boundingBox())!
   expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(MIN)
+  await expect(link).toHaveAttribute('href', '#discover/2026-11-25')
+  await link.click()
+  await expect(page).toHaveURL(/#discover\/2026-11-25$/)
 })
