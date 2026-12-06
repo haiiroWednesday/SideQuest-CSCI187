@@ -549,6 +549,7 @@ export function DiscoverView({
           <AiDiscoverPanel visibleEventIds={stubs.map(item => item.id)} searchable={stubs.map(item => ({
             id: item.id, title: item.title, host: item.host, location: item.location, description: item.description,
             date: item.date, start: item.clock?.start ?? '', end: item.clock?.end ?? '',
+            endAssumed: item.endAssumed,
           }))} onChoose={id => {
             if (!stubs.some(item => item.id === id)) return
             if (stepped) openListed(id); else openStub(id, null)
