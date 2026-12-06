@@ -554,7 +554,7 @@ export function DiscoverView({
             if (stepped) openListed(id); else openStub(id, null)
           }} />
         </div>}
-        {onCategoryChange && shows('events') && <div inert={modal || undefined} className={stepped ? 'sq-step-filters' : undefined}>
+        {onCategoryChange && shows('events') && <div inert={modal || undefined} className={`sq-discover-filters${stepped ? ' sq-step-filters' : ''}`}>
           <CategoryFilters categories={screen.categories} onChange={onCategoryChange} />
           {screen.tagFilters && onTagsChange && <TagFilters model={screen.tagFilters} onChange={onTagsChange} fit={stepped ? marker?.fitFilter ?? null : null} />}
         </div>}

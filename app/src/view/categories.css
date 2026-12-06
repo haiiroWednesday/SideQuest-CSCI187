@@ -26,3 +26,29 @@
 @media (prefers-reduced-motion: reduce) {
   .sq-category-choices { scroll-behavior: auto; }
 }
+
+/* Discover on phones: keep the existing filter rows reachable during a long list.
+   Both rows scroll horizontally rather than filling the vertical viewport. The
+   bottom navigation (30) and event-detail dialogs remain above this strip. */
+@media (max-width: 760px) {
+  .sq-discover-filters {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 10;
+    margin-inline: -18px;
+    padding-inline: 18px;
+    background: var(--sq-paper);
+  }
+  .sq-discover-filters .sq-categories { margin-block: 0; padding-block: 4px; }
+  .sq-discover-filters .sq-tagfilters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-inline: contain;
+    margin-block: 0;
+    padding: 2px 4px 6px;
+  }
+  .sq-discover-filters .sq-tagfilters > * { flex: 0 0 auto; }
+  .sq-discover-filters .sq-tagchip { white-space: nowrap; }
+  .sq-results :is(button, a) { scroll-margin-top: 136px; }
+}

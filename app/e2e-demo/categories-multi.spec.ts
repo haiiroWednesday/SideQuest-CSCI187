@@ -43,3 +43,28 @@ for (const width of [390, 1280]) {
     await expect(all).toHaveAttribute('aria-pressed', 'true')
   })
 }
+
+
+for (const width of [320, 390]) {
+  test('Discover filters remain reachable while scrolling (' + width + 'px)', async ({ page }) => {
+    await open(page, 'discover', width)
+    const strip = page.locator('.sq-discover-filters')
+    const group = strip.getByRole('group', { name: /Filter events by suggested category/ })
+    const all = group.getByRole('button', { name: /^All activities/ })
+    await expect(all).toBeVisible()
+    await expect(page.locator('.sq-trail .sq-stub').first()).toBeVisible()
+    const initialTop = await strip.evaluate(el => el.getBoundingClientRect().top + window.scrollY)
+    await page.evaluate(y => window.scrollTo(0, y + 180), initialTop)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(initialTop + 20)
+    await expect.poll(() => strip.evaluate(el => Math.abs(el.getBoundingClientRect().top))).toBeLessThanOrEqual(1)
+    await expect(all).toBeInViewport()
+    await expect.poll(() => strip.evaluate(el => el.getBoundingClientRect().height / innerHeight)).toBeLessThan(0.25)
+    // A category can still be reached and selected after the list has scrolled.
+    const faith = group.getByRole('button', { name: /^Faith/ })
+    await faith.click()
+    await expect(faith).toHaveAttribute('aria-pressed', 'true')
+    await all.click()
+    await expect(all).toHaveAttribute('aria-pressed', 'true')
+    await noSidewaysScroll(page)
+  })
+}
