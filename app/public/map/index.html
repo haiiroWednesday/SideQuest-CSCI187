@@ -654,7 +654,23 @@ function paintPlaces(){const mode=LAB.b==='plain'&&LAB.ground==='tint'?'soft':LA
   document.body.classList.toggle('dots',(sem?LAB.cm==='kind':['soft','strong','hatch','solid','outline'].includes(mode))||LAB.label==='color'||LAB.label==='stem');
   for(const b of themes.querySelectorAll('.dot'))b.style.background=(mode==='warm'?WARM:PAL)[b.parentElement.dataset.th]||'transparent';}
 const CBS=CB.slice().sort((a,b)=>a.bb[3]-b.bb[3]);
-for(const b of CB){b.hh=b.h*9;const w=new Path2D();for(const r of b.r)for(let i=0;i<r.length;i+=2){const j=(i+2)%r.length;w.moveTo(r[i],r[i+1]);w.lineTo(r[j],r[j+1]);w.lineTo(r[j],r[j+1]-b.hh);w.lineTo(r[i],r[i+1]-b.hh);w.closePath();}b.walls=w;}
+/* side walls: one quad per edge, all wound the same way. Mixed winding made the north and south quads cancel on a tall,
+   shallow block (Swig is 40 m tall and 17 m deep), which left a white band through its middle. */
+/* which side faces the viewer: only walls whose outside points down the screen are seen, so only their base lines and
+   their sharp corners get ink. Curved fronts (Lucas) no longer get a line at every short segment. */
+function visRing(r){let a=0;const n=r.length/2;for(let i=0;i<n;i++){const j=(i+1)%n;a+=r[2*i]*r[2*j+1]-r[2*j]*r[2*i+1];}
+  const seen=[];for(let i=0;i<n;i++){const j=(i+1)%n,dx=r[2*j]-r[2*i],L=Math.hypot(dx,r[2*j+1]-r[2*i+1])||1;seen.push((a>0?-dx:dx)/L>.05);}return seen;}
+function wallLines(b,wob){const w=new Path2D();let sd=b.bb[0]*.013+b.bb[1]*.007;
+  for(const r of b.r){const n=r.length/2,seen=visRing(r);for(let i=0;i<n;i++){const j=(i+1)%n,k=(i+n-1)%n,x0=r[2*i],y0=r[2*i+1],x1=r[2*j],y1=r[2*j+1];sd+=1.37;
+    if(seen[i]){if(wob)wobLine(w,x0,y0,x1,y1,4,8,sd+.5);else{w.moveTo(x0,y0);w.lineTo(x1,y1);}}
+    if(!seen[i]&&!seen[k])continue;
+    const ax=x0-r[2*k],ay=y0-r[2*k+1],bx=x1-x0,by=y1-y0,la=Math.hypot(ax,ay),lb=Math.hypot(bx,by),edge=seen[i]!==seen[k];
+    if(edge||(la>25&&lb>25&&Math.abs(ax*by-ay*bx)/(la*lb)>.4)){if(wob)wobLine(w,x0,y0+5,x0,y0-b.hh-3,3,0,sd+.9);else{w.moveTo(x0,y0);w.lineTo(x0,y0-b.hh);}}}}
+  return w;}
+function wallE(b){return b._we||(b._we=wallLines(b,false));}
+function wallPath(b){b._we=null;const w=new Path2D();for(const r of b.r)for(let i=0;i<r.length;i+=2){const j=(i+2)%r.length,ax=r[i],ay=r[i+1],bx=r[j],by=r[j+1];
+  if(bx>=ax){w.moveTo(ax,ay);w.lineTo(bx,by);w.lineTo(bx,by-b.hh);w.lineTo(ax,ay-b.hh);}else{w.moveTo(bx,by);w.lineTo(ax,ay);w.lineTo(ax,ay-b.hh);w.lineTo(bx,by-b.hh);}w.closePath();}return w;}
+for(const b of CB){b.hh=b.h*9;b.walls=wallPath(b);}
 const QUESTS=[['The front door',['Caltrain','Admission','Mission Church','Mission Gardens']],['Mission and gardens',['Mission Church','Adobe Lodge','Mission Gardens','Ricard Observatory','de Saisset Museum']],['The arts end',['de Saisset Museum','Mayer Theatre','Music and Dance','Dowd']],['Labs and stacks',['Alumni Science','Daly Science','SCDI','Heafey','Bergin','Library']],['Lunch run',['Library','Benson','Bookstore','Bronco Statue']],['Game day',['Benson','Malley','Leavey Center','Stevens Stadium']],['Every hall',['Dunne','Swig','McLaughlin-Walsh','Graham','Campisi','Sanfilippo','Sobrato Hall','Casa Italiana','Finn']],['Edge to edge',['Dowd','Mission Church','Benson','Graham','Finn','Loyola Hall']]].map(([name,st],i)=>({i,name,stops:st.map(l=>PL.find(p=>p.label===l))}));
 const runs=new Map();const runOf=p=>{if(!runs.has(p))runs.set(p,dijkstra(p));return runs.get(p);};
 function prepQuests(){for(const q of QUESTS){if(q.legs)continue;q.legs=[];q.m=0;for(let i=0;i<q.stops.length-1;i++){const r=routeTo(runOf(q.stops[i]),q.stops[i+1]);if(r){q.legs.push(r.pts);q.m+=r.m;}}}}
@@ -713,13 +729,12 @@ function wobLine(Pt,x0,y0,x1,y1,amp,over,seed){const dx=x1-x0,dy=y1-y0,L=Math.hy
   const ov=Math.min(over,L*.18),o0=ov*(.3+hsh(seed,1)),o1=ov*(.3+hsh(seed,2)),n=Math.max(1,Math.round(L/(amp*9))),bow=(hsh(seed,3)-.5)*Math.min(amp*1.5,L*.04);
   for(let i=0;i<=n;i++){const t=i/n,d=-o0+(L+o0+o1)*t,off=(i&&i<n?(hsh(seed+i*7.31,4)-.5)*amp:0)+Math.sin(t*Math.PI)*bow;const x=x0+ux*d+nx*off,y=y0+uy*d+ny*off;i?Pt.lineTo(x,y):Pt.moveTo(x,y);}}
 function handOf(b){if(b.hand)return b;const h=new Path2D(),w=new Path2D();let sd=b.bb[0]*.013+b.bb[1]*.007;
-  for(const r of b.r.concat(b.hl||[])){const n=r.length/2;for(let i=0;i<n;i++){const j=(i+1)%n,k=(i+n-1)%n;const x0=r[2*i],y0=r[2*i+1],x1=r[2*j],y1=r[2*j+1];sd+=1.37;wobLine(h,x0,y0,x1,y1,5,11,sd);wobLine(w,x0,y0,x1,y1,4,8,sd+.5);
-    const ax=x0-r[2*k],ay=y0-r[2*k+1],bx=x1-x0,by=y1-y0,la=Math.hypot(ax,ay),lb=Math.hypot(bx,by);if(la>25&&lb>25&&Math.abs(ax*by-ay*bx)/(la*lb)>.4)wobLine(w,x0,y0+5,x0,y0-b.hh-3,3,0,sd+.9);}}
+  for(const r of b.r.concat(b.hl||[])){const n=r.length/2;for(let i=0;i<n;i++){const j=(i+1)%n,k=(i+n-1)%n;const x0=r[2*i],y0=r[2*i+1],x1=r[2*j],y1=r[2*j+1];sd+=1.37;wobLine(h,x0,y0,x1,y1,5,11,sd);}}
   const wn=new Path2D(),fl=Math.max(1,Math.min(6,Math.round(b.h/3.6))),fh=b.hh/fl;
   if(b.p>=0&&b.hh<140)for(const r of b.r){const n=r.length/2;for(let i=0;i<n;i++){const j=(i+1)%n,x0=r[2*i],y0=r[2*i+1],x1=r[2*j],y1=r[2*j+1],dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy);if(L<70||Math.abs(dy)>Math.abs(dx)*.45)continue;
       const mx=(x0+x1)/2,my=(y0+y1)/2+3;let ins=false;for(const q of b.r)if(pip(mx,my,q))ins=!ins;if(ins)continue;const k=Math.floor((L-20)/36),st=(L-k*36+18)/2;
       for(let c=0;c<k;c++){const t=(st+c*36)/L,wx=x0+dx*t,wy=y0+dy*t,sl=dy/dx*18;for(let f=0;f<fl;f++){const by=wy-f*fh-fh*.22;wn.moveTo(wx,by);wn.lineTo(wx+18,by+sl);wn.lineTo(wx+18,by+sl-fh*.52);wn.lineTo(wx,by-fh*.52);wn.closePath();}}}}
-  b.wins=wn;b.hand=h;b.handW=w;return b;}
+  b.wins=wn;b.hand=h;b.handW=wallLines(b,true);return b;}
 function mkPort(def,ky){const sh=[];let sd=1,top=0;
   const add=(pts0,fill,segs0)=>{const K=q=>[q[0],q[1]*ky],pts=pts0.map(K),segs=segs0.map(g=>g.map(K));const f=new Path2D();pts.forEach((p,i)=>i?f.lineTo(p[0],-p[1]):f.moveTo(p[0],-p[1]));f.closePath();const st=new Path2D();
     for(const sg of segs){sd+=2.17;if(sg.length===2)wobLine(st,sg[0][0],-sg[0][1],sg[1][0],-sg[1][1],.5,1.5,sd);else sg.forEach((p,i)=>{const jx=(hsh(sd+i,5)-.5)*.3,jy=(hsh(sd+i,6)-.5)*.3;i?st.lineTo(p[0]+jx,-p[1]+jy):st.moveTo(p[0]+jx,-p[1]+jy);});}
@@ -925,11 +940,11 @@ const FAC={
 };
 const FACB=[];
 for(const p of PL){const d=FAC[p.label];if(!d||!p.blds.length)continue;const b=p.port||p.blds.slice().sort((a,c)=>(c.bb[2]-c.bb[0])*(c.bb[3]-c.bb[1])-(a.bb[2]-a.bb[0])*(a.bb[3]-a.bb[1]))[0];
-  b.h=d.h;b.facD=d;b.hh=d.h*9;const w=new Path2D();for(const r of b.r)for(let i=0;i<r.length;i+=2){const j=(i+2)%r.length;w.moveTo(r[i],r[i+1]);w.lineTo(r[j],r[j+1]);w.lineTo(r[j],r[j+1]-b.hh);w.lineTo(r[i],r[i+1]-b.hh);w.closePath();}b.walls=w;b.hand=null;
+  b.h=d.h;b.facD=d;b.hh=d.h*9;b.walls=wallPath(b);b.hand=null;
   b.fac=facBuild(b,d.f);b.fac2=facBuild(b,d.f,true);const sc=(b.bb[2]-b.bb[0])/100;b.facPort={x:(b.bb[0]+b.bb[2])/2,y:b.bb[3],sc,h:b.fac.top*9/sc,sh:[]};b.facPort2={x:(b.bb[0]+b.bb[2])/2,y:b.bb[3],sc,h:b.fac2.top*13.5/sc,sh:[]};b.oldPort=b.port||null;if(!p.port){p.port=b;}FACB.push(b);}
 /* fronts on the real walls: the roof stays the true outline with its pattern, the drawing sits on the south wall under it */
 const WV=13.5;
-function mkWalls(b){const w=new Path2D();for(const r of b.r)for(let i=0;i<r.length;i+=2){const j=(i+2)%r.length;w.moveTo(r[i],r[i+1]);w.lineTo(r[j],r[j+1]);w.lineTo(r[j],r[j+1]-b.hh);w.lineTo(r[i],r[i+1]-b.hh);w.closePath();}b.walls=w;b.hand=null;}
+function mkWalls(b){b.walls=wallPath(b);b.hand=null;}
 function wpoly(pts,fill,thin,sd){const f=new Path2D();pts.forEach((p,i)=>i?f.lineTo(p[0],p[1]):f.moveTo(p[0],p[1]));f.closePath();const st=new Path2D();for(let i=0;i<pts.length;i++){const a=pts[i],c=pts[(i+1)%pts.length];wobLine(st,a[0],a[1],c[0],c[1],1.5,thin?1.5:3,sd+i*1.7);}return{f:fill?f:null,fill,st,thin};}
 function wline(pts,sd,col){const st=new Path2D();for(let i=0;i+1<pts.length;i++)wobLine(st,pts[i][0],pts[i][1],pts[i+1][0],pts[i+1][1],1.2,1.8,sd+i*1.3);return{f:null,st,thin:1,col};}
 function domeSh(cx,cy,r,hh){const Y=cy-hh,k=WV/10,ry=r*Math.hypot(1,k),f=new Path2D();f.moveTo(cx-r,Y);f.ellipse(cx,Y,r,ry,0,Math.PI,2*Math.PI);f.ellipse(cx,Y,r,r,0,0,Math.PI);f.closePath();
@@ -981,7 +996,7 @@ function drawFac2(b,p,f,ol,px,lw,s,sel){const T=C.ticket;if(sel)f=C.sel;const K=
 function drawMkFlat(b,p,f,ol,px,lw,s,HD){const T=C.ticket,sel=p&&p===S.sel,oc=sel?C.red:ol,w=sel?2.2*px:lw*(HD?1.05:1);
   flatFill(b.path,p?(sel?C.sel:(isAlso(p,S.theme)?mix(f,C.hi,.35):f)):f,px,'evenodd');if(p)roofPats(b,p,px,f);mline(HD?b.hand:b.path,oc,w,px);}
 function drawMkBld(b,p,f,ol,px,lw,s,HD){MANG=(hsh(b.bb[0]*.01,b.bb[1]*.01)-.5)*70;const T=C.ticket,tc=mkTone(p,f),K=mcols(tc,T),sel=p&&p===S.sel,oc=sel?C.red:(p?mol(tc,ol):mix(T,MK_INK,.45)),w=sel?2.2*px:lw*(HD?1.05:1);
-  mfill(b.walls,p?K.wall:mix(T,'#8d96a0',.32),px);mline(HD?b.handW:b.walls,oc,w*.72,px);
+  mfill(b.walls,p?K.wall:mix(T,'#8d96a0',.32),px);mline(HD?b.handW:wallE(b),oc,w*.72,px);
   if(HD&&p&&s>.85&&b.wins){ctx.fillStyle=hexA(K.dark,.6);ctx.fill(b.wins);}
   ctx.save();ctx.translate(0,-b.hh);mfill(b.path,p?K.roof:mix(T,'#8d96a0',.16),px,'evenodd');if(p)roofPats(b,p,px,f);mline(HD?b.hand:b.path,oc,w,px);ctx.restore();}
 function drawFacBld(b,p,f,ol,px,lw,s,sel){MANG=(hsh(b.bb[0]*.01,b.bb[1]*.01)-.5)*70;const T=C.ticket,tc=sel?mix(C.red,'#ffffff',.25):mkTone(p,f),K=mcols(tc,T),oc=sel?C.red:mol(tc,ol),w=(sel?1.6:1.05)*Math.max(lw,1.1*px);handOf(b);
@@ -1027,8 +1042,10 @@ function buildLabels(){
   if(LAB.ground==='quarters')for(const z of ZONES)LB.push({t:[z.name],x:z.x,y:z.y,font:`${TH.di} ${TH.dw} ${Math.round((big?34:27)*Math.max(.6,TH.ds))}px ${TH.disp}`,lh:30,halo:C.haloG,col:C.dark?mix(z.col,'#ffffff',.55):z.col,prio:9000,base:0,max:.98,zone:z});
   for(const a of D.a)if(a.n){const b=bbox(a.r[0]);LB.push({t:wrap(a.n),x:(b[0]+b[2])/2,y:(b[1]+b[3])/2,font:fA,lh:Math.round(LS*.9),halo:C.haloG,col:C.areaInk,prio:120,base:1.1});}
   for(const b of D.b)if(b.n&&!b.c){const bb=bbox(b.r[0]);if((bb[2]-bb[0])*(bb[3]-bb[1])<30000)continue;LB.push({t:wrap(b.n.replace(/ – .*/,'')),x:(bb[0]+bb[2])/2,y:(bb[1]+bb[3])/2,font:fN,lh:13,halo:C.haloG,col:C.streetInk,prio:60,base:1.5});}
+  /* off campus: places to eat and the apartment blocks students live in, as a dot and a small name (Cyn, Dec 5) */
+  for(const q of D.poi||[]){const home=q[3]==='home';LB.push({t:[q[0]],x:q[1],y:q[2],font:home?`700 ${big?12:11.5}px ${TH.sans}`:fN,lh:13,halo:C.haloG,col:mix(home?TC.home:TC.life,C.streetInk,.25),prio:home?90:65,base:home?.9:1.5,poi:home?TC.home:TC.life});}
   for(const s of D.sl){LB.push({t:[s[0].toUpperCase()],x:s[1],y:s[2],ang:s[3],font:fS,lh:12,halo:C.haloG,col:s[4]==='p'&&lum(C.walk)<lum(C.ground)-.2?C.walk:C.streetInk,track:1.6,prio:s[4]==='M'?420:s[4]==='p'?380:200,base:s[4]==='M'?0:s[4]==='p'?.75:.95,street:1});}
-  for(const l of LB){ctx.font=l.font;let w=0;for(const t of l.t)w=Math.max(w,ctx.measureText(t).width+(l.track?l.track*t.length:0));l.w=w+12;l.h=l.t.length*l.lh+8;
+  for(const l of LB){ctx.font=l.font;let w=0;for(const t of l.t)w=Math.max(w,ctx.measureText(t).width+(l.track?l.track*t.length:0));l.w=w+12;l.h=l.t.length*l.lh+8;if(l.poi)l.w+=12;
     if(l.tag){l.tw=w;l.nw=l.num?ctx.measureText(l.num).width+14:0;l.w=w+l.nw+22;l.h=28;}
     if(l.ang){const c=Math.abs(Math.cos(l.ang)),s=Math.abs(Math.sin(l.ang));const w2=l.w*c+l.h*s,h2=l.w*s+l.h*c;l.w=w2;l.h=h2;}}
   if(LAB.label==='stem'){ /* small buildings: pull the name out on one clean stem, in a fixed direction so it never jumps */
@@ -1082,7 +1099,7 @@ function draw(){
   if(TH.gridOn!==0&&(TH.gridOn||TH.grid===1||LAB.bluegrid)&&s>.3){const step=800,[x0,y0,x1,y1]=viewBB();ctx.beginPath();for(let x=Math.floor(x0/step)*step;x<x1;x+=step){ctx.moveTo(x,y0);ctx.lineTo(x,y1);}for(let y=Math.floor(y0/step)*step;y<y1;y+=step){ctx.moveTo(x0,y);ctx.lineTo(x1,y);}ctx.strokeStyle=C.grid;ctx.lineWidth=(LAB.bluegrid?1.1:.8)*px;ctx.stroke();}
   if(LAB.ground==='quarters')for(const z of ZONES){ctx.fillStyle=z.tint;ctx.strokeStyle=z.tint;ctx.lineWidth=560;ctx.stroke(z.path);ctx.fill(z.path);}
   /* ground cover */
-  ctx.fillStyle=s>.7?setPat(hatchC,2.4):C.lotFlat;ctx.fill(P.lot);
+  ctx.fillStyle=C.lotFlat;ctx.fill(P.lot);
   ctx.fillStyle=C.lawn;ctx.fill(P.green);if(s>.8){ctx.fillStyle=setPat(grassC,2.2);ctx.fill(P.green);}
   ctx.fillStyle=C.stad;ctx.fill(P.stad);ctx.strokeStyle=C.pencil;ctx.lineWidth=1*px;ctx.stroke(P.stad);
   ctx.fillStyle=C.track;ctx.fill(P.track,'evenodd');
@@ -1123,7 +1140,7 @@ function draw(){
     const base=f;const ol=G==='paths'?C.ruleStrong:p?(p.ol||C.outline):C.ink2,lw=(p?Math.max(.8,Math.min(1.3,s*1.1)):.8)*px*(TH.ow||1);
     if(LAB.port&&b.port&&p&&p.port===b){if(LAB.fac==='2d'&&b.fac2)drawFac2(b,p,f,ol,px,lw,s,p===S.sel);else if(LAB.fac&&b.fac)drawFacBld(b,p,f,ol,px,lw,s,p===S.sel);else drawPort(b,p,f,ol,px,p===S.sel);ctx.lineCap='round';continue;}
     const HD=LAB.hand&&s>.45;if(HD)handOf(b);const HO=HD&&LAB.ol!=='clean';if(LAB.mk&&flat){drawMkFlat(b,p,f,ol,px,lw,s,HD);continue;}
-    if(!flat){ctx.fillStyle=p&&p.wallc?p.wallc:C.wall;ctx.fill(b.walls);ctx.strokeStyle=ol;ctx.lineWidth=lw*(HO?.85:.7);ctx.stroke(HO?b.handW:b.walls);if(HD&&p&&s>.85&&!b._fw&&LAB.wins==='on'){ctx.fillStyle=C.ticket;ctx.fill(b.wins);ctx.lineWidth=.7*px;ctx.stroke(b.wins);}ctx.save();ctx.translate(0,-b.hh);}
+    if(!flat){ctx.fillStyle=p&&p.wallc?p.wallc:C.wall;ctx.fill(b.walls);ctx.strokeStyle=ol;ctx.lineWidth=lw*(HO?.85:.7);ctx.stroke(HO?b.handW:wallE(b));if(HD&&p&&s>.85&&!b._fw&&LAB.wins==='on'){ctx.fillStyle=C.ticket;ctx.fill(b.wins);ctx.lineWidth=.7*px;ctx.stroke(b.wins);}ctx.save();ctx.translate(0,-b.hh);}
     ctx.fillStyle=f;if(HO&&p){ctx.fillStyle=C.ticket;ctx.fill(b.path,'evenodd');ctx.fillStyle=f;ctx.save();ctx.translate(2.6*px,2*px);ctx.fill(b.path,'evenodd');ctx.restore();}else if((TH.misreg||LAB.offset)&&p){ctx.save();ctx.translate(3*px,3*px);ctx.fill(b.path,'evenodd');ctx.restore();}else ctx.fill(b.path,'evenodd');
     if(p&&alsoT(p)){ctx.save();ctx.clip(b.path,'evenodd');ctx.fillStyle=mix(base,C.hi,.35);ctx.fill(b.path,'evenodd');vpat(ctx,'wide',mix(C.hi,C.outline,.12),b.bb,px,'bold');ctx.restore();}
     else if(p&&p.pats&&p.pats.length&&s>.5&&f===base){const P=p.pats,M=LAB.mix,st=LAB.ps;ctx.save();ctx.clip(b.path,'evenodd');const bb=b.bb;
@@ -1160,7 +1177,7 @@ function draw(){
   ctx.textAlign='center';ctx.textBaseline='middle';
   const must=new Set([S.sel,S.start]);if(S.quest)for(const p of S.quest.stops)must.add(p);if(S.meet.a)must.add(S.meet.a);if(S.meet.b)must.add(S.meet.b);for(const t of S.meet.top)must.add(t.p);
   for(let i=LB.length-1;i>=0;i--){const l=LB[i];const forced=l.place&&must.has(l.place);let a=forced?1:Math.max(0,Math.min(1,(s/l.min-1)/.07+1));if(l.max)a=Math.min(a,Math.max(0,Math.min(1,(l.max-s)/.1+1)));if(a<=0)continue;if(l.place&&l.place===S.sel)continue;
-    const[x,y]=labelPos(l);if(x<-160||x>W+160||y<-40||y>H+40)continue;if(MKP&&!(l.place&&(EV.at.has(l.place)||l.place===S.sel))&&hitAny(lbox(l,x,y),MKP))continue;drawLabel(l,x,y,a,l.col);}
+    const[x,y]=labelPos(l);if(x<-160||x>W+160||y<-40||y>H+40)continue;if(MKP&&!(l.place&&(EV.at.has(l.place)||l.place===S.sel))&&hitAny(lbox(l,x,y),MKP))continue;if(l.poi){ctx.save();ctx.globalAlpha=a;ctx.fillStyle=l.poi;ctx.strokeStyle=C.haloG;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x-l.w/2+7,y,3.6,0,6.3);ctx.stroke();ctx.fill();ctx.restore();drawLabel(l,x+6,y,a,l.col);}else drawLabel(l,x,y,a,l.col);}
   if(S.sel){const l=LB.find(l=>l.place===S.sel);if(l){const[x,y]=labelPos(l);const bw=l.w+26,bh=l.h+16;if(!l.tag){ctx.fillStyle=C.halo;ctx.beginPath();ctx.ellipse(x,y,bw/2-4,bh/2-3,0,0,6.3);ctx.fill();}drawLabel(l,x,y,1,C.red);if(imgs['pen-loop'].naturalWidth)ctx.drawImage(imgs['pen-loop'],x-bw/2,y-bh/2,bw,bh);}}
   drawNotes();drawEventPins();placeMe();
 }
