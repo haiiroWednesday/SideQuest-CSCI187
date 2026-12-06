@@ -21,7 +21,13 @@ describe('organizer-confirmed flexible attendance', () => {
   "Drop in anytime, but registration is required.",
   "Stop by anytime. You must attend the entire session.",
   "Drop in anytime for a snack.",
-  "No drop-ins; please stop by anytime."
+  "No drop-ins; please stop by anytime.",
+  "Drop in anytime between 1 and 2.",
+  "Drop in anytime after 3 pm.",
+  "Drop in anytime during the reception.",
+  "Come and go as you please after the lecture.",
+  "Drop in anytime. Before the talk, grab a donut and go.",
+  "Drop in anytime to get a snack before the main event."
 ])('does not infer or override restrictions: %s', text => {
     expect(listingAllowsDropIn(text)).toBe(false)
   })
