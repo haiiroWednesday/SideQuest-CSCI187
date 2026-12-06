@@ -60,7 +60,7 @@ test('AI selections cannot bypass the existing strict free-time filter', async (
     await page.getByRole('searchbox', { name: 'I’m in the mood for' }).fill('painting and crafts')
     await page.getByRole('button', { name: 'Find events' }).click()
     await expect(page.getByRole('button', { name: 'View AI suggestion for Painting Workshop' })).toHaveCount(0)
-    await expect(page.getByText('Clear the free-time filter above to view 1 hidden suggestion.')).toBeVisible()
+    await expect(page.getByText('1 suggestion is outside the current list. Adjust filters or search again.')).toBeVisible()
     await page.getByRole('button', { name: 'Show all events' }).click()
     await expect(page.getByRole('button', { name: 'View AI suggestion for Painting Workshop' })).toBeVisible()
   } finally { await context.close() }
