@@ -33,7 +33,7 @@
 /* The Mission at dusk. Three layers, all decoration:
    sky   a wash that starts as the page's paper under the form and warms toward the ground, with a pool of light behind the church,
    stars a few of the header's four-point stars, fading out toward the form,
-   ink   pen drawing (lines only, no wisteria) used as a mask, so the lines take a gradient from warm brown to the app's deep red.
+   ink   pen drawing (version 3, Dec 2: lines only, no wisteria) used as a mask, so the lines take a gradient from warm brown to the app's deep red.
    The church door sits on the page's centre line, under the form, and the trees run off both edges. */
 .sq-login-scene { position: relative; flex: 1 1 auto; align-self: stretch; width: calc(100vw / var(--lz)); margin-inline: calc(50% - 50vw / var(--lz)); min-height: calc(72vw / var(--lz)); overflow: hidden; pointer-events: none; }
 .sq-login-scene > span { position: absolute; inset: 0; display: block; }
@@ -43,9 +43,8 @@
 /* The stars fade out toward the form, so none of them sits behind a word. */
 .sq-login-stars { -webkit-mask-image: linear-gradient(to bottom, #0000 0, #000 16%); mask-image: linear-gradient(to bottom, #0000 0, #000 16%); }
 .sq-login-fade > span { position: absolute; inset: 0; display: block; }
-/* A gradual fade: the tower and the palm crowns come out of the paper, and the trees thin out at the edges. */
-.sq-login-fade { -webkit-mask-image: linear-gradient(to bottom, #0000 2%, rgba(0, 0, 0, .55) 22%, #000 44%), linear-gradient(to right, #0000 0, #000 14%, #000 86%, #0000 100%); -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to bottom, #0000 2%, rgba(0, 0, 0, .55) 22%, #000 44%), linear-gradient(to right, #0000 0, #000 14%, #000 86%, #0000 100%); mask-composite: intersect; }
+/* Dec 5, Cyn: the whole drawing shows. No fade at the top or the edges, so the tower, the cross and every palm crown stay. */
+.sq-login-fade { }
 /* The drawing is its own 2:1 box standing on the bottom edge. The church door is at 51.3% across the drawing, so
    shifting the box left by 51.3% of its own width puts the door on the page's centre line at any width or zoom (Nov 29). */
 .sq-login-fade > .sq-login-mission { inset: auto auto 0 50%; width: 150%; height: auto; aspect-ratio: 2 / 1; transform: translateX(-51.3%);
@@ -63,11 +62,11 @@
 }
 @media (min-width: 761px) {
   .sq-login-form h1 { font-size: 52px; }
-  /* On a laptop the whole church stands in the space under the form: the drawing takes the scene's height (a little
-     more, so only the palm tips and the tower cross run into the fade), up to 1200px wide. */
+  /* On a laptop the drawing hangs from the top of the space under the form, so the tower, the cross and every palm
+     crown show in full. It is taller than the space: what runs off is the bottom, the fountain (Cyn, Dec 5). */
   .sq-login-form { margin-top: clamp(12px, 3vh, 40px); }
   .sq-login-scene { width: 100vw; margin-inline: calc(50% - 50vw); min-height: 230px; }
-  .sq-login-fade > .sq-login-mission { width: auto; height: clamp(300px, 118%, 600px); }
+  .sq-login-fade > .sq-login-mission { top: 14px; bottom: auto; width: auto; height: clamp(340px, 125%, 640px); }
   .sq-login-sky { background:
       radial-gradient(ellipse 46% 80% at 50% 100%, rgba(240, 190, 96, .5), rgba(240, 190, 96, 0) 70%),
       linear-gradient(to bottom, rgba(248, 242, 233, 0) 0, rgba(236, 196, 120, .2) 40%, rgba(214, 138, 96, .26) 100%); }
