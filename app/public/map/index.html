@@ -283,6 +283,7 @@ body.embed .find{margin-right:0!important}
 #zme[aria-pressed="true"] svg circle{stroke:#d4901c;filter:drop-shadow(0 0 3px rgba(255,205,110,.9))}
 .me-note{position:relative;align-self:flex-start;z-index:5;margin:0;width:max-content;max-width:min(520px,100%);padding:10px 14px;background:#fffaf2;font:500 14px/1.35 var(--font-sans,system-ui);color:#302421;box-shadow:0 2px 8px -3px rgba(48,36,33,.5);text-align:left}
 .me-note[hidden]{display:none}
+.evkeys li{display:flex;align-items:center;gap:8px}
 .me-note b{font:600 13px/1.35 var(--font-sans,system-ui)}
 .me-note a{color:#a32035;font:500 13px var(--font-sans,system-ui)}
 @media (prefers-reduced-motion:reduce){.me-ring,.me-spark{animation:none}.me-ring{display:none}.me-arrow{transition:none}}
@@ -638,9 +639,9 @@ function buildLegend(PAL){legend.hidden=false;const NAMES={kind:'kind of place',
     return`<ul>${r.map(x=>`<li>${asPat?pt(x[2]):sw(mix(C.ticket,x[1],which==='mins'?.8:.45))}<span>${esc(x[0])}</span></li>`).join('')}</ul>`;};
   const lnsw=(st)=>`<i class="ln"><svg width="22" height="14" viewBox="0 0 22 14">${st}</svg></i>`;
   const lines=`<h4>Lines</h4><ul>`+[[lnsw(`<path d="M1 7H21" stroke="${C.walk}" stroke-width="4" stroke-linecap="round"/>`),'Walking paths'],[lnsw(`<path d="M1 7H21" stroke="${C.pencil}" stroke-width="1.6"/>`),'Sidewalks'],[lnsw(`<path d="M1 7H21" stroke="${C.walk}" stroke-width="6" stroke-dasharray="2.2 2.2"/>`),'Steps'],[lnsw(`<g fill="${ROUTE_INK}" stroke="#fffaf2" stroke-width="1.6" paint-order="stroke"><circle cx="3" cy="7" r="2.4"/><circle cx="11" cy="7" r="2.4"/><circle cx="19" cy="7" r="2.4"/></g>`),'Your route']].concat(LAB.mk&&LAB.fac==='2d'&&LAB.port?[[lnsw(`<rect x="3" y="2" width="16" height="10" rx="1" fill="#fffdf8" stroke="${C.outline}" stroke-width="1.2" transform="rotate(-6 11 7)"/>`),LAB.hv==='wall'?'Drawn fronts are turned to face you':LAB.hv==='stick'?'Sticker: how it looks from the front':'Drawn front: the shape behind is the real one']]:[]).map(x=>`<li>${x[0]}<span>${x[1]}</span></li>`).join('')+`</ul>`;
-  const fitsRow=`<li><i style="background:linear-gradient(90deg,#302421 0 34%,#fffaf2 34%);border-color:#302421"></i><span>Fits your free time</span></li>`;
   /* On the Map tab the ink marker is every event that is not yours. With "Fits my free time" on, those are the ones that fit. */
-  const yours=EMBED?`<h4>${DISC?'On the map':'Events'}</h4><ul>${DISC||FIT.on?fitsRow:''}<li><i style="background:linear-gradient(90deg,#a32035 0 34%,#fffaf2 34%);border-color:#a32035"></i><span>In My Schedule</span></li><li><i style="background:linear-gradient(90deg,#e8aa24 0 34%,#fffaf2 34%);border-color:#e8aa24"></i><span>You posted</span></li>${DISC||FIT.on?'':fitsRow.replace('Fits your free time','Other events')}</ul>`:'';
+  const swatch=(fill,stroke,mark)=>`<svg width="44" height="18" viewBox="0 0 44 18" aria-hidden="true" style="flex:none"><path d="M1 2H43V7A2.2 2.2 0 0 0 43 11V16H1V11A2.2 2.2 0 0 0 1 7Z" fill="#fffaf2" stroke="${stroke}" stroke-width="1.4"/>${fill?`<rect x="1.7" y="2.7" width="${mark==='host'?21:14}" height="12.6" fill="${fill}"/>`:''}${mark==='plan'?'<path d="M5.8 4.5H11.2V13.5L8.5 11.2L5.8 13.5Z" fill="#fff"/>':mark==='host'?'<text x="3.6" y="11.6" font-size="6.6" font-weight="900" font-family="system-ui,sans-serif" fill="#1b1512">HOST</text>':''}</svg>`;
+  const yours=EMBED?`<h4>${DISC?'On the map':'Events'}</h4><ul class="evkeys"><li>${swatch('#e8aa24','#e8aa24','host')}<span>You're hosting</span></li><li>${swatch('#a32035','#a32035','plan')}<span>In My Schedule</span></li><li>${swatch('','#5b4a42','')}<span>${DISC||FIT.on?'Fits your free time':'Other events'}</span></li></ul>`:'';
   legendBody.innerHTML=yours+lines+(S.theme!=='gnr'?`<h4>Gold is your pick</h4><ul><li><i style="background:${C.hi}"></i><span>Main use</span></li><li><i style="background:${mix(C.ticket,C.hi,.35)};background-image:${patSVG('wide',mix(C.hi,C.outline,.12))}"></i><span>Also here</span></li></ul>`:'')+(LAB.cm!=='off'?`<h4>Colour is ${NAMES[LAB.cm]}</h4>${rows(LAB.cm,false)}`:'')+(LAB.pm!=='off'?`<h4>Pattern is ${NAMES[LAB.pm]}</h4>${rows(LAB.pm,true)}`:'');}
 document.getElementById('legendBtn').onclick=()=>{const o=legend.classList.toggle('open');document.getElementById('legendBtn').setAttribute('aria-expanded',String(o));};
 if(innerWidth>=900&&!new URLSearchParams(location.search).has('embed')){legend.classList.add('open');document.getElementById('legendBtn').setAttribute('aria-expanded','true');}
@@ -1509,24 +1510,35 @@ function lbox(l,x,y){const g=l.rot||l.ang||0,c=Math.abs(Math.cos(g)),n=Math.abs(
 /* Only the names of buildings with events (and the picked one) are fixed. Other names step aside for a marker. */
 function labelBoxes(){const s=cam.s,out=[];for(const l of LB){if(!l.place||!(EV.at.has(l.place)||l.place===S.sel))continue;let a=Math.max(0,Math.min(1,(s/l.min-1)/.07+1));if(l.max)a=Math.min(a,Math.max(0,Math.min(1,(l.max-s)/.1+1)));if(a<.5&&l.place!==S.sel)continue;const[x,y]=labelPos(l);out.push(lbox(l,x,y));}return out;}
 const hitAny=(r,list)=>list.some(q=>r.x<q.x+q.w&&r.x+r.w>q.x&&r.y<q.y+q.h&&r.y+r.h>q.y);
-function mkText(l,withTitle){const ev=[...l].sort((a,b)=>(a.at||'').localeCompare(b.at||''))[0];const more=l.length>1?`+${l.length-1}`:'';
-  let title=withTitle?ev.title:'';if(title.length>18)title=title.slice(0,17).trim()+'…';return {time:ev.short||'',title,more};}
-function mkSize(t,kind){ctx.font=`800 11px ${TH.sans}`;const sw=Math.ceil(ctx.measureText(t.time).width)+14;ctx.font=`600 11px ${TH.sans}`;
+/* Dec 6: a place's tag speaks for the event that matters most to you: one you host, then one in My Schedule, then the
+   earliest of the rest. Its colour and its mark come from that same event, so a tag never shows one event's time in
+   another event's colour. */
+const rank=e=>e.posted?0:e.planned?1:2;
+function leadEvent(l){return [...l].sort((a,b)=>rank(a)-rank(b)||(a.at||'').localeCompare(b.at||''))[0];}
+function mkText(l,withTitle){const ev=leadEvent(l);const more=l.length>1?`+${l.length-1}`:'';
+  let title=withTitle?ev.title:'';if(title.length>18)title=title.slice(0,17).trim()+'…';return {time:ev.short||'',title,more,glyph:ev.posted?'host':ev.planned?'plan':null};}
+function mkSize(t,kind){ctx.font=`800 11px ${TH.sans}`;const sw=Math.ceil(ctx.measureText(t.time).width)+14+(t.glyph==='host'?30:t.glyph?13:0);ctx.font=`600 11px ${TH.sans}`;
   const body=(t.title?ctx.measureText(t.title).width+(t.more?6:0):0)+(t.more?(ctx.font=`800 11px ${TH.sans}`,ctx.measureText(t.more).width):0);
   const w=sw+(body?Math.ceil(body)+14:0)+(kind==='flag'?9:0),h=21;return {w,h,sw};}
 function mkBoxes(kind,ax,ay,sz,dir,P){if(kind==='ticket'){const st=Math.max(0,(P||16)-16);return [{x:ax-sz.w/2-2,y:ay-st-sz.h-8,w:sz.w+4,h:sz.h+9},{x:ax-1.5,y:ay-st-1,w:3,h:st+1}];}const top=ay-P-sz.h;
   return [{x:ax-1.5,y:top,w:3,h:ay-top+3},dir>0?{x:ax,y:top-2,w:sz.w+4,h:sz.h+4}:{x:ax-sz.w-4,y:top-2,w:sz.w+4,h:sz.h+4}];}
 const toneCol=m=>m.tone==='ink'?'#302421':m.mine||m.tone==='gold'?C.gold:C.red;
-function mkDraw(m,el){const {kind,ax,ay,sz,t,mine,dir}=m,col=toneCol(m),ink=mine?'#1b1512':'#fff';
+/* The marks: a bookmark for In My Schedule (the same ribbon as Discover's tickets), and the word HOST on an event you
+   host. A star read as "saved" too (Cyn, Dec 6), so hosting is spelled out. */
+function mkGlyph(g,cx,cy,c){ctx.fillStyle=c;ctx.beginPath();
+  if(g==='plan'){ctx.moveTo(cx-3.2,cy-5);ctx.lineTo(cx+3.2,cy-5);ctx.lineTo(cx+3.2,cy+5);ctx.lineTo(cx,cy+2.2);ctx.lineTo(cx-3.2,cy+5);}
+  else{ctx.save();ctx.font=`900 8px ${TH.sans}`;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText('HOST',cx-4,cy+.5);ctx.restore();return;}
+  ctx.closePath();ctx.fill();}
+function mkDraw(m,el){const {kind,ax,ay,sz,t,mine,dir}=m,plain=m.tone==='ink',col=plain?'#5b4a42':toneCol(m),ink=plain?C.ink:mine?'#1b1512':'#fff';
   const dot=Math.min(1,Math.max(0,el/.18));ctx.fillStyle=kind==='flag'?C.ink:col;ctx.beginPath();ctx.arc(ax,ay,2.8*easeBack(dot),0,6.3);ctx.fill();
   const body=(x,y,w,h,flag)=>{ctx.fillStyle=flag?col:C.paper;ctx.strokeStyle=col;ctx.lineWidth=1.5;
       ctx.beginPath();if(flag){ctx.moveTo(x,y);ctx.lineTo(x+w,y);ctx.lineTo(x+w-8,y+h/2);ctx.lineTo(x+w,y+h);ctx.lineTo(x,y+h);ctx.closePath();ctx.fill();}
       else{const r=4;ctx.moveTo(x,y);ctx.lineTo(x+w,y);ctx.lineTo(x+w,y+h/2-r);ctx.arc(x+w,y+h/2,r,-Math.PI/2,Math.PI/2,true);ctx.lineTo(x+w,y+h);ctx.lineTo(x,y+h);ctx.lineTo(x,y+h/2+r);ctx.arc(x,y+h/2,r,Math.PI/2,-Math.PI/2,true);ctx.closePath();ctx.fill();ctx.stroke();
-        ctx.fillStyle=col;ctx.fillRect(x+1,y+1,sz.sw-1,h-2);}
-      ctx.setLineDash([2,2]);ctx.strokeStyle=flag?(mine?'rgba(27,21,18,.35)':'rgba(255,255,255,.6)'):C.paper;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+sz.sw+.5,y+3);ctx.lineTo(x+sz.sw+.5,y+h-3);ctx.stroke();ctx.setLineDash([]);
-      ctx.textBaseline='middle';ctx.textAlign='center';ctx.font=`800 11px ${TH.sans}`;ctx.fillStyle=ink;ctx.fillText(t.time,x+sz.sw/2,y+h/2+.5);
+        if(!plain){ctx.fillStyle=col;ctx.fillRect(x+1,y+1,sz.sw-1,h-2);}}
+      ctx.setLineDash([2,2]);ctx.strokeStyle=flag?(mine?'rgba(27,21,18,.35)':'rgba(255,255,255,.6)'):plain?'rgba(91,74,66,.45)':C.paper;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+sz.sw+.5,y+3);ctx.lineTo(x+sz.sw+.5,y+h-3);ctx.stroke();ctx.setLineDash([]);
+      ctx.textBaseline='middle';ctx.textAlign='center';ctx.font=`800 11px ${TH.sans}`;ctx.fillStyle=ink;const gw=t.glyph==='host'?30:t.glyph?13:0;if(t.glyph)mkGlyph(t.glyph,x+9,y+h/2,ink);ctx.fillText(t.time,x+gw+(sz.sw-gw)/2,y+h/2+.5);
       ctx.textAlign='left';let tx=x+sz.sw+7;if(t.title){ctx.font=`600 11px ${TH.sans}`;ctx.fillStyle=flag?ink:C.ink;ctx.fillText(t.title,tx,y+h/2+.5);tx+=ctx.measureText(t.title).width+6;}
-      if(t.more){ctx.font=`800 11px ${TH.sans}`;ctx.fillStyle=flag?ink:(mine?'#7a5a08':m.tone==='ink'?'#302421':C.red);ctx.fillText(t.more,tx,y+h/2+.5);}};
+      if(t.more){ctx.font=`800 11px ${TH.sans}`;ctx.fillStyle=flag?ink:(mine?'#7a5a08':plain?'#302421':C.red);ctx.fillText(t.more,tx,y+h/2+.5);}};
   if(kind==='ticket'){const st=Math.max(0,(m.P||16)-16);if(st){const sk=Math.min(1,Math.max(0,(el-.05)/.25));ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(ax,ay-st*sk);ctx.stroke();}const k=easeBack((el-.08-(st?.22:0))/.5);if(k<=0)return;const y0=ay-st-sz.h-6,x0=ax-sz.w/2;
     ctx.save();ctx.translate(ax,ay-st);ctx.scale(k,k);ctx.translate(-ax,-ay);
     body(x0,y0,sz.w,sz.h,false);ctx.fillStyle=C.paper;ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(ax-4.5,y0+sz.h-.5);ctx.lineTo(ax,ay-st-.5);ctx.lineTo(ax+4.5,y0+sz.h-.5);ctx.fill();ctx.stroke();ctx.fillRect(ax-3.6,y0+sz.h-2.2,7.2,2.4);ctx.restore();return;}
@@ -1538,8 +1550,9 @@ function mkDraw(m,el){const {kind,ax,ay,sz,t,mine,dir}=m,col=toneCol(m),ink=mine
   if(dir<0&&fk>0){ctx.save();ctx.translate(ax,0);ctx.scale(fk,1);ctx.translate(-ax,0);body(ax-1-sz.w,top,sz.w,sz.h,true);ctx.restore();}}
 function uiBoxes(){const c=cv.getBoundingClientRect(),out=[];document.querySelectorAll('.tools > *, .legend, #zin, #zout, #zfit, .credit, .north, #meNote').forEach(e=>{const r=e.getBoundingClientRect();if(r.width&&r.height&&getComputedStyle(e).visibility!=='hidden')out.push({x:r.left-c.left-4,y:r.top-c.top-4,w:r.width+8,h:r.height+8});});return out;}
 function planPins(){const labels=labelBoxes().concat(uiBoxes()),placed=[],out=[];const roomy=!phone()||cam.s>=1;
-  const list=[...EV.at].map(([p,l])=>{const f=[...l].sort((a,b)=>(a.at||'').localeCompare(b.at||''))[0];return {p,l,mine:!!f.posted,tone:f.posted?'gold':f.planned?'red':'ink',first:f.at||''};});
-  list.sort((a,b)=>b.l.length-a.l.length);
+  const list=[...EV.at].map(([p,l])=>{const f=leadEvent(l);return {p,l,mine:!!f.posted,tone:f.posted?'gold':f.planned?'red':'ink',first:f.at||''};});
+  // Yours claim room first, so a crowded corner drops someone else's tag before it drops one of yours.
+  list.sort((a,b)=>rank(leadEvent(a.l))-rank(leadEvent(b.l))||b.l.length-a.l.length);
   for(const v of list){const[x0,y0]=w2s(v.p.bb[0],v.p.bb[1]),[x1,y1]=w2s(v.p.bb[2],v.p.bb[3]);if(x1<-60||x0>W+60||y1<-60||y0>H+60)continue;
     const kind=MK.style==='flag'?'flag':'ticket';
     const anchors=[];
