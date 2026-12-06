@@ -314,6 +314,24 @@ describe('AI discovery: browser Controller contracts', () => {
     await expect(requestAiDiscovery('art workshops', undefined, bad)).rejects.toThrow('invalid event')
   })
 
+  it('passes a deadline signal and propagates user cancellation to an in-flight fetch', async () => {
+    const controller = new AbortController()
+    let received: AbortSignal | null | undefined
+    const fetcher = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      received = init?.signal
+      return new Promise<Response>((_resolve, reject) => {
+        received?.addEventListener('abort', () => reject(received?.reason), { once: true })
+      })
+    }) as typeof fetch
+    const pending = requestAiDiscovery('art workshops', controller.signal, fetcher)
+    expect(received).toBeDefined()
+    expect(received!.aborted).toBe(false)
+    const rejected = expect(pending).rejects.toBeDefined()
+    controller.abort()
+    await rejected
+    expect(received!.aborted).toBe(true)
+  })
+
   it('keeps the panel disabled when service availability cannot be confirmed', async () => {
     expect(await aiSearchAvailable(vi.fn(async () => new Response('{}', { status: 503 })) as typeof fetch)).toBe(false)
     expect(await aiSearchAvailable(vi.fn(async () => new Response('{"available":true}', { status: 200 })) as typeof fetch)).toBe(true)
