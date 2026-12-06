@@ -73,9 +73,15 @@ test('a day with busy time carries a small hatch on its leaf', async ({ page }) 
   await open(page, 'discover/when', 390)
   await expect(page.locator('.sq-dayleaf').nth(3).locator('.sq-dayleaf-dab')).toHaveCount(0)
   await page.locator('.sq-dayleaf').nth(3).click()
-  // A tap near the top of the open day in the week marks an hour of busy time.
+  // A deliberate drag near the top of the open day marks busy time; a tap alone must not.
   const day = (await page.locator('.sq-wk-open').boundingBox())!
-  await page.mouse.click(day.x + day.width / 2, day.y + day.height * 0.08)
+  const x = day.x + day.width / 2, y = day.y + day.height * 0.08
+  await page.mouse.click(x, y)
+  await expect(page.locator('.sq-dayleaf').nth(3).locator('.sq-dayleaf-dab')).toHaveCount(0)
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x, y + day.height / 17, { steps: 6 })
+  await page.mouse.up()
   await expect(page.locator('.sq-dayleaf').nth(3).locator('.sq-dayleaf-dab')).toHaveCount(1)
   const hatch = await page.locator('.sq-dayleaf').nth(3).locator('.sq-dayleaf-dab').evaluate(e => getComputedStyle(e).backgroundImage)
   expect(hatch).toContain('repeating-linear-gradient')
