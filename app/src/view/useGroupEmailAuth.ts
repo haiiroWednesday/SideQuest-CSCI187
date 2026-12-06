@@ -20,6 +20,8 @@ export function useGroupEmailAuth(link: SignInLink | null = null) {
   const [credentials, setCredentials] = useState<Credentials | null>(null)
   const current = useRef<Credentials | null>(null)
   const signingOut = useRef(false)
+  // React state is rendered later; reject a second submission synchronously.
+  const submitting = useRef(false)
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
 
@@ -52,7 +54,8 @@ export function useGroupEmailAuth(link: SignInLink | null = null) {
   }, [credentials])
 
   const requestCode = useCallback(async (email: string): Promise<boolean> => {
-    if (!enabled || busy || signingOut.current) return false
+    if (!enabled || busy || submitting.current || signingOut.current) return false
+    submitting.current = true
     setBusy(true)
     setError(null)
     setMessage(null)
@@ -63,11 +66,12 @@ export function useGroupEmailAuth(link: SignInLink | null = null) {
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : 'Could not request a code.')
       return false
-    } finally { setBusy(false) }
+    } finally { submitting.current = false; setBusy(false) }
   }, [enabled, busy])
 
   const verifyCode = useCallback(async (email: string, code: string): Promise<boolean> => {
-    if (!enabled || busy || signingOut.current) return false
+    if (!enabled || busy || submitting.current || signingOut.current) return false
+    submitting.current = true
     setBusy(true)
     setError(null)
     try {
@@ -85,7 +89,7 @@ export function useGroupEmailAuth(link: SignInLink | null = null) {
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : 'Code verification failed.')
       return false
-    } finally { setBusy(false) }
+    } finally { submitting.current = false; setBusy(false) }
   }, [enabled, busy])
 
   // A sign-in link: the server checks its token with Supabase Auth once, then it is used like a code's.
