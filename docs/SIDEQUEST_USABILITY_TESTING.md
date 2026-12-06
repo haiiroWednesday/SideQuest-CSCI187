@@ -38,7 +38,26 @@ Sessions are named by ID: P01 and P02 are the required tests, P03 to P05 are sup
 7. **Drop-in matters (P05 Mark, supplementary).** Mark noticed that for a drop-in event like coffee and donuts, a student can come for the food and leave. Keep marking drop-in events clearly, since their fit rule differs from events you must attend in full.
 8. **Detail is welcome on cards and too big on the map (P04 Cathryn, P01 Sara).** Cathryn liked how much useful information each card gives. Sara found the map's pop-ups and tickets too large.
 
+## What we changed after testing
+
+Every change below was made after the December 1 sessions and is on the live site. The pull request numbers are on GitHub.
+
+| Finding | What we changed | When |
+| --- | --- | --- |
+| 3. Busy time is hard to remove (P03, P04, P05) | Every busy block on the week shows its time and a **×** when you point at it or tap it, and removing it offers **Undo** (Cmd+Z works too). On a phone, **Edit busy times** also opens from the top of the week, so typed times no longer sit below the fold. | Dec 1 to 2, [#176](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/176), [#177](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/177) |
+| 3. Unsure busy time saved (P02) | Signed out, busy time is now kept in the browser and survives a reload. Before, it lasted only for the visit. | Dec 4, [#201](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/201) |
+| 3. Busy time from a calendar | Times brought in from Google Calendar can be moved or removed in SideQuest, for a week when a class is cancelled. Google Calendar itself is never changed. | Dec 2, [#177](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/177) |
+| 4. Plan to building takes too many steps (P01, P02, P03) | A plan tapped in My Schedule opens the same card as in Discover, with the place and **Walk there**, which opens the campus map at that building. | Dec 5, [#225](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/225) |
+| 2. Some students only type (P05) | Ask SideQuest also searches by plain words, so typing always finds events even when the AI is off or doesn't answer. | Dec 4, [#191](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/191) |
+| 6. Keeping clashing plans (P01, P02) | The clash sheet offers each way through an evening: **Keep this one** for an overlap, or **Keep this line** for plans that run back to back. Both plans can still stay. | Dec 2 to 4, [#177](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/177), [#187](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/187) |
+| 7. Drop-ins (P05) | A drop-in event only counts as a clash when it can't get 20 free minutes, and My Schedule says when to stop by ("Drop in 10–11am"). | Dec 4, [#187](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/187), [#212](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/212) |
+| Team observation: no reminder after "Not now" | "When are you busy?" now comes back whenever the week has no busy time, signed in or not. | Dec 5, [#223](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/223), [#225](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/225) |
+
+**Not changed yet.** Findings 5 and 8 are still open: buildings still have more than one name ("SCDI" and its full name, "Mission" and "Mission Church"), and the map's pop-ups are the same size. From finding 2, the categories are no more visible than before, Discover still lists every day, and Ask SideQuest has no character. From finding 6, "See what fits" and "night" keep their wording. Ian expected a clash warning when he chose an event. A warning already appears at Plan it ("Schedule overlap"), so the next step is to make it harder to miss rather than to add one.
+
 ## Notes from each session
+
+Each moderator's notes, as written during the session, are in [usability-notes](usability-notes/README.md). The notes below combine them.
 
 ### Required usability tests
 
@@ -99,8 +118,8 @@ These come from a team member, so they are kept apart from the student findings.
 
 | Session | Type | Participant | Interviewers (lead first) | Signed sheet in the study PDF |
 | --- | --- | --- | --- | --- |
-| P01 | Required | Sara Kinney | Devonny Grajeda, Cynthia Jiao | [page 6](SideQuest-Usability-Study.pdf#page=6) |
-| P02 | Required | Ian T. | Sembiyan Arunkumar, Daven Baloca | [page 7](SideQuest-Usability-Study.pdf#page=7) |
-| P03 | Supplementary | Andrei | Daven Baloca, Sembiyan Arunkumar | [page 8](SideQuest-Usability-Study.pdf#page=8) |
-| P04 | Supplementary | Cathryn Lam | Cynthia Jiao, Devonny Grajeda | [page 9](SideQuest-Usability-Study.pdf#page=9) |
-| P05 | Supplementary | Mark Fridkin | Cynthia Jiao, Devonny Grajeda | [page 10](SideQuest-Usability-Study.pdf#page=10) |
+| P01 | Required | Sara Kinney | Devonny Grajeda, Cynthia Jiao | [page 14](SideQuest-Usability-Study.pdf#page=14) |
+| P02 | Required | Ian T. | Sembiyan Arunkumar, Daven Baloca | [page 15](SideQuest-Usability-Study.pdf#page=15) |
+| P03 | Supplementary | Andrei | Daven Baloca, Sembiyan Arunkumar | [page 16](SideQuest-Usability-Study.pdf#page=16) |
+| P04 | Supplementary | Cathryn Lam | Cynthia Jiao, Devonny Grajeda | [page 17](SideQuest-Usability-Study.pdf#page=17) |
+| P05 | Supplementary | Mark Fridkin | Cynthia Jiao, Devonny Grajeda | [page 18](SideQuest-Usability-Study.pdf#page=18) |
