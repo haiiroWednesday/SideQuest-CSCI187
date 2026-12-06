@@ -324,10 +324,10 @@ body.embed .pills button{min-height:40px;padding:0 12px;font-size:15px}
 .me-note .nb:focus-visible{outline:3px solid #751728;outline-offset:2px}
 .me-note .nbs{display:block}
 .me-note:not(.walking){max-width:min(360px,100%)}
-/* Phone, no route: one short row, so the note stops covering a fifth of the map (Dec 6). The button's own label says
-   what it does, and the browser asks before sharing a position. */
-@media (max-width:600px){.me-note:not(.walking):not([hidden]){display:flex;align-items:center;gap:10px;padding:4px 6px 4px 12px}
-  .me-note:not(.walking) .why{display:none}.me-note:not(.walking) .nbs{display:block}.me-note:not(.walking) .nb{margin:0}}
+/* No route: one short row at every size, so the note stops covering the map (Dec 6). The button's own label says what
+   it does, and the browser asks before sharing a position. */
+.me-note:not(.walking):has(> .why):not([hidden]){display:flex;align-items:center;gap:10px;padding:4px 6px 4px 12px}
+.me-note:not(.walking) .why{display:none}.me-note:not(.walking) .nbs{display:block}.me-note:not(.walking) .nb{margin:0}
 .me-note .nb{white-space:normal;text-align:center}
 .me-note:not(.walking) .nb{margin-bottom:2px}
 #map.picking{cursor:crosshair}
