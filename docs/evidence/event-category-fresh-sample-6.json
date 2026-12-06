@@ -428,14 +428,18 @@
       "location": "St. Joseph’s Hall, Multifaith Sanctuary",
       "description": "Guided prayer and reflection.",
       "acceptable": [
-        "other",
-        "wellness",
-        "faith"
+        "faith",
+        "wellness"
       ],
       "publisherCategory": "Service/Spirituality",
       "predictions": [
         "other",
         "other"
+      ],
+      "priorAcceptable": [
+        "other",
+        "wellness",
+        "faith"
       ]
     },
     {
@@ -615,13 +619,16 @@
       "location": "Mission Church",
       "description": "Religious service with music and homily.",
       "acceptable": [
-        "other",
         "faith"
       ],
       "publisherCategory": "Service/Spirituality",
       "predictions": [
         "other",
         "arts"
+      ],
+      "priorAcceptable": [
+        "other",
+        "faith"
       ]
     },
     {
@@ -690,12 +697,18 @@
       "description": "Cultural gathering with food and music.",
       "acceptable": [
         "social",
-        "other",
-        "arts"
+        "faith",
+        "arts",
+        "other"
       ],
       "predictions": [
         "social",
         "social"
+      ],
+      "priorAcceptable": [
+        "social",
+        "other",
+        "arts"
       ]
     },
     {
@@ -776,12 +789,15 @@
       "location": "Mission Santa Clara de Asis",
       "description": "Religious sacrament.",
       "acceptable": [
-        "other",
         "faith"
       ],
       "predictions": [
         "other",
         "other"
+      ],
+      "priorAcceptable": [
+        "other",
+        "faith"
       ]
     },
     {
@@ -854,5 +870,9 @@
         "learning"
       ]
     }
-  ]
+  ],
+  "taxonomyReview": {
+    "base": "4a95a0813bbfb6ccc16751d47e890c57a53ab49c",
+    "note": "Eight-category review. Prior acceptable labels retained on modified records; historical prediction arrays unchanged."
+  }
 }

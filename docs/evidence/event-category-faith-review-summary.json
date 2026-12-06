@@ -1,0 +1,277 @@
+{
+  "base": "4a95a0813bbfb6ccc16751d47e890c57a53ab49c",
+  "reviewed": 253,
+  "changed": 21,
+  "archivedBefore": {
+    "n": 253,
+    "correct": 244,
+    "wrong": 1,
+    "miss": 8
+  },
+  "archivedAfter": {
+    "n": 253,
+    "correct": 248,
+    "wrong": 1,
+    "miss": 4
+  },
+  "freshBefore": {
+    "n": 24,
+    "correct": 19,
+    "wrong": 1,
+    "miss": 4
+  },
+  "freshAfter": {
+    "n": 24,
+    "correct": 23,
+    "wrong": 0,
+    "miss": 1
+  },
+  "faithBefore": {
+    "n": 22,
+    "correct": 18,
+    "wrong": 0,
+    "miss": 4
+  },
+  "faithAfter": {
+    "n": 22,
+    "correct": 22,
+    "wrong": 0,
+    "miss": 0
+  },
+  "changedLabels": [
+    {
+      "title": "Weekday Noon Mass",
+      "prior": [
+        "other"
+      ],
+      "current": [
+        "faith"
+      ]
+    },
+    {
+      "title": "Noon Day Zen",
+      "prior": [
+        "wellness",
+        "other"
+      ],
+      "current": [
+        "faith",
+        "wellness"
+      ]
+    },
+    {
+      "title": "Evening Zen",
+      "prior": [
+        "wellness",
+        "other"
+      ],
+      "current": [
+        "faith",
+        "wellness"
+      ]
+    },
+    {
+      "title": "Fireside Chat with the Jesuits",
+      "prior": [
+        "other",
+        "faith"
+      ],
+      "current": [
+        "faith",
+        "learning"
+      ]
+    },
+    {
+      "title": "The Red Mass",
+      "prior": [
+        "other",
+        "faith"
+      ],
+      "current": [
+        "faith"
+      ]
+    },
+    {
+      "title": "Slices of Religious Life",
+      "prior": [
+        "other",
+        "social"
+      ],
+      "current": [
+        "faith",
+        "social"
+      ]
+    },
+    {
+      "title": "Ignatian Family Teach-In for Justice Watch Party",
+      "prior": [
+        "other",
+        "service",
+        "learning"
+      ],
+      "current": [
+        "faith",
+        "service",
+        "learning"
+      ]
+    },
+    {
+      "title": "Mass of Remembrance | UCA Salvadoran Martyrs",
+      "prior": [
+        "other",
+        "faith"
+      ],
+      "current": [
+        "faith"
+      ]
+    },
+    {
+      "title": "Day of the Dead & the Power of Memory",
+      "prior": [
+        "learning",
+        "other"
+      ],
+      "current": [
+        "learning",
+        "faith"
+      ]
+    },
+    {
+      "title": "Dia de los Muertos Traditions and its connections with other Global/Spiritual traditions",
+      "prior": [
+        "learning",
+        "other",
+        "faith"
+      ],
+      "current": [
+        "learning",
+        "faith"
+      ]
+    },
+    {
+      "title": "Reclaiming the Sacred: Place, Memory, and Resistance in Altar Making",
+      "prior": [
+        "learning",
+        "other"
+      ],
+      "current": [
+        "learning",
+        "faith",
+        "arts"
+      ]
+    },
+    {
+      "title": "Daily Noon Mass",
+      "prior": [
+        "other",
+        "faith"
+      ],
+      "current": [
+        "faith"
+      ]
+    },
+    {
+      "title": "Laudato Si' Under a Tree: 4 hours of continuous reading",
+      "prior": [
+        "other",
+        "learning",
+        "service",
+        "arts"
+      ],
+      "current": [
+        "faith",
+        "learning",
+        "service",
+        "arts"
+      ]
+    },
+    {
+      "title": "Waiting in Joyful Hope: Daily Advent Prayers",
+      "prior": [
+        "other",
+        "wellness"
+      ],
+      "current": [
+        "faith"
+      ]
+    },
+    {
+      "title": "Advent Mini Retreat",
+      "prior": [
+        "other",
+        "wellness"
+      ],
+      "current": [
+        "faith",
+        "wellness"
+      ]
+    },
+    {
+      "title": "Easter Season Day/Reflection",
+      "prior": [
+        "other",
+        "wellness"
+      ],
+      "current": [
+        "faith",
+        "wellness"
+      ]
+    },
+    {
+      "title": "Installation Meeting & Mass",
+      "prior": [
+        "other",
+        "faith"
+      ],
+      "current": [
+        "faith"
+      ]
+    },
+    {
+      "title": "Ignatian Examen with Jack Treacy, S.J. ’77",
+      "prior": [
+        "other",
+        "wellness",
+        "faith"
+      ],
+      "current": [
+        "faith",
+        "wellness"
+      ]
+    },
+    {
+      "title": "Reunion Mass",
+      "prior": [
+        "other",
+        "faith"
+      ],
+      "current": [
+        "faith"
+      ]
+    },
+    {
+      "title": "Intandesh Diwali Celebration",
+      "prior": [
+        "social",
+        "other",
+        "arts"
+      ],
+      "current": [
+        "social",
+        "faith",
+        "arts",
+        "other"
+      ]
+    },
+    {
+      "title": "Sacrament of Reconciliation",
+      "prior": [
+        "other",
+        "faith"
+      ],
+      "current": [
+        "faith"
+      ]
+    }
+  ]
+}
