@@ -177,7 +177,7 @@ export function describeDay(date: string, now: Date): DayModel {
 function liveNote(event: ScreenEvent, now: Date): StubModel['live'] {
   if (event.date !== campusNow(now).date) return null
   const phase = eventPhase(event, now)
-  if (phase === 'live') return { kind: 'now', text: `Happening now · until ${displayTime(event.end)}` }
+  if (phase === 'live') return { kind: 'now', text: event.endAssumed ? 'May be happening now · end not given' : `Happening now · until ${displayTime(event.end)}` }
   const until = minutesUntilStart(event, now)
   if (phase === 'future' && until > 0 && until <= SOON_MINUTES) return { kind: 'soon', text: `Starts in ${spanText(until)}` }
   return null
@@ -234,7 +234,7 @@ export function toStub(event: ScreenEvent, now: Date, planned: ReadonlySet<strin
     ...dropInWords(event),
     calendarUrl: googleCalendarDraftUrl({
       id: event.id, title: event.title, description: event.description ?? '',
-      location: event.location, date: event.date, start: event.start, end: event.end,
+      location: event.location, date: event.date, start: event.start, end: event.end, endAssumed: event.endAssumed,
     }),
     planned: planned.has(event.id),
     fit: fitting ? (fitting.has(event.id) ? 'fits' : 'outside') : null,

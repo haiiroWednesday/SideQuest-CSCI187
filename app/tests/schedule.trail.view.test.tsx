@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import { ScheduleTrailView } from '../src/view/ScheduleTrailView'
 import { presentSchedule, type ScheduleInput, type ScreenEvent } from '../src/controller/presentScreens'
 
@@ -142,4 +142,24 @@ it('keeps retry and local removal available for a plan whose lookup failed', () 
   fireEvent.click(screen.getByRole('button', { name: 'Remove unloaded event unloaded from plans' }))
   expect(onRemove).toHaveBeenCalledWith('unloaded')
   expect(screen.queryByText('A planned event')).toBeNull()
+})
+
+it('scrolls to My day only after the focused day is rendered, even if its date was known during loading', async () => {
+  const now = new Date('2030-11-07T13:00:00-08:00')
+  const model = presentSchedule({ ids: [], entries: [{ event: mic, conflict: null }], missingIds: [], previewId: mic.id }, now)
+  const descriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView')
+  const targets: HTMLElement[] = []
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: function (this: HTMLElement) { targets.push(this) } })
+  try {
+    const { rerender } = render(<ScheduleTrailView screen={{ ...model, status: 'loading' }} focusId={mic.id} />)
+    expect(screen.queryByText('NOT PLANNED YET')).toBeNull()
+    await new Promise(resolve => setTimeout(resolve, 100))
+    expect(targets).toEqual([])
+    rerender(<ScheduleTrailView screen={model} focusId={mic.id} />)
+    await waitFor(() => expect(targets.some(el => el.dataset.eventId === mic.id || el.id === 'sqm-day-2030-11-08')).toBe(true))
+    expect(screen.getByText('NOT PLANNED YET')).toBeTruthy()
+  } finally {
+    if (descriptor) Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', descriptor)
+    else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+  }
 })
