@@ -36,3 +36,55 @@ describe('organizer-confirmed flexible attendance', () => {
     expect(listingAllowsDropIn(undefined)).toBe(false)
   })
 })
+
+// Counterexamples derived from the source-language audit (synthetic boundary tests).
+describe('conflicting and sub-window permission', () => {
+  it.each([
+  [
+    "Hours are a drop-in basis. Registration is required.",
+    false
+  ],
+  [
+    "No appointment required.",
+    false
+  ],
+  [
+    "Drop in anytime — between 1 and 2.",
+    false
+  ],
+  [
+    "Drop in anytime. Only between 1 and 2.",
+    false
+  ],
+  [
+    "Drop in anytime. Doors close at 1.",
+    false
+  ],
+  [
+    "Drop in anytime — no pre-registration required. You must stay for the whole workshop.",
+    false
+  ],
+  [
+    "Feel free to drop in and out at any time during the scheduled session. Register through Handshake.",
+    false
+  ],
+  [
+    "Do not drop in to help garden at the Forge.",
+    false
+  ],
+  [
+    "Drop in anytime. No pre-registration required.",
+    true
+  ],
+  [
+    "Drop in anytime. Please register.",
+    false
+  ],
+  [
+    "Drop in anytime. No appointment required. Tickets are required.",
+    false
+  ]
+] as const)('%s', (text, expected) => {
+    expect(listingAllowsDropIn(text)).toBe(expected)
+  })
+})
