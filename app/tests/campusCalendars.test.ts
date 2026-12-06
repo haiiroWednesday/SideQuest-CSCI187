@@ -41,6 +41,17 @@ const FEED = ics(
 )
 
 describe('club calendar listings', () => {
+  it('only labels explicit flexible attendance with a published end', () => {
+    const feed = ics(
+      ev('UID:drop@x\nSUMMARY:Club gathering\nDESCRIPTION:Feel free to stop by at any time.\nLOCATION:Benson\nDTSTART;TZID=America/Los_Angeles:20261203T160000\nDTEND;TZID=America/Los_Angeles:20261203T170000'),
+      ev('UID:ambiguous@x\nSUMMARY:Open studio\nDESCRIPTION:All are welcome.\nLOCATION:Benson\nDTSTART;TZID=America/Los_Angeles:20261203T160000\nDTEND;TZID=America/Los_Angeles:20261203T170000'),
+      ev('UID:unknown@x\nSUMMARY:Open studio\nDESCRIPTION:Drop in anytime.\nLOCATION:Benson\nDTSTART;TZID=America/Los_Angeles:20261203T160000')
+    )
+    const events = eventsFromIcs(feed, source, NOW)
+    expect(events).toHaveLength(3)
+    expect(events.filter(e => e.attend === 'dropin').map(e => e.title)).toEqual(['Club gathering'])
+    expect(events.find(e => e.endAssumed)?.attend).toBeUndefined()
+  })
   it('keeps real same-day events with a place, in Santa Clara time, and follows the organizer’s own weekly rule', () => {
     const events = eventsFromIcs(FEED, source, NOW)
     const rows = events.map(e => [e.title, e.date, e.start, e.end, e.location]).sort((a, b) => `${a[1]}${a[2]}`.localeCompare(`${b[1]}${b[2]}`))

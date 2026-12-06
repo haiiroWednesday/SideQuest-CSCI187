@@ -15,6 +15,7 @@ import { listingTags } from '../src/model/listingTags'
 import { placeIndexFor } from '../src/model/walkEstimate'
 import { gameTitle } from '../src/model/gameTitle'
 import { listingIntro, plainText } from '../src/model/listingText'
+import { listingAllowsDropIn } from '../src/model/listingAttendance'
 import { presentsEventsFromPage, SCU_PRESENTS_HOME } from './scuPresents'
 import { FINALS_FITNESS_SCHEDULE, FITNESS_SCHEDULE, fitnessEventsFromPages } from './fitnessClasses'
 import { LEAVEY_NEWS_SOURCE } from './leaveyNews'
@@ -208,7 +209,8 @@ export function eventsFromIcs(text: string, source: FeedSource, now: Date): Camp
     // A club's own note can say "pizza provided" or "RSVP"; a game listing's text is only the score and a stream link.
     const tags = athletics ? [] : listingTags({ title: result.draft.title, text: typeof text === 'string' ? text : '', location: result.draft.location })
     const id = campusCalendarId(createHash('sha256').update(`${source.id}\n${uid}\n${startsAt.toISOString()}`).digest('hex'))
-    out.push({ ...result.draft, id, ...(tags.length ? { tags, tagsBy: 'listing' as const } : {}), ...(noEnd ? { endAssumed: true as const } : {}) })
+    const dropIn = !athletics && !noEnd && listingAllowsDropIn(text)
+    out.push({ ...result.draft, id, ...(dropIn ? { attend: 'dropin' as const } : {}), ...(tags.length ? { tags, tagsBy: 'listing' as const } : {}), ...(noEnd ? { endAssumed: true as const } : {}) })
   }
   for (const [uid, event] of masters) {
     const component = event.component

@@ -10,6 +10,7 @@ import { campusAudience, type SetAsideReason } from '../src/model/campusAudience
 import { listingTags } from '../src/model/listingTags'
 import { gameTitle } from '../src/model/gameTitle'
 import { listingIntro, plainText } from '../src/model/listingText'
+import { listingAllowsDropIn } from '../src/model/listingAttendance'
 
 export const SCU_CALENDAR_FEED = 'https://events.scu.edu/live/json/v2/events/end_date/%2B45%20days/response_fields/location,group_title,status,thumbnail,summary,description,cost,has_registration,event_types'
 const REFRESH_MS = 5 * 60_000
@@ -92,7 +93,11 @@ function eventFrom(row: Fields, id: string, source: string, setAside?: SetAside)
     cost: plainText(row.cost), hasRegistration: row.has_registration === 1 || row.has_registration === true,
     eventTypes: Array.isArray(row.event_types) ? row.event_types.filter((type): type is string => typeof type === 'string') : [],
   })
-  return { id, ...result.draft, ...(tags.length ? { tags, tagsBy: 'listing' as const } : {}), ...(noEnd ? { endAssumed: true as const } : {}) }
+  // Only the organizer's explicit permission, and a real end, can establish a drop-in.
+  const dropIn = !noEnd && !ATHLETICS_GROUP.test(plainText(row.group_title)) &&
+    row.has_registration !== 1 && row.has_registration !== true &&
+    listingAllowsDropIn(`${plainText(row.summary)} ${plainText(row.description)}`)
+  return { id, ...result.draft, ...(dropIn ? { attend: 'dropin' as const } : {}), ...(tags.length ? { tags, tagsBy: 'listing' as const } : {}), ...(noEnd ? { endAssumed: true as const } : {}) }
 }
 
 /** The listing's picture at PHOTO_SIZE square, only from SCU's own image service. */
