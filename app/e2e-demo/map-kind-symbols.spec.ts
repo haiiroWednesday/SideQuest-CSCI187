@@ -49,6 +49,9 @@ for (const width of [390, 1280]) {
       expect(r.square, r.th).toBe(r.th === 'park')
       expect(r.inside, `${r.th} is on screen with the key open`).toBe(true)
     }
+    // The symbols replace the old hatch-pattern and primary/secondary-use key.
+    await expect(frame.locator('#legendBody')).not.toContainText(/Pattern is|Main use|Also here|Gold is your pick|Colour is kind of place/)
+    await expect(frame.locator('#labPop [data-g="ps"]')).toHaveCount(0)
     // No two kinds share a badge colour, so colour alone tells them apart at a glance.
     expect(new Set(row.map(r => r.colour)).size).toBe(row.length)
   })
@@ -83,6 +86,12 @@ for (const width of [390, 1280]) {
     await housing.click()
     expect(await at('Swig')).toEqual([])
     await expect(frame.locator('#legendOn .kb')).toHaveCount(0)
+    // Secondary facilities are represented by the same selected symbol, without a separate pattern.
+    await frame.locator('#themes [data-th="office"]').click()
+    expect(await at('Heafey')).toContain('office')
+    expect(await at('Main Parking')).toEqual(['park', 'office'])
+    await expect(frame.locator('#legendBody')).not.toContainText(/Main use|Also here|Pattern is/)
+    await frame.locator('#themes [data-th="office"]').click()
     // Events keep their tickets.
     expect(await frame.evaluate('window.__map.MK.style')).toBe('ticket')
     expect((await frame.locator('#legend').boundingBox())!.y).toBeGreaterThanOrEqual(0)
