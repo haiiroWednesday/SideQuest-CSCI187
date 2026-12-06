@@ -1125,11 +1125,15 @@ function draw(){
   const _walk=C.walk,_case=C.pathCase,_mute=routeShown();MUTE.on=_mute;if(_mute){C.walk=mix(_walk,C.campus,.62);C.pathCase=mix(_case,C.campus,.6);}MUTE.path=C.walk;
   const ppx=_mute?px*.62:px;
   const mall=Math.max(3.5,7*s);
+  /* Dec 6: red walking paths stop at the campus edge. Footways by Caltrain and in the streets around read as campus
+     routes nobody asked about; sidewalks and streets still draw there in pencil. */
+  ctx.save();ctx.clip(P.camp);
   if(!intro&&LAB.pth!=='pencil')funPaths(s,ppx);
   else if(!intro){ctx.strokeStyle=C.mallEdge;ctx.lineWidth=(mall+2)*px;ctx.stroke(P.pd);ctx.strokeStyle=C.mall;ctx.lineWidth=mall*px;ctx.stroke(P.pd);
     const PF=LAB.ground==='paths';const pw=(_mute?.62:1)*(PF?Math.max(2.8,Math.min(6,3.2*s)):Math.max(2,Math.min(4.2,2.3*s)))*(TH.pw||1)*(LAB.thick?1.6:1);ctx.strokeStyle=C.pathCase;ctx.lineWidth=(pw+2.6)*px;ctx.stroke(P.f);ctx.stroke(P.st);
     ctx.strokeStyle=PF?C.red:C.walk;ctx.lineWidth=pw*px;if(TH.dot)ctx.setLineDash([.1,pw*1.9*px]);ctx.stroke(P.f);ctx.setLineDash([]);ctx.setLineDash([2.2*px,2.2*px]);ctx.lineCap='butt';ctx.lineWidth=(pw+3)*px;ctx.stroke(P.st);ctx.setLineDash([]);ctx.lineCap='round';
   }else{const T=S.introT*introMax*1.02;const pw=Math.max(1.7,Math.min(4.2,2.3*s));ctx.strokeStyle=C.walk;ctx.lineWidth=pw*px;ctx.beginPath();edgesUpTo(introRun,T,e=>D.ge[3*e+2]===0);ctx.stroke();}
+  ctx.restore();
   C.walk=_walk;C.pathCase=_case;
   ctx.strokeStyle=C.hedge;ctx.lineWidth=2.5*px;ctx.stroke(P.hedge);
   /* neighbours, then campus buildings with a hard pencil shadow */
@@ -1244,7 +1248,9 @@ const DOOP={};for(const k in DOO)DOOP[k]=new Path2D(DOO[k]);
 const PALM='M52 96C50 80 48 60 50 40M47 86H54M46 74H53M46 62H52M47 50H52M50 40C40 30 28 32 20 40M50 40C42 26 32 22 24 24M50 40C54 26 64 22 74 24M50 40C60 32 72 32 80 42M50 40C48 28 50 18 54 12M36 96H66';
 const PALMP=new Path2D(PALM);
 let DL=null;
-function doodleList(){if(DL)return DL;DL=[];const MAPDOO=new Set(['Mission Gardens','Forge Garden']);for(const p of PL)if(DOOP[p.label]&&MAPDOO.has(p.label))DL.push({p,path:DOOP[p.label],x:p.xy[0],y:p.xy[1],r:RANK.indexOf(p.label)});
+function doodleList(){if(DL)return DL;DL=[];/* Dec 6: no doodles on the map itself. Only these two places had one, which broke the rule that a place's look comes
+   from its colour and pattern; both doodles still show on the place's own card. */
+const MAPDOO=new Set([]);for(const p of PL)if(DOOP[p.label]&&MAPDOO.has(p.label))DL.push({p,path:DOOP[p.label],x:p.xy[0],y:p.xy[1],r:RANK.indexOf(p.label)});
   const sl=D.sl.find(x=>/palm/i.test(x[0]));if(sl)DL.push({p:null,path:PALMP,x:sl[1]+600,y:sl[2]-250,r:5});
   DL.sort((a,b)=>(a.r<0?99:a.r)-(b.r<0?99:b.r));const SZ=phone()?50:64;
   DL.forEach((d,i)=>{let m=.45;for(let j=0;j<i;j++){const o=DL[j],dx=Math.abs(d.x-o.x)/10,dy=Math.abs(d.y-o.y)/10;const sij=Math.min(dx?SZ*1.15/dx:1e9,dy?SZ*1.4/dy:1e9);if(sij>m)m=sij;}d.min=m;});return DL;}
