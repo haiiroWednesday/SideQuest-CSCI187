@@ -131,12 +131,18 @@ main{flex:1;min-height:0;display:flex;position:relative}
 .started{display:inline-flex;align-items:center;gap:8px;font:600 16px var(--font-sans);color:var(--sq-muted);min-height:50px}
 .started img{width:26px;height:23px}
 
-.pill.ksym{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:64px;min-height:66px;padding:7px 6px 6px!important;font:650 11.5px/1 var(--font-sans)}
-.pill.ksym .kb,.evkeys .kb{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;box-shadow:0 0 0 1.5px #fffaf2,0 1px 2px rgba(48,36,33,.35)}
+#themes{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;overflow:visible;padding:0;margin:0}
+#themes .pill.ksym{display:flex;align-items:center;justify-content:flex-start;gap:8px;min-width:0;min-height:44px;padding:0 4px 0 2px!important;font:650 14px/1.15 var(--font-sans);white-space:normal;text-align:left}
+#themes .pill.ksym::before{display:none}
+#themes .pill.ksym[hidden]{display:none}
+#themes .pill.ksym:focus-visible{outline:3px solid #751728;outline-offset:1px}
+body.disc .lg-kinds{display:none}
+#legendOn{display:inline-flex;gap:4px;margin-left:-6px;margin-right:-4px}#legendOn:empty{display:none}#legendOn .kb{width:20px;height:20px;display:grid;place-items:center;border-radius:50%}#legendOn .kb svg{width:13px;height:13px}
+.pill.ksym .kb,.evkeys .kb{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;box-shadow:0 0 0 1.5px #fffaf2,0 1px 2px rgba(48,36,33,.35)}
 .kb.sq{border-radius:6px!important}
 .evkeys .kb{width:22px;height:22px}.evkeys .kb svg{width:15px;height:15px}
-.kb svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.pill.ksym[aria-pressed="true"]::after{top:auto!important;bottom:3px;height:17px!important;transform:rotate(-1.5deg)!important}
+.kb svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pill.ksym[aria-pressed="true"]::after{left:30px!important;right:-2px!important;top:50%!important;height:24px!important;transform:translateY(-50%) rotate(-1.5deg)!important}
 .pill .dot{display:none;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:-1px}
 body.dots .pill .dot{display:inline-block}
 .legend{position:absolute;left:14px;bottom:74px;max-width:330px;background:var(--sq-ticket-bg);border:1.5px solid var(--sq-rule-strong);border-radius:var(--r-stub);padding:4px 12px 10px;z-index:3;font:500 13.5px/1.3 var(--font-sans)}
@@ -186,7 +192,6 @@ body.dots .pill .dot{display:inline-block}
   .grab i{font:800 12px var(--font-sans);letter-spacing:.12em;text-transform:uppercase;color:var(--sq-red);font-style:normal;margin-top:8px}
   .side-scroll{padding:4px 16px 26px}
   .hero{display:none}
-  main.has-ticket #themes{display:none}
   .side.ticket .grab{min-height:30px;padding:0}.side.ticket .grab span,.side.ticket .grab i{display:none}
   .tk-body .note{font-size:16px}.facts dd{font-size:15.5px}
   .sticker{margin:4px 10px 16px 0;border-radius:24px;box-shadow:7px 8px 0 var(--sq-red-deep)}
@@ -314,7 +319,7 @@ body.embed .find{margin-right:0!important}
    the walk-minute bar stays off until walking routes are verified, and the location button is an arrow. */
 body.embed #walk{display:none!important}
 body.disc .pills{display:none!important}
-body.embed .pills button{min-height:40px;padding:0 12px;font-size:15px}
+body.embed .walk .pill{min-height:40px;padding:0 12px;font-size:15px}
 /* "Fits my free time" (Nov 25): the one event filter, first in the row of kinds. It is there only when the
    app knows some of the student's free time. On phones it is a full 44px target, and the row stretches with it. */
 #fitChip[hidden]{display:none}
@@ -386,7 +391,6 @@ body.embed .pills button{min-height:40px;padding:0 12px;font-size:15px}
         <input id="q" type="search" autocomplete="off" placeholder="Find a building" aria-label="Find a building, department or number" aria-controls="hits">
         <ul class="hits" id="hits" hidden></ul>
       </div>
-      <div class="pills" id="themes" role="group" aria-label="Show a kind of place"></div>
       <div class="meetbar" id="meetBar" hidden><span class="walk-label" id="meetLabel"></span><button class="linkish" id="meetReset">Start over</button></div>
       <div class="walk" id="walk" hidden>
         <span class="walk-label" id="walkLabel"></span>
@@ -419,7 +423,7 @@ body.embed .pills button{min-height:40px;padding:0 12px;font-size:15px}
       <h3>Pattern drawing</h3><div class="lab-opts" data-g="ps"><button class="pill" data-v="clean"><b>Q1</b>Clean</button><button class="pill" data-v="fine"><b>Q2</b>Fine</button><button class="pill" data-v="bold"><b>Q3</b>Bold</button><button class="pill" data-v="pen"><b>Q4</b>Pen-drawn</button></div>
       <h3>Extras</h3><div class="lab-opts" data-g="extra"><button class="pill" data-v="quests"><b>11</b>Side quests</button><button class="pill" data-v="meet"><b>12</b>Meet in the middle</button></div>
     </div>
-    <div class="legend" id="legend" hidden><button id="legendBtn" aria-expanded="false"><span>Key</span><svg id="legendTog" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5L6 8L9.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="lg-body" id="legendBody"></div></div>
+    <div class="legend" id="legend" hidden><button id="legendBtn" aria-expanded="false"><span>Key</span><span id="legendOn"></span><svg id="legendTog" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5L6 8L9.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="lg-body"><div id="legendEv"></div><div class="lg-kinds"><h4>Show on the map</h4><div class="pills" id="themes" role="group" aria-label="Show a kind of place"></div></div><div id="legendBody"></div></div></div>
     <div class="zoom">
       <button class="north" id="znorth" type="button" aria-label="Map shows campus view" aria-disabled="true"><svg width="34" height="50" viewBox="0 0 34 50" aria-hidden="true"><g id="northG"><path d="M17 5 L23 30 L17 26 L11 30 Z" fill="#a32035"/><path d="M17 26 L17 44" stroke="#302421" stroke-width="1.6" stroke-linecap="round"/></g><text x="17" y="49" text-anchor="middle" font-family="Urbanist,Arial" font-weight="700" font-size="10" fill="#655d58">N</text></svg></button>
       <button id="zme" aria-label="Show where I am" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5L3.8 10.6c-.7.3-.6 1.3.1 1.5l6.4 1.6 1.6 6.4c.2.7 1.2.8 1.5.1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
@@ -640,7 +644,7 @@ const kcol=k=>KCOL[k]||(PALS[LAB.pal]||TC)[k]||'#5c504a';
 const kbadge=k=>`<span class="kb${KS[k][2]?' sq':''}" style="background:${kcol(k)}"><svg viewBox="0 0 24 24" aria-hidden="true">${KS[k][1].map(d=>`<path d="${d}"/>`).join('')}</svg></span>`;
 const kpill=(k,n,id)=>`<button class="pill ksym"${id?` id="${id}" hidden`:` data-th="${k}"`} aria-pressed="false" aria-label="${esc(n)}" title="${esc(n)}">${kbadge(k)}<span class="kn">${KS[k][0]}</span></button>`;
 const KP={};for(const k in KS)KP[k]=KS[k][1].map(d=>new Path2D(d));
-const FOOD_AT=['Benson','Adobe Lodge','Library','SCDI','Charney','Athletic Excellence'];
+const FOOD_AT=['Benson','Adobe Lodge','Library','SCDI','Charney','Lucas'];
 function inPoly(x,y,r){let c=false;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2){const xi=r[i],yi=r[i+1],xj=r[j],yj=r[j+1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;}return c;}
 let LOT_AT=null;
 function lotSpots(){return LOT_AT||(LOT_AT=D.a.filter(a=>a.k==='lot').map(a=>{const r=a.r[0],n=r.length/2;let A=0,cx=0,cy=0;for(let i=0;i<n;i++){const j=(i+1)%n,f=r[2*i]*r[2*j+1]-r[2*j]*r[2*i+1];A+=f;cx+=(r[2*i]+r[2*j])*f;cy+=(r[2*i+1]+r[2*j+1])*f;}A/=2;return Math.abs(A)>150000?[cx/(6*A),cy/(6*A)]:null;}).filter(c=>c&&inPoly(c[0],c[1],D.camp)));}
@@ -671,6 +675,8 @@ function meaning(p,which,PAL){ /* returns [colour, [pattern keys]] for one attri
   if(which==='mins'){if(!S.run)return[null,[]];if(p===S.start)return[TH.hi,[]];const m=p.reach/SPEED;return[MINB.find(b=>m<=b[0])[1],[]];}
   return[null,[]];}
 const legend=document.getElementById('legend'),legendBody=document.getElementById('legendBody');
+/* The closed key shows which filters are on, so a filter is never on out of sight. */
+function keyOn(){const on=[];try{if(FIT.on&&FIT.shown)on.push('fit');}catch(_){}if(S.theme&&KS[S.theme])on.push(S.theme);document.getElementById('legendOn').innerHTML=on.map(kbadge).join('');document.getElementById('legendBtn').setAttribute('aria-label',on.length?'Key. Showing: '+on.map(k=>KS[k][0]).join(', '):'Key');}
 function buildLegend(PAL){legend.hidden=false;const NAMES={kind:'kind of place',zone:'quarter',school:'school',era:'when it was built',mins:S.start?'minutes from '+S.start.label:'minutes from your start',inside:'what is inside',also:'what else is here'};
   const sw=c=>`<i style="background:${c}"></i>`,pt=k=>`<i style="background-image:${patSVG(k,C.outline)}"></i>`;
   const rows=(which,asPat)=>{let r=[];
@@ -687,8 +693,8 @@ function buildLegend(PAL){legend.hidden=false;const NAMES={kind:'kind of place',
   /* On the Map tab the ink marker is every event that is not yours. With "Fits my free time" on, those are the ones that fit. */
   const swatch=(fill,stroke,mark)=>`<svg width="44" height="18" viewBox="0 0 44 18" aria-hidden="true" style="flex:none"><path d="M1 2H43V7A2.2 2.2 0 0 0 43 11V16H1V11A2.2 2.2 0 0 0 1 7Z" fill="#fffaf2" stroke="${stroke}" stroke-width="1.4"/>${fill?`<rect x="1.7" y="2.7" width="${mark==='host'?21:14}" height="12.6" fill="${fill}"/>`:''}${mark==='plan'?'<path d="M5.8 4.5H11.2V13.5L8.5 11.2L5.8 13.5Z" fill="#fff"/>':mark==='host'?'<text x="3.6" y="11.6" font-size="6.6" font-weight="900" font-family="system-ui,sans-serif" fill="#1b1512">HOST</text>':''}</svg>`;
   const yours=EMBED?`<h4>${DISC?'On the map':'Events'}</h4><ul class="evkeys"><li>${swatch('#e8aa24','#e8aa24','host')}<span>You're hosting</span></li><li>${swatch('#a32035','#a32035','plan')}<span>In My Schedule</span></li><li>${swatch('','#5b4a42','')}<span>${DISC||FIT.on?'Fits your free time':'Other events'}</span></li></ul>`:'';
-  const syms=`<h4>Symbols</h4><ul class="evkeys"><li>${kbadge('life')}<span>Places to eat</span></li><li>${kbadge('park')}<span>Parking</span></li></ul>`;
-  legendBody.innerHTML=yours+syms+lines+(S.theme!=='gnr'?`<h4>Gold is your pick</h4><ul><li><i style="background:${C.hi}"></i><span>Main use</span></li><li><i style="background:${mix(C.ticket,C.hi,.35)};background-image:${patSVG('wide',mix(C.hi,C.outline,.12))}"></i><span>Also here</span></li></ul>`:'')+(LAB.cm!=='off'?`<h4>Colour is ${NAMES[LAB.cm]}</h4>${rows(LAB.cm,false)}`:'')+(LAB.pm!=='off'?`<h4>Pattern is ${NAMES[LAB.pm]}</h4>${rows(LAB.pm,true)}`:'');}
+  document.getElementById('legendEv').innerHTML=yours;keyOn();
+  legendBody.innerHTML=lines+(S.theme!=='gnr'?`<h4>Gold is your pick</h4><ul><li><i style="background:${C.hi}"></i><span>Main use</span></li><li><i style="background:${mix(C.ticket,C.hi,.35)};background-image:${patSVG('wide',mix(C.hi,C.outline,.12))}"></i><span>Also here</span></li></ul>`:'')+(LAB.cm!=='off'?`<h4>Colour is ${NAMES[LAB.cm]}</h4>${rows(LAB.cm,false)}`:'')+(LAB.pm!=='off'?`<h4>Pattern is ${NAMES[LAB.pm]}</h4>${rows(LAB.pm,true)}`:'');}
 document.getElementById('legendBtn').onclick=()=>{const o=legend.classList.toggle('open');document.getElementById('legendBtn').setAttribute('aria-expanded',String(o));};
 if(innerWidth>=900&&!new URLSearchParams(location.search).has('embed')){legend.classList.add('open');document.getElementById('legendBtn').setAttribute('aria-expanded','true');}
 const PALS={pencil:{class:'#2f4f8f',home:'#1f6f6b',life:'#9a5b2e',arts:'#6a4a8c',sport:'#4f6b2a',office:'#5b6b76',park:'#8a7b6a',out:'#55712e',near:'#5b6b76'},first:TC,warm:WARM,duo:{class:'#2f4f8f',home:'#a8572f',life:'#6f6258',arts:'#6f6258',sport:'#6f6258',office:'#6f6258',park:'#6f6258',out:'#6f6258',near:'#6f6258'}};
@@ -1643,7 +1649,7 @@ function evKey(){return;if(!EMBED||document.getElementById('evKey'))return;const
   document.querySelector('.tools').appendChild(k);}
 function openEvent(id){if(EMBED&&parent!==window)parent.postMessage({type:'sq-open',id},location.origin);}
 const fitChip=EMBED&&!DISC?(themes.insertAdjacentHTML('afterbegin',kpill('fit','Fits my free time','fitChip')),document.getElementById('fitChip')):null;
-function fitSync(){if(!fitChip)return;fitChip.hidden=!FIT.shown;fitChip.setAttribute('aria-pressed',String(FIT.on));}
+function fitSync(){if(!fitChip)return;fitChip.hidden=!FIT.shown;fitChip.setAttribute('aria-pressed',String(FIT.on));keyOn();}
 function applyFit(){fitSync();setEvents(FIT.on?EV.all.filter(e=>e.fits):EV.all);buildLegend(PALS[LAB.pal]||TC);}
 function fitFromApp(f){const shown=!!(f&&f.shown)&&!DISC;FIT.line=String(f&&f.line||'');
   if(!shown){FIT.on=false;FIT.touched=false;}else if(!FIT.touched)FIT.on=!!f.on;FIT.shown=shown;}
@@ -1713,9 +1719,9 @@ function stopLocation(){// Invalidate queued callbacks even if a device delivers
   if(ME.watch!==null&&navigator.geolocation){try{navigator.geolocation.clearWatch(ME.watch);}catch(_){}}
   ME.watch=null;removeEventListener('deviceorientationabsolute',onOrient);removeEventListener('deviceorientation',onOrient);
   if(!ME.pretend)resetLocationFix();if(ME.facing)turnBack();meSync();}
-function locationPrompt(message='Location off'){meNoteEl.classList.toggle('walking',!!WALK.place);
+function locationPrompt(message='Location off'){if(!WALK.place&&message==='Location off'){meNote('');return;}meNoteEl.classList.toggle('walking',!!WALK.place);
   const dest=WALK.place?' Destination: '+esc(WALK.place.label)+'.':'';
-  noteSet('loc|'+message+'|'+dest,`<b>${message}</b>${dest} <span class="why">Your position stays on this map.</span><span class="nbs">${nb('live','Use my real location',1)}${WALK.place?nb('pick','Pick a preview spot'):''}${WALK.place?nb('stop','Cancel route'):''}</span>`,()=>{});}
+  noteSet('loc|'+message+'|'+dest,`<b>${message}</b>${dest} <span class="why">Your position stays on this map.</span><span class="nbs">${nb('live','Use my location',1)}${WALK.place?nb('pick','Pick a preview spot'):''}${WALK.place?nb('stop','Cancel route'):''}</span>`,()=>{});}
 function waitingNote(){meNoteEl.classList.toggle('walking',!!WALK.place);
   noteSet('loc-wait',`<b>Finding your location…</b> Allow location access in your browser.<span class="nbs">${nb('stoploc','Stop location')}${WALK.place?nb('pick','Pick a preview spot'):''}</span>`,()=>{});}
 function liveNote(){const gap=campusGap();const detail=()=>gap>0?`You're ${metres(gap)} from campus. `:'';
@@ -1727,7 +1733,7 @@ function onErr(e){if(ME.pretend||!ME.on)return;stopLocation();
   const alone=EMBED?` <a href="${location.pathname}${WALK.place?'?walk='+encodeURIComponent(WALK.place.label):''}" target="_blank" rel="noopener">Open the map on its own</a>`:'';
   const message=e.code===1?(WALK.place?'Turn on location to get directions.':'Location is off here.'):"Can't find you yet.";
   meNoteEl.classList.toggle('walking',!!WALK.place);
-  noteSet('loc-error',`<b>${message}</b> ${e.code===1?'Check your browser location permission.':'Try again somewhere with a clearer signal.'}${alone}<span class="nbs">${nb('live','Use my real location',1)}${nb('pick','Pick a spot to start from')}${WALK.place?nb('stop','Cancel route'):''}</span>`,()=>{});}
+  noteSet('loc-error',`<b>${message}</b> ${e.code===1?'Check your browser location permission.':'Try again somewhere with a clearer signal.'}${alone}<span class="nbs">${nb('live','Use my location',1)}${nb('pick','Pick a spot to start from')}${WALK.place?nb('stop','Cancel route'):''}</span>`,()=>{});}
 function onOrient(e){if(!ME.on||ME.pretend)return;let h=null;
   if(typeof e.webkitCompassHeading==='number'&&!isNaN(e.webkitCompassHeading))h=e.webkitCompassHeading;
   else if((e.absolute||e.type==='deviceorientationabsolute')&&typeof e.alpha==='number')h=360-e.alpha;
@@ -1787,7 +1793,7 @@ function computeWalk(){const p=WALK.place,run=WALK.run;if(!p||!run||!ME.fix)retu
   // Join a path near you: never cut across more than 40 m farther than the nearest path point.
   for(let n=0;n<NN;n++){if(run.dist[n]<1e8)near=Math.min(near,Math.hypot(D.gn[2*n]-ux,D.gn[2*n+1]-uy)/10);}
   for(let n=0;n<NN;n++){const d=run.dist[n];if(d>=1e8)continue;const h=Math.hypot(D.gn[2*n]-ux,D.gn[2*n+1]-uy)/10;if(h>near+40)continue;const c=d+2*h;if(c<bc){bc=c;best=n;bh=h;}}
-  if(best<0){WALK.pts=null;meNote(`<b>${ME.pretend?'Route preview (simulation)':'Live location active'}</b> No path to ${esc(p.label)} from here.<span class="nbs">${ME.pretend?nb('live','Use my real location'):nb('stoploc','Stop location')}${nb('stop','Cancel route')}</span>`);dirty();return;}
+  if(best<0){WALK.pts=null;meNote(`<b>${ME.pretend?'Route preview (simulation)':'Live location active'}</b> No path to ${esc(p.label)} from here.<span class="nbs">${ME.pretend?nb('live','Use my location'):nb('stoploc','Stop location')}${nb('stop','Cancel route')}</span>`);dirty();return;}
   const pts=[];for(let n=best;n>=0;n=run.prev[n])pts.push(D.gn[2*n],D.gn[2*n+1]);
   WALK.pts=pts;WALK.join=[D.gn[2*best],D.gn[2*best+1]];WALK.hop=bh;WALK.m=run.dist[best]+bh;WALK.at=[ux,uy];
   meSync();
@@ -1799,7 +1805,7 @@ const nb=(act,t,go)=>`<button type="button" class="nb${go?' go':''}" data-act="$
 function noteSet(key,html,fill){if(meNoteEl.dataset.k!==key||meNoteEl.hidden){meNote(html);meNoteEl.dataset.k=key;}else fill();}
 function walkNote(){const p=WALK.place;if(!p||!WALK.pts)return;meNoteEl.classList.add('walking');
   const hop=()=>WALK.hop>40?`, ${metres(WALK.hop)} of it before you reach a campus path`:'';
-  const live=nb('live','Use my real location');
+  const live=nb('live','Use my location');
   const btns=SIM.state==='play'?nb('pause','Pause')+nb('stop','Stop')+live:SIM.state==='pause'?nb('play','Keep walking',1)+nb('stop','Stop')+live:ME.pretend?nb('walkit','Preview walking route',1)+nb('pick','Move spot')+nb('stop','Stop')+live:nb('stoploc','Stop location')+nb('stop','Cancel route');
   noteSet(`w|${p.label}|${SIM.state}|${ME.pretend}`,`<b>${ME.pretend?'Route preview (simulation)':'Live location active'}</b><br><b data-w="m">${metres(WALK.m)}</b> to ${esc(p.label)}<span data-w="hop">${hop()}</span>. ${ME.pretend?'From your pretend spot. ':'<span data-w="accuracy">Accuracy about '+Math.round(ME.acc)+' m.</span> '}Walking times are estimates.<span class="nbs">${btns}</span>`,
     ()=>{meNoteEl.querySelector('[data-w="m"]').textContent=metres(WALK.m);meNoteEl.querySelector('[data-w="hop"]').textContent=hop();const accuracy=meNoteEl.querySelector('[data-w="accuracy"]');if(accuracy)accuracy.textContent='Accuracy about '+Math.round(ME.acc)+' m.';});}
@@ -1828,7 +1834,7 @@ function doorNear(p,x,y){let b=p.acc[0][0],bd=1e18;for(const[n]of p.acc){const d
 function setPretend(x,y){stopLocation();
   endPick();stopSim();ME.pretend=true;ME.fix=[x,y];ME.acc=0;ME.heading=null;ME.gpsHeading=null;ME.simFace=null;VIEW_MARGIN.m=0;meEl.classList.add('pretend');
   if(WALK.place){WALK.at=null;WALK.fitted=false;computeWalk();}
-  else{meNoteEl.classList.add('walking');noteSet('set',`Route preview: pretend spot set. Tap a place, then Go here.<span class="nbs">${nb('pick','Move spot')}${nb('clear','Clear')}${nb('live','Use my real location')}</span>`,()=>{});}
+  else{meNoteEl.classList.add('walking');noteSet('set',`Route preview: pretend spot set. Tap a place, then Go here.<span class="nbs">${nb('pick','Move spot')}${nb('clear','Clear')}${nb('live','Use my location')}</span>`,()=>{});}
   if(S.sel)render();dirty();}
 function clearPretend(){stopSim();ME.pretend=false;resetLocationFix();meEl.classList.remove('pretend');meSync();}
 
@@ -1854,13 +1860,13 @@ function simMove(d){if(!ME.pretend||SIM.state!=='play')return;const c=SIM.cum,L=
   if(L-d<3){arrive();return;}
   const mv=WALK.at?Math.hypot(ME.fix[0]-WALK.at[0],ME.fix[1]-WALK.at[1])/10:1e9;if(mv>15)computeWalk();dirty();}
 function arrive(){simHalt();SIM.state='done';const p=WALK.place;WALK.pts=null;meNoteEl.classList.add('walking');
-  noteSet('done',`<b>Preview complete.</b> ${esc(p?p.label:'')}<span class="nbs">${nb('again','Walk it again')}${nb('stop','Stop')}${nb('live','Use my real location')}</span>`,()=>{});dirty();}
+  noteSet('done',`<b>Preview complete.</b> ${esc(p?p.label:'')}<span class="nbs">${nb('again','Walk it again')}${nb('stop','Stop')}${nb('live','Use my location')}</span>`,()=>{});dirty();}
 meNoteEl.addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b)return;const a=b.dataset.act;
-  if(a==='stop'){stopWalk();if(ME.pretend){meNoteEl.classList.add('walking');noteSet('set',`Route preview: pretend spot set. Tap a place, then Go here.<span class="nbs">${nb('pick','Move spot')}${nb('clear','Clear')}${nb('live','Use my real location')}</span>`,()=>{});}}
+  if(a==='stop'){stopWalk();if(ME.pretend){meNoteEl.classList.add('walking');noteSet('set',`Route preview: pretend spot set. Tap a place, then Go here.<span class="nbs">${nb('pick','Move spot')}${nb('clear','Clear')}${nb('live','Use my location')}</span>`,()=>{});}}
   else if(a==='live')startMe();
   else if(a==='stoploc'){stopLocation();locationPrompt();}
   else if(a==='pick')pickSpot();
-  else if(a==='cancelpick'){endPick();if(WALK.place&&WALK.pts)walkNote();else if(ME.pretend)noteSet('set',`Route preview: pretend spot set. Tap a place, then Go here.<span class="nbs">${nb('pick','Move spot')}${nb('clear','Clear')}${nb('live','Use my real location')}</span>`,()=>{});else locationPrompt();}
+  else if(a==='cancelpick'){endPick();if(WALK.place&&WALK.pts)walkNote();else if(ME.pretend)noteSet('set',`Route preview: pretend spot set. Tap a place, then Go here.<span class="nbs">${nb('pick','Move spot')}${nb('clear','Clear')}${nb('live','Use my location')}</span>`,()=>{});else locationPrompt();}
   else if(a==='clear'){clearPretend();locationPrompt();if(S.sel)render();dirty();}
   else if(a==='walkit')walkIt();
   else if(a==='okface'){meNoteEl.dataset.k='';liveNote();}

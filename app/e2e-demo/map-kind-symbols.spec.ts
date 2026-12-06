@@ -1,10 +1,10 @@
 import { expect, test, type Frame, type Page } from '@playwright/test'
 import { open } from './helpers'
 
-// Dec 6: the map's filter row is a row of symbols in coloured badges (round, square for parking), each with a short
-// name, the way a campus or park brochure marks things. Food and parking badges also stand on the map where those are,
-// and picking a kind puts its badge on its buildings. Event tickets are unchanged. The "Location off" note is torn
-// paper with the app's brush, not a white card with boxed buttons.
+// Dec 6: the map's filters are symbols in coloured badges (round, square for parking) and they live in the key, so
+// nothing but the search box sits over the map. Food and parking badges stand on the map where those are, and picking
+// a kind puts its badge on its buildings. Event tickets are unchanged. With no route, there is no location note: the
+// arrow button is the location control.
 
 async function mapFrame(page: Page): Promise<Frame> {
   await expect(page.frameLocator('.sq-map-frame').locator('canvas').first()).toBeVisible()
@@ -19,74 +19,82 @@ const NAMES = { class: ['Classes', 'Classes'], home: ['Housing', 'Housing'], lif
   sport: ['Athletics', 'Athletics'], office: ['Offices', 'Offices'], park: ['Parking', 'Parking'], gnr: ['All-gender restrooms', 'Restrooms'], open: ['Open now', 'Open now'] } as const
 
 for (const width of [390, 1280]) {
-  test(`every filter is a symbol badge with its name (${width}px)`, async ({ page }, info) => {
+  test(`the filters are symbol rows inside the key, not a row over the map (${width}px)`, async ({ page }, info) => {
     await open(page, 'map', width)
     const frame = await mapFrame(page)
-    await page.waitForTimeout(1500)
-    await page.screenshot({ path: info.outputPath(`map-kind-symbols-${width}.png`) })
-    const row = await frame.locator('#themes [data-th]').evaluateAll(els => els.map(el => {
+    await page.waitForTimeout(1200)
+    await page.screenshot({ path: info.outputPath(`map-closed-key-${width}.png`) })
+    // Over the map at rest: the search box only. No filter row, no location note.
+    expect(await frame.locator('.tools #themes').count()).toBe(0)
+    await expect(frame.locator('#themes')).toBeHidden()
+    await expect(frame.locator('#meNote')).toBeHidden()
+    await expect(frame.locator('#zme')).toBeVisible()
+    await frame.locator('#legendBtn').click()
+    await page.screenshot({ path: info.outputPath(`map-open-key-${width}.png`) })
+    const row = await frame.locator('#legend #themes [data-th]').evaluateAll(els => els.map(el => {
       const badge = el.querySelector('.kb'), r = el.getBoundingClientRect(), b = badge?.getBoundingClientRect()
       return { th: (el as HTMLElement).dataset.th!, label: el.getAttribute('aria-label'), text: el.textContent!.trim(), paths: badge?.querySelectorAll('svg path').length ?? 0,
-        square: badge?.classList.contains('sq') ?? false, colour: badge ? getComputedStyle(badge).backgroundColor : '', top: Math.round(r.top), w: r.width, h: r.height, badge: b ? Math.round(b.width) : 0 }
+        square: badge?.classList.contains('sq') ?? false, colour: badge ? getComputedStyle(badge).backgroundColor : '', w: r.width, h: r.height, badge: b ? Math.round(b.width) : 0,
+        inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight }
     }))
     expect(row.map(r => r.th)).toEqual(Object.keys(NAMES))
     for (const r of row) {
       const [full, short] = NAMES[r.th as keyof typeof NAMES]
       expect(r.label, r.th).toBe(full)
       expect(r.text, r.th).toBe(short)
-      // The short name is part of the full one, so what a screen reader says contains what is on screen.
-      expect(full.toLowerCase()).toContain(short.replace(' & ', ' and student ').toLowerCase().split(' and ')[0])
       expect(r.paths, `${r.th} has a drawn symbol`).toBeGreaterThan(0)
-      expect(r.badge, r.th).toBeGreaterThanOrEqual(28)
+      expect(r.badge, r.th).toBeGreaterThanOrEqual(24)
       expect(r.colour, r.th).not.toBe('rgba(0, 0, 0, 0)')
       expect(Math.min(r.w, r.h), `${r.th} tap target`).toBeGreaterThanOrEqual(44)
       expect(r.square, r.th).toBe(r.th === 'park')
+      expect(r.inside, `${r.th} is on screen with the key open`).toBe(true)
     }
     // No two kinds share a badge colour, so colour alone tells them apart at a glance.
     expect(new Set(row.map(r => r.colour)).size).toBe(row.length)
-    // One row. On a laptop all nine fit; on a phone at least five show before scrolling (two and a half did as tags).
-    expect(new Set(row.map(r => r.top)).size).toBe(1)
-    const shown = await frame.locator('#themes [data-th]').evaluateAll(els => els.filter(el => el.getBoundingClientRect().right <= innerWidth).length)
-    expect(shown).toBeGreaterThanOrEqual(width < 700 ? 5 : 9)
   })
 
-  test(`food and parking stand on the map, a picked kind joins them, tickets stay (${width}px)`, async ({ page }, info) => {
+  test(`food and parking stand on the map, a picked kind joins them and shows on the closed key (${width}px)`, async ({ page }, info) => {
     await open(page, 'map', width)
     const frame = await mapFrame(page)
     const at = (label: string) => frame.evaluate(`window.__map.kindsAt(window.__map.PL.find(p => p.label === ${JSON.stringify(label)}))`) as Promise<string[]>
-    // SCU Dining's spots: Benson, Adobe Lodge, Sunstream (Library), Fresh Bytes (SCDI), Sidebar (Charney).
-    for (const place of ['Benson', 'Adobe Lodge', 'Library', 'SCDI', 'Charney']) expect(await at(place), place).toContain('life')
-    expect(await at('Swig')).toEqual([])
+    // SCU Dining's 2025 map: Benson, Sunstream (Library), Fresh Bytes (SCDI), Sidebar (Charney), Cadence (Lucas). Adobe Lodge serves lunch too.
+    for (const place of ['Benson', 'Adobe Lodge', 'Library', 'SCDI', 'Charney', 'Lucas']) expect(await at(place), place).toContain('life')
+    for (const place of ['Swig', 'Athletic Excellence']) expect(await at(place), place).toEqual([])
     expect(await at('Main Parking')).toEqual(['park'])
     // Lots get a P only on campus.
     const lots = await frame.evaluate(`window.__map.lotSpots().map(([x, y]) => window.__map.inCampus(x, y))`) as boolean[]
     expect(lots.length).toBeGreaterThanOrEqual(4)
     expect(lots.every(Boolean)).toBe(true)
-    // Picking Housing adds the house badge to residence halls and to nothing else.
+    // Picking Housing in the key adds the house badge to residence halls and to nothing else.
+    await frame.locator('#legendBtn').click()
     const housing = frame.locator('#themes [data-th="home"]')
     await housing.click()
     await expect(housing).toHaveAttribute('aria-pressed', 'true')
     expect(await at('Swig')).toEqual(['home'])
     expect(await at('Benson')).toEqual(['life'])
+    // Closed, the key still says a filter is on.
+    await frame.locator('#legendBtn').click()
+    await expect(frame.locator('#themes')).toBeHidden()
+    await expect(frame.locator('#legendOn .kb')).toHaveCount(1)
+    await expect(frame.locator('#legendBtn')).toHaveAttribute('aria-label', 'Key. Showing: Housing')
     await page.waitForTimeout(600)
     await page.screenshot({ path: info.outputPath(`map-housing-picked-${width}.png`) })
+    await frame.locator('#legendBtn').click()
     await housing.click()
     expect(await at('Swig')).toEqual([])
+    await expect(frame.locator('#legendOn .kb')).toHaveCount(0)
     // Events keep their tickets.
     expect(await frame.evaluate('window.__map.MK.style')).toBe('ticket')
-    // The key names the two badges that are always on the map, and stays inside the map when open.
-    await frame.locator('#legendBtn').click()
-    const key = frame.locator('#legend')
-    await expect(key).toContainText('Places to eat')
-    await expect(key).toContainText('Parking')
-    expect((await key.boundingBox())!.y).toBeGreaterThanOrEqual(0)
+    expect((await frame.locator('#legend').boundingBox())!.y).toBeGreaterThanOrEqual(0)
   })
 
-  test(`the location note is paper and brush, not a boxed card (${width}px)`, async ({ page }) => {
+  test(`a route with location off still offers the choices, in paper and brush (${width}px)`, async ({ page }) => {
     await open(page, 'map', width)
     const frame = await mapFrame(page)
+    await frame.evaluate(`window.__map.walkTo('Benson')`)
     const note = frame.locator('#meNote')
     await expect(note).toContainText('Location off')
+    await expect(note.getByRole('button', { name: 'Use my location' })).toBeVisible()
     const look = await note.evaluate(el => {
       const go = el.querySelector('.nb.go')!, n = getComputedStyle(el), b = getComputedStyle(go), paper = getComputedStyle(el, '::before'), brush = getComputedStyle(go, '::before')
       return { card: n.boxShadow !== 'none' || n.backgroundColor !== 'rgba(0, 0, 0, 0)', boxed: b.borderTopWidth !== '0px' || b.backgroundColor !== 'rgba(0, 0, 0, 0)',
