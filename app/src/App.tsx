@@ -14,6 +14,7 @@ import { ScheduleTrailView, useScheduleScreen } from './view/ScheduleTrailView'
 import { EditEventForm, EmbeddedPostEventForm } from './view/PostEventForm'
 import { ToastStack, type ToastItem } from './view/Toasts'
 import { useEventCatalog } from './view/useEventCatalog'
+import { readUnavailableSources } from './controller/sourceAvailability'
 import { useCatalogLiveUpdates } from './view/useCatalogLiveUpdates'
 import { useBrowseDetail } from './view/useBrowseDetail'
 import { useSharedSchedule } from './view/useSharedSchedule'
@@ -230,6 +231,22 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
       .catch(() => setNotice({ key: `google-${Date.now()}`, text: retry }))
   }, [guestGoogle])
   const events = useEventCatalog(connection.catalog)
+  const [sourceAvailability, setSourceAvailability] = useState<{ names: string[]; revision: number }>({ names: [], revision: 0 })
+  useEffect(() => {
+    if (!connection.shared || !realtimeEnabled || designReview) return
+    let active = true
+    let request = 0
+    const check = async () => {
+      const current = ++request
+      const names = await readUnavailableSources()
+      if (!active || current !== request || names === null) return
+      setSourceAvailability(previous => JSON.stringify(previous.names) === JSON.stringify(names)
+        ? previous : { names, revision: previous.revision + 1 })
+    }
+    void check()
+    const timer = window.setInterval(() => { void check() }, 60_000)
+    return () => { active = false; window.clearInterval(timer) }
+  }, [connection.shared, realtimeEnabled, designReview, events.revision])
   // SCU listings carry their host's picture; re-read which ones after every catalog read.
   useEffect(() => { if (connection.shared) void loadLivePhotos() }, [connection.shared, events.revision])
   const plans = useSharedSchedule(connection.catalog, personalStore)
@@ -419,6 +436,10 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   // My Schedule already shows its own lasting states (unreadable plans, details
   // that failed to load, the plan limit), so those are not repeated there.
   const toasts: ToastItem[] = []
+  if (page === 'discover' && sourceAvailability.names.length) toasts.push({
+    key: `source-availability-${sourceAvailability.revision}`, tone: 'warning',
+    text: `Some campus calendars are temporarily unavailable. Discover may be incomplete (${sourceAvailability.names.join(', ')}).`,
+  })
   const feedbackRevision = plans.revision
   // The design review runs on a local sample catalog on purpose, so it skips this notice.
   if (!connection.shared && !designReview) toasts.push({ key: 'connection', tone: 'info', testId: 'catalog-not-shared',
