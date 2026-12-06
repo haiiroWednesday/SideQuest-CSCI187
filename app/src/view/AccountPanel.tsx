@@ -58,8 +58,16 @@ export function AccountButton({ routes, tab = false }: { routes: SideQuestRoutes
 }
 
 function AccountPanel({ routes, picture, email, signedIn, onClose }: { routes: SideQuestRoutes; picture: ProfilePicture; email: string | null; signedIn: boolean; onClose: () => void }) {
-  const { googleConnect } = useAccountOffers()
+  const { googleConnect, googleConnected } = useAccountOffers()
   const panel = useRef<HTMLElement>(null)
+  // The Google row says what is true now: the server's status is asked each time the panel opens.
+  const [google, setGoogle] = useState<boolean | null>(null)
+  useEffect(() => {
+    if (!googleConnected) return
+    let live = true
+    googleConnected().then(on => { if (live) setGoogle(on) }, () => { if (live) setGoogle(null) })
+    return () => { live = false }
+  }, [googleConnected])
   const [picking, setPicking] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
 
@@ -126,7 +134,7 @@ function AccountPanel({ routes, picture, email, signedIn, onClose }: { routes: S
               <a className="sq-acct-row" href={routes.schedule} onClick={onClose}><i aria-hidden="true"><Icon name="schedule" /></i><span>Busy times</span><b aria-hidden="true">→</b></a>
             )}
             {googleConnect && (
-              <button type="button" className="sq-acct-row" onClick={() => { onClose(); googleConnect() }}><i aria-hidden="true" className="sq-acct-g">G</i><span>Google Calendar<small>Bring in busy time</small></span><b aria-hidden="true">→</b></button>
+              <button type="button" className="sq-acct-row" onClick={() => { onClose(); googleConnect() }}><i aria-hidden="true" className="sq-acct-g">G</i><span>Google Calendar<small>{google ? <><span aria-hidden="true">✓ </span>Connected</> : 'Bring in busy time'}</small></span><b aria-hidden="true">→</b></button>
             )}
             {routes.groups && (
               <a className="sq-acct-row" href={routes.groups} onClick={onClose}><i aria-hidden="true"><Icon name="groups" /></i><span>Groups</span><b aria-hidden="true">→</b></a>
