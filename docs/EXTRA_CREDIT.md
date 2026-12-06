@@ -5,12 +5,12 @@ Where to see each one working, how it works, and why we chose it. Times are in t
 | Extra credit | See it working | Code and tests |
 | --- | --- | --- |
 | Advanced architecture | Ports and adapters: [architecture diagram](diagrams/final/FINAL_DIAGRAMS.md) | `app/server/` ports, `app/src/model/eventCatalog.ts` |
-| Realtime WebSockets | 4:42, a post appears in a second browser without a reload | `app/server/catalogRealtime.ts`, `e2e/catalog.realtime.spec.ts` |
-| External systems | 2:10 live: Google Calendar connects and real busy times come in. 1:03 live: SCU and club calendars | `app/server/googleCalendar.ts`, `e2e/google-import.spec.ts`, `app/server/scuCalendar.ts` |
+| Realtime WebSockets | 0:55, a post appears in a second browser without a reload | `app/server/catalogRealtime.ts`, `e2e/catalog.realtime.spec.ts` |
+| External systems | 2:15 live: Google Calendar connects and real busy times come in. 1:11 live: SCU and club calendars | `app/server/googleCalendar.ts`, `e2e/google-import.spec.ts`, `app/server/scuCalendar.ts` |
 | Automated E2E | Playwright in CI on every push and pull request: 57 tests on Chromium, the tagged cross-browser test on Firefox and WebKit, plus the screenshot checks on pull requests | `app/e2e/`, `.github/workflows/` |
-| AI integration | 1:25 live: Ask SideQuest suggests two real weekend events; 1:43 live: a sentence becomes busy time | `app/server/aiDiscover.ts`, `app/server/aiAssist.ts`, `e2e/integration.live-ai.spec.ts` (needs the server key, so CI skips it) |
+| AI integration | 1:28 live: Ask SideQuest suggests two real weekend events; 2:03 live: spoken words become busy time | `app/server/aiDiscover.ts`, `app/server/aiAssist.ts`, `e2e/integration.live-ai.spec.ts` (needs the server key, so CI skips it) |
 | Security | 0:05 live: a gmail address is refused. 0:15 live: SCU email and a real emailed code. Only the poster can edit or delete (row-level security) | `app/server/emailAuthApi.ts`, `supabase/tests/`, the real-supabase CI job |
-| Accessibility | 4:29: keyboard only, visible focus, Escape returns focus | `e2e/accessibility.spec.ts`, `e2e/accessibility-release-gate.spec.ts` |
+| Accessibility | 4:43: keyboard only, visible focus, Escape returns focus | `e2e/accessibility.spec.ts`, `e2e/accessibility-release-gate.spec.ts` |
 | Publishing | The [live site](https://sidequest-csci187-rc121-staging.onrender.com) | `render.yaml` |
 | Advanced libraries | React, `ws` WebSockets, `ical.js`, Supabase client, `perfect-freehand` | `app/package.json` |
 
