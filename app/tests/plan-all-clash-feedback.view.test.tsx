@@ -31,6 +31,76 @@ async function setup() {
 }
 
 describe('bulk planning feedback', () => {
+  it('keeps the same Undo and warning through an unchanged foreground and background refresh', async () => {
+    const result = await setup()
+    await act(async () => { await result.current.addMany([ceramics.id, choir.id]) })
+    const revision = result.current.revision
+    const warning = result.current.warning
+    const change = result.current.change
+    expect(warning).toContain('Schedule overlap')
+    await act(async () => { await result.current.refresh() })
+    await act(async () => { await result.current.refreshInBackground() })
+    expect(result.current.revision).toBe(revision)
+    expect(result.current.change).toEqual(change)
+    expect(result.current.warning).toBe(warning)
+    await act(async () => { await result.current.removeMany(change!.ids) })
+    expect(saved()).toEqual([])
+  })
+
+  it('invalidates Undo when another tab has changed the saved IDs', async () => {
+    const result = await setup()
+    await act(async () => { await result.current.add(ceramics.id) })
+    expect(result.current.change).not.toBeNull()
+    localStorage.setItem(PLANNED_IDS_KEY, JSON.stringify([film.id]))
+    await act(async () => { await result.current.refreshInBackground() })
+    expect(result.current.change).toBeNull()
+    expect(result.current.schedule.ids).toEqual([film.id])
+  })
+
+  it('does not let a read overtake an unfinished write or erase its feedback', async () => {
+    const store = createMemoryPersonalTables().forUser(id(9))
+    const original = store.addPlan.bind(store)
+    let release!: () => void
+    let entered!: () => void
+    const gate = new Promise<void>(resolve => { release = resolve })
+    const started = new Promise<void>(resolve => { entered = resolve })
+    vi.spyOn(store, 'addPlan').mockImplementation(async value => {
+      entered()
+      await gate
+      return original(value)
+    })
+    const port = catalog()
+    const { result } = renderHook(() => useSharedSchedule(port, store))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    await act(async () => {
+      const write = result.current.add(ceramics.id)
+      await started
+      const read = result.current.refreshInBackground()
+      release()
+      await Promise.all([write, read])
+    })
+    expect(result.current.schedule.ids).toEqual([ceramics.id])
+    expect(result.current.change).toMatchObject({ kind: 'added', ids: [ceramics.id] })
+    expect(result.current.message).toBe('Added “Ceramics” to My Schedule.')
+  })
+
+  it('does not run an action captured from a previous signed-in account', async () => {
+    const tables = createMemoryPersonalTables()
+    const a = tables.forUser(id(8)), b = tables.forUser(id(9))
+    const port = catalog()
+    const { result, rerender } = renderHook(({ store }) => useSharedSchedule(port, store), { initialProps: { store: a } })
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    await act(async () => { await result.current.add(ceramics.id) })
+    const stale = result.current.removeMany
+    rerender({ store: b })
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.change).toBeNull()
+    await act(async () => { await stale([ceramics.id]) })
+    expect(await a.listPlans()).toEqual([ceramics.id])
+    expect(await b.listPlans()).toEqual([])
+    expect(result.current.schedule.ids).toEqual([])
+  })
+
   it('warns about earlier additions even when the last event does not clash, and keeps Undo available', async () => {
     const result = await setup()
     await act(async () => { await result.current.addMany([ceramics.id, choir.id, film.id]) })
