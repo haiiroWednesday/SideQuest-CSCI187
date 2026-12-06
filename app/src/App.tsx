@@ -410,7 +410,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [details.open])
   const sourceNote = connection.shared && personalStore
-    ? 'Public campus events. Your plans, ideas and busy time are saved to your account. Times are in California time.'
+    ? 'Public campus events. Busy time and plans of student posts are saved to your account. Campus listing plans stay on this device. Times are in California time.'
     : connection.shared
     ? 'Public campus events. Personal plans stay on this device. Times are in California time.'
     : 'Saved on this device · Pacific Time'
