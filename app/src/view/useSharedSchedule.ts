@@ -17,14 +17,14 @@ export function useSharedSchedule(catalog: EventCatalogPort, store?: PersonalSto
   const [result, setResult] = useState(() => controller.initial())
   // Every account/controller has a separate work queue. A stale callback must not
   // update the new account, and a background read must not overtake an unfinished write.
-  const work = useRef({ controller, tail: Promise.resolve() })
+  const work = useRef({ controller, tail: Promise.resolve(), pendingWrites: 0 })
   const generation = useRef(0)
   const revision = useRef(0)
   const latest = useRef(result)
   latest.current = result
   const [change, setChange] = useState<PlanChange | null>(null)
   if (work.current.controller !== controller) {
-    work.current = { controller, tail: Promise.resolve() }
+    work.current = { controller, tail: Promise.resolve(), pendingWrites: 0 }
     generation.current++
     revision.current++
     setResult(controller.initial())
@@ -64,8 +64,12 @@ export function useSharedSchedule(catalog: EventCatalogPort, store?: PersonalSto
       setResult(next)
       setChange(made ? { ...made, revision: revision.current } : null)
     }
+    // A slow read must never block a removal or other user action. Reads requested during
+    // a write wait for that write; a later write invalidates any older read via generation.
+    if (read) return scope.pendingWrites ? scope.tail.then(execute) : execute()
+    scope.pendingWrites++
     const task = scope.tail.then(execute)
-    scope.tail = task.catch(() => {})
+    scope.tail = task.catch(() => {}).finally(() => { scope.pendingWrites-- })
     return task
   }, [controller])
   const titleOf = (from: SharedScheduleResult, id: string) => from.schedule.entries.find(entry => entry.event.id === id)?.event.title
