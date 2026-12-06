@@ -76,3 +76,70 @@ describe('final CRC / ER drawing source and course evidence', () => {
     expect(read('docs/history/diagrams/FINAL_PROJECT_CRC_PREVIEW.md')).toContain('not connected yet')
   })
 })
+
+
+describe('canonical final diagrams, December 5 revision', () => {
+  const source = read('docs/diagrams/final/Editable-Diagrams.drawio')
+  const [architecture, model, database] = diagrams(source)
+  const edges = (page: string) =>
+    [...page.matchAll(/<mxCell\b[^>]*edge="1"[^>]*>/g)].map(match => match[0])
+  const hasEdge = (page: string, from: string, to: string) =>
+    edges(page).some(edge => edge.includes(`source="${from}"`) && edge.includes(`target="${to}"`))
+
+  it('has three editable pages with unique IDs and valid connector endpoints', () => {
+    expect(diagrams(source)).toHaveLength(3)
+    for (const page of diagrams(source)) {
+      const ids = [...page.matchAll(/<mxCell\b[^>]*\bid="([^"]+)"/g)].map(match => match[1])
+      expect(new Set(ids).size).toBe(ids.length)
+      for (const match of page.matchAll(/\b(?:source|target|parent)="([^"]+)"/g)) {
+        expect(ids).toContain(match[1])
+      }
+      expect(page).not.toMatch(/Someday|GroupPlan|Groups/)
+    }
+  })
+
+  it('uses unlabeled UML and Chen relationships and represents free-window and map dependencies', () => {
+    for (const page of [model, database]) {
+      for (const edge of edges(page)) expect(edge).toContain('value=""')
+    }
+    expect(model).toContain('startArrow=diamond;startFill=0')
+    expect(model).toContain('startArrow=diamond;startFill=1')
+    expect(model).toContain('dashed=1')
+    expect(hasEdge(model, 'fit', 'free')).toBe(true)
+    expect(hasEdge(model, 'fit', 'busy')).toBe(false)
+    expect(hasEdge(model, 'mapview', 'mapPresenter')).toBe(true)
+    expect(hasEdge(model, 'map', 'catalog')).toBe(false)
+    expect(database).toContain('public.profiles')
+    expect(database).toContain('public.my_plans')
+    expect(database).toContain('rhombus;')
+    expect(database).toContain('&lt;u&gt;id&lt;/u&gt;')
+    expect(hasEdge(database, 'account', 'profile')).toBe(true)
+    expect(hasEdge(database, 'account', 'event')).toBe(true)
+    expect(hasEdge(database, 'account', 'busy')).toBe(true)
+  })
+
+  it('separates authentication, map location, and conditional calendar operations', () => {
+    expect(hasEdge(architecture, 'map', 'presentMap')).toBe(true)
+    expect(hasEdge(architecture, 'iframe', 'geo')).toBe(true)
+    expect(hasEdge(architecture, 'directions', 'maps')).toBe(true)
+    expect(hasEdge(architecture, 'guard', 'identity')).toBe(true)
+    expect(hasEdge(architecture, 'identity', 'auth')).toBe(true)
+    expect(hasEdge(architecture, 'otp', 'auth')).toBe(true)
+    expect(hasEdge(architecture, 'calendarBusy', 'busyDb')).toBe(true)
+    expect(architecture).toContain('calendar_busy_refresh')
+    expect(architecture).toContain('RPC deployment unverified')
+    expect(architecture).toContain('Not released')
+    expect(architecture).toContain('Lost on restart')
+    expect(architecture).toContain('watchPosition')
+    expect(architecture).toContain('getCurrentPosition')
+  })
+
+  it('keeps direct-view PNGs beside the editable source', () => {
+    for (const filename of ['Architecture-Overview.png', 'CRC-Diagram.png', 'ER-Diagram.png']) {
+      const png = readFileSync(join(root, 'docs/diagrams/final', filename))
+      expect([...png.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10])
+      expect(png.readUInt32BE(16)).toBeGreaterThan(1000)
+      expect(png.readUInt32BE(20)).toBeGreaterThan(900)
+    }
+  })
+})
