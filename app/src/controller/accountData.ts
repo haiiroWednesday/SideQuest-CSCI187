@@ -34,7 +34,7 @@ function readListingPlans(storage: DeviceStorage, owner: string | undefined): st
   try {
     if (!owner) return []
     const saved: unknown = JSON.parse(storage.getItem(listingPlansKey(owner)) ?? '[]')
-    return Array.isArray(saved) ? saved.filter((id): id is string => typeof id === 'string' && isCampusListingId(id)) : []
+    return Array.isArray(saved) ? [...new Set(saved.filter((id): id is string => typeof id === 'string' && isCampusListingId(id)))] : []
   } catch { return [] }
 }
 function writeListingPlans(storage: DeviceStorage, owner: string | undefined, ids: readonly string[]) {
@@ -70,15 +70,36 @@ export function createAccountScheduleController(catalog: EventCatalogPort, store
     }
     catch (error) { return problem(error, 'Your saved plans could not be loaded. Try again.') }
   }
+  function refreshDevicePlans() {
+    if (!store.owner) return
+    ids = [...ids.filter(id => !isCampusListingId(id)), ...readListingPlans(getDevice(), store.owner)]
+  }
+  function saveListingChange(id: string, adding: boolean) {
+    if (!store.owner) return
+    const storage = getDevice()
+    // Catalog lookups await the network. Another tab may have changed the list during that wait.
+    // Apply only this action to the latest browser list instead of overwriting it with our snapshot.
+    const latest = readListingPlans(storage, store.owner)
+    const next = adding ? [...new Set([...latest, id])] : latest.filter(item => item !== id)
+    writeListingPlans(storage, store.owner, next)
+    ids = [...ids.filter(item => !isCampusListingId(item)), ...next]
+  }
   async function change(apply: () => Promise<SharedScheduleResult>, save: () => Promise<void>) {
     if (!loaded) {
       const error = await pull()
       if (error) return { ...(await shared.read()), error }
     }
+    refreshDevicePlans()
     const before = [...ids]
     const result = await apply()
     if (before.join() === ids.join()) return result
-    try { await save(); return result }
+    try {
+      await save()
+      // A concurrent tab may have added or removed an unrelated listing during the lookup.
+      if (result.schedule.ids.join() === ids.join()) return result
+      const latest = await shared.read()
+      return { ...latest, message: result.message, warning: result.warning, error: result.error ?? latest.error }
+    }
     catch (error) {
       ids = before
       return { ...(await shared.read()), error: problem(error, 'Your change was not saved. Try again.'), message: null, warning: null }
@@ -92,16 +113,20 @@ export function createAccountScheduleController(catalog: EventCatalogPort, store
       return error ? { ...result, error } : result
     }),
     add: (id: string) => run(() => change(() => shared.add(id), async () => {
-      if (isCampusListingId(id)) writeListingPlans(getDevice(), store.owner, ids.filter(isCampusListingId))
+      if (isCampusListingId(id)) saveListingChange(id, true)
       else await store.addPlan(id)
     })),
     remove: (id: string) => run(() => change(() => shared.remove(id), async () => {
-      if (isCampusListingId(id)) writeListingPlans(getDevice(), store.owner, ids.filter(isCampusListingId))
+      if (isCampusListingId(id)) saveListingChange(id, false)
       else await store.removePlan(id)
     })),
     /** Nothing on the server can be unreadable the way a damaged browser list can; reload instead. */
     recover(): Promise<SharedScheduleResult> { return this.read() },
-    handlesStorageChange: (_event: StorageEvent) => false,
+    handlesStorageChange(event: StorageEvent) {
+      try {
+        return Boolean(store.owner && event.storageArea === getDevice() && (event.key === null || event.key === listingPlansKey(store.owner)))
+      } catch { return false }
+    },
   }
 }
 
