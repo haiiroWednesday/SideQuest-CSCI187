@@ -104,9 +104,11 @@ describe('Undo of busy time', () => {
     const app = (personalStore: typeof first) => <App catalog={connection} quiet now={now} personalStore={personalStore} />
     const { rerender } = render(app(first))
     await go('#schedule')
-    await screen.findByText('Busy 3–6pm')
-    const edit = screen.getByRole('button', { name: /^Edit busy times$/ })
+    // The trail only labels a busy interval between planned events. This account has no
+    // plans; verify its loaded interval in the actual editor before clearing it.
+    const edit = await screen.findByRole('button', { name: /^Edit busy times$/ })
     if (edit.getAttribute('aria-expanded') !== 'true') fireEvent.click(edit)
+    await screen.findByRole('button', { name: 'Free again 3–6pm' })
     fireEvent.click(screen.getByRole('button', { name: 'Clear busy time' }))
     await waitFor(async () => expect(await first.listBusy()).toEqual([]))
     expect(screen.getByText('Busy time cleared.')).toBeTruthy()
