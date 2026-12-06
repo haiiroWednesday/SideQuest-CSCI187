@@ -21,7 +21,9 @@ for (const width of [390, 1280]) {
     await page.screenshot({ path: info.outputPath(`benson-card-${width}.png`) })
 
     await page.evaluate(() => (window as any).__map.select(null))
-    const chip = page.getByRole('button', { name: 'Open now' })
+    // Dec 6: the filters live in the key.
+    if (!(await page.locator('#legend').evaluate(el => el.classList.contains('open')))) await page.locator('#legendBtn').click()
+    const chip = page.locator('#themes [data-th="open"]')
     await chip.click()
     await expect(chip).toHaveAttribute('aria-pressed', 'true')
     await expect(page.locator('.count-line').last()).toHaveText(/Open now · 6/)
