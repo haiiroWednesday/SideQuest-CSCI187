@@ -31,7 +31,7 @@ export function releaseCommit(env: Record<string, string | undefined> = process.
   return /^[0-9a-f]{7,40}$/.test(commit) ? commit : null
 }
 
-export function createCatalogApi(catalog: EventCatalogPort | null, clock: () => number = Date.now, publisher?: CatalogPublisherPort, posting?: { gateway: PostingGateway | null; reports?: ReportGateway | null }) {
+export function createCatalogApi(catalog: EventCatalogPort | null, clock: () => number = Date.now, publisher?: CatalogPublisherPort, posting?: { gateway: PostingGateway | null; reports?: ReportGateway | null }, unavailableSources: () => string[] = () => []) {
   const sessions = createVerifiedTokenGuard(clock, { ttlMs: 0 })
   const limits = new Map<string, { count: number; until: number }>()
   const reply = (res: ServerResponse, status: number, value: unknown) => {
@@ -98,6 +98,7 @@ export function createCatalogApi(catalog: EventCatalogPort | null, clock: () => 
     if (!url.pathname.startsWith('/api/')) return false
     try {
       if (url.pathname === '/api/version' && req.method === 'GET') { reply(res, 200, { commit: releaseCommit() }); return true }
+      if (url.pathname === '/api/catalog/availability' && req.method === 'GET') { reply(res, 200, { unavailable: unavailableSources() }); return true }
       if (url.pathname === '/api/catalog' && req.method === 'GET') { reply(res, 200, { shared: catalog !== null, ...(posting ? { postingRequiresSignIn: true } : {}), ...(posting?.reports && posting.gateway ? { reporting: true } : {}) }); return true }
       if (url.pathname === '/api/events/report') {
         // A signed-in student reports a post. The database records the reporter from the session and weighs
