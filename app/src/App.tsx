@@ -42,7 +42,7 @@ import { AccountContext } from './view/accountContext'
 import { trackInputModality } from './view/inputModality'
 import { OnwardContext } from './view/onwardContext'
 import { presentOnward } from './controller/presentOnward'
-import { addBusy, editBusy, addBusyBlocks, dayTime, freeMinutesBetween, freeWindows, hasTold, paintMarks, presentMarks, reshapeBusy, type FreeMarks, type When } from './controller/freeMarks'
+import { addBusy, editBusy, addBusyBlocks, dayTime, freeMinutesBetween, freeWindows, hasTold, paintMarks, presentMarks, reshapeBusy, undoChange, type FreeMarks, type When } from './controller/freeMarks'
 import { BUSY_CLEARED_TEXT, storageNotice } from './controller/planFeedback'
 import type { MarkerProps } from './view/DiscoverView'
 import { FreeMarker } from './view/FreeMarker'
@@ -199,6 +199,11 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   // One toast for a change the page made itself (busy time cleared), with Undo.
   const [notice, setNotice] = useState<{ key: string; text: string; undo?: () => void; bird?: boolean } | null>(null)
   // Cmd+Z (Ctrl+Z) does what the showing toast's Undo does: busy time or a plan. Typing keeps its own undo.
+  const noticeScope = useRef({ store: personalStore })
+  if (noticeScope.current.store !== personalStore) {
+    noticeScope.current = { store: personalStore }
+    setNotice(null)
+  }
   const undoRef = useRef<{ run: () => void; notice: boolean } | null>(null)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -252,6 +257,15 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const freeMode = busyMarks.mode === 'free'
   const drawn = freeMode ? busyMarks.open : marks
   const setDrawn = (next: FreeMarks) => { setShowAll(false); if (freeMode) busyMarks.setOpen(next); else setMarks(next) }
+  const markSnapshot = useRef({ marks, open: busyMarks.open })
+  markSnapshot.current = { marks, open: busyMarks.open }
+  const scope = noticeScope.current
+  const undoBusy = (before: FreeMarks, after: FreeMarks, free = false) => () => {
+    if (noticeScope.current !== scope) return
+    if (free) busyMarks.setOpen(undoChange(markSnapshot.current.open, before, after))
+    else setMarks(undoChange(markSnapshot.current.marks, before, after))
+    setNotice(null)
+  }
   const drawInput = { ...markInput, marks: drawn }
   const markModel = presentMarks({ ...markInput, date: markDate })
   googleWeek.current = { from: markModel.days[0]?.date ?? '', to: markModel.days[markModel.days.length - 1]?.date ?? '' }
@@ -262,8 +276,9 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   // Busy time brought in from a file, a sentence or Google, with Undo.
   const bringIn = (blocks: BusyBlock[], text: string) => {
     const before = marks
-    setShowAll(false); setMarks(addBusyBlocks(markInput, blocks))
-    setNotice({ key: `busy-in-${Date.now()}`, text, undo: () => setMarks(before) })
+    const after = addBusyBlocks(markInput, blocks)
+    setShowAll(false); setMarks(after)
+    setNotice({ key: `busy-in-${Date.now()}`, text, undo: undoBusy(before, after) })
     return blocks.length
   }
   bringInRef.current = blocks => {
@@ -286,8 +301,9 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
     // From the list or the × on the week (Dec 1 playtest), with Undo, since a stray click should cost one tap.
     onUnbusy: r => {
       const before = drawn
-      setDrawn(paintMarks({ ...drawInput, date: markModel.date }, r.first, r.last, false))
-      setNotice({ key: `busy-removed-${Date.now()}`, text: 'Busy time removed.', undo: () => setDrawn(before) })
+      const after = paintMarks({ ...drawInput, date: markModel.date }, r.first, r.last, false)
+      setDrawn(after)
+      setNotice({ key: `busy-removed-${Date.now()}`, text: 'Busy time removed.', undo: undoBusy(before, after, freeMode) })
     },
     // Filter only: every busy and free mark stays.
     onClear: hasTold(markInput) && !showAll ? () => { setShowAll(true); setMarkWhen('week') } : null,
@@ -296,7 +312,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
     onClearBusy: Object.keys(marks).length ? () => {
       const before = marks
       setMarks({})
-      setNotice({ key: `busy-cleared-${Date.now()}`, text: BUSY_CLEARED_TEXT, undo: () => setMarks(before) })
+      setNotice({ key: `busy-cleared-${Date.now()}`, text: BUSY_CLEARED_TEXT, undo: undoBusy(before, {}) })
     } : null,
     // Only busy time is marked. The Busy/Free switch is no longer offered (onMode left out).
     onEditBusy: (r, start, end) => { const next = editBusy({ ...drawInput, date: markModel.date }, r, start, end); if (next) setDrawn(next); return next !== null },
