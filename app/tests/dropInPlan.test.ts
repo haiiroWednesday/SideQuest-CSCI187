@@ -198,6 +198,28 @@ describe('arrangeVisits finds a way whenever one exists', () => {
     }
   })
 
+  it('fits 31 drop-ins when exactly enough time exists and rejects one more', () => {
+    const plans = Array.from({ length: 31 }, () => ({ a: 420, b: 420 + 31 * MIN, dropin: true }))
+    const visits = arrangeVisits(plans)
+    expect(visits).not.toBeNull()
+    expect(valid(plans, visits!)).toBe(true)
+    expect(arrangeVisits([...plans, plans[0]])).toBeNull()
+  })
+
+  it('rejects impossible crowded groups without enumerating identical permutations', () => {
+    const start = performance.now()
+    const plans = Array.from({ length: 100 }, () => ({ a: 0, b: 1439, dropin: true }))
+    expect(arrangeVisits(plans)).toBeNull()
+    const short = Array.from({ length: 30 }, () => ({ a: 600, b: 600 + 29 * MIN, dropin: true }))
+    expect(arrangeVisits(short)).toBeNull()
+    // Total free minutes alone are insufficient if a fixed plan splits the time into short gaps.
+    expect(arrangeVisits([
+      { a: 600, b: 659, dropin: true },
+      { a: 619, b: 640, dropin: false },
+    ])).toBeNull()
+    expect(performance.now() - start).toBeLessThan(1000)
+  })
+
   it('answers quickly for a crowded day of 12 overlapping drop-ins', () => {
     const plans = Array.from({ length: 12 }, (_, i) => ({ a: 600 + i * 5, b: 600 + 12 * MIN + 10, dropin: true }))
     const t = performance.now()
