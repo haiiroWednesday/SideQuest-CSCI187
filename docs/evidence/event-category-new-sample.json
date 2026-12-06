@@ -570,7 +570,8 @@
       "location": "Jesuit Community Residence",
       "description": "Conversation about vocation and spiritual life with refreshments.",
       "acceptable": [
-        "other"
+        "other",
+        "faith"
       ],
       "predictions": [
         "other",
@@ -638,7 +639,8 @@
       "location": "Mission Church",
       "description": "Religious service and award presentation.",
       "acceptable": [
-        "other"
+        "other",
+        "faith"
       ],
       "predictions": [
         "other",
@@ -775,7 +777,8 @@
       "location": "Mission Church",
       "description": "Commemorative religious service.",
       "acceptable": [
-        "other"
+        "other",
+        "faith"
       ],
       "predictions": [
         "other",
@@ -826,7 +829,8 @@
       "description": "Educational session on cultural and spiritual traditions.",
       "acceptable": [
         "learning",
-        "other"
+        "other",
+        "faith"
       ],
       "predictions": [
         "other",

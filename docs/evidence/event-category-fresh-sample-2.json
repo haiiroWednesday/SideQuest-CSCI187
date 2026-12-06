@@ -63,7 +63,8 @@
       "description": "Introduction to spiritual programs over coffee and donuts.",
       "acceptable": [
         "other",
-        "social"
+        "social",
+        "faith"
       ],
       "predictions": [
         "other",
@@ -166,7 +167,8 @@
       "location": "Mission Church",
       "description": "Religious service.",
       "acceptable": [
-        "other"
+        "other",
+        "faith"
       ],
       "predictions": [
         "other",

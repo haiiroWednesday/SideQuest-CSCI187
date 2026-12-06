@@ -13,6 +13,7 @@ export const CATEGORY_COLORS: Record<EventCategory | 'all', [string, string, str
   sports: ['#3f9a45', '#dcf0dc', '#25652a'],
   service: ['#d9472f', '#fbe0da', '#8e2a1a'],
   wellness: ['#169c8f', '#d5f1ed', '#0e655d'],
+  faith: ['#6f4bb8', '#e9e1f7', '#47297f'],
   other: ['#8a7b72', '#eee7e1', '#5c504a'],
 }
 

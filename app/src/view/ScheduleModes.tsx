@@ -15,7 +15,7 @@ export type ScheduleMode = 'trail' | 'tickets' | 'wisteria'
 const PALETTE: Record<EventCategory, [string, string, string]> = CATEGORY_COLORS
 export const CATEGORY_KEY: { id: EventCategory; label: string }[] = [
   { id: 'arts', label: 'Arts' }, { id: 'learning', label: 'Learning' }, { id: 'social', label: 'Food' },
-  { id: 'sports', label: 'Sports' }, { id: 'service', label: 'Service' }, { id: 'wellness', label: 'Wellness' }, { id: 'other', label: 'Other' },
+  { id: 'sports', label: 'Sports' }, { id: 'service', label: 'Service' }, { id: 'wellness', label: 'Wellness' }, { id: 'faith', label: 'Faith' }, { id: 'other', label: 'Other' },
 ]
 export const colorsFor = (stub: Pick<PlanStubModel, 'title' | 'host'> & Partial<Pick<PlanStubModel, 'description' | 'location'>>) =>
   PALETTE[categoryOfPlan(stub)]
