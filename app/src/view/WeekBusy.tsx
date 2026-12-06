@@ -35,7 +35,7 @@ const duration = (cells: number) => {
   return `${h ? `${h} hr` : ''}${h && r ? ' ' : ''}${r ? `${r} min` : ''}`
 }
 
-export function WeekBusy({ model, onDate, onReshape, onRemove, onUnplan, freeMode }: {
+export function WeekBusy({ model, onDate, onReshape, onRemove, onUnplan, onOpenPlan, freeMode }: {
   model: MarkModel
   onDate: (date: string) => void
   onReshape: Reshape
@@ -43,6 +43,8 @@ export function WeekBusy({ model, onDate, onReshape, onRemove, onUnplan, freeMod
   onRemove?: Remove
   /** Removes a plan from My Schedule (the page offers Undo). */
   onUnplan?: (id: string) => void
+  /** Dec 5: a tap on a plan opens its card (time, place, map, Walk there), as it does in Discover. */
+  onOpenPlan?: (id: string, from: Element) => void
   freeMode: boolean
 }) {
   const phone = usePhoneViewport()
@@ -74,7 +76,7 @@ export function WeekBusy({ model, onDate, onReshape, onRemove, onUnplan, freeMod
       <div className="sq-week-grid" aria-hidden="true" data-polish-ok>
         {!phone && <Hours />}
         {model.week.map(day => day.selected
-          ? <OpenDay key={day.date} day={day} model={model} onReshape={onReshape} onRemove={onRemove} onUnplan={onUnplan} freeMode={freeMode} wide hours={phone} />
+          ? <OpenDay key={day.date} day={day} model={model} onReshape={onReshape} onRemove={onRemove} onUnplan={onUnplan} onOpenPlan={onOpenPlan} freeMode={freeMode} wide hours={phone} />
           : <ClosedDay key={day.date} day={day} onOpen={() => onDate(day.date)} freeMode={freeMode} labels={!phone} />)}
       </div>
       {!early && <button type="button" className="sq-text-button sq-week-nightbtn" aria-pressed={night} onClick={() => setNight(on => !on)}>
@@ -164,7 +166,7 @@ function ClosedDay({ day, onOpen, freeMode, labels }: { day: WeekDay; onOpen: ()
   )
 }
 
-function OpenDay({ day, model, onReshape, onRemove, onUnplan, freeMode, wide, hours = false }: { day: WeekDay; model: MarkModel; onReshape: Reshape; onRemove?: Remove; onUnplan?: (id: string) => void; freeMode: boolean; wide: boolean; hours?: boolean }) {
+function OpenDay({ day, model, onReshape, onRemove, onUnplan, onOpenPlan, freeMode, wide, hours = false }: { day: WeekDay; model: MarkModel; onReshape: Reshape; onRemove?: Remove; onUnplan?: (id: string) => void; onOpenPlan?: (id: string, from: Element) => void; freeMode: boolean; wide: boolean; hours?: boolean }) {
   const col = useRef<HTMLDivElement>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
   const [front, setFront] = useState<string | null>(null)
@@ -178,9 +180,12 @@ function OpenDay({ day, model, onReshape, onRemove, onUnplan, freeMode, wide, ho
     if (e.button !== 0) return
     const c = cellAt(e.clientY), state = model.cells[c]?.state
     const run = model.mine.find(r => c >= r.first && c <= r.last)
-    // A tap on a plan brings it to the front (a second tap, or a tap elsewhere, puts it back).
-    const plan = (e.target as HTMLElement).closest<HTMLElement>('[data-plan]')?.dataset.plan
-    if (plan) { setFront(f => (f === plan ? null : plan)); return }
+    // A tap on a plan brings it to the front with its ×, and opens its card when the week offers one (Dec 5).
+    const planEl = (e.target as HTMLElement).closest<HTMLElement>('[data-plan]'), plan = planEl?.dataset.plan
+    if (plan) {
+      if (onOpenPlan) { setFront(plan); onOpenPlan(plan, planEl!) } else setFront(f => (f === plan ? null : plan))
+      return
+    }
     setFront(null)
     if (!run) setPicked(-1)
     // My Schedule plans and the past are walls: busy time stops at them and never slides under.

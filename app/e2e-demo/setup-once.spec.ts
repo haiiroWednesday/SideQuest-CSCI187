@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { open } from './helpers'
 
 // Setup asks whenever the week has no busy time and no Google Calendar (Dec 5; Nov 28 asked once per device).
-// "Not now" puts it off for this tab: a reload keeps the answer, a new tab asks again.
+// "Not now" puts it off until the page loads again: a reload asks again while the week is still empty (Dec 5).
 // 'setup' as the route name tells the helper to leave the "already answered" mark off.
 const firstOpen = async (page: import('@playwright/test').Page, width: number) => {
   await open(page, 'setup', width)
@@ -10,7 +10,7 @@ const firstOpen = async (page: import('@playwright/test').Page, width: number) =
 }
 
 for (const width of [390, 1280]) {
-  test(`with no busy time it asks, and "Not now" puts it off for this tab only (${width}px)`, async ({ page, context }) => {
+  test(`with no busy time it asks, and "Not now" puts it off until a reload (${width}px)`, async ({ page, context }) => {
     await firstOpen(page, width)
     const sheet = page.getByRole('dialog', { name: 'When are you busy?' })
     await expect(sheet).toBeVisible()
@@ -19,9 +19,13 @@ for (const width of [390, 1280]) {
     await expect(sheet).toHaveCount(0)
     // Discover is right there under it: the list of events.
     await expect(page.locator('.sq-stub').first()).toBeVisible()
-    await page.reload()
+    // Moving around the app does not bring it back.
+    await page.evaluate(() => { location.hash = '#map' }); await page.evaluate(() => { location.hash = '#discover' })
     await expect(page.locator('.sq-stub').first()).toBeVisible()
     await expect(page.getByRole('dialog', { name: 'When are you busy?' })).toHaveCount(0)
+    // A reload with the week still empty reminds her again.
+    await page.reload()
+    await expect(page.getByRole('dialog', { name: 'When are you busy?' })).toBeVisible()
     // A new tab with the week still empty asks again (it used to stay away for good).
     const tab = await context.newPage()
     await firstOpen(tab, width)
@@ -68,10 +72,12 @@ for (const width of [390, 1280]) {
     await expect(google).toBeVisible()
     expect((await google.boundingBox())!.height).toBeGreaterThanOrEqual(44)
     await google.click()
-    // The stand-in lands on My Schedule with Google's busy time in the week, and setup never comes back.
+    // The stand-in lands on My Schedule with Google's busy time in the week, and with busy time setup stays away,
+    // a reload included.
     await expect(page).toHaveURL(/\?google#schedule$/)
     await expect(page.locator('.sq-week-grid')).toBeVisible()
-    await page.goto('/demo.html#discover')
+    await page.goto('/demo.html?google#discover')
+    await expect(page.locator('.sq-stub').first()).toBeVisible()
     await expect(page.getByRole('dialog', { name: 'When are you busy?' })).toHaveCount(0)
   })
 }

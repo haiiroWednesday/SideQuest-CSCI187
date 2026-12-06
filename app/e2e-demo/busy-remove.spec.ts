@@ -104,7 +104,11 @@ for (const width of [390, 1280]) {
     const first = plans.first()
     const title = await first.locator('b').textContent()
     await first.scrollIntoViewIfNeeded()
+    // Dec 5: the tap opens the plan's card; closing it leaves the plan in front with its ×.
     await first.click()
+    await expect(page.locator('.sq-lift-layer #sq-detail-title')).toHaveText(title!)
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.sq-lift-layer')).toHaveCount(0)
     const x = first.locator('.sq-wk-x')
     await expect(x).toBeVisible()
     await shot('plan-x')
@@ -121,6 +125,8 @@ test('a tapped plan keeps its name clear of the × (Dec 2)', async ({ page }) =>
   const plan = page.locator('.sq-wk-open .sq-wk-plan').first()
   await plan.scrollIntoViewIfNeeded()
   await plan.click()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.sq-lift-layer')).toHaveCount(0)
   const x = await plan.locator('.sq-wk-x').boundingBox()
   const name = await plan.locator('b').evaluate(b => { const r = document.createRange(); r.selectNodeContents(b); return [...r.getClientRects()].map(c => ({ left: c.left, right: c.right, top: c.top, bottom: c.bottom })) })
   for (const line of name) {

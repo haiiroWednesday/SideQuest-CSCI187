@@ -46,7 +46,8 @@ for (const width of [390, 1280]) {
     await shot('no-clash')
     // Opening the donut table says when to go so the panel still fits.
     await page.locator('.sqm-label:visible', { hasText: 'Coffee and donuts' }).first().click({ force: true })
-    await expect(page.locator('.sq-pill-visit').filter({ hasText: 'Drop in 10–11am' })).toBeVisible()
+    // Dec 5: it opens as Discover's card, which keeps My Schedule's note on when to stop by.
+    await expect(page.locator('.sq-lift-layer .sq-pill-visit:visible').filter({ hasText: 'Drop in 10–11am' }).first()).toBeVisible()
     await shot('drop-in-10-11')
     await noSidewaysScroll(page)
   })

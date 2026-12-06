@@ -20,6 +20,8 @@ import { useSharedSchedule } from './view/useSharedSchedule'
 import { useSomeday } from './view/useSomeday'
 import { GooglePanel } from './view/GooglePanel'
 import { GoogleReadPanel } from './view/GoogleReadPanel'
+import { PlanCard } from './view/PlanCard'
+import { boxOf, type Box } from './view/FlipCard'
 import { GoogleDemoPanel, type DemoGoogle } from './view/GoogleDemoPanel'
 import { createGoogleClient, type GoogleClient, type BusyBlock } from './controller/googleClient'
 import type { BusyRange } from './controller/personalClient'
@@ -388,6 +390,14 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
     heading.focus({ preventScroll: true })
   }, [page])
   const [mapPick, setMapPick] = useState<string | null>(null)
+  // Dec 5: a plan tapped in My Schedule opens as Discover's flippable card, over the schedule.
+  const [planCard, setPlanCard] = useState<{ id: string; from: Box | null } | null>(null)
+  const openPlanCard = useCallback((id: string, from: Element | null) => {
+    setPlanCard({ id, from: from ? boxOf(from) : null })
+    details.open(id)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [details.open])
+  useEffect(() => { if (page !== 'schedule') setPlanCard(null) }, [page])
   const openFromMap = useCallback((id: string) => {
     setMapPick(id)
     // The ticket opens in the full list, the See all step.
@@ -447,7 +457,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
             openFromMap(id)
           }} />
       ) : page === 'schedule' ? (
-        <ScheduleTrailView screen={schedule} routes={routes} week={timeEnabled ? <FreeMarker {...marker} onClear={null} fitText={null} /> : null} day={timeEnabled ? marker.model.week.find(d => d.selected)?.date ?? null : null} weekDates={timeEnabled ? marker.model.week.map(d => d.date) : undefined} accountStorage={Boolean(personalStore)} now={now?.() ?? new Date()} focusId={dayFocus}
+        <ScheduleTrailView screen={schedule} routes={routes} onOpenCard={openPlanCard} week={timeEnabled ? <FreeMarker {...marker} onClear={null} fitText={null} onOpenPlan={openPlanCard} /> : null} day={timeEnabled ? marker.model.week.find(d => d.selected)?.date ?? null : null} weekDates={timeEnabled ? marker.model.week.map(d => d.date) : undefined} accountStorage={Boolean(personalStore)} now={now?.() ?? new Date()} focusId={dayFocus}
           onPlan={id => { void plans.add(id) }}
           onRemove={id => { void plans.remove(id) }} onRemoveMany={ids => { void plans.removeMany(ids) }} onRecover={plans.recover}
           onRetry={() => { void plans.refresh() }} />
@@ -556,6 +566,17 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
       {designReview && designKit
         ? <designKit.Providers events={events.events} plannedIds={plans.schedule.ids} now={nowFn} myFree={myFree} groupFit={groupFit} onGroupFit={setGroupFit}>{content}</designKit.Providers>
         : content}
+      {page === 'schedule' && planCard && (() => {
+        const event = events.events.find(e => e.id === planCard.id)
+        const ready = selectedDetail?.status === 'ready' && selectedDetail.id === planCard.id ? selectedDetail.stub : null
+        const stub = ready ?? (event ? presentBrowseDetail(event, plans.schedule.ids, now?.()) : null)
+        if (!stub) return null
+        const own = schedule.days.flatMap(d => d.events).find(e => e.id === planCard.id) ?? null
+        // Inside the page class Discover's tickets are styled under, so the card wears the same type.
+        return <div className="sq-discover-page sq-plan-card-host" style={{ display: 'contents' }}><PlanCard notes={own ? { overlap: own.overlap?.text ?? null, visit: own.visit ?? null } : null} stub={stub} detail={selectedDetail?.id === planCard.id ? selectedDetail : null} from={planCard.from}
+          onClosed={() => setPlanCard(null)} onRetry={details.retry} planningBlocked={discover.planningBlocked}
+          onPlan={id => { void plans.add(id) }} onRemove={id => { void plans.remove(id) }} /></div>
+      })()}
       <ToastStack toasts={toasts} />
       </OnwardContext.Provider>
       </ClashCountContext.Provider>
