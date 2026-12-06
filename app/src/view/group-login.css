@@ -62,11 +62,11 @@
 }
 @media (min-width: 761px) {
   .sq-login-form h1 { font-size: 52px; }
-  /* On a laptop the whole church stands in the space under the form: the drawing takes the scene's height, up to
-     1200px wide, so nothing is cut off at the top. */
+  /* On a laptop the drawing hangs from the top of the space under the form, so the tower, the cross and every palm
+     crown show in full. It is taller than the space: what runs off is the bottom, the fountain (Cyn, Dec 5). */
   .sq-login-form { margin-top: clamp(12px, 3vh, 40px); }
   .sq-login-scene { width: 100vw; margin-inline: calc(50% - 50vw); min-height: 230px; }
-  .sq-login-fade > .sq-login-mission { width: auto; height: clamp(300px, 100%, 600px); }
+  .sq-login-fade > .sq-login-mission { top: 14px; bottom: auto; width: auto; height: clamp(340px, 125%, 640px); }
   .sq-login-sky { background:
       radial-gradient(ellipse 46% 80% at 50% 100%, rgba(240, 190, 96, .5), rgba(240, 190, 96, 0) 70%),
       linear-gradient(to bottom, rgba(248, 242, 233, 0) 0, rgba(236, 196, 120, .2) 40%, rgba(214, 138, 96, .26) 100%); }
