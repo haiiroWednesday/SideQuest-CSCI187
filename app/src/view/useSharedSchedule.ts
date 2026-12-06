@@ -42,8 +42,9 @@ export function useSharedSchedule(catalog: EventCatalogPort, store?: PersonalSto
   const titleOf = (from: SharedScheduleResult, id: string) => from.schedule.entries.find(entry => entry.event.id === id)?.event.title
   /** Plans that were in My Schedule before and are gone after: the toast names each one. */
   const removedFrom = (ids: readonly string[]) => (before: SharedScheduleResult, after: SharedScheduleResult) => {
-    const gone = ids.filter(id => before.schedule.ids.includes(id) && !after.schedule.ids.includes(id))
-    if (!gone.length || after.error) return { result: after, change: null }
+    const gone = [...new Set(ids)].filter(id => before.schedule.ids.includes(id) && !after.schedule.ids.includes(id))
+    // A batch can remove some plans before a later write fails. Keep the error AND the Undo for actual removals.
+    if (!gone.length) return { result: after, change: null }
     const titles = gone.flatMap(id => titleOf(before, id) ?? [])
     return { result: { ...after, warning: null, message: removedText(titles) }, change: { kind: 'removed' as const, ids: gone } }
   }
