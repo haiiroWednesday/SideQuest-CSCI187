@@ -16,6 +16,13 @@ describe("presentFitMap (Discover's map mode)", () => {
   it('sends every listed event while no free time is set', () => {
     expect(presentFitMap([{ date: '2026-11-26', isToday: false, events: [ev('a', null), ev('b', null)] }])).toHaveLength(2)
   })
+  it('preserves estimated endings in map rows derived from Discover', () => {
+    const [row] = presentFitMap([{ date: '2026-11-26', isToday: false, events: [
+      { ...ev('a', 'fits'), endAssumed: true, durationText: 'about 1 hr' },
+    ] }])
+    expect(row.when).toBe('Thu 26 · 6pm, end not given')
+    expect(row.ticket?.endAssumed).toBe(true)
+  })
   it('labels markers with the time today and the weekday later', () => {
     const [today] = presentFitMap([{ date: '2026-11-24', isToday: true, events: [ev('a', null)] }])
     const [later] = presentFitMap([{ date: '2026-11-26', isToday: false, events: [ev('a', null)] }])
