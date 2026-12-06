@@ -52,20 +52,30 @@ Every change below was made after the December 1 sessions and is on the live sit
 | 6. Keeping clashing plans (P01, P02) | The clash sheet offers each way through an evening: **Keep this one** for an overlap, or **Keep this line** for plans that run back to back. Both plans can still stay. | Dec 2 to 4, [#177](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/177), [#187](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/187) |
 | 7. Drop-ins (P05) | A drop-in event only counts as a clash when it can't get 20 free minutes, and My Schedule says when to stop by ("Drop in 10–11am"). | Dec 4, [#187](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/187), [#212](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/212) |
 | Team observation: no reminder after "Not now" | "When are you busy?" now comes back whenever the week has no busy time, signed in or not. | Dec 5, [#223](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/223), [#225](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/225) |
+| 3. Busy time added by mistake (P03) | A tap on empty space no longer adds an hour of busy time. Busy time needs a deliberate drag, and small jitter is ignored. | Dec 6, [#218](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/218) |
+| 4 and 5. Finding the building (P01, P02) | Map search puts exact names and short names first, so "Mission" finds Mission Church and "SCDI" finds its building before partial matches. | Dec 6, [#219](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/219) |
+| 6. Labels that mislead (P02) | "See what fits" on an empty day is now **Browse events** and keeps the chosen date. The early hours are shown as "midnight to 7am" instead of "night". | Dec 6, [#233](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/233) |
+| 6. Clash warning at Plan it (P02) | The overlap warning stays when several events are planned at once, even when the last one fits. | Dec 6, [#234](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/234) |
+| 7. Drop-ins (P05) | Large groups of drop-in plans keep the 20-minute rule without slowing the page or showing false clashes. | Dec 6, [#235](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/235) |
 
-**Not changed yet.** Findings 5 and 8 are still open: buildings still have more than one name ("SCDI" and its full name, "Mission" and "Mission Church"), and the map's pop-ups are the same size. From finding 2, the categories are no more visible than before, Discover still lists every day, and Ask SideQuest has no character. From finding 6, "See what fits" and "night" keep their wording. Ian expected a clash warning when he chose an event. A warning already appears at Plan it ("Schedule overlap"), so the next step is to make it harder to miss rather than to add one.
+**Not changed yet.** Finding 8 is still open: the map's pop-ups are the same size. From finding 5, search now finds the right building, but buildings still appear under more than one name ("SCDI" and its full name). From finding 2, the categories are no more visible than before, Discover still lists every day, and Ask SideQuest has no character.
 
-## Proposed follow-up fixes, awaiting integration
+## Checking the changes
 
-These pull requests are separate from the live changes above. Their existence does not establish deployment, passing checks on the latest master, or successful retesting by participants.
+Every change in the table above is merged and deployed. On December 6 the live site reported commit `a29c1ab` at `/api/version`, and that commit includes all of them. Each affected task also has an automated test that runs on every pull request:
 
-- Finding 3, accidental busy-time creation: [#218](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/218) proposes requiring a deliberate drag, with mouse, touch and cancellation regression tests.
-- Findings 4 and 5, building search: [#219](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/219) proposes prioritizing exact names and aliases, including Mission and SCDI, and clearing stale results.
-- Finding 6, navigation and time labels: [#233](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/233) proposes clearer date-specific navigation and exact early-hour labels. It also distinguishes account-synced student-post plans from browser-only imported-listing plans.
-- Finding 6, clash warnings: [#234](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/234) proposes keeping the overlap warning when a batch of newly saved plans conflicts, including when its last event fits.
-- Finding 7, drop-ins: [#235](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/235) proposes preserving the 20-minute rule for large groups of drop-in plans while pruning impossible searches.
+| Task from the sessions | Test |
+| --- | --- |
+| Remove a busy block and undo it (finding 3) | `e2e-demo/busy-remove.spec.ts` |
+| Busy time kept after a reload, signed out (finding 3) | `tests/deviceBusy.test.ts` (unit test) |
+| A tap on empty space adds nothing (finding 3) | `e2e-demo/free-time.spec.ts`, `e2e-demo/busy-remove.spec.ts` |
+| From a plan in My Schedule to its building on the map (finding 4) | `e2e-demo/schedule-cases.spec.ts`, `e2e-demo/walk-and-day.spec.ts` |
+| Search "Mission" and "SCDI" on the map (finding 5) | `e2e-demo/map-place-search.spec.ts` |
+| Type plain words into Ask SideQuest with the AI off (finding 2) | `e2e/ask-letter.spec.ts`, `e2e/ai-discovery.spec.ts` |
+| Keep one of two clashing plans, or keep a line of them (finding 6) | `e2e-demo/clash.spec.ts`, `e2e-demo/clash-dropin-lines.spec.ts` |
+| Drop-in timing (finding 7) | `e2e-demo/drop-in.spec.ts` |
 
-Before marking any of these changes live, verify the merged commit, current CI results and behavior on the deployed build. For remaining visual suggestions (category visibility, shorter initial Discover list, map pop-up size and the Ask character), keep the approved design until revised layouts are reviewed. No participant observations or signatures have been added retrospectively.
+No participant has repeated the tasks on the changed site yet. These tests show the changed steps work as designed. They do not show that a new student finds them easier, which only a second round of sessions can show.
 
 ## Notes from each session
 
@@ -130,8 +140,8 @@ These come from a team member, so they are kept apart from the student findings.
 
 | Session | Type | Participant | Interviewers (lead first) | Signed sheet in the study PDF |
 | --- | --- | --- | --- | --- |
-| P01 | Required | Sara Kinney | Devonny Grajeda, Cynthia Jiao | [page 14](SideQuest-Usability-Study.pdf#page=14) |
-| P02 | Required | Ian T. | Sembiyan Arunkumar, Daven Baloca | [page 15](SideQuest-Usability-Study.pdf#page=15) |
-| P03 | Supplementary | Andrei | Daven Baloca, Sembiyan Arunkumar | [page 16](SideQuest-Usability-Study.pdf#page=16) |
-| P04 | Supplementary | Cathryn Lam | Cynthia Jiao, Devonny Grajeda | [page 17](SideQuest-Usability-Study.pdf#page=17) |
-| P05 | Supplementary | Mark Fridkin | Cynthia Jiao, Devonny Grajeda | [page 18](SideQuest-Usability-Study.pdf#page=18) |
+| P01 | Required | Sara Kinney | Devonny Grajeda, Cynthia Jiao | [page 15](SideQuest-Usability-Study.pdf#page=15) |
+| P02 | Required | Ian T. | Sembiyan Arunkumar, Daven Baloca | [page 16](SideQuest-Usability-Study.pdf#page=16) |
+| P03 | Supplementary | Andrei | Daven Baloca, Sembiyan Arunkumar | [page 17](SideQuest-Usability-Study.pdf#page=17) |
+| P04 | Supplementary | Cathryn Lam | Cynthia Jiao, Devonny Grajeda | [page 18](SideQuest-Usability-Study.pdf#page=18) |
+| P05 | Supplementary | Mark Fridkin | Cynthia Jiao, Devonny Grajeda | [page 19](SideQuest-Usability-Study.pdf#page=19) |
