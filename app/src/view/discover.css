@@ -227,12 +227,8 @@
 .sq-plan-button:active:not(:disabled) { transform: translateY(1px); background: var(--sq-red-deep); }
 .sq-plan-button:disabled { background: var(--sq-disabled-bg); color: var(--sq-disabled-ink); cursor: default; }
 
-.sq-plan-button:disabled::before {
-  content: "";
-  width: 18px;
-  height: 16px;
-  background: url('./assets/pen-tick.svg') center / contain no-repeat;
-}
+/* No tick on a disabled button: disabled means "not yet" (no words typed, planning blocked), never "done".
+   The planned state has its own tick, on .sq-pill. */
 
 /* preview-only disclosure: where the preview's events come from */
 .sq-source-note {
