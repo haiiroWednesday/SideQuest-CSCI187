@@ -9,8 +9,10 @@ import { usePhoneViewport } from './useMobileDetailFocus'
 import type { StubModel } from '../controller/presentScreens'
 import { Bookmark } from './Marks'
 
-export function PlanCard({ stub, detail, from, onClosed, onRetry, onPlan, onRemove, planningBlocked }: {
+export function PlanCard({ stub, detail, from, onClosed, onRetry, onPlan, onRemove, planningBlocked, notes = null }: {
   stub: StubModel
+  /** What My Schedule knows that Discover does not: the overlap sentence and when to drop in. */
+  notes?: { overlap?: string | null; visit?: string | null } | null
   detail: SelectedDetailState | null
   /** Where the tapped plan sits on screen, so the card grows out of it. */
   from: Box | null
@@ -33,8 +35,8 @@ export function PlanCard({ stub, detail, from, onClosed, onRetry, onPlan, onRemo
   }, [])
   return (
     <FlipCard key={stub.id} mode="lift" from={from} phone={phone} closing={closing} onClosed={onClosed}
-      front={<EventStub stub={stub}>{stub.planned && <span className="sq-planned-mark"><Bookmark label="In My Schedule" /></span>}</EventStub>}>
-      <EventDetailContent selected={stub} verified={detail} onRetryDetail={onRetry} planningBlocked={planningBlocked} onClose={close}
+      front={<EventStub stub={stub}>{stub.planned && <span className="sq-planned-mark"><Bookmark label="In My Schedule" /></span>}{notes?.overlap && <span className="sq-pill sq-pill-overlap">{notes.overlap}</span>}{notes?.visit && <span className="sq-pill sq-pill-fit sq-pill-visit">{notes.visit}</span>}</EventStub>}>
+      <EventDetailContent extras={notes?.overlap || notes?.visit ? <>{notes?.overlap && <span className="sq-pill sq-pill-overlap">{notes.overlap}</span>}{notes?.visit && <span className="sq-pill sq-pill-fit sq-pill-visit">{notes.visit}</span>}</> : undefined} selected={stub} verified={detail} onRetryDetail={onRetry} planningBlocked={planningBlocked} onClose={close}
         onPlan={onPlan} onRemove={id => { onRemove(id); close() }} />
     </FlipCard>
   )

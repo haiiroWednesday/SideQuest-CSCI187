@@ -88,8 +88,11 @@ async function surfaces(page: Page, width: number) {
   await page.keyboard.press('Escape')
 
   await open(page, 'schedule', width)
-  await page.locator('.sqm-label:visible').first().click({ force: true }); await page.waitForTimeout(300)
   found['My Schedule'] = await read(page, '.sq-stubs .sq-stub', TICKET)
+  // Dec 5: a plan opens as Discover's card. Its ticket is read with the other tickets, then it closes.
+  await page.locator('.sqm-label:visible').first().click({ force: true }); await page.waitForTimeout(600)
+  found['My Schedule card'] = await read(page, '.sq-lift-layer .sq-stub', TICKET)
+  await page.keyboard.press('Escape'); await expect(page.locator('.sq-lift-layer')).toHaveCount(0)
   await page.getByRole('button', { name: /\d clash/ }).first().click()
   await expect(page.locator('.sq-clash-plans .sq-stub').first()).toBeVisible()
   found['Clash sheet'] = await read(page, '.sq-clash-plans .sq-stub', TICKET)

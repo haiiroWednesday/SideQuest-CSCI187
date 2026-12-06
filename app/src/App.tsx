@@ -571,9 +571,11 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
         const ready = selectedDetail?.status === 'ready' && selectedDetail.id === planCard.id ? selectedDetail.stub : null
         const stub = ready ?? (event ? presentBrowseDetail(event, plans.schedule.ids, now?.()) : null)
         if (!stub) return null
-        return <PlanCard stub={stub} detail={selectedDetail?.id === planCard.id ? selectedDetail : null} from={planCard.from}
+        const own = schedule.days.flatMap(d => d.events).find(e => e.id === planCard.id) ?? null
+        // Inside the page class Discover's tickets are styled under, so the card wears the same type.
+        return <div className="sq-discover-page sq-plan-card-host" style={{ display: 'contents' }}><PlanCard notes={own ? { overlap: own.overlap?.text ?? null, visit: own.visit ?? null } : null} stub={stub} detail={selectedDetail?.id === planCard.id ? selectedDetail : null} from={planCard.from}
           onClosed={() => setPlanCard(null)} onRetry={details.retry} planningBlocked={discover.planningBlocked}
-          onPlan={id => { void plans.add(id) }} onRemove={id => { void plans.remove(id) }} />
+          onPlan={id => { void plans.add(id) }} onRemove={id => { void plans.remove(id) }} /></div>
       })()}
       <ToastStack toasts={toasts} />
       </OnwardContext.Provider>
