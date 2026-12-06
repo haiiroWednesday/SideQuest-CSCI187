@@ -18,14 +18,16 @@ const clashes = (x: Visit, y: Visit) => x.from < y.to && y.from < x.to
  * once. Returns one visit per plan, in the plans' order, or null when no such way exists.
  * Each drop-in then gets all the clear time around its visit, so the advice reads "drop in 10–11", not "10–10:20".
  */
-export function arrangeVisits(plans: readonly PlanSpan[]): Visit[] | null {
+export function arrangeVisits(input: readonly PlanSpan[]): Visit[] | null {
+  if (input.some(p => p.b <= p.a)) return null
+  // Discover permits a whole short drop-in. It needs its entire interval, just like a set-time plan.
+  const plans = input.map(p => p.dropin && p.b - p.a < MIN_DROP_IN_MINUTES ? { ...p, dropin: false } : p)
   const fixed = plans.map((p, i) => ({ p, i })).filter(x => !x.p.dropin)
   for (let k = 0; k < fixed.length; k++) for (let j = k + 1; j < fixed.length; j++) {
     if (clashes({ from: fixed[k].p.a, to: fixed[k].p.b }, { from: fixed[j].p.a, to: fixed[j].p.b })) return null
   }
   const visits: (Visit | null)[] = plans.map(p => p.dropin ? null : { from: p.a, to: p.b })
   const drops = plans.map((p, i) => ({ p, i })).filter(x => x.p.dropin)
-  if (drops.some(x => x.p.b - x.p.a < MIN_DROP_IN_MINUTES)) return null
   const blocks = visits.filter((v): v is Visit => v !== null).sort((x, y) => x.from - y.from)
 
   // The earliest start at or after `t` that gives this drop-in MIN_DROP_IN_MINUTES clear of every set-time plan.
