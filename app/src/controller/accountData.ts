@@ -11,7 +11,7 @@ import { PLANNED_IDS_KEY, type PlanStorage } from '../model/schedule'
 import { addIntention, linkIntention, setIntentionStatus, type Intention, type IntentionStatus } from '../model/someday'
 import { hhmmOf, toMinutes } from '../model/events'
 import { PersonalStoreError, type BusyDraft, type BusyRange, type PersonalStorePort } from '../model/personalData'
-import { deviceStorage, type DeviceStorage } from '../model/deviceStorage'
+import { deviceStorage, memoryStorage, type DeviceStorage } from '../model/deviceStorage'
 import { isScuCalendarId } from '../model/scuCalendarId'
 import { isCampusCalendarId } from '../model/campusCalendarId'
 
@@ -40,6 +40,7 @@ function readListingPlans(storage: DeviceStorage, owner: string | undefined): st
 function writeListingPlans(storage: DeviceStorage, owner: string | undefined, ids: readonly string[]) {
   // Without an account ID there is no safe place to file them; they last until the tab closes.
   if (!owner) return
+  if (storage === memoryStorage) throw new PersonalStoreError('unavailable', 'This browser blocks persistent storage. Allow browser storage to save campus listing plans.')
   try {
     if (ids.length) storage.setItem(listingPlansKey(owner), JSON.stringify(ids))
     else storage.removeItem(listingPlansKey(owner))
