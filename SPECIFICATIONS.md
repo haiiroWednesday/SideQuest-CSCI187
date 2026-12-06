@@ -83,7 +83,7 @@ Only full scheduled events match, except host-marked drop-in events (S7). **Free
 
 ## Current implementation diagrams and Node API
 
-**Final diagrams (December 3):** [architecture, CRC and ER](docs/diagrams/final/FINAL_DIAGRAMS.md), checked against the staging site and database.
+**Final diagrams (December 6):** [architecture, CRC and ER](docs/diagrams/final/FINAL_DIAGRAMS.md), checked against the staging site and database.
 
 
 The production Node server serves the built UI, the API and the WebSocket. GET `/api/version` returns the Git commit the server was built from (Render's `RENDER_GIT_COMMIT`), so anyone can check the live site runs the tested release. GET `/api/catalog` returns the shared-storage flag and, when on, `postingRequiresSignIn` and `reporting`. GET `/api/events` lists upcoming records or looks up `?id=...`. POST `/api/events` accepts only EventDraft fields. With `SIDEQUEST_POST_AUTH_REQUIRED=true` (the live setting), POST, PATCH and DELETE need a verified `@scu.edu` session token: a guest gets 401, and the database's row-level security lets only the posting account edit or delete its event. PUT is always rejected. Read deadlines are 10 seconds. The server's upstream fetch aborts at 15 seconds. An uncertain insert is not automatically retried; users are told to check Discover before another submission.

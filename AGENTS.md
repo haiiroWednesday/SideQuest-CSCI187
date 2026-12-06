@@ -6,7 +6,7 @@
 
 - [README](README.md): what SideQuest does, how to run it, and the deliverables.
 - [REQUIREMENTS.md](REQUIREMENTS.md) and [SPECIFICATIONS.md](SPECIFICATIONS.md): the system as built. Features that are built but switched off say so.
-- [Final diagrams](docs/diagrams/final/FINAL_DIAGRAMS.md): architecture, CRC and ER, checked against staging on Dec 3.
+- [Final diagrams](docs/diagrams/final/FINAL_DIAGRAMS.md): architecture, CRC, ER and ports and adapters, checked against staging and master on Dec 6.
 - [supabase/SCHEMA_AS_DEPLOYED.md](supabase/SCHEMA_AS_DEPLOYED.md): the database tables and the order they were applied.
 - [DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md): every approved look, newest last.
 - Older milestone documents (M1, M2, planning notes) are kept for history and do not describe the current app.
