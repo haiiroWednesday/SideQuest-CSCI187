@@ -14,6 +14,9 @@ async function mapFrame(page: Page): Promise<Frame> {
     const f = find()
     return f ? f.evaluate('Boolean(window.__map && window.__map.EV && window.__map.EV.ready)').catch(() => false) : false
   }, { timeout: 15_000 }).toBe(true)
+  // Dec 6: the filters live in the key, so the key is opened to reach them.
+  const key = find()!.locator('#legend')
+  if (!(await key.evaluate(el => el.classList.contains('open')))) await find()!.locator('#legendBtn').click()
   return find()!
 }
 const state = (frame: Frame) => frame.evaluate(`(() => { const m = window.__map; return {

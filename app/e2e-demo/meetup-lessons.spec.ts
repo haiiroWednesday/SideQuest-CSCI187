@@ -36,7 +36,7 @@ for (const width of [390, 1280]) {
     await page.getByRole('link', { name: 'See these on the map' }).click()
     await expect(page.locator('.sq-tab-map')).toHaveAttribute('aria-current', 'page')
     const frame = await mapFrame(page)
-    await expect(frame.getByRole('button', { name: 'Fits my free time' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(frame.locator('#fitChip')).toHaveAttribute('aria-pressed', 'true')
     // Every event is sent. Only the ones that fit are on show.
     const shown = await frame.evaluate('__map.EV.list.map(e => e.id)') as string[]
     expect(shown.sort()).toEqual([...listed].sort())

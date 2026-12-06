@@ -12,7 +12,7 @@ test('Walk there draws a route on our map from your location and says how far', 
   await page.getByRole('link', { name: /^Walk there/ }).click()
   const map = page.frameLocator('.sq-map-frame')
   await expect(map.locator('#meNote')).toContainText('Location off')
-  await map.getByRole('button', { name: 'Use my real location' }).click()
+  await map.getByRole('button', { name: 'Use my location' }).click()
   await expect(map.locator('#meNote')).toContainText(/\d+ m to Ricard Observatory/, { timeout: 10_000 })
   await expect(map.locator('#meNote')).toContainText('Walking times are estimates')
   const frame = page.frames().find(f => f.url().includes('map/index.html'))!
@@ -21,7 +21,7 @@ test('Walk there draws a route on our map from your location and says how far', 
   expect(walk.m).toBeGreaterThan(50)
   await shot('route')
   await map.getByRole('button', { name: 'Cancel route', exact: true }).click()
-  await expect(map.locator('#meNote')).toContainText('Location off')
+  await expect(map.locator('#meNote')).toBeHidden()
   expect(await frame.evaluate(() => (window as any).__map.ME.fix)).toBeNull()
 })
 
@@ -33,7 +33,7 @@ test('with location off, Walk there draws no route and says how to get one', asy
   await page.getByRole('link', { name: /^Walk there/ }).click()
   const map = page.frameLocator('.sq-map-frame')
   await expect(map.locator('#meNote')).toContainText('Location off')
-  await map.getByRole('button', { name: 'Use my real location' }).click()
+  await map.getByRole('button', { name: 'Use my location' }).click()
   await expect(map.locator('#meNote')).toContainText('Turn on location to get directions.', { timeout: 10_000 })
   await expect(map.locator('#meNote a[href*="google"]')).toHaveCount(0)
 })
