@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createScuCalendarCatalog, SCU_CALENDAR_FEED, withScuCalendar } from '../server/scuCalendar'
 import type { CampusEvent, EventCatalogPort } from '../src/model/eventCatalog'
 import { scuCalendarId } from '../src/model/scuCalendarId'
+import { assessEventFit } from '../src/model/fitAssessment'
 
 const startClock = Date.parse('2026-11-24T18:00:00Z')
 const postedEvent: CampusEvent = {
@@ -41,6 +42,34 @@ function setup() {
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers() })
 
 describe('official SCU calendar', () => {
+  it('uses the actual Coffee and Donuts wording, keeps stable IDs, and matches 20 but not 19 minutes', async () => {
+    const { catalog, fetcher, refresh } = setup()
+    const coffee = { ...row(), title: 'Coffee and Donuts', group_title: 'Center for Spirituality & Faith', location: 'Benson Memorial Center',
+      summary: 'Come for sweet treats and conversation. Hang out and visit with the Center of Spirituality and Faith staff, student interns, and with each other, or grab a donut and go! All are welcome!' }
+    fetcher.mockResolvedValueOnce(page([coffee,
+      { ...coffee, ...row(7), title: 'Coffee and Donuts', summary: 'All are welcome!' },
+      { ...coffee, id: 8, url: row(8).url, date2_iso: null },
+      { ...coffee, id: 9, url: row(9).url, description: 'You must attend the entire session.' },
+      { ...coffee, id: 10, url: row(10).url, has_registration: 1 },
+    ]))
+    await refresh()
+    const get = (id: number) => catalog.getById(scuCalendarId(id))
+    const event = (await get(coffee.id))!
+    expect(event.attend).toBe('dropin')
+    expect(event.id).toBe(scuCalendarId(coffee.id))
+    for (const id of [7, 8, 9, 10]) {
+      const other = await get(id)
+      expect(other).not.toBeNull()
+      expect(other?.attend).toBeUndefined()
+    }
+    for (const [end, expected] of [['12:29', 'overlap'], ['12:30', 'fits'], ['12:31', 'fits']] as const) {
+      expect(assessEventFit(event, { date: event.date, start: '12:10', end }).kind).toBe(expected)
+    }
+    fetcher.mockResolvedValueOnce(page([{ ...coffee, summary: 'All are welcome!' }]))
+    await refresh()
+    expect(await get(coffee.id)).toMatchObject({ id: event.id })
+    expect((await get(coffee.id))?.attend).toBeUndefined()
+  })
   it('reads all pages, filters incomplete and conflicting entries, and keeps student posts on the existing catalog', async () => {
     const { catalog, fetcher, posted, refresh, publish } = setup()
     const pagination = { total: 12, perPage: 10 }

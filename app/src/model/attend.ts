@@ -1,8 +1,8 @@
 // MODEL: how an event is attended, and the minute arithmetic of the fit rule.
 //   'set'    Starts at a set time (a talk, a show, a workshop): be there for all of it.
 //   'dropin' Drop in any time (a fair, tabling, an open studio, a study jam).
-// The host says which on Post. An event without the field is 'set', which is what every event
-// posted or imported before this field means. It is never guessed from a title or description.
+// The host says which on Post; approved live adapters may also supply explicit listing permission.
+// An event without the field is 'set'. Titles and ambiguous invitations never establish permission.
 //
 // The fit rule lives here in minutes so its two callers cannot drift apart: assessEventFit
 // (fitAssessment.ts), which explains a fit, and matchingEvents (events.ts), which filters by it.
