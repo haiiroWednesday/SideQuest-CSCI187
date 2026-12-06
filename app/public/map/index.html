@@ -323,6 +323,10 @@ body.embed .pills button{min-height:40px;padding:0 12px;font-size:15px}
 .me-note .nb:focus-visible{outline:3px solid #751728;outline-offset:2px}
 .me-note .nbs{display:block}
 .me-note:not(.walking){max-width:min(360px,100%)}
+/* Phone, no route: one short row, so the note stops covering a fifth of the map (Dec 6). The button's own label says
+   what it does, and the browser asks before sharing a position. */
+@media (max-width:600px){.me-note:not(.walking):not([hidden]){display:flex;align-items:center;gap:10px;padding:4px 6px 4px 12px}
+  .me-note:not(.walking) .why{display:none}.me-note:not(.walking) .nbs{display:block}.me-note:not(.walking) .nb{margin:0}}
 .me-note .nb{white-space:normal;text-align:center}
 .me-note:not(.walking) .nb{margin-bottom:2px}
 #map.picking{cursor:crosshair}
@@ -1645,7 +1649,7 @@ function stopLocation(){// Invalidate queued callbacks even if a device delivers
   if(!ME.pretend)resetLocationFix();if(ME.facing)turnBack();meSync();}
 function locationPrompt(message='Location off'){meNoteEl.classList.toggle('walking',!!WALK.place);
   const dest=WALK.place?' Destination: '+esc(WALK.place.label)+'.':'';
-  noteSet('loc|'+message+'|'+dest,`<b>${message}</b>${dest} Your position stays on this map.<span class="nbs">${nb('live','Use my real location',1)}${WALK.place?nb('pick','Pick a preview spot'):''}${WALK.place?nb('stop','Cancel route'):''}</span>`,()=>{});}
+  noteSet('loc|'+message+'|'+dest,`<b>${message}</b>${dest} <span class="why">Your position stays on this map.</span><span class="nbs">${nb('live','Use my real location',1)}${WALK.place?nb('pick','Pick a preview spot'):''}${WALK.place?nb('stop','Cancel route'):''}</span>`,()=>{});}
 function waitingNote(){meNoteEl.classList.toggle('walking',!!WALK.place);
   noteSet('loc-wait',`<b>Finding your location…</b> Allow location access in your browser.<span class="nbs">${nb('stoploc','Stop location')}${WALK.place?nb('pick','Pick a preview spot'):''}</span>`,()=>{});}
 function liveNote(){const gap=campusGap();const detail=()=>gap>0?`You're ${metres(gap)} from campus. `:'';
