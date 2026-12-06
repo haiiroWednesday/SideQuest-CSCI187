@@ -16,7 +16,8 @@ To rebuild a local copy that matches staging, apply the files in this order.
 | 8 | `proposals/20261130000000_event_owner_edit_delete_REVIEW_ONLY.sql` | `events.posted_by`, and only the poster may edit or delete | Yes (checked Dec 3) |
 | 9 | `proposals/20261130010000_events_require_scu_signin_REVIEW_ONLY.sql` (PR #124) | Posting needs a verified SCU session | Yes (applied Dec 1). Needs `20261124010000_private_session_guard_REVIEW_ONLY.sql` first. |
 | 10 | `proposals/20261120000000_group_plan_storage_REVIEW_ONLY.sql` | Group tables, closed to the API while Groups is off | Tables present (checked Dec 3) |
+| 11 | `proposals/20261127000000_calendar_busy_refresh_REVIEW_ONLY.sql` | `sidequest_refresh_calendar_busy`, which saves imported Google busy windows to `busy_times` | Yes (checked Dec 6: a Google import on staging saved its busy windows and read them back) |
 
 Written and tested but not applied: `20261203000000_event_reports_REVIEW_ONLY.sql` (Report a post).
 
-The remaining proposals (`google_connections`, `open_invites`, `calendar_busy_refresh`, `event_edit_key`, `group_plan_rpcs`) were not part of the December 3 check. Check the hosted database before relying on them. Files in `archive/` were withdrawn and must not be applied.
+The remaining proposals (`google_connections`, `open_invites`, `event_edit_key`, `group_plan_rpcs`) were not part of the December 3 check. Check the hosted database before relying on them. Files in `archive/` were withdrawn and must not be applied.
