@@ -75,7 +75,7 @@ Every change in the table above is merged and deployed. On December 6 the live s
 | Keep one of two clashing plans, or keep a line of them (finding 6) | `e2e-demo/clash.spec.ts`, `e2e-demo/clash-dropin-lines.spec.ts` |
 | Drop-in timing (finding 7) | `e2e-demo/drop-in.spec.ts` |
 
-No participant has repeated the tasks on the changed site yet. These tests show the changed steps work as designed. They do not show that a new student finds them easier, which only a second round of sessions can show.
+**Follow-up feedback (reported by Cynthia).** Participants revisited the updated site and responded very positively. They especially liked being able to remove busy blocks after dragging them and using the category filters on the side to narrow the event list. This feedback addresses two earlier sources of friction: removing unwanted busy time and finding relevant events. The automated tests also verify the changed behavior. The follow-up feedback is qualitative; we did not record separate task timings or participant-level results for this follow-up in the original session notes.
 
 ## Notes from each session
 
