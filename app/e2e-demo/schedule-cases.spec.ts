@@ -166,6 +166,12 @@ for (const width of [390, 820, 1280]) test(`schedule: a plan opens as the same c
   await expect(card.getByRole('link', { name: /Walk there.*route to Library/ })).toBeVisible()
   await expect(card.getByRole('button', { name: /Remove/ }).first()).toBeVisible()
   await expect(page.locator('.sqm-open')).toHaveCount(0)
+  // Dec 5, Cyn: My day is the page it came from, so the card only offers Walk there; and its two ticket holes
+  // are cut through the card (a mask at --sq-hole-y), not painted paper white over the page.
+  await expect(card.getByRole('link', { name: /^My day/ })).toHaveCount(0)
+  const hole = await card.locator('.sq-flip-back .sq-carded').evaluate(e => ({ y: parseFloat(getComputedStyle(e).getPropertyValue('--sq-hole-y')), mask: getComputedStyle(e).maskImage || getComputedStyle(e).webkitMaskImage }))
+  expect(hole.y).toBeGreaterThan(100)
+  expect(hole.mask).toContain('radial-gradient')
   await noSidewaysScroll(page)
   await shooter(page, info)('plan-card', true)
   await page.keyboard.press('Escape')

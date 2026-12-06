@@ -98,6 +98,33 @@ export function FlipCard({ mode, from, front, children, closing, onClosed, phone
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [closing])
 
+  // A lifted card's ticket holes are cut through it (flip.css), at the line where the stub tears off. The line moves
+  // when the card scrolls, grows or finishes turning over, so it is measured again then.
+  useEffect(() => {
+    if (!lift) return
+    const root = card.current
+    if (!root) return
+    let frame = 0
+    const place = () => {
+      frame = 0
+      const sheet = root.querySelector<HTMLElement>('.sq-flip-back .sq-carded')
+      const top = sheet?.querySelector<HTMLElement>(':scope > .sq-quiet-top')
+      if (!sheet || !top) return
+      const y = top.getBoundingClientRect().bottom - sheet.getBoundingClientRect().top
+      const scale = sheet.getBoundingClientRect().height / (sheet.offsetHeight || 1)
+      sheet.style.setProperty('--sq-hole-y', `${Math.round(y / (scale || 1)) - 11}px`)
+    }
+    const ask = () => { if (!frame) frame = requestAnimationFrame(place) }
+    place()
+    const settle = window.setTimeout(place, D + 120)
+    root.addEventListener('scroll', ask, true)
+    addEventListener('resize', ask)
+    // Older browsers (and the unit-test DOM) have no ResizeObserver: scrolling and resizing still move the holes.
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(ask)
+    root.querySelectorAll('.sq-flip-back .sq-carded, .sq-flip-back .sq-quiet-top').forEach(el => watch?.observe(el))
+    return () => { cancelAnimationFrame(frame); clearTimeout(settle); root.removeEventListener('scroll', ask, true); removeEventListener('resize', ask); watch?.disconnect() }
+  }, [lift])
+
   const body = (
     <div ref={card} className={`sq-flip sq-flip-${mode}${phone ? ' sq-flip-phone' : ''}`} data-axis={axis}
       role={lift ? 'dialog' : 'region'} aria-modal={lift || undefined} aria-labelledby="sq-detail-title">

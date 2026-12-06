@@ -68,3 +68,46 @@
    (CI caught 41px at 1280). Clip the sides only while the card is turning, so the page never gains
    a sideways scroll. Top and bottom stay free, and once the card lands nothing is clipped. */
 .sq-flip.sq-flip-running { overflow-x: clip; overflow-y: visible; }
+
+/* Dec 5, Cyn: a card lifted over the page punches its two ticket holes through, so the page shows in them
+   (they were painted in paper white). FlipCard keeps --sq-hole-y on the line where the stub tears off;
+   the holes join the four corner cuts in one mask. */
+.sq-flip-lift .sq-flip-back .sq-carded {
+  -webkit-mask:
+    radial-gradient(circle 12px at 0 var(--sq-hole-y, -99px), #0000 10px, #000 10.5px) 0 0 / 100% 100% no-repeat,
+    radial-gradient(circle 12px at 100% var(--sq-hole-y, -99px), #0000 10px, #000 10.5px) 0 0 / 100% 100% no-repeat,
+    radial-gradient(circle 15px at 0 0, #0000 14px, #000 14.5px) top left / 51% 51% no-repeat,
+    radial-gradient(circle 15px at 100% 0, #0000 14px, #000 14.5px) top right / 51% 51% no-repeat,
+    radial-gradient(circle 15px at 0 100%, #0000 14px, #000 14.5px) bottom left / 51% 51% no-repeat,
+    radial-gradient(circle 15px at 100% 100%, #0000 14px, #000 14.5px) bottom right / 51% 51% no-repeat;
+  -webkit-mask-composite: source-in, source-in, source-over, source-over, source-over, source-over;
+  mask:
+    radial-gradient(circle 12px at 0 var(--sq-hole-y, -99px), #0000 10px, #000 10.5px) 0 0 / 100% 100% no-repeat,
+    radial-gradient(circle 12px at 100% var(--sq-hole-y, -99px), #0000 10px, #000 10.5px) 0 0 / 100% 100% no-repeat,
+    radial-gradient(circle 15px at 0 0, #0000 14px, #000 14.5px) top left / 51% 51% no-repeat,
+    radial-gradient(circle 15px at 100% 0, #0000 14px, #000 14.5px) top right / 51% 51% no-repeat,
+    radial-gradient(circle 15px at 0 100%, #0000 14px, #000 14.5px) bottom left / 51% 51% no-repeat,
+    radial-gradient(circle 15px at 100% 100%, #0000 14px, #000 14.5px) bottom right / 51% 51% no-repeat;
+  mask-composite: intersect, intersect, add, add, add, add; }
+/* The paper that used to fill the holes goes; the thin ring around each hole stays. */
+:root .sq-flip-lift .sq-sticker-card:has(> .sq-quiet-top) .sq-quiet-top::after {
+  background:
+    radial-gradient(circle at 0 50%, #0000 10px, #9b8b7e 10px 11.5px, transparent 12px) left center / 24px 22px no-repeat,
+    radial-gradient(circle at 100% 50%, #0000 10px, #9b8b7e 10px 11.5px, transparent 12px) right center / 24px 22px no-repeat,
+    repeating-linear-gradient(90deg, rgba(255, 246, 226, .42) 0 7px, transparent 7px 13px) 22px center / calc(100% - 44px) 2px no-repeat; }
+
+/* Dec 5, Cyn: in My Schedule a plan's card has one way onward, Walk there (My day is the page it was opened from),
+   and Remove sits in a short row at the end instead of a tall bar that covered the card's words. */
+.sq-plan-card-host .sq-onward-day { display: none !important; }
+.sq-plan-card-host .sq-sticker-card .sq-quiet-act:has(.sq-quiet-planned) { position: relative !important; bottom: auto !important; padding-top: 4px !important; padding-bottom: 10px !important; }
+.sq-plan-card-host .sq-sticker-card .sq-quiet-act:has(.sq-quiet-planned) .sq-share-going { margin-bottom: 4px; }
+/* The schedule's own notes (the overlap, when to drop in) read in cream above Remove, not under it in red on red. */
+.sq-plan-card-host .sq-flip-back .sq-carded > .sq-detail-extras { order: 1; display: flex; flex-wrap: wrap; gap: 6px 10px; padding: 4px 30px 8px; }
+.sq-plan-card-host .sq-flip-back .sq-carded > .sq-quiet-act { order: 2; }
+:root .sq-plan-card-host .sq-detail-extras .sq-pill-overlap { color: #fff6e2 !important; text-decoration-color: rgba(255, 246, 226, .6); }
+@media (max-width: 760px) { .sq-plan-card-host .sq-flip-back .sq-carded > .sq-detail-extras { padding: 4px 20px 8px; } }
+@media (max-width: 760px) {
+  .sq-plan-card-host .sq-flip-back .sq-carded { display: flex; flex-direction: column; }
+  .sq-plan-card-host .sq-flip-back .sq-carded > * { flex: none; }
+  .sq-plan-card-host .sq-flip-back .sq-carded > .sq-quiet-act { margin-bottom: 0 !important; }
+}
