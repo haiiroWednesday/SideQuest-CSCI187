@@ -420,7 +420,6 @@ body.embed .walk .pill{min-height:40px;padding:0 12px;font-size:15px}
       <h3>Paths</h3><div class="lab-opts" data-g="pth"><button class="pill" data-v="pencil"><b>W1</b>Pencil</button><button class="pill" data-v="chunky"><b>W3</b>Chunky</button><button class="pill" data-v="double"><b>W4</b>Double line</button></div>
       <h3>Names</h3><div class="lab-opts" data-g="label"><button class="pill" data-v="plain"><b>1</b>Plain</button><button class="pill" data-v="box"><b>2</b>Boxed</button><button class="pill" data-v="dark"><b>3</b>Dark street tags</button><button class="pill" data-v="tag"><b>4</b>Ticket tags</button></div>
       <h3>Little touches</h3><div class="lab-opts" data-g="extra"><button class="pill" data-v="walkers"><b>L1</b>People walking</button><button class="pill" data-v="star"><b>L2</b>Starburst start</button></div>
-      <h3>Pattern drawing</h3><div class="lab-opts" data-g="ps"><button class="pill" data-v="clean"><b>Q1</b>Clean</button><button class="pill" data-v="fine"><b>Q2</b>Fine</button><button class="pill" data-v="bold"><b>Q3</b>Bold</button><button class="pill" data-v="pen"><b>Q4</b>Pen-drawn</button></div>
       <h3>Extras</h3><div class="lab-opts" data-g="extra"><button class="pill" data-v="quests"><b>11</b>Side quests</button><button class="pill" data-v="meet"><b>12</b>Meet in the middle</button></div>
     </div>
     <div class="legend" id="legend" hidden><button id="legendBtn" aria-expanded="false"><span>Key</span><span id="legendOn"></span><svg id="legendTog" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5L6 8L9.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="lg-body"><div id="legendEv"></div><div class="lg-kinds"><h4>Show on the map</h4><div class="pills" id="themes" role="group" aria-label="Show a kind of place"></div></div><div id="legendBody"></div></div></div>
@@ -563,7 +562,7 @@ for(const p of PL){p.path=new Path2D();for(const b of p.blds)p.path.addPath(b.pa
   p.hay=[p.name,p.label,p.num||'',...(p.alias||[]),...(p.inside||[])].join(' | ').toLowerCase();}
 
 /* ---------- lab: ideas carried over from the Outing Atlas, each one a switch ---------- */
-const LAB={wins:'off',ol:'clean',hv:'dim',pset:'p2',mkp:'n1',mk:'marker',mol:'ink',fac:'2d',mreg:false,soft:false,ill:'',hand:true,port:false,st:'plain',stn:'caps',trees:false,notes:false,sticky:false,steps:false,redline:false,look:'index',label:'plain',ground:'lifted',pal:'pencil',cm:'kind',pm:'also',mix:'bands',ps:'clean',fun:'',pcol:'terra',doo:'line',pth:'pencil',walkers:false,star:false,b:'plain',rim:false,long:false,offset:false,thick:false,redpen:false,sage:false,bluegrid:false,quests:false,meet:false};
+const LAB={wins:'off',ol:'clean',hv:'dim',pset:'p2',mkp:'n1',mk:'marker',mol:'ink',fac:'2d',mreg:false,soft:false,ill:'',hand:true,port:false,st:'plain',stn:'caps',trees:false,notes:false,sticky:false,steps:false,redline:false,look:'index',label:'plain',ground:'lifted',pal:'pencil',cm:'kind',fun:'',pcol:'terra',doo:'line',pth:'pencil',walkers:false,star:false,b:'plain',rim:false,long:false,offset:false,thick:false,redpen:false,sage:false,bluegrid:false,quests:false,meet:false};
 const TC={class:'#2b438f',home:'#a8431a',life:'#810039',arts:'#633573',sport:'#27540c',office:'#425766',park:'#7a6a58',out:'#55712e',near:'#425766'};
 const TCL={class:'#a9c0ff',home:'#ffb690',life:'#ffa3c4',arts:'#d6b3ff',sport:'#a9e39d',office:'#c6d0d8',park:'#cdbda8',out:'#c3e290',near:'#c6d0d8'};
 for(const p of PL){p.tc=TC[p.th[0]]||C.ink;p.tint=mix(C.ticket,p.tc,.2);p.slug=p.label.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');}
@@ -582,7 +581,6 @@ const ZONES=[
   for(let i=pts.length-1;i>=0;i--){const q=pts[i];while(up.length>1&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q);}
   const hull=lo.slice(0,-1).concat(up.slice(0,-1));z.path=pathOf([hull.flat()]);z.x=hull.reduce((t,q)=>t+q[0],0)/hull.length;z.y=hull.reduce((t,q)=>t+q[1],0)/hull.length;return z;});
 const WARM={class:'#a32035',home:'#b9531c',life:'#d99a12',arts:'#7a4a35',sport:'#6f7d38',office:'#6c7c88',park:'#8e7b66',out:'#6f7d38',near:'#6c7c88'};
-const HATCH={class:g=>{for(let i=-16;i<32;i+=8){g.moveTo(i,16);g.lineTo(i+16,0);}},home:g=>{for(let i=0;i<=16;i+=8){g.moveTo(i,0);g.lineTo(i,16);g.moveTo(0,i);g.lineTo(16,i);}},life:g=>{for(const[x,y]of[[4,4],[12,12]]){g.moveTo(x+1.6,y);g.arc(x,y,1.6,0,6.3);}},arts:g=>{for(let i=2;i<16;i+=6){g.moveTo(0,i);g.lineTo(16,i);}},sport:g=>{for(let i=2;i<16;i+=6){g.moveTo(i,0);g.lineTo(i,16);}},office:g=>{for(let i=-16;i<32;i+=8){g.moveTo(i,0);g.lineTo(i+16,16);}},park:g=>{for(let i=-16;i<32;i+=16){g.moveTo(i,16);g.lineTo(i+16,0);}}};
 const ageCol=y=>{const t=Math.max(0,Math.min(1,(y-1900)/121));return t<.5?mix('#b5653a','#ecd09a',t*2):mix('#ecd09a','#9db9cc',(t-.5)*2);};
 /* A route is drawn in deep blue dots on a cream halo, so it never blends into the terracotta paths (Nov 24: she could hardly see it while walking). */
 const ROUTE_INK='#23408e',MUTE={on:false,path:null};
@@ -593,36 +591,6 @@ function recolor(){Object.assign(C,mk(TH));if(LAB.pcol&&PCOL[LAB.pcol])C.walk=PC
   if(LAB.redpen){C.walk=C.red;C.mall=mix(C.campus,C.red,.1);C.mallEdge=mix(C.campus,C.red,.3);if(LAB.sage)C.pathCase=C.campus;}
   if(LAB.bluegrid){C.grid='#a9cde4';}
   buildPatterns();for(const z of ZONES)z.tint=mix(C.campus,z.col,C.dark?.3:.15);}
-const PATFN={diag:g=>{for(let i=-16;i<32;i+=8){g.moveTo(i,16);g.lineTo(i+16,0);}},back:g=>{for(let i=-16;i<32;i+=8){g.moveTo(i,0);g.lineTo(i+16,16);}},horiz:g=>{for(let i=2;i<16;i+=6){g.moveTo(0,i);g.lineTo(16,i);}},vert:g=>{for(let i=2;i<16;i+=6){g.moveTo(i,0);g.lineTo(i,16);}},grid:g=>{for(let i=0;i<=16;i+=8){g.moveTo(i,0);g.lineTo(i,16);g.moveTo(0,i);g.lineTo(16,i);}},dots:g=>{for(const[x,y]of[[4,4],[12,12]]){g.moveTo(x+1.7,y);g.arc(x,y,1.7,0,6.3);}},wide:g=>{for(let i=-16;i<32;i+=16){g.moveTo(i,16);g.lineTo(i+16,0);}},plus:g=>{for(const[x,y]of[[4,12],[12,4]]){g.moveTo(x-2.5,y);g.lineTo(x+2.5,y);g.moveTo(x,y-2.5);g.lineTo(x,y+2.5);}},bricks:g=>{g.moveTo(0,4);g.lineTo(16,4);g.moveTo(0,12);g.lineTo(16,12);g.moveTo(4,4);g.lineTo(4,12);g.moveTo(12,12);g.lineTo(12,16);g.moveTo(12,0);g.lineTo(12,4);}};
-const h2=(a,b)=>{const v=Math.sin(a*12.9898+b*78.233)*43758.5453;return v-Math.floor(v);};
-function vpat(ctx,key,col,bb,u,st){ /* crisp vector fill, anchored to the world so it never swims when you pan */
-  const sp=(st==='bold'?10.5:st==='fine'?5:7.2)*u,lw=(st==='bold'?2:st==='fine'?.8:1.2)*u,pen=st==='pen';
-  const[x0,y0,x1,y1]=bb;if(x1<=x0||y1<=y0)return;const cx=(x0+x1)/2,cy=(y0+y1)/2,R=Math.hypot(x1-x0,y1-y0)/2+sp;
-  ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=lw;ctx.lineCap='round';ctx.lineJoin='round';
-  const hatch=(ang,spc,sd)=>{const dx=Math.cos(ang),dy=Math.sin(ang),nx=-dy,ny=dx,c=cx*nx+cy*ny,a=cx*dx+cy*dy,seg=24*u;ctx.beginPath();
-    for(let i=Math.ceil((c-R)/spc);i*spc<=c+R;i++){const t=i*spc;
-      if(!pen){ctx.moveTo(nx*t+dx*(a-R),ny*t+dy*(a-R));ctx.lineTo(nx*t+dx*(a+R),ny*t+dy*(a+R));continue;}
-      const tilt=(h2(i,sd)-.5)*.05;let first=true;
-      for(let j=Math.floor((a-R)/seg);j*seg<=a+R+seg;j++){const q=j*seg,o=t+(h2(i*7+sd,j)-.5)*.34*spc+tilt*(q-a);const X=nx*o+dx*q,Y=ny*o+dy*q;
-        if(h2(i+sd*3,j*5)<.07){first=true;continue;}first?ctx.moveTo(X,Y):ctx.lineTo(X,Y);first=false;}}
-    ctx.stroke();};
-  const cells=(sx,sy,fn)=>{for(let r=Math.floor(y0/sy);r*sy<=y1;r++)for(let q=Math.floor(x0/sx)-1;q*sx<=x1;q++){const jx=pen?(h2(q,r)-.5)*.22*sx:0,jy=pen?(h2(r,q+9)-.5)*.22*sy:0;fn(q*sx+(r&1?sx/2:0)+jx,r*sy+jy,q,r);}};
-  if(key==='diag')hatch(-Math.PI/4,sp,1);else if(key==='back')hatch(Math.PI/4,sp,2);else if(key==='horiz')hatch(0,sp*.92,3);else if(key==='vert')hatch(Math.PI/2,sp*.92,4);
-  else if(key==='wide')hatch(-Math.PI/4,sp*2,5);else if(key==='grid'){hatch(0,sp*1.25,6);hatch(Math.PI/2,sp*1.25,7);}
-  else if(key==='dots'){const r=sp*.2;ctx.beginPath();cells(sp*1.3,sp*.65,(x,y)=>{ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,6.2832);});ctx.fill();}
-  else if(key==='plus'){const r=sp*.26;ctx.beginPath();cells(sp*1.5,sp*.75,(x,y)=>{ctx.moveTo(x-r,y);ctx.lineTo(x+r,y);ctx.moveTo(x,y-r);ctx.lineTo(x,y+r);});ctx.stroke();}
-  else if(key==='bricks'){hatch(0,sp,8);ctx.beginPath();cells(sp*2,sp,(x,y)=>{ctx.moveTo(x,y);ctx.lineTo(x,y+sp);});ctx.stroke();}}
-function patSVG(key,col){const L=(a,b,c,d)=>`M${a} ${b}L${c} ${d}`;let d='',dots='';
-  if(key==='diag')for(let i=-15;i<24;i+=5.5)d+=L(i,15,i+15,0);if(key==='back')for(let i=-15;i<24;i+=5.5)d+=L(i,0,i+15,15);if(key==='wide')for(let i=-15;i<24;i+=10)d+=L(i,15,i+15,0);
-  if(key==='horiz'||key==='bricks')for(const y of[3,7.5,12])d+=L(0,y,22,y);if(key==='vert')for(const x of[3,8.3,13.6,19])d+=L(x,0,x,15);
-  if(key==='grid'){for(const y of[4,11])d+=L(0,y,22,y);for(const x of[4,11,18])d+=L(x,0,x,15);}
-  if(key==='bricks')for(const[x,y]of[[6,3],[16,3],[11,7.5],[21,7.5]])d+=L(x,y,x,y+4.5);
-  if(key==='dots')for(const[x,y]of[[4,4],[11,4],[18,4],[7.5,10.5],[14.5,10.5]])dots+=`<circle cx="${x}" cy="${y}" r="1.5"/>`;
-  if(key==='plus')for(const[x,y]of[[5,4.5],[16,4.5],[10.5,10.5]])d+=L(x-2.2,y,x+2.2,y)+L(x,y-2.2,x,y+2.2);
-  return"url('data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 15"><path d="${d}" fill="none" stroke="${col}" stroke-width="1.15" stroke-linecap="round"/><g fill="${col}">${dots}</g></svg>`)+"')";}
-const patCache=new Map();
-function patOf(key,col){const k=key+col;if(!patCache.has(k))patCache.set(k,pat(16,16,g=>{g.strokeStyle=col;g.fillStyle=col;g.lineWidth=1.3;g.beginPath();PATFN[key](g);key==='dots'?g.fill():g.stroke();}));return patCache.get(k);}
-const KINDPAT={class:'diag',home:'grid',life:'dots',arts:'horiz',sport:'vert',office:'back',park:'wide'};
 const SCHOOLS=[['Arts and Sciences','#2f4f8f','diag',["O'Connor","St. Joseph's",'Kenna','Vari','Alumni Science','Daly Science','Dowd','Music and Dance','Mayer Theatre']],['Engineering and SCDI','#1f6f6b','grid',['SCDI','Heafey','Bergin']],['Business','#9a5b2e','horiz',['Lucas']],['Law','#6a4a8c','vert',['Charney']],['Education','#4f6b2a','dots',['Guadalupe Hall']]];
 const ERAS=[['Before 1940','#a5532c','bricks',y=>y<1940],['1940 to 1979','#c99a3e','grid',y=>y<1980],['1980 to 2005','#6f8f5e','diag',y=>y<2006],['Since 2006','#4f7fa6','horiz',y=>true]];
 /* Dec 6: each kind of place is a symbol in a coloured badge, the way a park or campus brochure marks them: round for
@@ -649,7 +617,7 @@ function inPoly(x,y,r){let c=false;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)
 let LOT_AT=null;
 function lotSpots(){return LOT_AT||(LOT_AT=D.a.filter(a=>a.k==='lot').map(a=>{const r=a.r[0],n=r.length/2;let A=0,cx=0,cy=0;for(let i=0;i<n;i++){const j=(i+1)%n,f=r[2*i]*r[2*j+1]-r[2*j]*r[2*i+1];A+=f;cx+=(r[2*i]+r[2*j])*f;cy+=(r[2*i+1]+r[2*j+1])*f;}A/=2;return Math.abs(A)>150000?[cx/(6*A),cy/(6*A)]:null;}).filter(c=>c&&inPoly(c[0],c[1],D.camp)));}
 function kindsAt(p){const ks=[];if(FOOD_AT.includes(p.label))ks.push('life');if(p.th.includes('park'))ks.push('park');
-  const t=S.theme;if(t&&t!=='open'&&t!=='life'&&!ks.includes(t)&&(t==='gnr'?p.gnr:p.th.includes(t)))ks.push(t);return ks;}
+  const t=S.theme;if(t&&t!=='open'&&t!=='life'&&!ks.includes(t)&&isTheme(p,t))ks.push(t);return ks;}
 function kdraw(k,x,y,r){if(KS[k][2])rrect(x-r,y-r,2*r,2*r,3);else{ctx.beginPath();ctx.arc(x,y,r,0,6.3);}ctx.fillStyle=kcol(k);ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#fffaf2';ctx.stroke();
   const q=(r*1.5)/24;ctx.save();ctx.translate(x-12*q,y-12*q);ctx.scale(q,q);ctx.strokeStyle='#fff';ctx.lineWidth=2.2;ctx.lineCap='round';ctx.lineJoin='round';for(const d of KP[k])ctx.stroke(d);ctx.restore();}
 /* A badge stands at the foot of its building, like a sign by the door; a lot's P sits in the middle of the lot. */
@@ -657,58 +625,50 @@ function drawKindSyms(){const r=Math.max(8,Math.min(11,9.5*cam.s));
   for(const[x,y]of lotSpots()){const[q0,q1]=w2s(x,y);if(q0<-20||q1<-20||q0>W+20||q1>H+20)continue;kdraw('park',q0,q1,r);}
   for(const p of PL){const ks=kindsAt(p);if(!ks.length)continue;const[q0,q1]=w2s(p.xy[0],p.bb[3]);if(q0<-40||q1<-20||q0>W+40||q1>H+20)continue;
     ks.forEach((k,i)=>kdraw(k,q0+(i-(ks.length-1)/2)*(2*r+3),q1-r+2,r));}}
-const INSIDE=[['Food','dots',p=>['Benson','Adobe Lodge','Library'].includes(p.label)],['Shows, games, exhibits','diag',p=>['Mayer Theatre','Music and Dance','de Saisset Museum','Dowd','Mission Church','Leavey Center','Locatelli'].includes(p.label)],['All-gender restroom','plus',p=>!!p.gnr],['People live here','grid',p=>p.th[0]==='home']];
-const ALSO=[['Classes or studios','diag',['Dowd','Music and Dance','Mayer Theatre'],'class'],['Offices and help desks','horiz',['Varsi',"O'Connor",'Library','Kenna','Heafey','Nobili','Mayer Theatre','Main Parking'],'office'],['Study space','grid',['Athletic Excellence','Heafey'],'life'],['Events','back',['Locatelli','Stevens Stadium','Mission Church'],'arts']];
-for(const p of PL){p.also=ALSO.filter(t=>t[2].includes(p.label)&&!p.th.includes(t[3]));p.alsoTh=new Set(p.also.map(t=>t[3]));}
-const isTheme=(p,t)=>t&&(t==='gnr'?p.gnr:t==='open'?openNowAt(p.label):p.th.includes(t));
-const isAlso=(p,t)=>t&&t!=='gnr'&&t!=='open'&&!isTheme(p,t)&&p.alsoTh.has(t);
+const FACILITIES=[['Classes or studios','diag',['Dowd','Music and Dance','Mayer Theatre'],'class'],['Offices and help desks','horiz',['Varsi',"O'Connor",'Library','Kenna','Heafey','Nobili','Mayer Theatre','Main Parking'],'office'],['Study space','grid',['Athletic Excellence','Heafey'],'life'],['Events','back',['Locatelli','Stevens Stadium','Mission Church'],'arts']];
+// Preserve secondary facilities as useful facts, without a separate map pattern or hierarchy.
+for(const p of PL){p.facilities=FACILITIES.filter(t=>t[2].includes(p.label)&&!p.th.includes(t[3]));p.facilityKinds=new Set(p.facilities.map(t=>t[3]));}
+const isTheme=(p,t)=>t&&(t==='gnr'?p.gnr:t==='open'?openNowAt(p.label):p.th.includes(t)||p.facilityKinds.has(t));
 const MINB=[[2,'#12564f','2 min or less'],[5,'#3f8f82','5 min'],[10,'#93c5b6','10 min'],[1e9,'#dbe7dd','Farther']];
-const ZPAT=['horiz','diag','vert','dots','grid','back','wide'];
 for(const p of PL){p.school=SCHOOLS.find(sc=>sc[3].includes(p.label))||null;p.era=p.year?ERAS.find(e=>e[3](p.year)):null;}
-function meaning(p,which,PAL){ /* returns [colour, [pattern keys]] for one attribute */
-  if(which==='kind')return[PAL[p.th[0]]||null,KINDPAT[p.th[0]]?[KINDPAT[p.th[0]]]:[]];
-  if(which==='zone')return p.zone?[p.zone.col,[ZPAT[ZONES.indexOf(p.zone)]]]:[null,[]];
-  if(which==='school')return p.school?[p.school[1],[p.school[2]]]:[null,[]];
-  if(which==='era')return p.era?[p.era[1],[p.era[2]]]:[null,[]];
-  if(which==='also')return[null,ALSO.filter(t=>t[2].includes(p.label)).map(t=>t[1])];
-  if(which==='inside')return[null,INSIDE.filter(t=>t[2](p)).map(t=>t[1])];
-  if(which==='mins'){if(!S.run)return[null,[]];if(p===S.start)return[TH.hi,[]];const m=p.reach/SPEED;return[MINB.find(b=>m<=b[0])[1],[]];}
-  return[null,[]];}
+function meaning(p,which,PAL){
+  if(which==='kind')return PAL[p.th[0]]||null;
+  if(which==='zone')return p.zone?.col||null;
+  if(which==='school')return p.school?.[1]||null;
+  if(which==='era')return p.era?.[1]||null;
+  if(which==='mins'){if(!S.run)return null;if(p===S.start)return TH.hi;return MINB.find(b=>p.reach/SPEED<=b[0])?.[1]||null;}
+  return null;
+}
 const legend=document.getElementById('legend'),legendBody=document.getElementById('legendBody');
 /* The closed key shows which filters are on, so a filter is never on out of sight. */
 function keyOn(){const on=[];try{if(FIT.on&&FIT.shown)on.push('fit');}catch(_){}if(S.theme&&KS[S.theme])on.push(S.theme);document.getElementById('legendOn').innerHTML=on.map(kbadge).join('');document.getElementById('legendBtn').setAttribute('aria-label',on.length?'Key. Showing: '+on.map(k=>KS[k][0]).join(', '):'Key');}
-function buildLegend(PAL){legend.hidden=false;const NAMES={kind:'kind of place',zone:'quarter',school:'school',era:'when it was built',mins:S.start?'minutes from '+S.start.label:'minutes from your start',inside:'what is inside',also:'what else is here'};
-  const sw=c=>`<i style="background:${c}"></i>`,pt=k=>`<i style="background-image:${patSVG(k,C.outline)}"></i>`;
-  const rows=(which,asPat)=>{let r=[];
-    if(which==='kind')r=D.themes.filter(t=>t[0]!=='gnr').map(([k,n])=>[n,PAL[k],KINDPAT[k]]);
-    if(which==='zone')r=ZONES.map((z,i)=>[z.name,z.col,ZPAT[i]]);
-    if(which==='school')r=SCHOOLS.map(sc=>[sc[0],sc[1],sc[2]]);
-    if(which==='era')r=ERAS.map(e=>[e[0],e[1],e[2]]);
-    if(which==='also')r=ALSO.map(t=>[t[0],null,t[1]]);
-    if(which==='inside')r=INSIDE.map(t=>[t[0],null,t[1]]);
-    if(which==='mins')r=S.run?MINB.map(b=>[b[2],b[1],null]):[['Tap a place, then Start here',C.ticket,null]];
-    return`<ul>${r.map(x=>`<li>${asPat?pt(x[2]):sw(mix(C.ticket,x[1],which==='mins'?.8:.45))}<span>${esc(x[0])}</span></li>`).join('')}</ul>`;};
+function buildLegend(PAL){legend.hidden=false;const NAMES={zone:'quarter',school:'school',era:'when it was built',mins:S.start?'minutes from '+S.start.label:'minutes from your start'};
+  const sw=c=>`<i style="background:${c}"></i>`;
+  const rows=which=>{let r=[];
+    if(which==='zone')r=ZONES.map(z=>[z.name,z.col]);
+    if(which==='school')r=SCHOOLS.map(sc=>[sc[0],sc[1]]);
+    if(which==='era')r=ERAS.map(e=>[e[0],e[1]]);
+    if(which==='mins')r=S.run?MINB.map(b=>[b[2],b[1]]):[['Tap a place, then Start here',C.ticket]];
+    return`<ul>${r.map(x=>`<li>${sw(mix(C.ticket,x[1],which==='mins'?.8:.45))}<span>${esc(x[0])}</span></li>`).join('')}</ul>`;};
   const lnsw=(st)=>`<i class="ln"><svg width="22" height="14" viewBox="0 0 22 14">${st}</svg></i>`;
   const lines=`<h4>Lines</h4><ul>`+[[lnsw(`<path d="M1 7H21" stroke="${C.walk}" stroke-width="4" stroke-linecap="round"/>`),'Walking paths'],[lnsw(`<path d="M1 7H21" stroke="${C.pencil}" stroke-width="1.6"/>`),'Sidewalks'],[lnsw(`<path d="M1 7H21" stroke="${C.walk}" stroke-width="6" stroke-dasharray="2.2 2.2"/>`),'Steps'],[lnsw(`<g fill="${ROUTE_INK}" stroke="#fffaf2" stroke-width="1.6" paint-order="stroke"><circle cx="3" cy="7" r="2.4"/><circle cx="11" cy="7" r="2.4"/><circle cx="19" cy="7" r="2.4"/></g>`),'Your route']].concat(LAB.mk&&LAB.fac==='2d'&&LAB.port?[[lnsw(`<rect x="3" y="2" width="16" height="10" rx="1" fill="#fffdf8" stroke="${C.outline}" stroke-width="1.2" transform="rotate(-6 11 7)"/>`),LAB.hv==='wall'?'Drawn fronts are turned to face you':LAB.hv==='stick'?'Sticker: how it looks from the front':'Drawn front: the shape behind is the real one']]:[]).map(x=>`<li>${x[0]}<span>${x[1]}</span></li>`).join('')+`</ul>`;
   /* On the Map tab the ink marker is every event that is not yours. With "Fits my free time" on, those are the ones that fit. */
   const swatch=(fill,stroke,mark)=>`<svg width="44" height="18" viewBox="0 0 44 18" aria-hidden="true" style="flex:none"><path d="M1 2H43V7A2.2 2.2 0 0 0 43 11V16H1V11A2.2 2.2 0 0 0 1 7Z" fill="#fffaf2" stroke="${stroke}" stroke-width="1.4"/>${fill?`<rect x="1.7" y="2.7" width="${mark==='host'?21:14}" height="12.6" fill="${fill}"/>`:''}${mark==='plan'?'<path d="M5.8 4.5H11.2V13.5L8.5 11.2L5.8 13.5Z" fill="#fff"/>':mark==='host'?'<text x="3.6" y="11.6" font-size="6.6" font-weight="900" font-family="system-ui,sans-serif" fill="#1b1512">HOST</text>':''}</svg>`;
   const yours=EMBED?`<h4>${DISC?'On the map':'Events'}</h4><ul class="evkeys"><li>${swatch('#e8aa24','#e8aa24','host')}<span>You're hosting</span></li><li>${swatch('#a32035','#a32035','plan')}<span>In My Schedule</span></li><li>${swatch('','#5b4a42','')}<span>${DISC||FIT.on?'Fits your free time':'Other events'}</span></li></ul>`:'';
   document.getElementById('legendEv').innerHTML=yours;keyOn();
-  legendBody.innerHTML=lines+(S.theme!=='gnr'?`<h4>Gold is your pick</h4><ul><li><i style="background:${C.hi}"></i><span>Main use</span></li><li><i style="background:${mix(C.ticket,C.hi,.35)};background-image:${patSVG('wide',mix(C.hi,C.outline,.12))}"></i><span>Also here</span></li></ul>`:'')+(LAB.cm!=='off'?`<h4>Colour is ${NAMES[LAB.cm]}</h4>${rows(LAB.cm,false)}`:'')+(LAB.pm!=='off'?`<h4>Pattern is ${NAMES[LAB.pm]}</h4>${rows(LAB.pm,true)}`:'');}
+  legendBody.innerHTML=lines+(NAMES[LAB.cm]?`<h4>Colour is ${NAMES[LAB.cm]}</h4>${rows(LAB.cm)}`:'');}
 document.getElementById('legendBtn').onclick=()=>{const o=legend.classList.toggle('open');document.getElementById('legendBtn').setAttribute('aria-expanded',String(o));};
 if(innerWidth>=900&&!new URLSearchParams(location.search).has('embed')){legend.classList.add('open');document.getElementById('legendBtn').setAttribute('aria-expanded','true');}
 const PALS={pencil:{class:'#2f4f8f',home:'#1f6f6b',life:'#9a5b2e',arts:'#6a4a8c',sport:'#4f6b2a',office:'#5b6b76',park:'#8a7b6a',out:'#55712e',near:'#5b6b76'},first:TC,warm:WARM,duo:{class:'#2f4f8f',home:'#a8572f',life:'#6f6258',arts:'#6f6258',sport:'#6f6258',office:'#6f6258',park:'#6f6258',out:'#6f6258',near:'#6f6258'}};
 function paintPlaces(){const mode=LAB.b==='plain'&&LAB.ground==='tint'?'soft':LAB.b;const lightInk=lum(C.ticket)<.45;const PAL=lightInk?TCL:PALS[LAB.pal]||TC;
-  const sem=LAB.cm!=='off'||LAB.pm!=='off';buildLegend(PAL);
-  for(const p of PL){const tc=p.tc=PAL[p.th[0]]||C.ink;let f=null,ol=null,h=null;p.pats=null;
-    if(sem){const c=LAB.cm==='off'?null:meaning(p,LAB.cm,PAL)[0],pk=LAB.pm==='off'?[]:meaning(p,LAB.pm,PAL)[1];
-      p.fill=c?mix(C.ticket,c,LAB.cm==='mins'?.8:pk.length?.2:.34):null;p.ol=null;p.wallc=c?mix(mix(C.ticket,c,LAB.cm==='mins'?.9:.55),C.outline,.12):null;p.rimc=mix(p.fill||C.ticket,C.outline,.3);p.hatchC=null;
-      p.pats=pk.map(k=>{const a=LAB.pm==='also'&&ALSO.find(t=>t[1]===k);return[k,hexA(c?mix(c,C.outline,.3):C.outline,LAB.cm==='mins'?.55:.78),a?PAL[a[3]]:C.walk];});continue;}
-    if(mode==='soft')f=mix(C.ticket,tc,lightInk?.45:.2);else if(mode==='strong')f=mix(C.ticket,tc,lightInk?.6:.38);else if(mode==='hatch'){f=mix(C.ticket,tc,.16);h=p.th[0];}else if(mode==='solid')f=mix(C.ticket,tc,.66);
+  const sem=LAB.cm!=='off';buildLegend(PAL);
+  for(const p of PL){const tc=p.tc=PAL[p.th[0]]||C.ink;let f=null,ol=null;
+    if(sem){const c=meaning(p,LAB.cm,PAL);p.fill=c?mix(C.ticket,c,LAB.cm==='mins'?.8:.34):null;p.ol=null;p.wallc=c?mix(mix(C.ticket,c,LAB.cm==='mins'?.9:.55),C.outline,.12):null;p.rimc=mix(p.fill||C.ticket,C.outline,.3);continue;}
+    if(mode==='soft')f=mix(C.ticket,tc,lightInk?.45:.2);else if(mode==='strong')f=mix(C.ticket,tc,lightInk?.6:.38);else if(mode==='solid')f=mix(C.ticket,tc,.66);
     else if(mode==='warm')f=mix(C.ticket,WARM[p.th[0]]||C.ink,.4);else if(mode==='zone')f=p.zone?mix(C.ticket,p.zone.col,.36):null;else if(mode==='age')f=p.year?ageCol(p.year):null;else if(mode==='outline'){f=mix(C.ticket,tc,.1);ol=tc;}
-    p.fill=f;p.ol=ol;p.rimc=mix(f||C.ticket,mode==='plain'?C.shadow:(f?mix(f,C.outline,.5):C.shadow),mode==='plain'?.55:.4);p.wallc=f?(mode==='hatch'?mix(mix(C.ticket,tc,.5),C.outline,.1):mix(f,C.outline,.34)):null;
-    p.hatchC=null;if(h&&HATCH[h])p.hatchC=pat(16,16,g=>{g.strokeStyle=hexA(tc,.55);g.fillStyle=hexA(tc,.55);g.lineWidth=1.3;g.beginPath();HATCH[h](g);h==='life'?g.fill():g.stroke();});}
-  document.body.classList.toggle('dots',(sem?LAB.cm==='kind':['soft','strong','hatch','solid','outline'].includes(mode))||LAB.label==='color'||LAB.label==='stem');
+    p.fill=f;p.ol=ol;p.rimc=mix(f||C.ticket,mode==='plain'?C.shadow:(f?mix(f,C.outline,.5):C.shadow),mode==='plain'?.55:.4);p.wallc=f?mix(f,C.outline,.34):null;
+  }
+  document.body.classList.toggle('dots',(sem?LAB.cm==='kind':['soft','strong','solid','outline'].includes(mode))||LAB.label==='color'||LAB.label==='stem');
   for(const b of themes.querySelectorAll('.dot'))b.style.background=(mode==='warm'?WARM:PAL)[b.parentElement.dataset.th]||'transparent';
   for(const b of themes.querySelectorAll('.kb')){const k=b.parentElement.dataset.th;if(k&&!KCOL[k])b.style.background=(mode==='warm'?WARM:PAL)[k]||kcol(k);}}
 const CBS=CB.slice().sort((a,b)=>a.bb[3]-b.bb[3]);
@@ -844,10 +804,10 @@ function drawPort(b,p,f,ol,px,sel){const o=b.port,sc=o.sc,u=px/sc,lwd=(sel?1.8:1
   ctx.fillStyle=C.campus;ctx.fill(b.path,'evenodd');ctx.strokeStyle=hexA(C.outline,.3);ctx.lineWidth=.8*px;ctx.setLineDash([4*px,3*px]);ctx.stroke(b.path);ctx.setLineDash([]);
   ctx.save();ctx.translate(o.x,o.y);ctx.scale(sc,sc);ctx.translate(-50,0);
   ctx.fillStyle=hexA(C.outline,.14);ctx.beginPath();ctx.ellipse(50,.8,53,3,0,0,6.3);ctx.fill();
-  const pat=p.pats&&p.pats.length&&f===p.fill?p.pats:null;const tc=f===p.fill&&p.tc?p.tc:mix(f,C.outline,.6),cols={wall:f,roof:mix(f,tc,pat?.12:.5),pap:C.ticket,ink:mix(tc,C.outline,.35)};
+  const tc=f===p.fill&&p.tc?p.tc:mix(f,C.outline,.6),cols={wall:f,roof:mix(f,tc,.5),pap:C.ticket,ink:mix(tc,C.outline,.35)};
   ctx.lineWidth=lwd;ctx.strokeStyle=sc0;const off=LAB.hand?.7:0;
   for(const s of o.sh){if(s.f){ctx.fillStyle=cols[s.fill];if(off){ctx.fillStyle=C.ticket;ctx.fill(s.f);ctx.fillStyle=cols[s.fill];ctx.save();ctx.translate(off,off*.7);ctx.fill(s.f);ctx.restore();}else ctx.fill(s.f);
-      if(pat&&s.fill==='roof'){ctx.save();ctx.clip(s.f);if(pat.length<2||LAB.mix==='one')vpat(ctx,pat[0][0],pat[0][1],s.bb,u,LAB.ps);else{const Wd=Math.max(7,26*u);for(let k=Math.floor(s.bb[0]/Wd);k*Wd<s.bb[2];k++){ctx.save();ctx.beginPath();ctx.rect(k*Wd,s.bb[1]-1,Wd,s.bb[3]-s.bb[1]+2);ctx.clip();const q=pat[((k%2)+2)%2];vpat(ctx,q[0],q[1],s.bb,u,LAB.ps);ctx.restore();}}ctx.restore();ctx.lineWidth=lwd;ctx.strokeStyle=sc0;ctx.lineCap='round';}}
+    }
     ctx.stroke(s.st);}
   ctx.restore();}
 let GR=null;
@@ -877,7 +837,7 @@ function drawNotes(){if(!LAB.notes||cam.s<1.02)return;const al=Math.min(1,(cam.s
     pen(pts,2.6,31+i*7);const ang=Math.atan2(ey-my,ex-mx);for(const da of[2.55,-2.55])pen(seg([ex,ey],[ex+Math.cos(ang+da)*10,ey+Math.sin(ang+da)*10],4),2.4,57+i*5);});
   ctx.restore();}
 const ILL={i1:{hand:1},i2:{port:1},i3:{hand:1,port:1},i4:{st:'brush',stn:'deep'},i5:{st:'brush',stn:'deep',port:1,hand:1},i6:{trees:1,hand:1},i7:{notes:1,sticky:1,steps:1},i8:{port:1,hand:1,flat:1,trees:1},i9:{hand:1,port:1,st:'brush',stn:'pill',trees:1,notes:1,sticky:1,steps:1},i10:{hand:1,port:1,redline:1,trees:1,stn:'pill'}};
-async function presetI(v){const Q=ILL[v];await applyTheme('index');Object.assign(LAB,{ill:v,fun:'',label:'plain',doo:'line',pth:'pencil',ground:Q.flat?'paper':'lifted',cm:'kind',pm:'also',b:'plain',hand:!!Q.hand,port:!!Q.port,st:Q.st||'plain',stn:Q.stn||'caps',trees:!!Q.trees,notes:!!Q.notes,sticky:!!Q.sticky,steps:!!Q.steps,redline:!!Q.redline,walkers:false,star:false});recolor();paintPlaces();labSync();buildLabels();render();dirty();}
+async function presetI(v){const Q=ILL[v];await applyTheme('index');Object.assign(LAB,{ill:v,fun:'',label:'plain',doo:'line',pth:'pencil',ground:Q.flat?'paper':'lifted',cm:'kind',b:'plain',hand:!!Q.hand,port:!!Q.port,st:Q.st||'plain',stn:Q.stn||'caps',trees:!!Q.trees,notes:!!Q.notes,sticky:!!Q.sticky,steps:!!Q.steps,redline:!!Q.redline,walkers:false,star:false});recolor();paintPlaces();labSync();buildLabels();render();dirty();}
 /* ---------- marker round: Dear Data colours, marker and watercolour fills, landmark fronts with real height ---------- */
 PALS.marker={class:'#2a64d6',home:'#f28a1e',life:'#e5338b',arts:'#8f4fd0',sport:'#25a35a',office:'#14a6b8',park:'#b9824c',out:'#8cc83c',near:'#8d96a0'};
 const MK_INK='#2a1c22';
@@ -1019,7 +979,7 @@ const FACW={
     t=facBuild(b,B=>{B.rect(0,0,100,25,'wall');B.arch(34,0,32,4.2,'dark');B.win(18,6.5,2,3,22,2.6,20,2.4,'dark');B.win(12,20.4,3,1,20,3,8,0,'dark',1);B.rect(-4,24.4,108,.8,'trim');B.face([[-9,25.2],[109,25.2],[74,28],[26,28]],'tile');},'wall',[4590,4686,6657]);
   return o.concat(e.sh,t.sh);}};
 function drawFacWall(b,p,f,ol,px,lw){const T=C.ticket,sel=p===S.sel,wc=p.wallc||C.wall,K={wall:mix(wc,T,.5),roof:mix(f,C.outline,.3),tile:mix(f,C.outline,.34),dome:mix(f,C.outline,.12),dark:mix(C.outline,f,.2),glass:mix(T,f,.45),pap:T,trim:mix(wc,T,.72),red:C.red,wood:mix(f,'#a0703c',.45),shade:mix(wc,C.outline,.15)},oc=sel?C.red:ol,w=Math.max(lw,1.05*px),thin=Math.max(.55,Math.min(1,cam.s*.7)),bb=[b.bb[0],b.bb[1]-b.hh-200,b.bb[2],b.bb[3]];
-  for(const q of b._fw){if(q.f){ctx.fillStyle=K[q.fill]||K.wall;ctx.fill(q.f);if(q.pat)patIn(q.f,bb,p,px,f);}mline(q.st,q.col==='red'?C.red:oc,w*(q.thin?.55*thin:.95),px);}}
+  for(const q of b._fw){if(q.f){ctx.fillStyle=K[q.fill]||K.wall;ctx.fill(q.f);}mline(q.st,q.col==='red'?C.red:oc,w*(q.thin?.55*thin:.95),px);}}
 const PSET={p1:['Mission Church','Adobe Lodge','Varsi','Ricard Observatory','de Saisset Museum'],p2:['Library'],p3:['Walsh Admin'],p4:['Library','Walsh Admin']};
 const inPset=l=>PSET.p1.includes(l)||(LAB.pset&&LAB.pset!=='p1'&&PSET[LAB.pset].includes(l));
 const STK=[];
@@ -1033,33 +993,24 @@ function drawStickers(px){for(const b of STK){const p=PL[b.p],W=b.bb[2]-b.bb[0],
   for(const q of sh){if(q.f){ctx.fillStyle=K[q.fill]||K.wall;ctx.fill(q.f);}mline(q.st,q.col==='red'?C.red:ol,(q.thin?.6:1)*1.1*u,u);}
   ctx.restore();}}
 
-function roofPats(b,p,px,f){if(isAlso(p,S.theme)){ctx.save();ctx.clip(b.path,'evenodd');vpat(ctx,'wide',mix(C.hi,C.outline,.12),b.bb,px,'bold');ctx.restore();return;}
-  if(!(p.pats&&p.pats.length&&cam.s>.5&&f===p.fill))return;const P=p.pats,M=LAB.mix,st=LAB.ps,bb=b.bb;ctx.save();ctx.clip(b.path,'evenodd');
-  if(P.length<2||M==='one')vpat(ctx,P[0][0],P[0][1],bb,px,st);
-  else{const[x0,y0,x1,y1]=bb,Wd=Math.max(40,30*px),n=Math.min(2,P.length);for(let k=Math.floor(x0/Wd);k*Wd<x1;k++){ctx.save();ctx.beginPath();ctx.rect(k*Wd,y0,Wd,y1-y0);ctx.clip();const q=P[((k%n)+n)%n];vpat(ctx,q[0],q[1],bb,px,st);ctx.restore();}}
-  ctx.restore();}
-function mkTone(p,f){if(!p)return PALS.marker.near;if(isAlso(p,S.theme)||isTheme(p,S.theme))return mix(p.tc,C.hi,.6);return f===p.fill?p.tc:f;}
+function mkTone(p,f){if(!p)return PALS.marker.near;if(isTheme(p,S.theme))return mix(p.tc,C.hi,.6);return f===p.fill?p.tc:f;}
 
 function flatFill(path,col,px,rule){rule=rule||'nonzero';ctx.save();ctx.fillStyle=C.ticket;ctx.fill(path,rule);ctx.translate(1.4*px,1.1*px);ctx.fillStyle=col;ctx.fill(path,rule);ctx.restore();}
-function patIn(path,bb,p,px,f){if(isAlso(p,S.theme)){ctx.save();ctx.clip(path);vpat(ctx,'wide',mix(C.hi,C.outline,.12),bb,px,'bold');ctx.restore();return;}
-  if(!(p.pats&&p.pats.length&&cam.s>.5&&f===p.fill))return;const P=p.pats;ctx.save();ctx.clip(path);
-  if(P.length<2||LAB.mix==='one')vpat(ctx,P[0][0],P[0][1],bb,px,LAB.ps);else{const[x0,y0,x1,y1]=bb,Wd=Math.max(40,30*px);for(let k=Math.floor(x0/Wd);k*Wd<x1;k++){ctx.save();ctx.beginPath();ctx.rect(k*Wd,y0,Wd,y1-y0);ctx.clip();vpat(ctx,P[((k%2)+2)%2][0],P[((k%2)+2)%2][1],bb,px,LAB.ps);ctx.restore();}}
-  ctx.restore();}
 function drawFac2(b,p,f,ol,px,lw,s,sel){const T=C.ticket;if(sel)f=C.sel;const K={wall:f,roof:mix(f,C.outline,.3),tile:mix(f,C.outline,.3),dark:mix(C.outline,f,.22),glass:mix(T,f,.55),pap:T,trim:mix(f,T,.45),red:C.red,wood:mix(f,'#a0703c',.45),shade:mix(f,C.outline,.18)},oc=sel?C.red:ol,w=(sel?1.6:1.05)*Math.max(lw,1.1*px);handOf(b);
-  const roofs=b.fac2.sh.filter(q=>q.f&&(q.fill==='tile'||q.fill==='roof'));
-  const solid=LAB.hv==='solid';if(solid){flatFill(b.path,f,px,'evenodd');roofPats(b,p,px,f);mline(b.hand,oc,w,px);}else{ctx.fillStyle=mix(C.campus,f,.16);ctx.fill(b.path,'evenodd');if(!roofs.length)roofPats(b,p,px,f);}
+  
+  const solid=LAB.hv==='solid';if(solid){flatFill(b.path,f,px,'evenodd');mline(b.hand,oc,w,px);}else{ctx.fillStyle=mix(C.campus,f,.16);ctx.fill(b.path,'evenodd');}
   ctx.fillStyle=hexA(MK_INK,.1);ctx.beginPath();ctx.ellipse((b.bb[0]+b.bb[2])/2,b.bb[3]+2,(b.bb[2]-b.bb[0])*.52,Math.max(8,4*px),0,0,6.3);ctx.fill();
   const thin=Math.max(.55,Math.min(1,cam.s*.7)),bb=[b.bb[0]-20,b.bb[3]-b.fac2.top*13.5-20,b.bb[2]+20,b.bb[3]+20];
-  for(const q of b.fac2.sh){if(q.f){flatFill(q.f,K[q.fill]||K.wall,px);if(!solid&&(q.fill==='tile'||q.fill==='roof'))patIn(q.f,bb,p,px,f);}mline(q.st,q.col==='red'?C.red:oc,w*(q.thin?.55*thin:.95),px);}}
+  for(const q of b.fac2.sh){if(q.f){flatFill(q.f,K[q.fill]||K.wall,px);}mline(q.st,q.col==='red'?C.red:oc,w*(q.thin?.55*thin:.95),px);}}
 function drawMkFlat(b,p,f,ol,px,lw,s,HD){const T=C.ticket,sel=p&&p===S.sel,oc=sel?C.red:ol,w=sel?2.2*px:lw*(HD?1.05:1);
-  flatFill(b.path,p?(sel?C.sel:(isAlso(p,S.theme)?mix(f,C.hi,.35):f)):f,px,'evenodd');if(p)roofPats(b,p,px,f);mline(HD?b.hand:b.path,oc,w,px);}
+  flatFill(b.path,p&&sel?C.sel:f,px,'evenodd');mline(HD?b.hand:b.path,oc,w,px);}
 function drawMkBld(b,p,f,ol,px,lw,s,HD){MANG=(hsh(b.bb[0]*.01,b.bb[1]*.01)-.5)*70;const T=C.ticket,tc=mkTone(p,f),K=mcols(tc,T),sel=p&&p===S.sel,oc=sel?C.red:(p?mol(tc,ol):mix(T,MK_INK,.45)),w=sel?2.2*px:lw*(HD?1.05:1);
   mfill(b.walls,p?K.wall:mix(T,'#8d96a0',.32),px);mline(HD?b.handW:wallE(b),oc,w*.72,px);
   if(HD&&p&&s>.85&&b.wins){ctx.fillStyle=hexA(K.dark,.6);ctx.fill(b.wins);}
-  ctx.save();ctx.translate(0,-b.hh);mfill(b.path,p?K.roof:mix(T,'#8d96a0',.16),px,'evenodd');if(p)roofPats(b,p,px,f);mline(HD?b.hand:b.path,oc,w,px);ctx.restore();}
+  ctx.save();ctx.translate(0,-b.hh);mfill(b.path,p?K.roof:mix(T,'#8d96a0',.16),px,'evenodd');mline(HD?b.hand:b.path,oc,w,px);ctx.restore();}
 function drawFacBld(b,p,f,ol,px,lw,s,sel){MANG=(hsh(b.bb[0]*.01,b.bb[1]*.01)-.5)*70;const T=C.ticket,tc=sel?mix(C.red,'#ffffff',.25):mkTone(p,f),K=mcols(tc,T),oc=sel?C.red:mol(tc,ol),w=(sel?1.6:1.05)*Math.max(lw,1.1*px);handOf(b);
   mfill(b.walls,K.wall,px);mline(b.handW,oc,w*.72,px);
-  ctx.save();ctx.translate(0,-b.hh);mfill(b.path,K.roof,px,'evenodd');roofPats(b,p,px,f);mline(b.hand,oc,w,px);ctx.restore();
+  ctx.save();ctx.translate(0,-b.hh);mfill(b.path,K.roof,px,'evenodd');mline(b.hand,oc,w,px);ctx.restore();
   const thin=Math.max(.55,Math.min(1,cam.s*.7));
   for(const q of b.fac.sh){if(q.f)mfill(q.f,K[q.fill]||K.wall,px);mline(q.st,q.col==='red'?C.red:oc,w*(q.thin?.55*thin:.95),px);}}
 
@@ -1080,7 +1031,7 @@ function drawPalm(x,y,h,sd,px){MANG=hsh(sd,2)*90;const lean=(hsh(sd,1)-.5)*h*.16
 
 /* Try-menu presets for this round */
 const MKP={n1:{},n2:{mk:'water'},n3:{mol:'felt'},n4:{mol:'hue'},n5:{trees:1},n6:{notes:1,sticky:1,steps:1},n7:{st:'brush',stn:'deep'},n8:{mreg:1},n9:{soft:1},n10:{trees:1,notes:1,st:'brush',stn:'pill',mk:'water'}};
-async function presetN(v){const Q=MKP[v];await applyTheme('index');Object.assign(LAB,{ill:'',mkp:v,mk:Q.mk||'marker',mol:Q.mol||'ink',mreg:!!Q.mreg,soft:!!Q.soft,fac:'2d',pal:'pencil',fun:'',label:'plain',doo:'line',pth:'pencil',ground:'lifted',pset:LAB.pset||'p2',cm:'kind',pm:'also',b:'plain',hand:true,port:false,st:Q.st||'plain',stn:Q.stn||'caps',trees:!!Q.trees,notes:!!Q.notes,sticky:!!Q.sticky,steps:!!Q.steps,redline:false,walkers:false,star:false});facSwap(true);recolor();paintPlaces();labSync();buildLabels();render();dirty();}
+async function presetN(v){const Q=MKP[v];await applyTheme('index');Object.assign(LAB,{ill:'',mkp:v,mk:Q.mk||'marker',mol:Q.mol||'ink',mreg:!!Q.mreg,soft:!!Q.soft,fac:'2d',pal:'pencil',fun:'',label:'plain',doo:'line',pth:'pencil',ground:'lifted',pset:LAB.pset||'p2',cm:'kind',b:'plain',hand:true,port:false,st:Q.st||'plain',stn:Q.stn||'caps',trees:!!Q.trees,notes:!!Q.notes,sticky:!!Q.sticky,steps:!!Q.steps,redline:false,walkers:false,star:false});facSwap(true);recolor();paintPlaces();labSync();buildLabels();render();dirty();}
 function mkOff(){Object.assign(LAB,{mk:'',fac:false,mkp:'',pal:'pencil',mreg:false,soft:false});facSwap(false);}
 facSwap(!!LAB.fac);
 
@@ -1194,7 +1145,7 @@ function draw(){
   ctx.fillStyle=C.near;ctx.fill(P.near);if(s>1){ctx.strokeStyle=C.rule;ctx.lineWidth=.7*px;ctx.stroke(P.near);}
   const G=LAB.ground,flat=G!=='lifted';
   if(G!=='paths'&&flat&&!LAB.mk&&(TH.shadowOn||LAB.long)){ctx.fillStyle=C.shadow;const k=(TH.shadowK||1)*(LAB.long?1.9:1);for(const b of CB)ctx.fill(k===1?b.shadow:(b['sh'+k]||(b['sh'+k]=sweep(b,k))));}
-  const themed=p=>isTheme(p,S.theme),alsoT=p=>isAlso(p,S.theme);
+  const themed=p=>isTheme(p,S.theme);
   const lim=S.mins*SPEED*S.reachT;
   for(const b of(flat&&!LAB.port?CB:CBS)){const p=b.p>=0?PL[b.p]:null;let f=C.ticket;
     if(p){if(p.fill)f=p.fill;if(G==='paths')f=C.quiet;if(S.run&&S.mins&&!S.route&&p.reach<=lim)f=C.sel;if(themed(p))f=C.hi;if(p===S.hover&&p!==S.sel)f=C.hover;if(!flat&&p===S.sel)f=C.sel;}
@@ -1204,13 +1155,6 @@ function draw(){
     const HD=LAB.hand&&s>.45;if(HD)handOf(b);const HO=HD&&LAB.ol!=='clean';if(LAB.mk&&flat){drawMkFlat(b,p,f,ol,px,lw,s,HD);continue;}
     if(!flat){ctx.fillStyle=p&&p.wallc?p.wallc:C.wall;ctx.fill(b.walls);ctx.strokeStyle=ol;ctx.lineWidth=lw*(HO?.85:.7);ctx.stroke(HO?b.handW:wallE(b));if(HD&&p&&s>.85&&!b._fw&&LAB.wins==='on'){ctx.fillStyle=C.ticket;ctx.fill(b.wins);ctx.lineWidth=.7*px;ctx.stroke(b.wins);}ctx.save();ctx.translate(0,-b.hh);}
     ctx.fillStyle=f;if(HO&&p){ctx.fillStyle=C.ticket;ctx.fill(b.path,'evenodd');ctx.fillStyle=f;ctx.save();ctx.translate(2.6*px,2*px);ctx.fill(b.path,'evenodd');ctx.restore();}else if((TH.misreg||LAB.offset)&&p){ctx.save();ctx.translate(3*px,3*px);ctx.fill(b.path,'evenodd');ctx.restore();}else ctx.fill(b.path,'evenodd');
-    if(p&&alsoT(p)){ctx.save();ctx.clip(b.path,'evenodd');ctx.fillStyle=mix(base,C.hi,.35);ctx.fill(b.path,'evenodd');vpat(ctx,'wide',mix(C.hi,C.outline,.12),b.bb,px,'bold');ctx.restore();}
-    else if(p&&p.pats&&p.pats.length&&s>.5&&f===base){const P=p.pats,M=LAB.mix,st=LAB.ps;ctx.save();ctx.clip(b.path,'evenodd');const bb=b.bb;
-      if(P.length<2||M==='one')vpat(ctx,P[0][0],P[0][1],bb,px,st);
-      else if(M==='split'){const[x0,y0,x1,y1]=bb,hz=(x1-x0)>=(y1-y0),n=Math.min(2,P.length);for(let i=0;i<n;i++){ctx.save();ctx.beginPath();hz?ctx.rect(x0+(x1-x0)*i/n,y0,(x1-x0)/n,y1-y0):ctx.rect(x0,y0+(y1-y0)*i/n,x1-x0,(y1-y0)/n);ctx.clip();vpat(ctx,P[i][0],P[i][1],bb,px,st);ctx.restore();}}
-      else{const[x0,y0,x1,y1]=bb,Wd=Math.max(40,30*px),n=Math.min(2,P.length);for(let k=Math.floor(x0/Wd);k*Wd<x1;k++){ctx.save();ctx.beginPath();ctx.rect(k*Wd,y0,Wd,y1-y0);ctx.clip();const q=P[((k%n)+n)%n];vpat(ctx,q[0],q[1],bb,px,st);ctx.restore();}}
-      ctx.restore();}
-    if(p&&p.hatchC&&s>.55&&f===base){ctx.fillStyle=setPat(p.hatchC,Math.max(1.6,1.1*px));ctx.fill(b.path,'evenodd');}
     if(LAB.rim&&p&&s>.6){ctx.save();ctx.clip(b.path,'evenodd');ctx.strokeStyle=f===base?p.rimc:mix(f,C.outline,.3);ctx.lineWidth=Math.min(11,5.5*s+2)*px;ctx.stroke(b.path);ctx.restore();}ctx.strokeStyle=!flat&&p&&p===S.sel?C.red:ol;ctx.lineWidth=!flat&&p&&p===S.sel?2.2*px:lw*(HO?1.1:1);ctx.stroke(HO?b.hand:b.path);
     if(!flat)ctx.restore();if(b._fw&&!flat&&LAB.mk)drawFacWall(b,p,f,ol,px,lw);}
   for(const p of PL)if(!p.blds.length&&themed(p)){ctx.fillStyle=C.hiA;ctx.fill(p.path);}
@@ -1302,7 +1246,7 @@ const PALM='M52 96C50 80 48 60 50 40M47 86H54M46 74H53M46 62H52M47 50H52M50 40C4
 const PALMP=new Path2D(PALM);
 let DL=null;
 function doodleList(){if(DL)return DL;DL=[];/* Dec 6: no doodles on the map itself. Only these two places had one, which broke the rule that a place's look comes
-   from its colour and pattern; both doodles still show on the place's own card. */
+   from its colour and symbols; both doodles still show on the place's own card. */
 const MAPDOO=new Set([]);for(const p of PL)if(DOOP[p.label]&&MAPDOO.has(p.label))DL.push({p,path:DOOP[p.label],x:p.xy[0],y:p.xy[1],r:RANK.indexOf(p.label)});
   const sl=D.sl.find(x=>/palm/i.test(x[0]));if(sl)DL.push({p:null,path:PALMP,x:sl[1]+600,y:sl[2]-250,r:5});
   DL.sort((a,b)=>(a.r<0?99:a.r)-(b.r<0?99:b.r));const SZ=phone()?50:64;
@@ -1357,10 +1301,10 @@ const mins=m=>Math.max(1,Math.round(m/SPEED));
 const feet=m=>{const f=m*3.281;return f<1000?Math.round(f/10)*10+' ft':(m/1609.34).toFixed(1)+' mi';};
 function byline(p){const bits=[p.kind];if(p.grid)bits.push(p.grid+' on the SCU map');return bits.map(esc).join(' <i>·</i> ');}
 function renderIndex(){
-  const list=PL.filter(p=>!S.theme||isTheme(p,S.theme)||isAlso(p,S.theme)).sort((a,b)=>(isAlso(a,S.theme)-isAlso(b,S.theme))||a.name.localeCompare(b.name));
+  const list=PL.filter(p=>!S.theme||isTheme(p,S.theme)).sort((a,b)=>a.name.localeCompare(b.name));
   const head=S.theme?THEME[S.theme]:'The index';
   let qh='';if(LAB.quests&&!S.theme){prepQuests();qh=`<p class="count-line">Side quests · ${QUESTS.length}</p><ul class="quests">${QUESTS.map(q=>`<li><button data-q="${q.i}"><span class="qmin"><b>${mins(q.m)}</b><small>min</small></span><span class="qbody"><span class="nm">${esc(q.name)}</span><span class="by">${q.stops.map(p=>esc(p.label)).join(', ')}</span></span></button></li>`).join('')}</ul>`;}
-  panel.innerHTML=evIndex()+qh+`<p class="count-line">${esc(head)} · ${list.length}</p><ul class="index">${list.map(p=>`<li><button data-id="${p.id}"><span class="num">${esc((p.num||'').split(',')[0])}</span><span><span class="nm">${esc(p.name)}</span><span class="by">${S.run?`about ${mins(p.reach)} min from ${esc(S.start.label)}`:(S.theme==='open'?hoursAt(p.label).filter(h=>h.st==='open').map(h=>esc(h.name+': '+h.label.toLowerCase())).join(', '):isAlso(p,S.theme)?'Also has '+esc(p.also.find(t=>t[3]===S.theme)[0].toLowerCase()):esc(p.kind))}</span></span>${DOO[p.label]?`<svg class="doo" viewBox="0 0 100 100" aria-hidden="true"><path d="${DOO[p.label]}"/></svg>`:'<span></span>'}</button></li>`).join('')}</ul>`;
+  panel.innerHTML=evIndex()+qh+`<p class="count-line">${esc(head)} · ${list.length}</p><ul class="index">${list.map(p=>`<li><button data-id="${p.id}"><span class="num">${esc((p.num||'').split(',')[0])}</span><span><span class="nm">${esc(p.name)}</span><span class="by">${S.run?`about ${mins(p.reach)} min from ${esc(S.start.label)}`:(S.theme==='open'?hoursAt(p.label).filter(h=>h.st==='open').map(h=>esc(h.name+': '+h.label.toLowerCase())).join(', '):p.facilityKinds.has(S.theme)?esc(p.facilities.find(t=>t[3]===S.theme)[0]):esc(p.kind))}</span></span>${DOO[p.label]?`<svg class="doo" viewBox="0 0 100 100" aria-hidden="true"><path d="${DOO[p.label]}"/></svg>`:'<span></span>'}</button></li>`).join('')}</ul>`;
   grabHint.textContent=side.classList.contains('open')?'Close':'Index';
 }
 
@@ -1389,8 +1333,8 @@ function renderTicket(){
   if(p.inside)facts.push(['Inside',p.inside.map(esc).join(', ')]);
   const built=[];if(p.year)built.push(p.year);if(p.fl)built.push(p.fl+(p.fl===1?' floor':' floors'));if(p.sqft)built.push(p.sqft.toLocaleString('en-US')+' sq ft');
   if(built.length)facts.push(['Built',built.join(' · ')]);
-  for(const t of p.also)facts.push(['Also',t[0]]);
-  if(p.gnr)facts.push(['Also','All-gender restroom inside']);
+  const facilities=p.facilities.map(t=>t[0]);if(p.gnr)facilities.push('All-gender restroom');
+  if(facilities.length)facts.push(['Facilities',facilities.map(esc).join(', ')]);
   const isStart=S.start===p;
   panel.innerHTML=`<article class="sticker" aria-live="polite"><button class="x" id="tkClose" aria-label="Close ${esc(p.name)}">×</button>
     <div class="stub-top"><div class="stub-num"><b class="${stub.length>3?'long':''}">${esc(stub)}</b><small>${esc(lab)}</small></div><div class="stub-name"><h2>${esc(p.name)}</h2><p>${byline(p)}</p></div></div>
@@ -1507,7 +1451,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sel)select(null);
 const labBtn=document.getElementById('labBtn'),labPop=document.getElementById('labPop');
 labBtn.onclick=()=>{labPop.hidden=!labPop.hidden;labBtn.setAttribute('aria-expanded',String(!labPop.hidden));labBtn.textContent=labPop.hidden?'Try':'Done';};
 function labSync(){for(const g of labPop.querySelectorAll('.lab-opts'))for(const b of g.children){const k=g.dataset.g;b.setAttribute('aria-pressed',String(k==='extra'?!!LAB[b.dataset.v]:LAB[k]===b.dataset.v));}legend.classList.toggle('sticky',!!LAB.sticky);cv.style.filter=LAB.ground==='night'?'invert(.93) hue-rotate(180deg) saturate(1.15)':'';meetHint();}
-function setLab(k,v){if(k==='mkp'){presetN(v);return;}if(k==='hv'){LAB.hv=v;facSwap(LAB.fac);paintPlaces();labSync();buildLabels();render();dirty();return;}if(k==='pset'){LAB.pset=v;facSwap(LAB.fac);labSync();buildLabels();render();dirty();return;}if(k==='ill'||k==='fun')mkOff();if(k==='ill'){presetI(v);return;}if(k==='fun'){LAB.ill='';Object.assign(LAB,{hand:false,port:false,st:'plain',stn:'caps',trees:false,notes:false,sticky:false,steps:false,redline:false});preset(v);return;}if(k==='extra'){LAB[v]=!LAB[v];if(v==='meet'){S.meet={a:null,b:null,top:[]};if(LAB.meet){S.sel=null;S.route=null;S.quest=null;}}if(v==='quests'&&!LAB.quests)S.quest=null;}else{LAB[k]=v;if(k==='b'){LAB.cm='off';LAB.pm='off';}if(k==='cm'||k==='pm')LAB.b='plain';}recolor();paintPlaces();labSync();buildLabels();render();dirty();}
+function setLab(k,v){if(k==='mkp'){presetN(v);return;}if(k==='hv'){LAB.hv=v;facSwap(LAB.fac);paintPlaces();labSync();buildLabels();render();dirty();return;}if(k==='pset'){LAB.pset=v;facSwap(LAB.fac);labSync();buildLabels();render();dirty();return;}if(k==='ill'||k==='fun')mkOff();if(k==='ill'){presetI(v);return;}if(k==='fun'){LAB.ill='';Object.assign(LAB,{hand:false,port:false,st:'plain',stn:'caps',trees:false,notes:false,sticky:false,steps:false,redline:false});preset(v);return;}if(k==='extra'){LAB[v]=!LAB[v];if(v==='meet'){S.meet={a:null,b:null,top:[]};if(LAB.meet){S.sel=null;S.route=null;S.quest=null;}}if(v==='quests'&&!LAB.quests)S.quest=null;}else{LAB[k]=v;if(k==='b'){LAB.cm='off';}if(k==='cm')LAB.b='plain';}recolor();paintPlaces();labSync();buildLabels();render();dirty();}
 labPop.addEventListener('click',e=>{const b=e.target.closest('.pill');if(!b)return;const g=b.parentElement.dataset.g;if(g==='look')applyTheme(b.dataset.v);else setLab(g,b.dataset.v);});
 const root=document.documentElement;
 const PRESETS={
@@ -1520,7 +1464,7 @@ const PRESETS={
  f8:{t:'sqink',doo:'line',pth:'double',label:'box',cm:'off',star:1},
  f9:{t:'sticker',doo:'spot',pth:'chunky',label:'tag',cm:'kind',walkers:1},
  f10:{t:'index',doo:'spot',pth:'pencil',label:'box',cm:'kind',walkers:1,star:1}};
-async function preset(v){const P=PRESETS[v];await applyTheme(P.t);Object.assign(LAB,{fun:v,ground:'lifted',doo:P.doo,pth:P.pth,label:P.label,cm:P.cm,pm:'also',b:'plain',walkers:!!P.walkers,star:!!P.star});recolor();paintPlaces();labSync();buildLabels();render();dirty();}
+async function preset(v){const P=PRESETS[v];await applyTheme(P.t);Object.assign(LAB,{fun:v,ground:'lifted',doo:P.doo,pth:P.pth,label:P.label,cm:P.cm,b:'plain',walkers:!!P.walkers,star:!!P.star});recolor();paintPlaces();labSync();buildLabels();render();dirty();}
 async function applyTheme(key){TH=THEMES[key];recolor();
   const lightInk=lum(C.ticket)<.45;for(const p of PL){p.tc=(lightInk?TCL:TC)[p.th[0]]||C.ink;p.tint=mix(C.ticket,(lightInk?TC:TC)[p.th[0]]||C.ink,lightInk?.45:.2);}
   for(const z of ZONES)z.tint=mix(C.campus,z.col,C.dark?.3:.15);
