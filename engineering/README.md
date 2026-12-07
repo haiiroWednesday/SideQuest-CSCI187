@@ -9,3 +9,5 @@ The six professor-facing deliverables are in [docs](../docs/README.md). This fol
 - [History and disabled features](history/README.md)
 
 Only current release documentation is authoritative. Older records preserve their original dates and evidence. The previous flat docs layout is available in [commit d47f342](https://github.com/haiiroWednesday/SideQuest-CSCI187/tree/d47f3421c92cc706afbae84705c5ff6af906cc7d/docs).
+
+- [December 6 documentation reconciliation and preserved review drafts](history/review/README.md)
