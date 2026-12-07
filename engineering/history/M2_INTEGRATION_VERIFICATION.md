@@ -1,5 +1,7 @@
 # M2 combined release verification
 
+> **Historical engineering record.** The following notes preserve the earlier milestone or candidate's original scope and results. They are not a current release checklist. See [final release verification](../FINAL_RELEASE_VERIFICATION.md) for the completed release's evidence.
+
 Updated November 4, 2026. This release combines the current master release-audit fixes from PR #22 (`94055d1`) with the supplied Discover/Schedule views and PR #21's failure regressions. The merge preserves both histories and the newer M2 documents. No history rewrite is required.
 
 ## Resolved issues

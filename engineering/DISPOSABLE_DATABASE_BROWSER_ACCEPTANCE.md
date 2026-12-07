@@ -1,5 +1,7 @@
 # Disposable database-backed browser acceptance
 
+> **Historical engineering record.** The following notes preserve the earlier milestone or candidate's original scope and results. They are not a current release checklist. See [final release verification](FINAL_RELEASE_VERIFICATION.md) for the completed release's evidence.
+
 This extends the existing real Supabase integration workflow on the private-session security branch. The default application build tests public database reads and authenticated Schedule persistence. A second build enables the production design flag, not the sample-data demo, and repeats public database-backed browser checks.
 
 ## Evidence required

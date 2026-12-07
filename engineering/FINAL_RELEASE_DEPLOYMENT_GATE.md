@@ -1,5 +1,7 @@
 # SideQuest: release candidate, deployment and evidence gate
 
+> **Historical engineering record.** The following notes preserve the earlier milestone or candidate's original scope and results. They are not a current release checklist. See [final release verification](FINAL_RELEASE_VERIFICATION.md) for the completed release's evidence.
+
 **Status:** Review-only, not a deployment or instructor credit claim. Candidate branch: `integration/extra-credit-release-evidence-20261123`, draft PR [#81](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/81), stacked on #78, #74 and earlier reviewed integration work. Check the current head SHA before using these instructions.
 
 ## Why a single Node service

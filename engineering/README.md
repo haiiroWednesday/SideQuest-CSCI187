@@ -3,7 +3,8 @@
 The six professor-facing deliverables are in [docs](../docs/README.md). This folder preserves supporting material, implementation notes, QA evidence, design resources, and prior milestone history.
 
 - [Design decisions](DESIGN_DECISIONS.md) and [UX checks](UX_CHECKS.md)
-- [Testing strategy](TESTING_STANDARDS_AND_TRACEABILITY.md) and [regression coverage](REGRESSION_COVERAGE_MATRIX.md)
+- [Final release verification](FINAL_RELEASE_VERIFICATION.md) and [regression coverage](REGRESSION_COVERAGE_MATRIX.md)
+- [Historical testing strategy](TESTING_STANDARDS_AND_TRACEABILITY.md)
 - [Google setup](GOOGLE_SETUP.md) and [Supabase setup](SUPABASE_LOCAL_SETUP.md)
 - [Campus intake](RECURRING_CAMPUS_EVENT_INTAKE.md) and [VTA stop data](MAP_VTA_BUS_STOPS.md)
 - [History and disabled features](history/README.md)

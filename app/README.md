@@ -17,7 +17,7 @@ npm run dev
 
 Fill `.env.local` with `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` for the team database. These are **server-only** variables, including the publishable key. Remove the old browser-prefixed variables from local configuration. Never use a service-role key.
 
-**VS Code / teammate setup:** After cloning or pulling, `app/.env.example` is the tracked template. The real `app/.env.local` only appears on **your own machine after you create it**; Git intentionally cannot deliver teammates' local credentials. The exact procedure, server check, common errors, and separate-browser verification are in [M2 Supabase local setup](../engineering/SUPABASE_LOCAL_SETUP.md). `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from older teammate instructions will not configure the current M2 server. If `/api/catalog` says `{"shared":true}`, the adapter was constructed, but live database connectivity and RLS still require a real read/post test.
+**VS Code / teammate setup:** After cloning or pulling, `app/.env.example` is the tracked template. The real `app/.env.local` only appears on **your own machine after you create it**; Git intentionally cannot deliver teammates' local credentials. The exact procedure, server check, common errors, and separate-browser verification are in [M2 Supabase local setup](../engineering/SUPABASE_LOCAL_SETUP.md). `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from older teammate instructions will not configure the current M2 server. The hosted release uses the shared catalog. For a new local installation, `/api/catalog` reports whether its shared adapter is configured; loading Discover checks connectivity. See [release verification](../engineering/FINAL_RELEASE_VERIFICATION.md) for database-backed tests and hosted evidence.
 
 **Access boundary:** Authorized repository collaborators can review the source and diagrams without an environment file. A live shared-data demonstration requires a configured Node server or deployed app. Never commit credentials for convenience.
 
@@ -79,7 +79,7 @@ Automated `@axe-core/playwright` WCAG A/AA scans run on Discover, Post
 and My Schedule. The visual-layout smoke test captures 320px, 390px and
 1280px screenshots for reviewers and checks horizontal overflow. These are
 **not** golden pixel-diff comparisons or a WCAG certification. See
-[the risk-based test matrix and live acceptance procedures](../engineering/TESTING_STANDARDS_AND_TRACEABILITY.md)
+[the final release verification](../engineering/FINAL_RELEASE_VERIFICATION.md)
 for the requirements mapping, independent database checks, manual accessibility
 and human usability tasks. The CI workflow retains screenshot and failure trace
 artifacts for 14 days when produced.

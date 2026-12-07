@@ -1,5 +1,7 @@
 # SideQuest test strategy, requirements traceability, and release evidence
 
+> **Historical engineering record.** The following notes preserve the earlier milestone or candidate's original scope and results. They are not a current release checklist. See [final release verification](FINAL_RELEASE_VERIFICATION.md) for the completed release's evidence.
+
 **November 13, 2026 | Working QA baseline.** Current implementation sources are [REQUIREMENTS](../REQUIREMENTS.md) and [SPECIFICATIONS](../SPECIFICATIONS.md). These test additions depend on the [Vitest V8 coverage PR #39](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/39), so the new QA branch is based on that PR; do not represent this as merged into master.
 
 This is a practical, risk-based application of [ISTQB CTFL](https://istqb.org/certifications/certified-tester-foundation-level-ctfl-v4-0/), [ISO/IEC/IEEE 29119](https://committee.iso.org/sites/jtc1sc7/home/projects/flagship-standards/isoiecieee-29119-series.html), [OWASP ASVS](https://asvs.owasp.org/), [WCAG 2.2](https://www.w3.org/TR/WCAG22/), and [Playwright guidance](https://playwright.dev/docs/best-practices). Referencing them does **not** assert formal certification or comprehensive compliance.
