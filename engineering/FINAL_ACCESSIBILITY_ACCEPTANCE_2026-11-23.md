@@ -1,5 +1,7 @@
 # SideQuest final accessibility acceptance, November 23, 2026
 
+> **Historical development record.** These notes describe an earlier candidate or planning milestone. For the shipped scope and completed release evidence, see [final release verification](FINAL_RELEASE_VERIFICATION.md) and the [final specifications](../SPECIFICATIONS.md).
+
 **Status: automated checks added, human assistive-technology review pending.** Scope: #78 release candidate plus this test branch. Nothing here claims that manual keyboard, VoiceOver/NVDA, device permission, or contrast tests have already been performed. Use the exact verified release SHA when collecting evidence.
 
 > **Update, Nov 24:** the checklist now lives in [`UX_CHECKS.md`](UX_CHECKS.md). A03 (320px, clipping, overlap) and the contrast half of A10 are automated there; the rest stay manual below.

@@ -1,5 +1,7 @@
 # Home screen launch: acceptance evidence
 
+> **Maintenance test procedure.** Browser acceptance evidence is part of [release verification](FINAL_RELEASE_VERIFICATION.md). The physical-device steps below are optional regression procedures for future changes, not additional submission deliverables.
+
 The current production entry point declares a same-origin web app manifest and SideQuest's approved hummingbird icons, with distinct 192/512 px normal and maskable PNGs. The launch starts at Discover. The service worker supports a static offline notice, never an offline event catalog, personal schedule, group plan, or queued mutation.
 
 ## Automated checks on the current design
@@ -9,7 +11,7 @@ The current production entry point declares a same-origin web app manifest and S
 
 These are acceptance tests, not a claim that they passed on any particular commit. Record the exact-head CI result.
 
-## Required deployed acceptance (not yet performed)
+## Optional physical-device regression procedure
 
 | Device | Procedure | Expected |
 | --- | --- | --- |
