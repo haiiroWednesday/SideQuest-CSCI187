@@ -32,6 +32,6 @@ export async function authRequest(path: string, payload: unknown, token?: string
 
 /** Whether this server offers sign-in, and for which pages. Null when it says no or cannot be read. */
 export async function readAuthStatus(): Promise<AuthStatus | null> {
-  const response = await fetch('/api/auth/status', { credentials: 'omit', cache: 'no-store' })
+  const response = await fetch('/api/auth/status', { credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(15000) })
   return response.ok ? await response.json() as AuthStatus : null
 }
