@@ -66,7 +66,7 @@ Writing rules the tests can't judge: say it once, name the thing, drop the sente
 | Map: location blocked says so and offers the map on its own | `map-location.spec.ts` |
 | Wisteria (off the schedule for now) draws gradient flowers and bees without errors | `wisteria.spec.ts` |
 | Hang a Someday idea and link a real event | `pages.spec.ts` |
-| Local postcard preview after a past plan; explicitly no delivery or upload | `pages.spec.ts`, `someday-postcard-groups.spec.ts` |
+| Past events remain accessible without a postcard or upload prompt | `pages.spec.ts` |
 | Start a group, propose, answer | `pages.spec.ts` |
 | Post an event and find it on Discover | `pages.spec.ts` |
 | Six schedules (every category, four stacked, back-to-back, long names, late night, busy week) in Trail and Tickets; Trail stations wider than their lines | `schedule-cases.spec.ts` |

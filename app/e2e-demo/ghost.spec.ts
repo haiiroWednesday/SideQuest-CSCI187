@@ -32,9 +32,7 @@ const VISITS: Record<string, { route: string; go?: (page: Page) => Promise<void>
   'My Schedule, Trail': { route: 'schedule' },
   'My Schedule, a ticket opened': { route: 'schedule', go: async (page: Page) => { await page.locator('.sqm-label:visible').first().click({ force: true }); await page.waitForTimeout(700) } },
   'the clash sheet': { route: 'schedule', go: tap(/clash/) },
-  'the postcard form under a past event': { route: 'schedule', go: async page => { await page.locator('.sq-pc-open').first().click(); await page.waitForTimeout(300) } },
-  // the screen in her photo: two taps deep, under an event that has ended
-  'the line after a postcard preview': { route: 'schedule', go: async page => { await page.locator('.sq-pc-open').first().click(); await page.getByRole('button', { name: 'Finish preview' }).click(); await page.waitForTimeout(300) } },
+  'past event history': { route: 'schedule', go: async page => { await page.locator('.sq-done').scrollIntoViewIfNeeded() } },
   'after removing a plan (Undo message)': { route: 'schedule', go: tap(/^Remove /) },
   'Someday': { route: 'someday' },
   'Groups': { route: 'groups' },

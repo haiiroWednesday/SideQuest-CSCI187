@@ -56,10 +56,9 @@ for (const width of [390, 1280]) {
   test(`setup makes its promises before it asks, and offers Google Calendar when it can (${width}px)`, async ({ page }, info) => {
     await firstOpen(page, width)
     const sheet = page.getByRole('dialog', { name: 'When are you busy?' })
-    await expect(sheet).toContainText('SideQuest saves the times only, not what you’re doing.')
-    // The promise is shown being kept: the reason is crossed out and only the time stays.
-    await expect(sheet.locator('.sq-setup-said s')).toHaveText('Chem lab')
-    await expect(sheet.locator('.sq-setup-block')).toHaveText('Busy 2–4pm')
+    await expect(sheet).toContainText('SideQuest saves only your busy times.')
+    await expect(sheet.locator('.sq-setup-kept')).toHaveCount(0)
+    await expect(sheet.getByText('SideQuest shows what fits around it.')).toHaveCount(0)
     await expect(sheet.getByRole('button', { name: 'Connect Google Calendar' })).toHaveCount(0)
     await page.screenshot({ path: info.outputPath(`setup-promises-${width}.png`) })
 
@@ -67,7 +66,7 @@ for (const width of [390, 1280]) {
     await page.evaluate(() => { sessionStorage.removeItem('sidequest.setup.later.v2:device') })
     await page.goto('/demo.html?gsetup#discover')
     const offered = page.getByRole('dialog', { name: 'When are you busy?' })
-    await expect(offered).toContainText('Google Calendar access is read-only. SideQuest can’t add or change events.')
+    await expect(offered).toContainText('Google Calendar access is read-only.')
     const google = offered.getByRole('button', { name: 'Connect Google Calendar' })
     await expect(google).toBeVisible()
     expect((await google.boundingBox())!.height).toBeGreaterThanOrEqual(44)
