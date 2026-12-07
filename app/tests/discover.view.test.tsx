@@ -36,7 +36,8 @@ const events: DiscoverEvent[] = [
 describe('Discover View: draws the Controller screen', () => {
   it('shows actual event fields, displays the selected event, and switches by ID', () => {
     render(draw(events))
-    const ticket = () => screen.getByRole('complementary')
+    const ticket = () => document.querySelector<HTMLElement>('.sq-flip-back')!
+    fireEvent.click(screen.getByRole('button', { name: 'View details for Ceramics Workshop' }))
     expect(within(ticket()).getByRole('heading', { name: 'Ceramics Workshop' })).toBeTruthy()
     expect(within(ticket()).getByText('SCU Art Club')).toBeTruthy()
     expect(within(ticket()).getByText('Try wheel-throwing.')).toBeTruthy()
@@ -45,7 +46,7 @@ describe('Discover View: draws the Controller screen', () => {
     const poetry = screen.getByRole('button', { name: 'View details for Poetry Reading' })
     expect(poetry.getAttribute('aria-pressed')).toBe('false')
     fireEvent.click(poetry)
-    expect(poetry.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('region', { name: 'Poetry Reading' })).toBeTruthy()
     expect(within(ticket()).getByRole('heading', { name: 'Poetry Reading' })).toBeTruthy()
     expect(within(ticket()).getByText('An afternoon of new poetry.')).toBeTruthy()
     expect(within(ticket()).getByText('Student Literary Society')).toBeTruthy()
@@ -53,7 +54,8 @@ describe('Discover View: draws the Controller screen', () => {
 
   it('shows the end time and the length on separate lines in the details ticket', () => {
     render(draw(events))
-    const until = within(screen.getByRole('complementary')).getByText(/^until 3:30pm/)
+    fireEvent.click(screen.getByRole('button', { name: 'View details for Ceramics Workshop' }))
+    const until = within(screen.getByRole('region', { name: 'Ceramics Workshop' })).getByText(/^until 3:30pm/)
     expect(until.className).toBe('sq-sticker-until')
     const length = within(until).getByText('1 hr')
     expect(length.tagName).toBe('EM')
@@ -64,6 +66,7 @@ describe('Discover View: draws the Controller screen', () => {
     const href = 'https://events.scu.edu/arts-and-sciences/event/510149-student-recital'
     const description = `Registration details on the official listing.${SCU_CALENDAR_SOURCE_LABEL}${href}`
     render(draw([{ ...events[0], id: scuCalendarId(510149), description }]))
+    fireEvent.click(screen.getByRole('button', { name: 'View details for Ceramics Workshop' }))
     expect(screen.getByRole('link', { name: 'Official SCU event listing' }).getAttribute('href')).toBe(href)
     expect(screen.getByText('Registration details on the official listing.')).toBeTruthy()
     expect(screen.queryByText(/Source: https:/)).toBeNull()
@@ -75,12 +78,14 @@ describe('Discover View: draws the Controller screen', () => {
     [scuCalendarId(510149), 'https://events.scu.edu.example.com/event/510149-recital'],
   ])('keeps an unverified source as plain text for event %s', (id, url) => {
     render(draw([{ ...events[0], id, description: `Event information.${SCU_CALENDAR_SOURCE_LABEL}${url}` }]))
+    fireEvent.click(screen.getByRole('button', { name: 'View details for Ceramics Workshop' }))
     expect(screen.queryByRole('link', { name: 'Official SCU event listing' })).toBeNull()
     expect(screen.getByText(/Source: https:/).textContent).toContain(url)
   })
 
   it('renders missing host/description honestly, and keeps plan controls hidden until integrated', () => {
     render(draw([{ ...events[0], hostName: undefined, description: undefined }]))
+    fireEvent.click(screen.getByRole('button', { name: 'View details for Ceramics Workshop' }))
     expect(screen.getAllByText('Host not provided').length).toBeGreaterThan(0)
     expect(screen.getByText('No description was provided.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Plan to attend/i })).toBeNull()
@@ -147,11 +152,13 @@ describe('Discover View: draws the Controller screen', () => {
     expect(within(nav).queryByRole('link', { name: 'Find a time' })).toBeNull()
   })
 
-  it('retains a useful selection if the catalog list changes', () => {
+  it('closes a removed selection instead of opening a different event', () => {
     const { rerender } = render(draw(events))
     fireEvent.click(screen.getByRole('button', { name: 'View details for Poetry Reading' }))
     rerender(draw([events[0]]))
-    expect(screen.getByRole('heading', { name: 'Ceramics Workshop' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Poetry Reading' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'View details for Ceramics Workshop' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Ceramics Workshop' })).toBeNull()
   })
 
   it('groups the upcoming list under one heading per day, labelled from the clock', () => {
@@ -250,15 +257,14 @@ describe('Discover View: draws the Controller screen', () => {
     expect(screen.getByRole('button', { name: 'View details for Poetry Reading' })).toBeTruthy()
   })
 
-  it('opens the details sheet when a stub is picked and closes it again', () => {
+  it('opens an inline ticket when picked and restores focus on close', () => {
     render(draw(events))
-    const sheet = screen.getByRole('complementary')
-    expect(sheet.className).not.toContain('sq-open')
+    expect(screen.queryByRole('complementary')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'View details for Poetry Reading' }))
-    expect(sheet.className).toContain('sq-open')
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Close details' }))
-    expect(sheet.className).not.toContain('sq-open')
-    expect(within(sheet).getByRole('heading', { name: 'Poetry Reading' })).toBeTruthy()
+    const card = screen.getByRole('region', { name: 'Poetry Reading' })
+    fireEvent.click(within(card).getByRole('button', { name: 'Close details' }))
+    expect(screen.queryByRole('region', { name: 'Poetry Reading' })).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'View details for Poetry Reading' }))
   })
 
   it('closes the phone sheet when its event disappears while other listings remain', () => {
