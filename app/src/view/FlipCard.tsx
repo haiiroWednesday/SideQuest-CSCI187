@@ -146,6 +146,8 @@ export function FlipCard({ mode, from, front, children, closing, onClosed, phone
 function focusTitle(root: HTMLElement) {
   const h = root.querySelector<HTMLElement>('#sq-detail-title')
   if (!h) return
+  // A checking preview is read-only; focus its close button rather than inert details.
+  if (h.closest('[inert]')) { root.querySelector<HTMLElement>('.sq-sheet-close')?.focus({ preventScroll: true }); return }
   h.tabIndex = -1
   h.focus({ preventScroll: true })
 }

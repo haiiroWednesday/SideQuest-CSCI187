@@ -14,6 +14,8 @@
   .sq-flip-back .sq-sticker-card { padding: 0 20px 24px; }
   .sq-flip-back .sq-sticker-top { margin: 0 -20px; padding: 30px 20px 20px; border-radius: 22px 22px 0 0; }
 }
+/* Verification feedback overlays the preview instead of changing its measured height. */
+.sq-flip-checking { position: absolute; z-index: 2; top: 6px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 100px); padding: 3px 8px; border-radius: 8px; background: #fff6e2; color: #5b4b45; font: 650 12px/1.25 var(--font-sans, system-ui, sans-serif); text-align: center; pointer-events: none; }
 .sq-flip-done .sq-flip-front { display: none; }
 .sq-flip-done .sq-flip-turn, .sq-flip-done .sq-flip-back { transform: none !important; }
 .sq-flip-turn, .sq-flip { will-change: transform; }
