@@ -90,6 +90,10 @@ describe('My Schedule trail view: draws the Controller screen', () => {
     }, new Date('2030-11-07T13:00:00-08:00'))
 
     render(<ScheduleTrailView screen={current} />)
+    const next = screen.getByRole('complementary')
+    expect(within(next).getByRole('heading', { name: 'No upcoming plans.' })).toBeTruthy()
+    expect(within(next).queryByText('NEXT UP')).toBeNull()
+    expect(within(next).queryByText('Nothing else ahead.')).toBeNull()
     const pastSection = document.querySelector<HTMLDetailsElement>('.sq-done')
     expect(pastSection).not.toBeNull()
     fireEvent.click(within(pastSection!).getByText('Already happened · 1'))

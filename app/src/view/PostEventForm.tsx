@@ -79,7 +79,7 @@ function DeleteOwnEvent({ connection, event, onDeleted, asking, setAsking }: { c
         </button>
       ) : (
         <div className="sq-delete-confirm" role="group" aria-labelledby="sq-delete-q">
-          <p id="sq-delete-q">Delete <strong>{event.title}</strong>? Students won't see it anymore.</p>
+          <p id="sq-delete-q">Delete <strong>{event.title}</strong>?</p>
           <button ref={confirmRef} type="button" className="sq-delete-yes" disabled={busy} onClick={() => { void remove() }}>{busy ? 'Deleting…' : 'Delete event'}</button>
           <button type="button" className="sq-delete-no" disabled={busy} onClick={() => setAsking(false)}>Keep it</button>
         </div>

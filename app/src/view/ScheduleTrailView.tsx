@@ -221,7 +221,7 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
               </aside>
             ) : (
               <aside className="sq-sticker sq-sticker-static">
-                <div className="sq-sticker-placeholder"><span className="sq-detail-eyebrow">NEXT UP</span><h2>Nothing else ahead.</h2></div>
+                <div className="sq-sticker-placeholder"><h2>No upcoming plans.</h2></div>
               </aside>
             )}
             <div className="sq-trail">

@@ -91,7 +91,7 @@ for (const width of [390, 1280]) {
     await expect(page.getByRole('heading', { name: 'Edit your event', level: 1 })).toBeVisible()
 
     await page.getByRole('button', { name: 'Delete this event' }).click()
-    const confirm = page.getByRole('group', { name: /Delete Moonlight Sketch Walk\?/ })
+    const confirm = page.getByRole('group', { name: 'Delete Moonlight Sketch Walk?', exact: true })
     await expect(confirm).toBeVisible()
     await expect(confirm.getByRole('button', { name: 'Delete event' })).toBeFocused()
     // M1: while asking, Save is gone so only one choice is on screen.
