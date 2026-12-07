@@ -230,3 +230,54 @@ describe('arrangeVisits finds a way whenever one exists', () => {
     expect(performance.now() - t).toBeLessThan(1000)
   })
 })
+
+
+describe('minute-resolution schedule contract', () => {
+  it('rejects malformed intervals even when called without the UI', () => {
+    for (const [a, b] of [[NaN, 50], [0, Infinity], [-1, 20], [10, 1441], [0.5, 30], [25, 25], [50, 20]]) {
+      for (const dropin of [false, true]) expect(arrangeVisits([{ a, b, dropin }])).toBeNull()
+    }
+    expect(arrangeVisits([{ a: 0, b: 1440, dropin: false }])).toEqual([{ from: 0, to: 1440 }])
+  })
+
+  it('agrees with independent minute-by-minute enumeration on mixed arbitrary-minute windows', () => {
+    const min = MIN_DROP_IN_MINUTES
+    const overlaps = (a: Visit, b: Visit) => a.from < b.to && b.from < a.to
+    function oracle(plans: PlanSpan[]): boolean {
+      const fixed = plans.filter(p => !p.dropin || p.b - p.a < min).map(p => ({ from: p.a, to: p.b }))
+      if (fixed.some((a, i) => fixed.some((b, j) => j > i && overlaps(a, b)))) return false
+      const drops = plans.filter(p => p.dropin && p.b - p.a >= min).sort((a, b) => (a.b - a.a) - (b.b - b.a))
+      function tryVisits(i: number, taken: Visit[]): boolean {
+        if (i === drops.length) return true
+        const p = drops[i]
+        for (let from = p.a; from + min <= p.b; from++) {
+          const v = { from, to: from + min }
+          if (!taken.some(w => overlaps(v, w)) && tryVisits(i + 1, [...taken, v])) return true
+        }
+        return false
+      }
+      return tryVisits(0, fixed)
+    }
+    let seed = 187
+    const random = (n: number) => { seed = (Math.imul(1664525, seed) + 1013904223) >>> 0; return Math.floor(seed / 4294967296 * n) }
+    let feasible = 0
+    for (let i = 0; i < 1200; i++) {
+      const plans: PlanSpan[] = Array.from({ length: 1 + random(5) }, () => {
+        const a = random(65)
+        return { a, b: Math.min(100, a + 1 + random(65)), dropin: random(4) !== 0 }
+      })
+      const answer = oracle(plans)
+      const visits = arrangeVisits(plans)
+      expect(visits !== null, JSON.stringify(plans)).toBe(answer)
+      if (visits) {
+        feasible++
+        expect(visits).toHaveLength(plans.length)
+        expect(visits.every((v, j) => v.from >= plans[j].a && v.to <= plans[j].b &&
+          v.to - v.from >= (plans[j].dropin ? Math.min(min, plans[j].b - plans[j].a) : plans[j].b - plans[j].a) &&
+          visits.every((w, k) => j === k || !overlaps(v, w))), JSON.stringify(plans)).toBe(true)
+      }
+    }
+    expect(feasible).toBeGreaterThan(100)
+    expect(feasible).toBeLessThan(1100)
+  })
+})

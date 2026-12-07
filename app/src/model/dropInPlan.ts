@@ -19,7 +19,7 @@ const clashes = (x: Visit, y: Visit) => x.from < y.to && y.from < x.to
  * Each drop-in then gets all the clear time around its visit, so the advice reads "drop in 10–11", not "10–10:20".
  */
 export function arrangeVisits(input: readonly PlanSpan[]): Visit[] | null {
-  if (input.some(p => p.b <= p.a)) return null
+  if (input.some(p => !Number.isInteger(p.a) || !Number.isInteger(p.b) || p.a < 0 || p.b > 1440 || p.b <= p.a)) return null
   // Discover permits a whole short drop-in. It needs its entire interval, just like a set-time plan.
   const plans = input.map(p => p.dropin && p.b - p.a < MIN_DROP_IN_MINUTES ? { ...p, dropin: false } : p)
   const fixed = plans.map((p, i) => ({ p, i })).filter(x => !x.p.dropin)
