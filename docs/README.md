@@ -7,7 +7,7 @@
 | 01 | Proposal and interviews | [Summary and original documents](01-Proposal-and-Interviews/README.md) |
 | 02 | User requirements | [Requirements](02-User-Requirements/README.md) |
 | 03 | Specifications | [Specifications](03-Specifications/README.md) |
-| 04 | Architecture, CRC and ER | [All four diagrams and editable draw.io](04-Architecture/README.md) |
+| 04 | Architecture, CRC and ER | [All four diagrams](04-Architecture/README.md) · [Open in draw.io](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2FhaiiroWednesday%2FSideQuest-CSCI187%2Fmaster%2Fdocs%2F04-Architecture%2FEditable-Diagrams.drawio) |
 | 05 | Usability testing | [Findings and study](05-Usability-Testing/README.md) · [Study PDF](05-Usability-Testing/SideQuest-Usability-Study.pdf) |
 | 06 | Demo video | [Watch or download](06-Demo-Video/README.md) |
 
