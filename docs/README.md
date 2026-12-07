@@ -1,18 +1,14 @@
-# SideQuest final project: where each deliverable is
+# SideQuest final project deliverables
 
-Markdown and diagram previews open in the browser. The editable draw.io file can be downloaded and opened in diagrams.net. The rest of this folder holds working notes, acceptance records and design history.
+[Open SideQuest](https://sidequest-csci187-rc121-staging.onrender.com)
 
-| Deliverable | File |
-| --- | --- |
-| Proposal and interview summary | [PROPOSAL_AND_INTERVIEW_SUMMARY.md](PROPOSAL_AND_INTERVIEW_SUMMARY.md) |
-| User requirements | [REQUIREMENTS.md](../REQUIREMENTS.md) |
-| Specifications | [SPECIFICATIONS.md](../SPECIFICATIONS.md) |
-| Architecture and CRC diagrams | [All four diagrams](diagrams/final/FINAL_DIAGRAMS.md), [CRC](diagrams/final/CRC-Diagram.png), [Ports and adapters](diagrams/final/Ports-and-Adapters.png), [editable draw.io source](diagrams/final/Editable-Diagrams.drawio) |
-| ER diagram | [ER-Diagram.png](diagrams/final/ER-Diagram.png), matched to the deployed tables in [FINAL_DIAGRAMS.md](diagrams/final/FINAL_DIAGRAMS.md#er) |
-| Usability test: summary, questions, findings, what we changed, combined notes | [SIDEQUEST_USABILITY_TESTING.md](SIDEQUEST_USABILITY_TESTING.md) |
-| Usability test: each moderator's own notes, as written in the session | [usability-notes](usability-notes/README.md) |
-| Usability test: the study, the moderators' notes and all five signed sheets, one PDF | [SideQuest-Usability-Study.pdf](SideQuest-Usability-Study.pdf) |
-| Demo video (4:59) | [SideQuest-demo-video.mp4](SideQuest-demo-video.mp4) |
-| Extra credit: where it is in the video, how it works, why | [EXTRA_CREDIT.md](EXTRA_CREDIT.md) |
-| Implementation code | [app/src](../app/src), server in [app/server](../app/server), database in [supabase](../supabase) |
-| Unit tests | [app/tests](../app/tests), browser tests in [app/e2e](../app/e2e) |
+| # | Deliverable | Open |
+| --- | --- | --- |
+| 01 | Proposal and interviews | [Summary and original documents](01-Proposal-and-Interviews/README.md) |
+| 02 | User requirements | [Requirements](02-User-Requirements/README.md) |
+| 03 | Specifications | [Specifications](03-Specifications/README.md) |
+| 04 | Architecture, CRC and ER | [All four diagrams and editable draw.io](04-Architecture/README.md) |
+| 05 | Usability testing | [Findings and study](05-Usability-Testing/README.md) · [Study PDF](05-Usability-Testing/SideQuest-Usability-Study.pdf) |
+| 06 | Demo video | [Watch or download](06-Demo-Video/README.md) |
+
+[Extra credit](06-Demo-Video/EXTRA_CREDIT.md) · [Engineering notes and history](../engineering/README.md) · [Source and setup](../README.md)

@@ -1,6 +1,13 @@
 # Run SideQuest
 
-Use Node 24, or Node 22.12+. Install from `app/`:
+Use Node 24, or Node 22.12+. Clone the repository if needed:
+
+```bash
+git clone https://github.com/haiiroWednesday/SideQuest-CSCI187.git
+cd SideQuest-CSCI187/app
+```
+
+Install from `app/`:
 
 ```bash
 npm ci
@@ -10,11 +17,11 @@ npm run dev
 
 Fill `.env.local` with `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` for the team database. These are **server-only** variables, including the publishable key. Remove the old browser-prefixed variables from local configuration. Never use a service-role key.
 
-**VS Code / teammate setup:** After cloning or pulling, `app/.env.example` is the tracked template. The real `app/.env.local` only appears on **your own machine after you create it**; Git intentionally cannot deliver teammates' local credentials. The exact procedure, server check, common errors, and separate-browser verification are in [M2 Supabase local setup](../docs/SUPABASE_LOCAL_SETUP.md). `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from older teammate instructions will not configure the current M2 server. If `/api/catalog` says `{"shared":true}`, the adapter was constructed, but live database connectivity and RLS still require a real read/post test.
+**VS Code / teammate setup:** After cloning or pulling, `app/.env.example` is the tracked template. The real `app/.env.local` only appears on **your own machine after you create it**; Git intentionally cannot deliver teammates' local credentials. The exact procedure, server check, common errors, and separate-browser verification are in [M2 Supabase local setup](../engineering/SUPABASE_LOCAL_SETUP.md). `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from older teammate instructions will not configure the current M2 server. If `/api/catalog` says `{"shared":true}`, the adapter was constructed, but live database connectivity and RLS still require a real read/post test.
 
 **Access boundary:** Authorized repository collaborators can review the source and diagrams without an environment file. A live shared-data demonstration requires a configured Node server or deployed app. Never commit credentials for convenience.
 
-The Vite development server mounts the same API handler as production. It returns only `{ shared: true/false }` to the browser. If the server is not configured, the app visibly uses the browser-only fallback. Network failures do not silently switch a shared catalog to local storage.
+Open the URL printed in the terminal (usually `http://localhost:5173/`). The Vite development server mounts the same API handler as production. It returns only `{ shared: true/false }` to the browser. If the server is not configured, the app visibly uses the browser-only fallback. Network failures do not silently switch a shared catalog to local storage.
 
 ## Build and run production
 
@@ -31,7 +38,7 @@ Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and optionally `PORT` in the **N
 
 Set `SIDEQUEST_SCU_FEED_ENABLED=true` in the Node hosting environment or `app/.env.local` for Vite. Use a configured shared catalog. The server fetches public SCU LiveWhale listings on startup and every five minutes, and the existing WebSocket asks open browsers to reload the catalog after a change.
 
-The feed supplies eligible single-day listings with both times and a venue. Event details link to the official listing, and edits to the same listing keep the saved plan reference. Entries with missing times, cancellations, ambiguous IDs and online-only events are skipped. A failed or incomplete refresh keeps the previous snapshot for up to fifteen minutes after its last successful fetch. Open event sheets stay visible while the catalog updates. SideQuest posts use the existing Supabase catalog.
+The feed supplies eligible single-day listings with a verified start time and a venue; missing published ends are marked as estimates. Event details link to the official listing, and edits to the same listing keep the saved plan reference. Entries with missing start times, cancellations, ambiguous IDs and online-only events are skipped. A failed or incomplete refresh keeps the previous snapshot for up to fifteen minutes after its last successful fetch. Open event sheets stay visible while the catalog updates. SideQuest posts use the existing Supabase catalog.
 
 ## Check
 
@@ -60,7 +67,9 @@ as a `sidequest-code-coverage` artifact after test execution.
 
 ## Quality and release-evidence checks
 
-Run `npm run test:mutation:pilot` for an isolated four-mutant regression check of the current time-fit rule. This does not rewrite tracked files or report whole-repository mutation coverage.\n\nThe full Playwright command now runs the regular **Chromium suite** plus the
+Run `npm run test:mutation:pilot` for an isolated four-mutant regression check of the current time-fit rule. This does not rewrite tracked files or report whole-repository mutation coverage.
+
+The full Playwright command now runs the regular **Chromium suite** plus the
 `@cross-browser` smoke scenario in **Firefox and WebKit**. Install all three
 engines with `npx playwright install --with-deps chromium firefox webkit`.
 Browser tests start isolated fixtures and must never reuse a developer
@@ -70,7 +79,7 @@ Automated `@axe-core/playwright` WCAG A/AA scans run on Discover, Post
 and My Schedule. The visual-layout smoke test captures 320px, 390px and
 1280px screenshots for reviewers and checks horizontal overflow. These are
 **not** golden pixel-diff comparisons or a WCAG certification. See
-[the risk-based test matrix and live acceptance procedures](../docs/TESTING_STANDARDS_AND_TRACEABILITY.md)
+[the risk-based test matrix and live acceptance procedures](../engineering/TESTING_STANDARDS_AND_TRACEABILITY.md)
 for the requirements mapping, independent database checks, manual accessibility
 and human usability tasks. The CI workflow retains screenshot and failure trace
 artifacts for 14 days when produced.
@@ -83,4 +92,4 @@ The API reuses Model validation, accepts only the event draft fields, limits JSO
 
 ## Related documentation
 
-The root [requirements](../REQUIREMENTS.md), [specifications](../SPECIFICATIONS.md) and [final diagrams](../docs/diagrams/final/FINAL_DIAGRAMS.md) describe this release.
+The root [requirements](../REQUIREMENTS.md), [specifications](../SPECIFICATIONS.md) and [final diagrams](../docs/04-Architecture/README.md) describe this release.

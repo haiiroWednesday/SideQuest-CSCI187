@@ -10,14 +10,14 @@
 
 | # | Deliverable | Open |
 | --- | --- | --- |
-| 1 | Proposal and interviews | [Summary](docs/PROPOSAL_AND_INTERVIEW_SUMMARY.md) · [Original proposal](https://docs.google.com/document/d/1sz24aVNedVlzwqg5Iamuo0IYeSwjN80AHVI0s3glTpg/edit) · [Interview notes](https://docs.google.com/document/d/1NRX14JTG78lvDj_AUFRzaricBm-QR4vECJiLfvXGu1M/edit) · [Personas](https://docs.google.com/document/d/13OOI6XF8nOiJcPj4t3Jdfxqid2EOuCfh78p7x7cYOGE/edit) |
-| 2 | User requirements | [Requirements](REQUIREMENTS.md) |
-| 3 | Specifications | [Specifications](SPECIFICATIONS.md) |
-| 4 | System architecture, CRC and ER | [All four diagrams](docs/diagrams/final/FINAL_DIAGRAMS.md) · [Editable draw.io](docs/diagrams/final/Editable-Diagrams.drawio) · [Ports and adapters](docs/diagrams/final/FINAL_DIAGRAMS.md#ports-and-adapters) |
-| 5 | Usability study | [Study and signed consent sheets](docs/SideQuest-Usability-Study.pdf) · [Findings](docs/SIDEQUEST_USABILITY_TESTING.md) · [Moderator notes](docs/usability-notes/README.md) |
-| 6 | Demo video | [Watch or download](docs/SideQuest-demo-video.mp4) |
+| 1 | Proposal and interviews | [Summary](docs/01-Proposal-and-Interviews/README.md) · [Original proposal](https://docs.google.com/document/d/1sz24aVNedVlzwqg5Iamuo0IYeSwjN80AHVI0s3glTpg/edit) · [Interview notes](https://docs.google.com/document/d/1NRX14JTG78lvDj_AUFRzaricBm-QR4vECJiLfvXGu1M/edit) · [Personas](https://docs.google.com/document/d/13OOI6XF8nOiJcPj4t3Jdfxqid2EOuCfh78p7x7cYOGE/edit) |
+| 2 | User requirements | [Requirements](docs/02-User-Requirements/README.md) |
+| 3 | Specifications | [Specifications](docs/03-Specifications/README.md) |
+| 4 | System architecture, CRC and ER | [All four diagrams](docs/04-Architecture/README.md) · [Editable draw.io](docs/04-Architecture/Editable-Diagrams.drawio) · [Ports and adapters](docs/04-Architecture/README.md#ports-and-adapters) |
+| 5 | Usability study | [Study and signed consent sheets](docs/05-Usability-Testing/SideQuest-Usability-Study.pdf) · [Findings](docs/05-Usability-Testing/README.md) · [Moderator notes](docs/05-Usability-Testing/usability-notes/README.md) |
+| 6 | Demo video | [Watch or download](docs/06-Demo-Video/SideQuest-demo-video.mp4) |
 
-**Extra credit:** [Demonstration timestamps, implementation and rationale](docs/EXTRA_CREDIT.md).
+**Extra credit:** [Demonstration timestamps, implementation and rationale](docs/06-Demo-Video/EXTRA_CREDIT.md).
 
 ## What SideQuest does
 
@@ -31,7 +31,7 @@ Groups and Someday are disabled in the release. Event reporting awaits its appro
 
 React, TypeScript, Vite, Node, WebSockets and Supabase PostgreSQL. Browser views use controllers and domain models. Typed ports separate catalog, personal storage and change notifications from concrete adapters. Server-side credential handling and session checks protect database operations.
 
-[Source code](app/src/) · [Server](app/server/) · [Database schema](supabase/SCHEMA_AS_DEPLOYED.md) · [Unit tests](app/tests/) · [Browser tests](app/e2e/) · [CI](https://github.com/haiiroWednesday/SideQuest-CSCI187/actions)
+[Source code](app/src) · [Server](app/server) · [Database schema](supabase/SCHEMA_AS_DEPLOYED.md) · [Unit tests](app/tests) · [Browser tests](app/e2e) · [CI](https://github.com/haiiroWednesday/SideQuest-CSCI187/actions)
 
 ## Run it
 
@@ -46,7 +46,7 @@ npm run dev
 
 Open the address the terminal prints (usually `http://localhost:5173/`). With no settings, the app runs on browser-only storage and says so on screen.
 
-To use the team database, copy `app/.env.example` to `app/.env.local` and fill in `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Keep every key on the server. Never put one in Git or in a `VITE_` variable. See the [Supabase setup guide](docs/SUPABASE_LOCAL_SETUP.md).
+To use the team database, copy `app/.env.example` to `app/.env.local` and fill in `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Keep every key on the server. Never put one in Git or in a `VITE_` variable. See the [Supabase setup guide](engineering/SUPABASE_LOCAL_SETUP.md).
 
 ## Test it
 
@@ -66,6 +66,6 @@ CI runs automated unit, build, browser and SQL checks; pull requests also run re
 
 ## Further documentation
 
-[Developer setup](app/README.md) · [Team setup](TEAM_SETUP_GUIDE.md) · [Design decisions](docs/DESIGN_DECISIONS.md) · [Google Calendar setup](docs/GOOGLE_SETUP.md) · [All documentation](docs/README.md)
+[Developer setup](app/README.md) · [Team setup](TEAM_SETUP_GUIDE.md) · [Design decisions](engineering/DESIGN_DECISIONS.md) · [Google Calendar setup](engineering/GOOGLE_SETUP.md) · [All deliverables](docs/README.md) · [Engineering notes](engineering/README.md)
 
 The live deployment is hosted on Render; its `/api/version` endpoint identifies the running commit. Linked Google Docs require SCU access.
