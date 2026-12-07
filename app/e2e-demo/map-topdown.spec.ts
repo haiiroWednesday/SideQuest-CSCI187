@@ -51,3 +51,17 @@ test('in the app, the map reaches the tab bar on a phone (no empty band)', async
     return f && nav ? Math.abs(f.y + f.height - nav.y) : Infinity
   }).toBeLessThan(4)
 })
+
+for (const width of [390, 1280]) {
+  test(`the default campus map is flat with quiet background paths (${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 860 })
+    await page.goto('/map/index.html')
+    await page.waitForFunction(() => !!(window as any).__map?.MUTE?.path)
+    const style = await page.evaluate(() => {
+      const map = (window as any).__map
+      return { ground: map.LAB.ground, path: map.MUTE.path, route: map.ROUTE_INK, grid: map.THEMES.index.gridOn }
+    })
+    expect(style).toEqual({ ground: 'paper', path: '#b39d86', route: '#23408e', grid: 0 })
+    await page.screenshot({ path: test.info().outputPath(`map-quiet-default-${width}.png`) })
+  })
+}

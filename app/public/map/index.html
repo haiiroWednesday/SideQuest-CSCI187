@@ -416,7 +416,7 @@ body.embed .walk .pill{min-height:40px;padding:0 12px;font-size:15px}
       <h3>Streets</h3><div class="lab-opts" data-g="st"><button class="pill" data-v="plain"><b>S1</b>Pencil</button><button class="pill" data-v="brush"><b>S2</b>Brush</button></div>
       <h3>Street names</h3><div class="lab-opts" data-g="stn"><button class="pill" data-v="caps"><b>T1</b>Small caps</button><button class="pill" data-v="deep"><b>T2</b>Maroon tags</button><button class="pill" data-v="pill"><b>T3</b>Red pills</button></div>
       <h3>Earlier round</h3><div class="lab-opts" data-g="fun"><button class="pill" data-v="f1"><b>F1</b>Paper, doodled</button><button class="pill" data-v="f2"><b>F2</b>Paper, spot colour</button><button class="pill" data-v="f4"><b>F4</b>Two-ink walk</button><button class="pill" data-v="f5"><b>F5</b>Blue pen</button><button class="pill" data-v="f6"><b>F6</b>Chunky streets</button><button class="pill" data-v="f7"><b>F7</b>Red line, sage</button><button class="pill" data-v="f8"><b>F8</b>SideQuest two-ink</button><button class="pill" data-v="f9"><b>F9</b>Sticker map</button><button class="pill" data-v="f10"><b>F10</b>Quest poster</button></div>
-      <h3>Path colour</h3><div class="lab-opts" data-g="pcol"><button class="pill" data-v="brown"><b>K1</b>Pencil brown</button><button class="pill" data-v="sky"><b>K2</b>Sky</button><button class="pill" data-v="agave"><b>K3</b>Agave</button><button class="pill" data-v="palm"><b>K4</b>Palm</button><button class="pill" data-v="terra"><b>K5</b>Terracotta</button><button class="pill" data-v="wist"><b>K6</b>Wisteria</button><button class="pill" data-v="slate"><b>K7</b>Slate</button><button class="pill" data-v="navy"><b>K8</b>Ink navy</button><button class="pill" data-v="teal"><b>K9</b>Deep teal</button></div>
+      <h3>Path colour</h3><div class="lab-opts" data-g="pcol"><button class="pill" data-v="sand"><b>K0</b>Muted sand</button><button class="pill" data-v="brown"><b>K1</b>Pencil brown</button><button class="pill" data-v="sky"><b>K2</b>Sky</button><button class="pill" data-v="agave"><b>K3</b>Agave</button><button class="pill" data-v="palm"><b>K4</b>Palm</button><button class="pill" data-v="terra"><b>K5</b>Terracotta</button><button class="pill" data-v="wist"><b>K6</b>Wisteria</button><button class="pill" data-v="slate"><b>K7</b>Slate</button><button class="pill" data-v="navy"><b>K8</b>Ink navy</button><button class="pill" data-v="teal"><b>K9</b>Deep teal</button></div>
       <h3>Doodles</h3><div class="lab-opts" data-g="doo"><button class="pill" data-v="off"><b>N0</b>None</button><button class="pill" data-v="line"><b>N1</b>Line</button><button class="pill" data-v="spot"><b>N2</b>Line and spot colour</button></div>
       <h3>Paths</h3><div class="lab-opts" data-g="pth"><button class="pill" data-v="pencil"><b>W1</b>Pencil</button><button class="pill" data-v="chunky"><b>W3</b>Chunky</button><button class="pill" data-v="double"><b>W4</b>Double line</button></div>
       <h3>Names</h3><div class="lab-opts" data-g="label"><button class="pill" data-v="plain"><b>1</b>Plain</button><button class="pill" data-v="box"><b>2</b>Boxed</button><button class="pill" data-v="dark"><b>3</b>Dark street tags</button><button class="pill" data-v="tag"><b>4</b>Ticket tags</button></div>
@@ -452,7 +452,7 @@ const lum=h=>{const n=parseInt(h.slice(1,7),16);return(.2126*(n>>16&255)+.7152*(
 const onCol=c=>lum(c)>.55?'#1b1512':'#fff9ec';
 const THEMES={
  index:{name:'Campus index',ground:'#f3eadb',campus:'#fbf6ed',bld:'#fffaf2',ink:'#302421',path:'#8b5a44',accent:'#a32035',deep:'#751728',hi:'#e8aa24',lawn:'#e9e6c9',water:'#d9e6e4',road:'#fffdf8',shadow:'#c7ae98',
-   disp:'"Instrument Serif"',dw:400,di:'normal',ds:1,sans:'"Urbanist"',lab:{f:'"Instrument Serif"',w:400,size:19},r:[30,18,999],grid:1,shadowOn:1},
+   disp:'"Instrument Serif"',dw:400,di:'normal',ds:1,sans:'"Urbanist"',lab:{f:'"Instrument Serif"',w:400,size:19},r:[30,18,999],gridOn:0,shadowOn:0},
  graph:{name:'Graph paper',ground:'#e9f0f2',campus:'#f7fbfb',bld:'#ffffff',ink:'#1d2a4d',path:'#d7263d',accent:'#d7263d',deep:'#1d2a4d',hi:'#ffd23f',lawn:'#d5eccd',water:'#c8e2f4',road:'#ffffff',grid:'#b5d3e6',shadow:'#b9c6d6',
    disp:'"Young Serif"',dw:400,di:'normal',ds:.7,sans:'"Barlow Semi Condensed"',lab:{f:'"Barlow Semi Condensed"',w:600,size:15},r:[14,10,999],gridOn:1,shadowOn:1,ground0:'tint',label0:'color'},
  blueprint:{name:'Blueprint',ground:'#0f3358',campus:'#134173',bld:'#184d88',ink:'#eef6ff',path:'#8fe6ff',accent:'#ffd166',deep:'#0a2440',hi:'#ffd166',lawn:'#155a72',water:'#0d6aa3',road:'#1f5390',outline:'#cfe6ff',grid:'#2a5f96',
@@ -571,7 +571,7 @@ for(const p of PL){p.path=new Path2D();for(const b of p.blds)p.path.addPath(b.pa
   p.hay=[p.name,p.label,p.num||'',...(p.alias||[]),...(p.inside||[])].join(' | ').toLowerCase();}
 
 /* ---------- lab: ideas carried over from the Outing Atlas, each one a switch ---------- */
-const LAB={wins:'off',ol:'clean',hv:'dim',pset:'p2',mkp:'n1',mk:'marker',mol:'ink',fac:'2d',mreg:false,soft:false,ill:'',hand:true,port:false,st:'plain',stn:'caps',trees:false,notes:false,sticky:false,steps:false,redline:false,look:'index',label:'plain',ground:'lifted',pal:'pencil',cm:'kind',fun:'',pcol:'terra',doo:'line',pth:'pencil',walkers:false,star:false,b:'plain',rim:false,long:false,offset:false,thick:false,redpen:false,sage:false,bluegrid:false,quests:false,meet:false};
+const LAB={wins:'off',ol:'clean',hv:'dim',pset:'p2',mkp:'n1',mk:'marker',mol:'ink',fac:'2d',mreg:false,soft:false,ill:'',hand:true,port:false,st:'plain',stn:'caps',trees:false,notes:false,sticky:false,steps:false,redline:false,look:'index',label:'plain',ground:'paper',pal:'pencil',cm:'kind',fun:'',pcol:'sand',doo:'line',pth:'pencil',walkers:false,star:false,b:'plain',rim:false,long:false,offset:false,thick:false,redpen:false,sage:false,bluegrid:false,quests:false,meet:false};
 const TC={class:'#2b438f',home:'#a8431a',life:'#810039',arts:'#633573',sport:'#27540c',office:'#425766',park:'#7a6a58',out:'#55712e',near:'#425766'};
 const TCL={class:'#a9c0ff',home:'#ffb690',life:'#ffa3c4',arts:'#d6b3ff',sport:'#a9e39d',office:'#c6d0d8',park:'#cdbda8',out:'#c3e290',near:'#c6d0d8'};
 for(const p of PL){p.tc=TC[p.th[0]]||C.ink;p.tint=mix(C.ticket,p.tc,.2);p.slug=p.label.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');}
@@ -594,7 +594,7 @@ const ageCol=y=>{const t=Math.max(0,Math.min(1,(y-1900)/121));return t<.5?mix('#
 /* A route is drawn in deep blue dots on a cream halo, so it never blends into the terracotta paths (Nov 24: she could hardly see it while walking). */
 const ROUTE_INK='#23408e',MUTE={on:false,path:null};
 function routeShown(){try{return !!(WALK.pts||S.route||S.quest||(S.meet&&S.meet.a));}catch{return false;/* first frames, before the walk state exists */}}
-const PCOL={brown:null,sky:'#4974bb',agave:'#3f8296',palm:'#55712e',terra:'#c9552f',wist:'#7f5e9c',slate:'#425766',navy:'#2b3f8f',teal:'#1f6f6b'};
+const PCOL={brown:null,sand:'#b39d86',sky:'#4974bb',agave:'#3f8296',palm:'#55712e',terra:'#c9552f',wist:'#7f5e9c',slate:'#425766',navy:'#2b3f8f',teal:'#1f6f6b'};
 function recolor(){Object.assign(C,mk(TH));if(LAB.pcol&&PCOL[LAB.pcol])C.walk=PCOL[LAB.pcol];C.block=mix(C.ground,'#b48a55',.2);if(LAB.redline)C.outline=C.red;
   if(LAB.sage){C.campus='#e4e9d2';C.paper=C.campus;C.lawn='#c2d3a2';C.pitch='#cbd9a4';C.stad='#d3ddb6';C.grassTick='#93a878';C.walk='#fffaf0';C.pathCase='#a9b88c';C.mall='#f3ecd6';C.mallEdge='#b6c39b';C.pencil='#b9c3a0';C.haloG=hexA('#e4e9d2',.9);C.grid='#d3dcbf';}
   if(LAB.redpen){C.walk=C.red;C.mall=mix(C.campus,C.red,.1);C.mallEdge=mix(C.campus,C.red,.3);if(LAB.sage)C.pathCase=C.campus;}
@@ -673,7 +673,7 @@ const PALS={pencil:{class:'#2f4f8f',home:'#1f6f6b',life:'#9a5b2e',arts:'#6a4a8c'
 function paintPlaces(){const mode=LAB.b==='plain'&&LAB.ground==='tint'?'soft':LAB.b;const lightInk=lum(C.ticket)<.45;const PAL=lightInk?TCL:PALS[LAB.pal]||TC;
   const sem=LAB.cm!=='off';buildLegend(PAL);
   for(const p of PL){const tc=p.tc=PAL[p.th[0]]||C.ink;let f=null,ol=null;
-    if(sem){const c=meaning(p,LAB.cm,PAL);p.fill=c?mix(C.ticket,c,LAB.cm==='mins'?.8:.34):null;p.ol=null;p.wallc=c?mix(mix(C.ticket,c,LAB.cm==='mins'?.9:.55),C.outline,.12):null;p.rimc=mix(p.fill||C.ticket,C.outline,.3);continue;}
+    if(sem){const c=meaning(p,LAB.cm,PAL);p.fill=c?mix(C.ticket,c,LAB.cm==='mins'?.8:LAB.look==='index'&&LAB.ground==='paper'?.43:.34):null;p.ol=null;p.wallc=c?mix(mix(C.ticket,c,LAB.cm==='mins'?.9:.55),C.outline,.12):null;p.rimc=mix(p.fill||C.ticket,C.outline,.3);continue;}
     if(mode==='soft')f=mix(C.ticket,tc,lightInk?.45:.2);else if(mode==='strong')f=mix(C.ticket,tc,lightInk?.6:.38);else if(mode==='solid')f=mix(C.ticket,tc,.66);
     else if(mode==='warm')f=mix(C.ticket,WARM[p.th[0]]||C.ink,.4);else if(mode==='zone')f=p.zone?mix(C.ticket,p.zone.col,.36):null;else if(mode==='age')f=p.year?ageCol(p.year):null;else if(mode==='outline'){f=mix(C.ticket,tc,.1);ol=tc;}
     p.fill=f;p.ol=ol;p.rimc=mix(f||C.ticket,mode==='plain'?C.shadow:(f?mix(f,C.outline,.5):C.shadow),mode==='plain'?.55:.4);p.wallc=f?mix(f,C.outline,.34):null;
@@ -1136,6 +1136,7 @@ function draw(){
   if(s>.45){ctx.strokeStyle=C.pencil;ctx.lineWidth=Math.max(.9,Math.min(2,1.4*s))*px;ctx.stroke(P.sw);ctx.setLineDash([3*px,3*px]);ctx.lineWidth=Math.max(1.6,2.6*s)*px;ctx.stroke(P.x);ctx.setLineDash([]);}
   /* campus paths: the loudest lines on the page, except while a route is shown: then they step back, lighter and thinner */
   const intro=S.introT<1;
+  const quietPaths=LAB.look==='index'&&LAB.pcol==='sand'&&LAB.pth==='pencil';
   const _walk=C.walk,_case=C.pathCase,_mute=routeShown();MUTE.on=_mute;if(_mute){C.walk=mix(_walk,C.campus,.62);C.pathCase=mix(_case,C.campus,.6);}MUTE.path=C.walk;
   const ppx=_mute?px*.62:px;
   const mall=Math.max(3.5,7*s);
@@ -1144,9 +1145,9 @@ function draw(){
   ctx.save();ctx.clip(P.camp);
   if(!intro&&LAB.pth!=='pencil')funPaths(s,ppx);
   else if(!intro){ctx.strokeStyle=C.mallEdge;ctx.lineWidth=(mall+2)*px;ctx.stroke(P.pd);ctx.strokeStyle=C.mall;ctx.lineWidth=mall*px;ctx.stroke(P.pd);
-    const PF=LAB.ground==='paths';const pw=(_mute?.62:1)*(PF?Math.max(2.8,Math.min(6,3.2*s)):Math.max(2,Math.min(4.2,2.3*s)))*(TH.pw||1)*(LAB.thick?1.6:1);ctx.strokeStyle=C.pathCase;ctx.lineWidth=(pw+2.6)*px;ctx.stroke(P.f);ctx.stroke(P.st);
-    ctx.strokeStyle=PF?C.red:C.walk;ctx.lineWidth=pw*px;if(TH.dot)ctx.setLineDash([.1,pw*1.9*px]);ctx.stroke(P.f);ctx.setLineDash([]);ctx.setLineDash([2.2*px,2.2*px]);ctx.lineCap='butt';ctx.lineWidth=(pw+3)*px;ctx.stroke(P.st);ctx.setLineDash([]);ctx.lineCap='round';
-  }else{const T=S.introT*introMax*1.02;const pw=Math.max(1.7,Math.min(4.2,2.3*s));ctx.strokeStyle=C.walk;ctx.lineWidth=pw*px;ctx.beginPath();edgesUpTo(introRun,T,e=>D.ge[3*e+2]===0);ctx.stroke();}
+    const PF=LAB.ground==='paths';const pw=(_mute?.62:1)*(PF?Math.max(2.8,Math.min(6,3.2*s)):quietPaths?Math.max(1.1,Math.min(2.2,1.6*s)):Math.max(2,Math.min(4.2,2.3*s)))*(TH.pw||1)*(LAB.thick?1.6:1);if(!quietPaths||s>.85){ctx.strokeStyle=C.pathCase;ctx.lineWidth=(pw+(quietPaths?1:2.6))*px;ctx.stroke(P.f);ctx.stroke(P.st);}
+    ctx.strokeStyle=PF?C.red:C.walk;ctx.lineWidth=pw*px;if(TH.dot)ctx.setLineDash([.1,pw*1.9*px]);ctx.stroke(P.f);ctx.setLineDash([]);ctx.setLineDash([2.2*px,2.2*px]);ctx.lineCap='butt';ctx.lineWidth=(pw+(quietPaths?1:3))*px;ctx.stroke(P.st);ctx.setLineDash([]);ctx.lineCap='round';
+  }else{const T=S.introT*introMax*1.02;const pw=quietPaths?Math.max(1.1,Math.min(2.2,1.6*s)):Math.max(1.7,Math.min(4.2,2.3*s));ctx.strokeStyle=C.walk;ctx.lineWidth=pw*px;ctx.beginPath();edgesUpTo(introRun,T,e=>D.ge[3*e+2]===0);ctx.stroke();}
   ctx.restore();
   C.walk=_walk;C.pathCase=_case;
   ctx.strokeStyle=C.hedge;ctx.lineWidth=2.5*px;ctx.stroke(P.hedge);
@@ -1187,7 +1188,7 @@ function draw(){
   }else if(S.start){const st=S.start;const[sx,sy]=w2s(st.xy[0],st.xy[1]);bubble(sx,sy-(S.sel===st?28:0));}
   if(WALK.pts)drawWalk();
   /* scale: one grid square is a one-minute walk */
-  {const L=80*s;if(L>34&&L<300){const x=14,y=H-(phone()?108:44);ctx.strokeStyle=C.streetInk;ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(x,y-5);ctx.lineTo(x,y);ctx.lineTo(x+L,y);ctx.lineTo(x+L,y-5);ctx.stroke();ctx.font=`700 10.5px ${TH.sans}`;if('letterSpacing'in ctx)ctx.letterSpacing='1.4px';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.lineWidth=3;ctx.strokeStyle=C.haloG;const t=L>120?'ONE SQUARE, A ONE-MINUTE WALK':'1 MIN WALK';ctx.strokeText(t,x+7,y-4);ctx.fillStyle=C.streetInk;ctx.fillText(t,x+7,y-4);if('letterSpacing'in ctx)ctx.letterSpacing='0px';}}
+  {const L=80*s;if(L>34&&L<300){const x=14,y=H-(phone()?108:44);ctx.strokeStyle=C.streetInk;ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(x,y-5);ctx.lineTo(x,y);ctx.lineTo(x+L,y);ctx.lineTo(x+L,y-5);ctx.stroke();ctx.font=`700 10.5px ${TH.sans}`;if('letterSpacing'in ctx)ctx.letterSpacing='1.4px';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.lineWidth=3;ctx.strokeStyle=C.haloG;const t='1 MIN WALK';ctx.strokeText(t,x+7,y-4);ctx.fillStyle=C.streetInk;ctx.fillText(t,x+7,y-4);if('letterSpacing'in ctx)ctx.letterSpacing='0px';}}
   /* labels */
   const MKP=EMBED&&EV.at.size?planPins():null;
   ctx.textAlign='center';ctx.textBaseline='middle';
