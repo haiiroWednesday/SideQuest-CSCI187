@@ -9,9 +9,9 @@ import { campusDateFromToday } from './fixtures/campusDates'
 
 const servers: Server[] = []
 const draft = { title: 'Server workshop', hostName: 'Art Club', organizer: 'Ana Ruiz', contact: 'ana@scu.edu', spaceConfirmed: true, description: 'Paint together', location: 'Library', date: campusDateFromToday(30), start: '14:30', end: '15:30' }
-async function setup(configured = true) {
+async function setup(configured = true, unavailableSources = (): string[] => []) {
   const table = createInMemoryEventTable()
-  const api = createCatalogApi(configured ? createEventCatalog(table) : null)
+  const api = createCatalogApi(configured ? createEventCatalog(table) : null, Date.now, undefined, undefined, unavailableSources)
   const server = createServer((req, res) => { void api(req, res).then(handled => { if (!handled) { res.writeHead(404); res.end() } }) })
   servers.push(server)
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
@@ -23,6 +23,16 @@ async function setup(configured = true) {
 afterEach(async () => { await Promise.all(servers.splice(0).map(server => new Promise<void>(resolve => server.close(() => resolve())))) })
 
 describe('same-origin server API', () => {
+  it('exposes only read-only source availability and does not accept writes or client-supplied source names', async () => {
+    const { url, table } = await setup(true, () => ['SCU official calendar'])
+    const response = await fetch(url + '/api/catalog/availability?source=untrusted')
+    expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(await response.json()).toEqual({ unavailable: ['SCU official calendar'] })
+    expect((await fetch(url + '/api/catalog/availability', { method: 'POST' })).status).toBe(405)
+    expect(table.rows.size).toBe(0)
+    expect(await (await fetch((await setup(false)).url + '/api/catalog/availability')).json()).toEqual({ unavailable: [] })
+  })
   it('exposes only a connection flag and keeps server credentials out of configuration', async () => {
     const { url } = await setup()
     const response = await fetch(url + '/api/catalog')

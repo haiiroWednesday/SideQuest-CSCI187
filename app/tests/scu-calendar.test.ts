@@ -42,6 +42,20 @@ function setup() {
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers() })
 
 describe('official SCU calendar', () => {
+  it('reports a missing or expired snapshot and clears the warning on a successful empty refresh', async () => {
+    const { unavailableSources, fetcher, refresh, advance } = setup()
+    expect(unavailableSources()).toEqual(['SCU official calendar'])
+    fetcher.mockResolvedValueOnce(page([]))
+    await refresh()
+    expect(unavailableSources()).toEqual([])
+    advance(6 * 60 * 60_000 + 1)
+    fetcher.mockRejectedValueOnce(new Error('offline'))
+    await refresh()
+    expect(unavailableSources()).toEqual(['SCU official calendar'])
+    fetcher.mockResolvedValueOnce(page([]))
+    await refresh()
+    expect(unavailableSources()).toEqual([])
+  })
   it('uses the actual Coffee and Donuts wording, keeps stable IDs, and matches 20 but not 19 minutes', async () => {
     const { catalog, fetcher, refresh } = setup()
     const coffee = { ...row(), title: 'Coffee and Donuts', group_title: 'Center for Spirituality & Faith', location: 'Benson Memorial Center',
