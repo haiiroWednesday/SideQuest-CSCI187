@@ -1,14 +1,15 @@
 # Engineering records
 
-The six professor-facing deliverables are in [docs](../docs/README.md). This folder preserves supporting material, implementation notes, QA evidence, design resources, and prior milestone history.
+The [final submission](../docs/README.md) describes the released application.
 
-- [Design decisions](DESIGN_DECISIONS.md) and [UX checks](UX_CHECKS.md)
-- [Final release verification](FINAL_RELEASE_VERIFICATION.md) and [regression coverage](REGRESSION_COVERAGE_MATRIX.md)
-- [Historical testing strategy](TESTING_STANDARDS_AND_TRACEABILITY.md)
-- [Google setup](GOOGLE_SETUP.md) and [Supabase setup](SUPABASE_LOCAL_SETUP.md)
-- [Campus intake](RECURRING_CAMPUS_EVENT_INTAKE.md) and [VTA stop data](MAP_VTA_BUS_STOPS.md)
-- [History and disabled features](history/README.md)
+## Current developer documentation
 
-Only current release documentation is authoritative. Older records preserve their original dates and evidence. The previous flat docs layout is available in [commit d47f342](https://github.com/haiiroWednesday/SideQuest-CSCI187/tree/d47f3421c92cc706afbae84705c5ff6af906cc7d/docs).
+[Local setup](../app/README.md) · [Team development](../TEAM_SETUP_GUIDE.md) · [Supabase setup](SUPABASE_LOCAL_SETUP.md) · [Google Calendar setup](GOOGLE_SETUP.md)
 
-- [December 6 documentation reconciliation and preserved review drafts](history/review/README.md)
+[Release verification](FINAL_RELEASE_VERIFICATION.md) · [Regression coverage](REGRESSION_COVERAGE_MATRIX.md) · [UX checks](UX_CHECKS.md) · [Design decisions](DESIGN_DECISIONS.md) · [Bus-stop data](MAP_VTA_BUS_STOPS.md)
+
+## Historical development records
+
+Earlier milestones, candidate acceptance worksheets, deployment proposals, research, design decisions and disabled-feature handoffs are preserved for traceability. Their original verification statuses apply to the revisions they describe and are not outstanding submission requirements.
+
+[Milestone history](history/README.md) · [Campus source research](RECURRING_CAMPUS_EVENT_INTAKE.md) · [Earlier test strategy](TESTING_STANDARDS_AND_TRACEABILITY.md) · [Review drafts](history/review/README.md)

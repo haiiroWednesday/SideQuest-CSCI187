@@ -1,95 +1,66 @@
-# Run SideQuest
+# Run and test SideQuest
 
-Use Node 24, or Node 22.12+. Clone the repository if needed:
+For the complete configured release, open [SideQuest](https://sidequest-csci187-rc121-staging.onrender.com). The hosted service includes live feeds, shared Supabase data, SCU sign-in, Google Calendar import and AI.
+
+## Local development
+
+Install Node 24 (or 22.12+) and Git.
 
 ```bash
 git clone https://github.com/haiiroWednesday/SideQuest-CSCI187.git
 cd SideQuest-CSCI187/app
-```
-
-Install from `app/`:
-
-```bash
 npm ci
 cp .env.example .env.local
+```
+
+In the ignored `.env.local`, set `SIDEQUEST_PUBLIC_QUIET=true` for the final visual theme. Then run:
+
+```bash
 npm run dev
 ```
 
-Fill `.env.local` with `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` for the team database. These are **server-only** variables, including the publishable key. Remove the old browser-prefixed variables from local configuration. Never use a service-role key.
+Open the URL printed by Vite, usually http://localhost:5173/. Without a shared database, this uses the browser-only fallback. Vite serves the same API handlers as the production Node server.
 
-**VS Code / teammate setup:** After cloning or pulling, `app/.env.example` is the tracked template. The real `app/.env.local` only appears on **your own machine after you create it**; Git intentionally cannot deliver teammates' local credentials. The exact procedure, server check, common errors, and separate-browser verification are in [M2 Supabase local setup](../engineering/SUPABASE_LOCAL_SETUP.md). `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from older teammate instructions will not configure the current M2 server. The hosted release uses the shared catalog. For a new local installation, `/api/catalog` reports whether its shared adapter is configured; loading Discover checks connectivity. See [release verification](../engineering/FINAL_RELEASE_VERIFICATION.md) for database-backed tests and hosted evidence.
+## Configuration for the connected experience
 
-**Access boundary:** Authorized repository collaborators can review the source and diagrams without an environment file. A live shared-data demonstration requires a configured Node server or deployed app. Never commit credentials for convenience.
+The environment template has safe development defaults. To reproduce hosted capabilities, use an authorized local or disposable environment with the corresponding settings.
 
-Open the URL printed in the terminal (usually `http://localhost:5173/`). The Vite development server mounts the same API handler as production. It returns only `{ shared: true/false }` to the browser. If the server is not configured, the app visibly uses the browser-only fallback. Network failures do not silently switch a shared catalog to local storage.
+| Capability | Configuration |
+| --- | --- |
+| Final visual theme | `SIDEQUEST_PUBLIC_QUIET=true` |
+| Shared catalog | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`; see [Supabase setup](../engineering/SUPABASE_LOCAL_SETUP.md) and [schema](../supabase/SCHEMA_AS_DEPLOYED.md) |
+| Public campus feeds | `SIDEQUEST_SCU_FEED_ENABLED=true`, `SIDEQUEST_CLUB_CALENDARS_ENABLED=true` |
+| SCU accounts and authenticated posting | `SIDEQUEST_AUTH_EMAIL_ENABLED=true`, `SIDEQUEST_ACCOUNTS_ENABLED=true`, `SIDEQUEST_PUBLIC_GROUP_LOGIN=true`, `SIDEQUEST_POST_AUTH_REQUIRED=true`; authorized Auth configuration and exact local `SIDEQUEST_PUBLIC_ORIGIN` |
+| Google Calendar | [Calendar configuration](../engineering/GOOGLE_SETUP.md) |
+| AI assistance | Authorized server-side provider key and model configuration |
 
-## Build and run production
+Keep Groups, signup and reporting disabled to match the release. Restart Vite after changing settings. Do not commit credentials or use a service-role key. Google OAuth and email sign-in also depend on the authorized origin and provider configuration; the live data can differ by environment and time.
+
+The official SCU feed refreshes every five minutes. Successful snapshots remain usable for up to six hours, and unavailable sources are identified in Discover. Imported listings with no published end are marked as estimates.
+
+## Production-style local build
+
+With the ignored `.env.local` configured, run `npm run real` to build the UI and Node server and load that file at server startup. Alternatively, supply the server settings through the Node environment and run:
 
 ```bash
 npm run build
 npm start
 ```
 
-Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and optionally `PORT` in the **Node hosting environment**. The default port is 3000. The server serves `dist/` and `/api/events`; `dist-server/` is server code and must never be served as static files. A static-only Vite preview is not the production application.
+The default production port is 3000. The plain `npm start` command does not load `.env.local` automatically. The build scans the browser bundle for credential markers. Never serve `dist-server/` as static files.
 
-`npm run build` type-checks, builds the browser and Node server, and scans browser output for database credential markers. Browser requests contain no database key or Supabase auth header.
+## Automated tests
 
-### Official SCU calendar feed
-
-Set `SIDEQUEST_SCU_FEED_ENABLED=true` in the Node hosting environment or `app/.env.local` for Vite. Use a configured shared catalog. The server fetches public SCU LiveWhale listings on startup and every five minutes, and the existing WebSocket asks open browsers to reload the catalog after a change.
-
-The feed supplies eligible single-day listings with a verified start time and a venue; missing published ends are marked as estimates. Event details link to the official listing, and edits to the same listing keep the saved plan reference. Entries with missing start times, cancellations, ambiguous IDs and online-only events are skipped. A failed or incomplete refresh keeps the previous snapshot for up to fifteen minutes after its last successful fetch. Open event sheets stay visible while the catalog updates. SideQuest posts use the existing Supabase catalog.
-
-## Check
-
-**Stop any running Vite or Node app server first.** Playwright refuses to reuse a developer server on ports 5173, 5175, 5176 or 5177, because browser tests submit events and must never touch a live-configured catalog. A port conflict should stop the tests, not encourage disabling isolation.
+Stop running local app servers before browser tests; the test harness uses its own isolated services and must never reuse a server connected to the team database.
 
 ```bash
 npm test
 npm run test:coverage
 npm run build
-npx playwright install chromium
+npx playwright install chromium firefox webkit
 npm run test:e2e
 ```
 
-Browser checks start a local fake PostgREST service, two development servers and the real production server. They use explicitly fake server credentials and do not mutate the team database. Build first so the production browser test has current artifacts.
+Run `npm run test:regression` for the combined coverage, mutation pilot, rubric, build and browser checks. Coverage is written to `coverage/index.html`, `coverage/lcov.info` and `coverage/coverage-summary.json`. GitHub Actions retains coverage and test artifacts. SQL and disposable Supabase checks run separately in CI.
 
-`npm run test:coverage` runs the Vitest suite with V8 code coverage and prints
-**statement, branch, function, and line** percentages in the terminal. Open
-`app/coverage/index.html` (or `coverage/index.html` when working inside `app/`)
-for file-level uncovered lines and branches. The command also writes
-`coverage/lcov.info` and `coverage/coverage-summary.json`.
-The report includes production TypeScript/React files in `app/src/` and
-`app/server/`, even if no Vitest test imports them. It does **not** measure
-Playwright browser or PostgreSQL SQL execution. Coverage is informational for
-now: no minimum percentage gate has been set. GitHub Actions uploads the report
-as a `sidequest-code-coverage` artifact after test execution.
-
-## Quality and release-evidence checks
-
-Run `npm run test:mutation:pilot` for an isolated four-mutant regression check of the current time-fit rule. This does not rewrite tracked files or report whole-repository mutation coverage.
-
-The full Playwright command now runs the regular **Chromium suite** plus the
-`@cross-browser` smoke scenario in **Firefox and WebKit**. Install all three
-engines with `npx playwright install --with-deps chromium firefox webkit`.
-Browser tests start isolated fixtures and must never reuse a developer
-server that might be configured for real Supabase.
-
-Automated `@axe-core/playwright` WCAG A/AA scans run on Discover, Post
-and My Schedule. The visual-layout smoke test captures 320px, 390px and
-1280px screenshots for reviewers and checks horizontal overflow. These are
-**not** golden pixel-diff comparisons or a WCAG certification. See
-[the final release verification](../engineering/FINAL_RELEASE_VERIFICATION.md)
-for the requirements mapping, independent database checks, manual accessibility
-and human usability tasks. The CI workflow retains screenshot and failure trace
-artifacts for 14 days when produced.
-
-## Database and public-write safeguards
-
-Build the database in the order listed in [supabase/SCHEMA_AS_DEPLOYED.md](../supabase/SCHEMA_AS_DEPLOYED.md). Everyone can read events. Posting needs a verified `@scu.edu` sign-in, and row-level security lets only the poster edit or delete an event. Each student's plans, busy times and ideas are readable and writable only by that student.
-
-The API reuses Model validation, accepts only the event draft fields, limits JSON bodies to 16 KiB, rejects cross-origin browser writes and applies a per-process guard of 20 posts a minute per address. It does not trust forwarded IP headers.
-
-## Related documentation
-
-The root [requirements](../REQUIREMENTS.md), [specifications](../SPECIFICATIONS.md) and [final diagrams](../docs/04-Architecture/README.md) describe this release.
+[Release verification](../engineering/FINAL_RELEASE_VERIFICATION.md) · [Requirements](../REQUIREMENTS.md) · [Specifications](../SPECIFICATIONS.md) · [Architecture](../docs/04-Architecture/README.md) · [Team development guide](../TEAM_SETUP_GUIDE.md)

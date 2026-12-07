@@ -1,83 +1,21 @@
-# SideQuest — Team Setup and Troubleshooting
+# SideQuest team development guide
 
-This is a practical guide for working on the [SideQuest React project](README.md), which now lives on the default **`master`** branch. The old C++/Qt starter files are not required to run the app.
-
-**Historical course P5 diagram:** [current selected Mermaid ER and notes](engineering/history/MVP_TEAM_PLAYBOOK.md#p5-coursework-er-diagram--current-drawio-and-mermaid) · [editable draw.io file](https://drive.google.com/file/d/1gzbESV0y6hdACNoPJeH3hnO1zxFQ54Lv/view). It includes USER and AVAILABILITY_WINDOW for the coursework drawing; **do not add those tables to M2** unless the implementation contract and team agreement change.
-
-For the final system diagrams, use [the final architecture and editable Google Drive files](docs/04-Architecture/README.md).
-
-## Install the tools
-
-Install [VS Code](https://code.visualstudio.com/), [Git](https://git-scm.com/downloads), and [Node.js](https://nodejs.org/en/download) 24 (Node 22.12+ supported). Node includes `npm`.
-
-In VS Code, open **Terminal → New Terminal** and check:
-
-```bash
-git --version
-node --version
-npm --version
-```
-
-If any command is missing, install that tool and restart VS Code.
-
-## Clone and run
-
-```bash
-git clone https://github.com/haiiroWednesday/SideQuest-CSCI187.git
-cd SideQuest-CSCI187/app
-npm ci
-npm run dev
-```
-
-Open the **Local** URL printed by Vite (often `http://localhost:5173/`).
-
-If cloning the private repository fails, confirm that your GitHub account has accepted the collaborator invitation. If `npm ci` fails, inspect the actual dependency error instead of overriding peer-dependency checks.
-
-## M2 shared Supabase setup in VS Code (server-only)
-
-After cloning or pulling, the checked-in template `app/.env.example` is visible in VS Code. Make **your own** ignored `app/.env.local` in a terminal opened at `app/` with `cp .env.example .env.local`, then fill it locally with approved team values named `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. **Do not use the older `VITE_SUPABASE_*` variables**, commit keys, or send screenshots of local configuration. Restart `npm run dev` after setting them. See [M2 local Supabase setup](engineering/SUPABASE_LOCAL_SETUP.md) for full instructions and the real two-browser acceptance test. Authorized collaborators can inspect GitHub without configuring the database; a live shared-data demonstration requires a configured server.
+[Local installation and tests](app/README.md) · [Final architecture](docs/04-Architecture/README.md) · [Release verification](engineering/FINAL_RELEASE_VERIFICATION.md)
 
 ## Update an existing clone
 
-**Do not clone again** if you already have a local copy. From the repository folder:
-
-```bash
-git status
-git branch --show-current
-```
-
-If you have uncommitted changes, preserve them before switching branches or pulling. Once your work is safe:
+From the repository root, check `git status` and preserve uncommitted work before switching branches.
 
 ```bash
 git fetch origin
 git switch master
 git pull --ff-only origin master
+cd app
+npm ci
+npm run dev
 ```
 
-If `master` does not exist locally, use `git switch --track origin/master` after fetching. Then run `npm run dev` from `app/` and refresh the browser. GitHub updates do not automatically reach your laptop.
-
-## Quick M2 app check
-
-1. Post **Art Workshop** with host name **SCU Art Club**, description **Bring materials**, location **Arts Building**, a valid future date, and **14:30–15:30**.
-2. Search the same date with availability **14:00–16:00**. The posted catalog event should match; **15:45–17:00** should not match.
-3. Choose **Plan to attend**, open **My Schedule**, refresh, and then **Remove from plans**. Verify the original post remains under **Posted events**.
-4. Check the **Shared catalog not connected** warning. If it appears, this is a **browser-only fallback**, not a shared public project. To demonstrate cross-browser sharing, the owner must configure Supabase per [app/README.md](app/README.md) and verify Browser A's post is visible in independent Browser B.
-5. Confirm an event with a long valid description, denied browser storage, an invalid date, and a failed catalog read behave sensibly. Do not assume tests establish live database permissions.
-
-Personal plans always remain on the current device. The posting list is public across browsers **only when the shared Supabase connection is successfully configured**.
-
-## Automated verification
-
-From `app/`:
-
-```bash
-npm test
-npm run build
-npx playwright install chromium
-npm run test:e2e
-```
-
-Our [React GitHub Actions workflow](.github/workflows/react-ci.yml) runs equivalent checks online. Student test examples and CI experiments are documented in [test appendix in the MVP playbook](engineering/history/MVP_TEAM_PLAYBOOK.md#appendix--detailed-unit-testing-examples).
+If `master` does not exist locally, use `git switch --track origin/master` after fetching. Keep local credentials in ignored `.env.local`. GitHub updates do not automatically reach your computer.
 
 ## Shared coding conventions
 
@@ -86,7 +24,7 @@ Use the same conventions in every contribution, regardless of which teammate own
 - **Structure:** Keep domain validation, event matching, time rules and storage adapters in `app/src/model/`. Controllers coordinate actions and convert failures into usable feedback; React Views render state and forward user actions.
 - **Contracts:** Use the M2 `CampusEvent` and `EventDraft` contract from `model/eventCatalog.ts` for public records. Use `LegacyCampusEvent` from `model/events.ts` only for historical M1 compatibility and `ScheduleEvent` for saved-plan resolution. Translate SQL snake_case columns at the storage boundary.
 - **Names and formatting:** Use descriptive camelCase variables, PascalCase components and types, two-space indentation, single-quoted imports and extensionless relative TypeScript paths. Prefer small, clearly named functions and option objects over several positional flags.
-- **Behavior:** Treat campus dates/times as `America/Los_Angeles` in the M2 catalog. Keep planned event IDs device-local. Never present browser-only catalog data as shared. Preserve the distinction between missing records and failed requests.
+- **Behavior:** Treat campus dates/times as `America/Los_Angeles` in the M2 catalog. Keep signed-in stored-post plans and busy times account-owned; imported-listing plans use account-specific browser storage, and signed-out plans stay local. Never present browser-only catalog data as shared. Preserve the distinction between missing records and failed requests.
 - **Async work:** Prevent stale catalog and detail responses from replacing newer results, and clean up event listeners and timers when components unmount.
 - **Comments and credit:** Explain constraints, invariants and non-obvious decisions. Avoid tutorials about ordinary syntax, decorative emoji and comments addressed to an instructor. Keep individual contributions visible through commits, PR descriptions and genuine review records.
 - **Reviews:** Run `npm test`, `npm run build` and `npm run test:e2e` from `app/`. Verify every significant UI change on a narrow screen and with keyboard controls. Never claim that fixture-based tests prove live Supabase acceptance.
@@ -98,7 +36,7 @@ Apply these standards to files you change. Historical fixtures and existing save
 - **Missing `dev` script:** run commands from `app/`, not the repository root.
 - **Uncommitted changes block a switch or pull:** don't force it; save or coordinate your work first.
 - **Site looks outdated:** check the current branch, pull `master`, restart Vite, and refresh.
-- **Legacy C++ files appear:** they remain in the repository but are unrelated to the React build.
+- **Legacy C++ files appear:** historical C++ starter files are under engineering/history and are unrelated to the React build.
 - **Avoid committing:** `node_modules/`, `dist/`, passwords, or API keys.
 
 ## Optional AI coding agents — choose by the work, not by what we installed first
