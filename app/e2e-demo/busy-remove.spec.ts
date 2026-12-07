@@ -103,6 +103,8 @@ for (const width of [390, 1280]) {
     const shot = shooter(page, info)
     await open(page, 'schedule', width)
     const plans = page.locator('.sq-wk-open .sq-wk-plan')
+    // The demo schedule loads its catalog asynchronously; count only after a real plan has rendered.
+    await expect(plans.first()).toBeVisible()
     const before = await plans.count()
     expect(before).toBeGreaterThan(0)
     const first = plans.first()

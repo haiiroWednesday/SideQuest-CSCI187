@@ -1062,7 +1062,10 @@ function buildLabels(){
   for(const a of D.a)if(a.n){const b=bbox(a.r[0]);LB.push({t:wrap(a.n),x:(b[0]+b[2])/2,y:(b[1]+b[3])/2,font:fA,lh:Math.round(LS*.9),halo:C.haloG,col:C.areaInk,prio:120,base:1.1});}
   for(const b of D.b)if(b.n&&!b.c){const bb=bbox(b.r[0]);if((bb[2]-bb[0])*(bb[3]-bb[1])<30000)continue;LB.push({t:wrap(b.n.replace(/ – .*/,'')),x:(bb[0]+bb[2])/2,y:(bb[1]+bb[3])/2,font:fN,lh:13,halo:C.haloG,col:C.streetInk,prio:60,base:1.5});}
   /* off campus: places to eat and the apartment blocks students live in, as a dot and a small name (Cyn, Dec 5) */
-  for(const q of D.poi||[]){const home=q[3]==='home';LB.push({t:[q[0]],x:q[1],y:q[2],font:home?`700 ${big?12:11.5}px ${TH.sans}`:fN,lh:13,halo:C.haloG,col:mix(home?TC.home:TC.life,C.streetInk,.25),prio:home?90:65,base:home?.9:1.5,poi:home?TC.home:TC.life});}
+  for(const q of D.poi||[]){const home=q[3]==='home',important=['Voyager Craft Coffee','Pizza My Heart','The Hut'].includes(q[0]);
+    if(q[0]==='Domicilio')continue; // exact map position awaits independent verification
+    const tone=home?mix(TC.home,C.streetInk,.55):TC.life;
+    LB.push({t:wrap(q[0]),x:q[1],y:q[2],font:home?`500 ${big?11:10.5}px ${TH.sans}`:fN,lh:13,halo:C.haloG,col:mix(tone,C.streetInk,home?.45:.25),prio:home?45:important?105:75,base:home?2.6:important?1.15:1.65,poi:tone});}
   for(const s of D.sl){LB.push({t:[s[0].toUpperCase()],x:s[1],y:s[2],ang:s[3],font:fS,lh:12,halo:C.haloG,col:s[4]==='p'&&lum(C.walk)<lum(C.ground)-.2?C.walk:C.streetInk,track:1.6,prio:s[4]==='M'?420:s[4]==='p'?380:200,base:s[4]==='M'?0:s[4]==='p'?.75:.95,street:1});}
   for(const l of LB){ctx.font=l.font;let w=0;for(const t of l.t)w=Math.max(w,ctx.measureText(t).width+(l.track?l.track*t.length:0));l.w=w+12;l.h=l.t.length*l.lh+8;if(l.poi)l.w+=12;
     if(l.tag){l.tw=w;l.nw=l.num?ctx.measureText(l.num).width+14:0;l.w=w+l.nw+22;l.h=28;}
@@ -1453,15 +1456,28 @@ themes.addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)
 
 /* ---------- search ---------- */
 const q=document.getElementById('q'),hits=document.getElementById('hits');
+// Verified addresses without verified internal coordinates: search only, no invented pin or walk time.
+const NEARBY_SEARCH=[
+  ['Pizza My Heart','700 Bellomy St','https://www.pizzamyheart.com/location/pizza-my-heart-santa-clara-university/'],
+  ['The Hut','3200 The Alameda','https://thehutsantaclara.com/'],
+  ['Domicilio','431 El Camino Real','https://www.domicilioapts.com/'],
+  ['The Benton','588 El Camino Real','https://www.scu.edu/media/offices/dean-of-students-office/off-campus-living/Local-Apartment-Listings.pdf'],
+  ['775 Bellomy Apartments','775 Bellomy St','https://www.scu.edu/living/discover/upperclass/neighborhood/775bellomy/'],
+  ['841 Bellomy Apartments','841 Bellomy St','https://www.scu.edu/living/discover/upperclass/neighborhood/841bellomy/']
+];
+function nearbySearch(v){return NEARBY_SEARCH.map((p,i)=>({p,i})).filter(({p})=>p[0].toLowerCase().startsWith(v)||p[1].toLowerCase().startsWith(v)).slice(0,4);}
 function search(){const v=q.value.trim().toLowerCase();if(!v){hits.hidden=true;hits.replaceChildren();return;}
   const explicitBus=/\b(?:bus|vta)\b/i.test(v)||BUS.some(b=>busNorm(b.name)===busNorm(v)||busNorm(busTitle(b))===busNorm(v)||b.code===v);
   const bus=(S.theme==='bus'||explicitBus)?busSearch(v):[];if(bus.length&&!PL.some(p=>p.name.toLowerCase()===v||p.label.toLowerCase()===v)){hits.hidden=false;hits.innerHTML=bus.map((b,i)=>busSearchRow(b,i)).join('');return;}
   const sc=p=>{if(p.label.toLowerCase()===v||p.name.toLowerCase()===v||(p.alias||[]).includes(v))return -1;if(p.label.toLowerCase().startsWith(v)||p.name.toLowerCase().startsWith(v))return 0;if(p.name.toLowerCase().includes(v)||(p.alias||[]).some(a=>a.startsWith(v)))return 1;if((p.num||'').split(', ').includes(v))return 1;return p.hay.includes(v)?2:9;};
   const r=PL.map(p=>[sc(p),p]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||a[1].name.localeCompare(b[1].name)).slice(0,8);
-  hits.hidden=false;hits.innerHTML=r.length?r.map(([s,p],i)=>{const m=s===2&&(p.inside||[]).find(t=>t.toLowerCase().includes(v));return`<li><button data-id="${p.id}" class="${i?'':'on'}"><b>${esc(p.name)}</b><small>${m?esc(m)+' is inside':esc(p.kind)+(p.num?' · Building '+esc(p.num):'')}</small></button></li>`;}).join(''):`<li class="none">Nothing on campus matches “${esc(q.value.trim())}”. Try a building name, a department or a building number.</li>`;}
+  const near=PICK.on?[]:nearbySearch(v).slice(0,Math.max(0,8-r.length));
+  const rows=r.map(([s,p],i)=>{const m=s===2&&(p.inside||[]).find(t=>t.toLowerCase().includes(v));return`<li><button data-id="${p.id}" class="${i?'':'on'}"><b>${esc(p.name)}</b><small>${m?esc(m)+' is inside':esc(p.kind)+(p.num?' · Building '+esc(p.num):'')}</small></button></li>`;});
+  for(const {p,i} of near)rows.push(`<li><button data-nearby="${i}" class="${rows.length?'':'on'}"><b>${esc(p[0])}</b><small>${esc(p[1])} · Google Maps ↗</small></button></li>`);
+  hits.hidden=false;hits.innerHTML=rows.length?rows.join(''):`<li class="none">Nothing on campus matches “${esc(q.value.trim())}”. Try a building name, a department, a building number or a nearby place.</li>`;}
 q.addEventListener('input',search);q.addEventListener('focus',search);
 q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!hits.hidden){const b=hits.querySelector('button');if(b)b.click();}if(e.key==='Escape'){hits.hidden=true;q.blur();}});
-hits.addEventListener('click',e=>{const sb=e.target.closest('button[data-bus]');if(sb){const b=BUS.find(x=>x.id===sb.dataset.bus);const origin=busSearchOrigin(q.value);endPick();hits.hidden=true;q.value='';q.blur();if(b)selectBus(b,origin||S.sel||S.start);return;}const b=e.target.closest('button[data-id]');if(b){hits.hidden=true;q.value='';q.blur();const p=PL[+b.dataset.id];if(PICK.on){const c=p.xy||[(p.bb[0]+p.bb[2])/2,(p.bb[1]+p.bb[3])/2];if(p.acc&&p.acc.length){const n=doorNear(p,c[0],c[1]);setPretend(D.gn[2*n],D.gn[2*n+1]);}else setPretend(c[0],c[1]);return;}select(p,true);}});
+hits.addEventListener('click',e=>{const nb=e.target.closest('button[data-nearby]');if(nb&&!PICK.on){const p=NEARBY_SEARCH[+nb.dataset.nearby];if(p){const url='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p[0]+' '+p[1]+', Santa Clara, CA');window.open(url,'_blank','noopener,noreferrer');}hits.hidden=true;q.blur();return;}const sb=e.target.closest('button[data-bus]');if(sb){const b=BUS.find(x=>x.id===sb.dataset.bus);const origin=busSearchOrigin(q.value);endPick();hits.hidden=true;q.value='';q.blur();if(b)selectBus(b,origin||S.sel||S.start);return;}const b=e.target.closest('button[data-id]');if(b){hits.hidden=true;q.value='';q.blur();const p=PL[+b.dataset.id];if(PICK.on){const c=p.xy||[(p.bb[0]+p.bb[2])/2,(p.bb[1]+p.bb[3])/2];if(p.acc&&p.acc.length){const n=doorNear(p,c[0],c[1]);setPretend(D.gn[2*n],D.gn[2*n+1]);}else setPretend(c[0],c[1]);return;}select(p,true);}});
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.find'))hits.hidden=true;});
 
 /* ---------- pointer: pan, pinch, wheel, tap ---------- */
