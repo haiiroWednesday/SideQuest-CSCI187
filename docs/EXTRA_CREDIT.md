@@ -4,7 +4,7 @@ Where to see each one working, how it works, and why we chose it. Times are in t
 
 | Extra credit | See it working | Code and tests |
 | --- | --- | --- |
-| Advanced architecture | Ports and adapters: [architecture diagram](diagrams/final/FINAL_DIAGRAMS.md) | `app/server/` ports, `app/src/model/eventCatalog.ts` |
+| Advanced architecture | Ports and adapters: [architecture and editable drawings](diagrams/final/FINAL_DIAGRAMS.md) · [ports and adapters](diagrams/final/FINAL_DIAGRAMS.md#ports-and-adapters) | `app/server/` ports, `app/src/model/eventCatalog.ts` |
 | Realtime WebSockets | 0:55, a post appears in a second browser without a reload | `app/server/catalogRealtime.ts`, `e2e/catalog.realtime.spec.ts` |
 | External systems | 2:15 live: Google Calendar connects and real busy times come in. 1:11 live: SCU and club calendars | `app/server/googleCalendar.ts`, `e2e/google-import.spec.ts`, `app/server/scuCalendar.ts` |
 | Automated E2E | Playwright in CI on every push and pull request: 57 tests on Chromium, the tagged cross-browser test on Firefox and WebKit, plus the screenshot checks on pull requests | `app/e2e/`, `.github/workflows/` |
@@ -16,7 +16,7 @@ Where to see each one working, how it works, and why we chose it. Times are in t
 
 ## How each one works, and why we chose it
 
-- **Advanced architecture.** Views call Controllers, which use Models, and every outside service (database, live notices, sign-in, Google, AI, campus feeds) sits behind a port on the server. Tests run the same app on in-memory adapters, and the live site swaps in Supabase without touching a screen. We chose it because SideQuest talks to many outside sources, and each had to be testable without the others.
+- **Advanced architecture.** Views call Controllers, which use Models, and typed ports separate catalog storage, personal storage and live notifications from concrete adapters. Dedicated server services handle sign-in, Google, AI and campus feeds. Tests run the same app on in-memory adapters, and the live site swaps in Supabase without touching a screen. We chose it because SideQuest talks to many outside sources, and each had to be testable without the others.
 - **Realtime WebSockets.** When an event is posted, edited or deleted, the server sends a short notice over `/api/events/live`, and every open screen re-reads the catalog from the API. The notice carries only an event ID, never its details, so a forged message cannot change what anyone sees. We chose it because a plan made from a stale list is a wrong plan, which the P1 interviews raised (registration closing, details changing while a group decides).
 - **External systems.** Google Calendar's free/busy API brings in a student's busy times with read-only access by default. The SCU calendar, club calendars, Bronco Athletics and other public campus feeds are read live and merged into Discover. We chose them because both interviewees found plans across many apps and calendars, and adding busy time by hand was the weakest part of our usability tests.
 - **Automated E2E.** Playwright drives real browsers through posting, planning, the schedule, Google import, Ask SideQuest and the map on every push and pull request, and pull requests also compare the approved screens against stored screenshots. We chose it because unit tests could not catch a screen that broke, and with four people merging, a failing check stopped a bad merge before review.
