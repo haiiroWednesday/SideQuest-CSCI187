@@ -1316,17 +1316,18 @@ function byline(p){const bits=[p.kind];if(p.grid)bits.push(p.grid+' on the SCU m
 const busTitle=b=>b.name+(b.direction?' · '+b.direction:'');
 const busRoutes=b=>b.routes.join(', ');
 const busLabel=b=>busTitle(b)+(b.code?' · Stop '+b.code:'');
-const busVisible=()=>!DISC||S.theme==='bus'||!!S.bus;
-function drawBusStops(){if(!busVisible())return;const r=Math.max(8,Math.min(11,9.5*cam.s));
-  for(const b of BUS){const [x,y]=w2s(...b.xy);if(x<-20||x>W+20||y<-20||y>H+20)continue;
+// Bus markers are opt-in; a directly selected stop remains visible without enabling the layer.
+const visibleBusStops=()=>S.theme==='bus'?BUS:S.bus?[S.bus]:[];
+function drawBusStops(){const r=Math.max(8,Math.min(11,9.5*cam.s));
+  for(const b of visibleBusStops()){const [x,y]=w2s(...b.xy);if(x<-20||x>W+20||y<-20||y>H+20)continue;
     ctx.save();if(b.closed)ctx.globalAlpha=.48;kdraw('bus',x,y,r);ctx.restore();
     if(b===S.bus){ctx.beginPath();ctx.arc(x,y,r+3,0,Math.PI*2);ctx.strokeStyle=C.red;ctx.lineWidth=2;ctx.stroke();}}}
-function busAt(x,y){if(!busVisible())return null;let best=null,dist=18;
-  for(const b of BUS){const [a,c]=w2s(...b.xy),d=Math.hypot(x-a,y-c);if(d<dist){best=b;dist=d;}}return best;}
+function busAt(x,y){let best=null,dist=18;
+  for(const b of visibleBusStops()){const [a,c]=w2s(...b.xy),d=Math.hypot(x-a,y-c);if(d<dist){best=b;dist=d;}}return best;}
 function busApproach(b){let node=-1,gap=Infinity;for(let n=0;n<D.gn.length/2;n++){const d=Math.hypot(b.xy[0]-D.gn[n*2],b.xy[1]-D.gn[n*2+1])/10;if(d<gap){gap=d;node=n;}}return {node,gap};}
 function nearBus(p){return BUS.filter(b=>!b.closed).map(b=>({b,d:Math.hypot(b.xy[0]-p.xy[0],b.xy[1]-p.xy[1])/10})).sort((a,b)=>a.d-b.d||a.b.id.localeCompare(b.b.id));}
-function busIndex(){grabHint.textContent=side.classList.contains('open')?'Close':'Index';return '<p class="count-line">VTA bus stops · '+BUS.length+'</p><p class="bus-note">Published stop locations; check VTA for current service. Coverage is '+(BUS_DATA.complete?'from the imported schedule':'an initial verified snapshot')+'.</p><ul class="index">'+BUS.map(b=>'<li><button data-bus="'+esc(b.id)+'">'+kbadge('bus')+'<span><span class="nm">'+esc(busTitle(b))+'</span><span class="by">Routes '+esc(busRoutes(b))+(b.closed?' · Reported closed':'')+'</span></span><span></span></button></li>').join('')+'</ul>';}
-function nearbyBusHTML(p){if(!BUS.length)return '';return '<details class="nearby-bus"><summary>'+kbadge('bus')+' Nearby bus stops</summary><p class="bus-note">Closest mapped stops by straight-line distance, not walking time.</p>'+nearBus(p).slice(0,3).map(({b,d})=>'<button type="button" data-bus="'+esc(b.id)+'"><b>'+esc(busTitle(b))+'</b><small>'+Math.round(d/10)*10+' m straight line · Routes '+esc(busRoutes(b))+'</small></button>').join('')+'</details>';}
+function busIndex(){grabHint.textContent=side.classList.contains('open')?'Close':'Index';return '<p class="count-line">VTA bus stops · '+BUS.length+'</p><p class="bus-note">'+(BUS_DATA.complete?'Published VTA stops.':'Partial VTA stop coverage.')+'</p><ul class="index">'+BUS.map(b=>'<li><button data-bus="'+esc(b.id)+'">'+kbadge('bus')+'<span><span class="nm">'+esc(busTitle(b))+'</span><span class="by">Routes '+esc(busRoutes(b))+(b.closed?' · Reported closed':'')+'</span></span><span></span></button></li>').join('')+'</ul>';}
+function nearbyBusHTML(p){if(S.theme!=='bus'||!BUS.length)return '';return '<details class="nearby-bus"><summary>'+kbadge('bus')+' Nearby bus stops</summary>'+nearBus(p).slice(0,3).map(({b,d})=>'<button type="button" data-bus="'+esc(b.id)+'"><b>'+esc(busTitle(b))+'</b><small>'+Math.round(d/10)*10+' m straight line · Routes '+esc(busRoutes(b))+'</small></button>').join('')+'</details>';}
 function busSearchOrigin(v){const m=/^(?:bus stops?|vta stops?)\s+near\s+(.+)$/i.exec(v.trim());return m?placeFor(m[1]):null;}
 const busNorm=v=>String(v).toLowerCase().replace(/&|\band\b/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
 function busSearch(v){const origin=busSearchOrigin(v);if(origin)return nearBus(origin).slice(0,8).map(x=>x.b);
@@ -1340,7 +1341,7 @@ function previewBusApproach(b,p){const a=busApproach(b);if(!p||b.closed||a.node<
 function renderBus(){grabHint.textContent='Close';const b=S.bus,p=S.busOrigin,a=busApproach(b),canPreview=!!p&&!b.closed&&a.node>=0&&a.gap<=25;
   const href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(b.lat+','+b.lon)+'&travelmode=walking';
   const from=p?'From '+esc(p.label)+'. ':'';
-  panel.innerHTML='<article class="sticker" aria-live="polite"><button class="x" id="busClose" aria-label="Close bus stop">×</button><div class="stub-top"><div class="stub-num">'+kbadge('bus')+'<small>VTA bus</small></div><div class="stub-name"><h2>'+esc(b.name)+'</h2><p>'+esc(b.direction||'Boarding point')+(b.code?' · Stop '+esc(b.code):'')+'</p></div></div><div class="tk-body"><dl class="facts"><dt>Routes</dt><dd>'+esc(busRoutes(b))+'</dd>'+(b.notice?'<dt>Alert</dt><dd>'+esc(b.notice)+'</dd>':'')+(S.route?'<dt>Walk</dt><dd>About '+mins(S.route.m)+' min to a mapped path near this stop.<span class="est">Final '+Math.round(a.gap)+' m connection to the boarding point is unverified. Check crossings and street side.</span></dd>':'')+'</dl><p class="bus-note">'+from+'Published stop data checked '+esc(BUS_DATA.checked)+'. No live arrival times. Check current service before travelling.</p><div class="actions">'+(canPreview?'<button type="button" class="walk-btn" id="busPreview">Preview campus approach</button>':'')+(b.closed?'':'<a class="walk-btn" href="'+href+'" target="_blank" rel="noopener">Walking directions</a>')+'<a class="walk-btn" href="https://www.vta.org/go/service-alerts" target="_blank" rel="noopener">VTA service alerts</a><a href="'+esc(b.source)+'" target="_blank" rel="noopener">Stop source</a></div></div></article>';
+  panel.innerHTML='<article class="sticker" aria-live="polite"><button class="x" id="busClose" aria-label="Close bus stop">×</button><div class="stub-top"><div class="stub-num">'+kbadge('bus')+'<small>VTA bus</small></div><div class="stub-name"><h2>'+esc(b.name)+'</h2><p>'+esc(b.direction||'Boarding point')+(b.code?' · Stop '+esc(b.code):'')+'</p></div></div><div class="tk-body"><dl class="facts"><dt>Routes</dt><dd>'+esc(busRoutes(b))+'</dd>'+(b.notice?'<dt>Alert</dt><dd>'+esc(b.notice)+'</dd>':'')+(S.route?'<dt>Walk</dt><dd>About '+mins(S.route.m)+' min to a nearby path.<span class="est">Final '+Math.round(a.gap)+' m connection to the boarding point is unverified.</span></dd>':'')+'</dl><p class="bus-note">'+from+'Stop data: '+esc(BUS_DATA.checked)+' · No live arrivals.</p><div class="actions">'+(canPreview?'<button type="button" class="walk-btn" id="busPreview">Preview campus approach</button>':'')+(b.closed?'':'<a class="walk-btn" href="'+href+'" target="_blank" rel="noopener">Walking directions</a>')+'<a class="walk-btn" href="https://www.vta.org/go/service-alerts" target="_blank" rel="noopener">VTA service alerts</a><a href="'+esc(b.source)+'" target="_blank" rel="noopener">Stop source</a></div></div></article>';
   document.getElementById('busClose').onclick=()=>select(null);const preview=document.getElementById('busPreview');if(preview)preview.onclick=()=>previewBusApproach(b,p);}
 
 function renderIndex(){
@@ -1453,7 +1454,8 @@ themes.addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)
 /* ---------- search ---------- */
 const q=document.getElementById('q'),hits=document.getElementById('hits');
 function search(){const v=q.value.trim().toLowerCase();if(!v){hits.hidden=true;hits.replaceChildren();return;}
-  const bus=busSearch(v);if(bus.length&&!PL.some(p=>p.name.toLowerCase()===v||p.label.toLowerCase()===v)){hits.hidden=false;hits.innerHTML=bus.map((b,i)=>busSearchRow(b,i)).join('');return;}
+  const explicitBus=/\b(?:bus|vta)\b/i.test(v)||BUS.some(b=>busNorm(b.name)===busNorm(v)||busNorm(busTitle(b))===busNorm(v)||b.code===v);
+  const bus=(S.theme==='bus'||explicitBus)?busSearch(v):[];if(bus.length&&!PL.some(p=>p.name.toLowerCase()===v||p.label.toLowerCase()===v)){hits.hidden=false;hits.innerHTML=bus.map((b,i)=>busSearchRow(b,i)).join('');return;}
   const sc=p=>{if(p.label.toLowerCase()===v||p.name.toLowerCase()===v||(p.alias||[]).includes(v))return -1;if(p.label.toLowerCase().startsWith(v)||p.name.toLowerCase().startsWith(v))return 0;if(p.name.toLowerCase().includes(v)||(p.alias||[]).some(a=>a.startsWith(v)))return 1;if((p.num||'').split(', ').includes(v))return 1;return p.hay.includes(v)?2:9;};
   const r=PL.map(p=>[sc(p),p]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||a[1].name.localeCompare(b[1].name)).slice(0,8);
   hits.hidden=false;hits.innerHTML=r.length?r.map(([s,p],i)=>{const m=s===2&&(p.inside||[]).find(t=>t.toLowerCase().includes(v));return`<li><button data-id="${p.id}" class="${i?'':'on'}"><b>${esc(p.name)}</b><small>${m?esc(m)+' is inside':esc(p.kind)+(p.num?' · Building '+esc(p.num):'')}</small></button></li>`;}).join(''):`<li class="none">Nothing on campus matches “${esc(q.value.trim())}”. Try a building name, a department or a building number.</li>`;}
@@ -1872,7 +1874,7 @@ addEventListener('pagehide',()=>{if(ME.on){stopLocation();locationPrompt();}});
 if(EMBED&&parent!==window)parent.postMessage({type:'sq-map-ready'},location.origin);
 {const w=new URLSearchParams(location.search).get('walk');if(w&&!EMBED)setTimeout(()=>walkTo(w),300);}
 compassSync();
-window.__map={BUS,busApproach,nearBus,busSearch,selectBus,previewBusApproach,kindsAt,lotSpots,inCampus:(x,y)=>inPoly(x,y,D.camp),turnBack,ROT,faceDeg,hoursAt,openNowAt,EV,FIT,MK,MUTE,ROUTE_INK,routeShown,ME,WALK,SIM,PICK,walkTo,stopWalk,pickSpot,setPretend,walkIt,ll2d,S,cam,PL,select,setStart,setMins,fitBox,LB,D,LAB,setLab,QUESTS,openQuest,applyTheme,THEMES,paintPlaces};
+window.__map={BUS,visibleBusStops,busApproach,nearBus,busSearch,selectBus,previewBusApproach,kindsAt,lotSpots,inCampus:(x,y)=>inPoly(x,y,D.camp),turnBack,ROT,faceDeg,hoursAt,openNowAt,EV,FIT,MK,MUTE,ROUTE_INK,routeShown,ME,WALK,SIM,PICK,walkTo,stopWalk,pickSpot,setPretend,walkIt,ll2d,S,cam,PL,select,setStart,setMins,fitBox,LB,D,LAB,setLab,QUESTS,openQuest,applyTheme,THEMES,paintPlaces};
 })();
 </script>
 </body>
