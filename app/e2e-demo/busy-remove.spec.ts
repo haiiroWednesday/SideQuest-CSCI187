@@ -103,6 +103,8 @@ for (const width of [390, 1280]) {
     const shot = shooter(page, info)
     await open(page, 'schedule', width)
     const plans = page.locator('.sq-wk-open .sq-wk-plan')
+    // The sample plans arrive after the schedule mounts; count() alone is an immediate snapshot.
+    await expect(plans.first()).toBeVisible()
     const before = await plans.count()
     expect(before).toBeGreaterThan(0)
     const first = plans.first()
