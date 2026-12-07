@@ -8,7 +8,6 @@ import { useQuiet } from './quietContext'
 import { NowMark } from './Marks'
 import { QuietTop } from './EventDetailContent'
 import { EventPicture } from './EventPicture'
-import { PostcardPrompt } from './PostcardPrompt'
 import { QuietDayName } from './QuietDayName'
 import { DayBubble, EventStub, SideQuestHeader, useMinuteTick, type SideQuestRoutes } from './DiscoverView'
 import { shownHost } from './shownHost'
@@ -293,12 +292,12 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
                 })}
               </div>}
               {screen.missing.length > 0 && (
-                // A quiet note under the trail, not a big ticket or a number at the top.
-                <section className="sq-missing-note" aria-label="No longer listed">
-                  <p><b>No longer listed.</b> It may have been cancelled or moved.</p>
+                <section className="sq-missing-note" aria-labelledby="sq-missing-title">
+                  <h3 id="sq-missing-title">No longer listed</h3>
+                  <p>{screen.missing.length === 1 ? "This event may have been cancelled or moved." : "These events may have been cancelled or moved."}</p>
                   <ul>
-                    {screen.missing.map(item => (
-                      <li key={item.id}><span>A planned event</span>{remove(item.id, `unavailable event ${item.id}`)}</li>
+                    {screen.missing.map((item, index) => (
+                      <li key={item.id}><span>A planned event{screen.missing.length > 1 ? ` ${index + 1}` : ''}</span>{remove(item.id, `unavailable event ${item.id}`)}</li>
                     ))}
                   </ul>
                 </section>
@@ -312,7 +311,6 @@ export function ScheduleTrailView({ screen, week = null, day = null, weekDates =
                           <ScheduleEventDetails event={stub} />
                           {remove(stub.id, stub.title)}
                         </EventStub>
-                        <PostcardPrompt title={stub.title} />
                       </li>
                     ))}
                   </ol>

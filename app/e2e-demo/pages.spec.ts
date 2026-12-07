@@ -21,15 +21,14 @@ test('Someday: Ana hangs "Learn to throw a bowl", links it to a real event and t
   await noSidewaysScroll(page)
 })
 
-test('My Schedule: after Ceramics Workshop, Ben previews a postcard for the host', async ({ page }, info) => {
-  const shot = shooter(page, info)
+test('My Schedule: past events remain without a photo prompt', async ({ page }, info) => {
   await open(page, 'schedule')
-  await page.getByRole('button', { name: 'Preview a postcard for the host' }).first().click()
-  await page.getByPlaceholder('Add a line').fill('Loved the glazing table, thank you!')
-  await shot('postcard-written')
-  await page.getByRole('button', { name: 'Finish preview' }).click()
-  await expect(page.getByText('Preview complete. Nothing was sent to the host.')).toBeVisible()
-  await shot('postcard-previewed')
+  const past = page.getByRole('region', { name: 'Already happened' })
+  await expect(past.locator('.sq-stub').first()).toBeVisible()
+  await expect(past.getByRole('button', { name: /Remove/ }).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: /postcard|Finish preview/i })).toHaveCount(0)
+  await expect(page.getByText('Preview complete. Nothing was sent to the host.')).toHaveCount(0)
+  await shooter(page, info)('past-events', true)
 })
 
 test('Groups: Cyn starts "Film buffs" with Ana and Ben, proposes an event and answers If…', async ({ page }, info) => {

@@ -15,6 +15,11 @@ for (const width of [390, 1280]) {
     const sheet = page.getByRole('dialog', { name: 'When are you busy?' })
     await expect(sheet).toBeVisible()
     await expect(sheet.getByRole('button', { name: 'Add busy time' })).toBeFocused()
+    const skip = await sheet.getByRole('button', { name: 'Not now' }).boundingBox()
+    const add = await sheet.getByRole('button', { name: 'Add busy time' }).boundingBox()
+    expect(skip).not.toBeNull()
+    expect(add).not.toBeNull()
+    expect(Math.abs((skip!.x + skip!.width / 2) - (add!.x + add!.width / 2))).toBeLessThanOrEqual(2)
     await sheet.getByRole('button', { name: 'Not now' }).click()
     await expect(sheet).toHaveCount(0)
     // Discover is right there under it: the list of events.

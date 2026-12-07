@@ -32,7 +32,7 @@
 .sq-setup-google, .sq-setup-add { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 54px; padding: 12px 22px;
   -webkit-mask: url('./assets/mat-brush.svg') 0 0 / 100% 100% no-repeat; mask: url('./assets/mat-brush.svg') 0 0 / 100% 100% no-repeat; }
 .sq-setup-add { background: var(--sq-red-deep, #751728); }
-.sq-setup-skip { justify-self: start; }
+.sq-setup .sq-setup-skip { justify-self: center; margin-inline: 0; }
 /* The brush mask hides an outline, so keyboard focus shows as a thick underline and a darker stroke. */
 .sq-setup-google:focus-visible, .sq-setup-add:focus-visible { outline: 0; text-decoration: underline 3px; text-underline-offset: 5px; filter: brightness(.9); }
 .sq-setup-google .sq-setup-cal { width: 24px; height: 24px; stroke-width: 1.7; }

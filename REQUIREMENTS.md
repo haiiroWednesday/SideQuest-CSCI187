@@ -105,7 +105,7 @@ These were agreed or decided earlier. They stay requirements for later work.
 | Count fitting showings separately from production cards | Nov 9 | Not needed while each showing is its own card. | Comes with the production card above. |
 | Time TBA listings: events with a date but no start time, held for review | Nov 9, Nov 24 | Left out. Events with a start but no end are listed with an assumed two hours (R2). | Needs a review queue and a result type that never counts as a fit. |
 | Keep a cancelled or rescheduled showing so saved plans can say "Cancelled" | Nov 9 | The SCU import skips cancelled rows. A saved plan then shows the missing-event message from R4. | Needs a status column on events (database change). |
-| Student photos go to the host first, and only the host's picks are public | Nov 23 | The postcard step is a preview and sends nothing. | Needs storage, moderation and host review. |
+| Post-event photo postcards to hosts | Nov 23; removed Dec 6 | Removed from the user workflow at the owner's direction. Past event history remains. | Outside current scope. |
 | Stay inside SideQuest instead of linking out | Nov 24 | My day and Walk there open SideQuest screens. The opened ticket still offers the official SCU map and a Google Maps search. | The campus paths come from OpenStreetMap and are not checked on foot, so the outside maps stay as a check. |
 
 **Excluded on purpose:** partial attendance beyond the drop-in rule, travel time deciding a fit, cost, and registration enforcement.

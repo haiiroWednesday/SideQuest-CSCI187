@@ -138,9 +138,8 @@ for (const width of [390, 1280]) test(`schedule: a saved event that is gone (${w
   await page.goto('/demo.html#schedule')
   await page.addStyleTag({ content: '[class*=toast],.sq-look{visibility:hidden!important}' })
   const section = page.getByRole('region', { name: 'No longer listed' })
-  // A quiet note under the trail (Nov 30), not a big ticket or a number at the top of the page.
-  await expect(section.getByText('No longer listed.')).toBeVisible()
-  await expect(section.getByText('It may have been cancelled or moved.')).toBeVisible()
+  await expect(section.getByRole('heading', { name: 'No longer listed' })).toBeVisible()
+  await expect(section.getByText('This event may have been cancelled or moved.')).toBeVisible()
   await expect(page.locator('.sq-stats').getByText('no longer listed')).toHaveCount(0)
   // A confirmed missing record is never reported as a connection problem.
   await expect(page.getByText(/could not be loaded/)).toHaveCount(0)

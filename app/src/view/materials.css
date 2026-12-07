@@ -122,22 +122,8 @@
 .sq-post-panel form, .sq-post-panel .sq-post-card { border-radius: 0 !important; box-shadow: none !important; }
 .sq-post-panel button[type="submit"] { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 14px 40px !important;
   -webkit-mask: url('./assets/mat-brush.svg') 0 0 / 100% 100% no-repeat; mask: url('./assets/mat-brush.svg') 0 0 / 100% 100% no-repeat; }
-/* R-D7: a postcard once a plan has ended */
+/* Past plans retain their event tickets. */
 .sq-done .sq-stub-dim { opacity: 1 !important; }
-.sq-pc-ask { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; background: #fffaf2; border: 1.4px solid #e3d6c6; border-radius: 8px; }
-.sq-pc-icon { width: 30px; height: 30px; display: grid; place-items: center; background: #fff; outline: 2px dotted #c9b8ab; outline-offset: -3px; transform: rotate(-6deg); }
-.sq-pc-icon svg { width: 20px; height: 20px; fill: var(--sq-gold, #e8aa24); stroke: #8a5a12; stroke-width: 1; }
-.sq-pc-q { font: 400 20px var(--font-display); color: var(--sq-ink); }
-.sq-pc-open { margin-left: auto; border: 0; cursor: pointer; padding: 9px 16px; background: var(--sq-red); color: #fff; font: 650 14px var(--font-sans); border-radius: 6px; }
-.sq-pc-open:hover { background: var(--sq-red-deep); }
-.sq-pc { display: grid; gap: 8px; margin: 8px 0; padding: 10px; background: #fffaf2; border: 1.4px dashed #cdbfae; }
-.sq-pc-photo { position: relative; display: grid; place-items: center; min-height: 70px; border: 1.4px dashed #9b8b7e; font: 650 14px var(--font-sans); color: var(--sq-red); cursor: pointer; overflow: hidden; }
-.sq-pc-photo img { width: 100%; max-height: 160px; object-fit: cover; display: block; }
-.sq-pc-photo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.sq-pc-line { border: 0; border-bottom: 1.4px solid #9b8b7e; background: transparent; font: italic 400 18px var(--font-display); padding: 4px 2px; }
-.sq-pc-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.sq-pc-row .sq-plan-button { width: auto; padding: 10px 24px; }
-.sq-pc-row span, .sq-pc-sent { font: italic 400 15px var(--font-display); color: var(--sq-muted); margin: 6px 0; }
 .sq-done .sq-stubs > li { display: grid; gap: 8px; align-content: start; }
 .sq-done .sq-stubs > li > .sq-edge > .sq-stub { height: auto; min-height: 120px; }
 .sq-stub details > summary, .sq-carded details > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 6px 8px; margin-left: -8px; border-radius: 6px;
@@ -367,7 +353,7 @@
 }
 @media (max-width: 760px) { .sq-fr-groups .sq-dab-link { min-height: 46px; } }
 .sq-planned-tick { right: 8px !important; bottom: auto !important; top: -8px !important; width: 30px !important; height: 28px !important; z-index: 4 !important; }
-@media (max-width: 760px) { .sq-remove, .sqm-toggle button, .sq-pc-open { min-height: 46px !important; } }
+@media (max-width: 760px) { .sq-remove, .sqm-toggle button { min-height: 46px !important; } }
 .sq-quiet-time { display: flex; align-items: baseline; }
 
 /* Card top panel: time left, picture right in the same panel, date stamp pressed on the picture's corner. */
@@ -576,8 +562,8 @@
    46px button became 40px on a phone. 50px x .88 and 55px x .8 both give 44px. Text links keep
    their look and get the extra height as padding that a negative margin takes back. */
 @media (max-width: 760px) {
-  :root[data-look-density="compact"] :is(.sq-tag, .sq-categories .sq-category-option, .sq-sheet-close, .sq-someday-add, .sq-fr-new-toggle, .sq-fr-groups button, .sq-fr-start, .sq-remove, .sqm-toggle button, .sq-pc-open, .sq-pick-btn, .sq-ai-form button, .sq-ai-form input, .sq-endcap-post, .sq-plan-button) { min-height: 50px !important; }
-  :root[data-look-density="dense"] :is(.sq-tag, .sq-categories .sq-category-option, .sq-sheet-close, .sq-someday-add, .sq-fr-new-toggle, .sq-fr-groups button, .sq-fr-start, .sq-remove, .sqm-toggle button, .sq-pc-open, .sq-pick-btn, .sq-ai-form button, .sq-ai-form input, .sq-endcap-post, .sq-plan-button) { min-height: 55px !important; }
+  :root[data-look-density="compact"] :is(.sq-tag, .sq-categories .sq-category-option, .sq-sheet-close, .sq-someday-add, .sq-fr-new-toggle, .sq-fr-groups button, .sq-fr-start, .sq-remove, .sqm-toggle button, .sq-pick-btn, .sq-ai-form button, .sq-ai-form input, .sq-endcap-post, .sq-plan-button) { min-height: 50px !important; }
+  :root[data-look-density="dense"] :is(.sq-tag, .sq-categories .sq-category-option, .sq-sheet-close, .sq-someday-add, .sq-fr-new-toggle, .sq-fr-groups button, .sq-fr-start, .sq-remove, .sqm-toggle button, .sq-pick-btn, .sq-ai-form button, .sq-ai-form input, .sq-endcap-post, .sq-plan-button) { min-height: 55px !important; }
   :root[data-look-density="compact"] .sq-sheet-close { min-width: 50px !important; }
   :root[data-look-density="dense"] .sq-sheet-close { min-width: 55px !important; }
   .sq-trail-none a { display: inline-block; padding: 16px 6px; margin: -16px -6px; }
