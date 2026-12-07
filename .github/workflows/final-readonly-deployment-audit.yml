@@ -1,0 +1,82 @@
+name: Final release read-only deployment audit
+on:
+  push:
+    branches: [audit/final-readonly-deployment]
+permissions:
+  contents: read
+jobs:
+  deployed-public-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify hosted release without writes or secrets
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          const origin = 'https://sidequest-csci187-rc121-staging.onrender.com'
+          async function read(path, attempts = 3) {
+            for (let i = 0; i < attempts; i++) {
+              try {
+                const r = await fetch(origin + path, {signal: AbortSignal.timeout(25000), redirect: 'error'})
+                if (!r.ok) throw Error(path + ' HTTP ' + r.status)
+                return r
+              } catch (e) {
+                if (i + 1 === attempts) throw e
+                await new Promise(resolve => setTimeout(resolve, 3000))
+              }
+            }
+          }
+          const home = await (await read('/')).text()
+          assert.match(home, /SideQuest/i)
+          console.log('PASS: deployed HTML')
+          const version = await (await read('/api/version')).json()
+          assert.match(version.commit, /^[a-f0-9]{7,40}$/)
+          console.log('DEPLOYED COMMIT: ' + version.commit)
+          const config = await (await read('/api/catalog')).json()
+          assert.equal(config.shared, true)
+          assert.equal(config.postingRequiresSignIn, true)
+          console.log('PASS: shared catalog and sign-in requirement configured')
+          const events = await (await read('/api/events')).json()
+          assert.ok(Array.isArray(events) && events.length > 0)
+          const ids = new Set()
+          const sources = {}
+          for (const e of events) {
+            assert.equal(typeof e.id, 'string')
+            assert.ok(e.id.length > 0 && !ids.has(e.id), 'Missing or duplicate event identity')
+            ids.add(e.id)
+            assert.match(e.date, /^\d{4}-\d{2}-\d{2}$/)
+            assert.match(e.start, /^([01]\d|2[0-3]):[0-5]\d$/)
+            assert.match(e.end, /^([01]\d|2[0-3]):[0-5]\d$/)
+            assert.ok(e.start < e.end, 'Invalid same-day interval')
+            assert.ok(typeof e.title === 'string' && e.title.trim().length > 0)
+            const source = typeof e.source === 'string' ? e.source : e.source ? 'external' : 'student'
+            sources[source] = (sources[source] || 0) + 1
+          }
+          console.log('PASS: ' + events.length + ' unique public event records with valid intervals')
+          console.log('Public event source counts: ' + JSON.stringify(sources))
+          const picked = events[Math.floor(events.length / 2)]
+          const detail = await (await read('/api/events?id=' + encodeURIComponent(picked.id))).json()
+          assert.equal(detail.id, picked.id)
+          console.log('PASS: catalog detail lookup preserves identity')
+          const auth = await (await read('/api/auth/status')).json()
+          assert.equal(auth.enabled, true)
+          console.log('PASS: authentication configured')
+          const ai = await (await read('/api/ai/status')).json()
+          console.log('AI configuration available: ' + String(ai.available))
+          const map = await (await read('/map/data.json')).json()
+          assert.ok(Array.isArray(map.poi))
+          assert.ok(!map.poi.some(p => p[0] === 'Domicilio'))
+          console.log('PASS: disputed map label removed')
+          await new Promise((resolve, reject) => {
+            const ws = new WebSocket(origin.replace('https:', 'wss:') + '/api/events/live')
+            const timer = setTimeout(() => { ws.close(); reject(Error('WSS timeout')) }, 15000)
+            ws.addEventListener('open', () => { clearTimeout(timer); ws.close(1000, 'Read-only audit'); resolve() }, {once: true})
+            ws.addEventListener('error', () => { clearTimeout(timer); reject(Error('WSS handshake failed')) }, {once: true})
+          })
+          console.log('PASS: WSS opens (broadcast behavior tested separately)')
+          JS
