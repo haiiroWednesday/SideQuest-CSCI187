@@ -19,71 +19,6 @@
       "source": "https://www.transit.land/explore/stops/s-9q9k3pshtj-benton~alviso"
     },
     {
-      "id": "s-9q9k3pye37-benton~sherman",
-      "name": "Benton & Sherman",
-      "direction": "Eastbound",
-      "code": "60391",
-      "lat": 37.352719,
-      "lon": -121.9392568,
-      "routes": [
-        "21",
-        "53",
-        "59",
-        "60"
-      ],
-      "source": "https://www.transit.land/explore/stops/s-9q9k3pye37-benton~sherman"
-    },
-    {
-      "id": "s-9q9k3p7e17-lafayette~franklin",
-      "name": "Lafayette & Franklin",
-      "direction": "Southbound",
-      "code": "60462",
-      "lat": 37.3499295,
-      "lon": -121.9433767,
-      "routes": [
-        "21",
-        "59"
-      ],
-      "source": "https://www.transit.land/explore/stops/s-9q9k3p7e17-lafayette~franklin"
-    },
-    {
-      "id": "s-9q9k3p7f0x-lafayette~franklin",
-      "name": "Lafayette & Franklin",
-      "direction": "Northbound",
-      "code": "65899",
-      "lat": 37.3497793,
-      "lon": -121.9430655,
-      "routes": [
-        "21",
-        "59"
-      ],
-      "source": "https://www.transit.land/explore/stops/s-9q9k3p7f0x-lafayette~franklin"
-    },
-    {
-      "id": "s-9q9k3nubzj-lafayette~market",
-      "name": "Lafayette & Market",
-      "direction": "Northbound",
-      "code": "65939",
-      "lat": 37.3468074,
-      "lon": -121.9414133,
-      "routes": [
-        "59"
-      ],
-      "source": "https://www.transit.land/explore/stops/s-9q9k3nubzj-lafayette~market"
-    },
-    {
-      "id": "s-9q9k3ntj97-lafayette~market",
-      "name": "Lafayette & Market",
-      "direction": "Southbound",
-      "code": "65940",
-      "lat": 37.3462388,
-      "lon": -121.9413167,
-      "routes": [
-        "59"
-      ],
-      "source": "https://www.transit.land/explore/stops/s-9q9k3ntj97-lafayette~market"
-    },
-    {
       "id": "s-9q9k3py7v6-benton~elcamino",
       "name": "Benton & El Camino",
       "direction": "Westbound",
@@ -114,6 +49,21 @@
       "closed": true
     },
     {
+      "id": "s-9q9k3pye37-benton~sherman",
+      "name": "Benton & Sherman",
+      "direction": "Eastbound",
+      "code": "60391",
+      "lat": 37.352719,
+      "lon": -121.9392568,
+      "routes": [
+        "21",
+        "53",
+        "59",
+        "60"
+      ],
+      "source": "https://www.transit.land/explore/stops/s-9q9k3pye37-benton~sherman"
+    },
+    {
       "id": "s-9q9k3r5p7b-elcamino~accolti",
       "name": "El Camino & Accolti",
       "direction": "",
@@ -124,6 +74,18 @@
         "22"
       ],
       "source": "https://www.transit.land/explore/stops/s-9q9k3r5p7b-elcamino~accolti"
+    },
+    {
+      "id": "s-9q9k3qg51k-elcamino~bellomy",
+      "name": "El Camino & Bellomy",
+      "direction": "",
+      "code": "",
+      "lat": 37.3471883,
+      "lon": -121.933077,
+      "routes": [
+        "22"
+      ],
+      "source": "https://www.transit.land/explore/stops/s-9q9k3qg51k-elcamino~bellomy"
     },
     {
       "id": "s-9q9k3q6vd0-elcamino~thealameda",
@@ -138,52 +100,66 @@
       "source": "https://www.transit.land/explore/stops/s-9q9k3q6vd0-elcamino~thealameda"
     },
     {
-      "id": "s-9q9k3q7kzb-thealameda~portola",
-      "name": "The Alameda & Portola",
+      "id": "s-9q9k3qgmrc-elcamino~thealameda",
+      "name": "El Camino & The Alameda",
       "direction": "",
       "code": "",
-      "lat": 37.3447207,
+      "lat": 37.3475584,
       "lon": -121.9324547,
       "routes": [
         "22"
       ],
-      "source": "https://www.transit.land/explore/stops/s-9q9k3q7kzb-thealameda~portola"
+      "source": "https://www.transit.land/explore/stops/s-9q9k3qgmrc-elcamino~thealameda"
     },
     {
-      "id": "s-9q9k90pbhh-santaclaratransitcenterbay3",
-      "name": "Santa Clara Transit Center (Bay 3)",
-      "direction": "",
-      "code": "",
-      "lat": 37.3535398,
-      "lon": -121.9374222,
+      "id": "s-9q9k3p7e17-lafayette~franklin",
+      "name": "Lafayette & Franklin",
+      "direction": "Southbound",
+      "code": "60462",
+      "lat": 37.3499295,
+      "lon": -121.9433767,
       "routes": [
-        "53"
+        "21",
+        "59"
       ],
-      "source": "https://www.transit.land/explore/stops/s-9q9k90pbhh-santaclaratransitcenterbay3"
+      "source": "https://www.transit.land/explore/stops/s-9q9k3p7e17-lafayette~franklin"
     },
     {
-      "id": "s-9q9k3rb7n8-santaclaratransitcenterbay5",
-      "name": "Santa Clara Transit Center (Bay 5)",
-      "direction": "",
-      "code": "",
-      "lat": 37.35266,
-      "lon": -121.9366282,
+      "id": "s-9q9k3p7f0x-lafayette~franklin",
+      "name": "Lafayette & Franklin",
+      "direction": "Northbound",
+      "code": "65899",
+      "lat": 37.3497793,
+      "lon": -121.9430655,
       "routes": [
-        "Rapid 522"
+        "21",
+        "59"
       ],
-      "source": "https://www.transit.land/explore/stops/s-9q9k3rb7n8-santaclaratransitcenterbay5"
+      "source": "https://www.transit.land/explore/stops/s-9q9k3p7f0x-lafayette~franklin"
     },
     {
-      "id": "s-9q9k3rb387-santaclaratransitcenterbay7",
-      "name": "Santa Clara Transit Center (Bay 7)",
-      "direction": "",
-      "code": "",
-      "lat": 37.3524186,
-      "lon": -121.9368964,
+      "id": "s-9q9k3ntj97-lafayette~market",
+      "name": "Lafayette & Market",
+      "direction": "Southbound",
+      "code": "65940",
+      "lat": 37.3462388,
+      "lon": -121.9413167,
       "routes": [
-        "21"
+        "59"
       ],
-      "source": "https://www.transit.land/explore/stops/s-9q9k3rb387-santaclaratransitcenterbay7"
+      "source": "https://www.transit.land/explore/stops/s-9q9k3ntj97-lafayette~market"
+    },
+    {
+      "id": "s-9q9k3nubzj-lafayette~market",
+      "name": "Lafayette & Market",
+      "direction": "Northbound",
+      "code": "65939",
+      "lat": 37.3468074,
+      "lon": -121.9414133,
+      "routes": [
+        "59"
+      ],
+      "source": "https://www.transit.land/explore/stops/s-9q9k3nubzj-lafayette~market"
     },
     {
       "id": "s-9q9k3rbqb9-santaclaratransitcenterbay1",
@@ -210,6 +186,18 @@
       "source": "https://www.transit.land/explore/stops/s-9q9k3rbp74-santaclaratransitcenterbay2"
     },
     {
+      "id": "s-9q9k90pbhh-santaclaratransitcenterbay3",
+      "name": "Santa Clara Transit Center (Bay 3)",
+      "direction": "",
+      "code": "",
+      "lat": 37.3535398,
+      "lon": -121.9374222,
+      "routes": [
+        "53"
+      ],
+      "source": "https://www.transit.land/explore/stops/s-9q9k90pbhh-santaclaratransitcenterbay3"
+    },
+    {
       "id": "s-9q9k3rbmm9-santaclaratransitcenterbay4",
       "name": "Santa Clara Transit Center (Bay 4)",
       "direction": "",
@@ -220,6 +208,54 @@
         "22"
       ],
       "source": "https://www.transit.land/explore/stops/s-9q9k3rbmm9-santaclaratransitcenterbay4"
+    },
+    {
+      "id": "s-9q9k3rb7n8-santaclaratransitcenterbay5",
+      "name": "Santa Clara Transit Center (Bay 5)",
+      "direction": "",
+      "code": "",
+      "lat": 37.35266,
+      "lon": -121.9366282,
+      "routes": [
+        "Rapid 522"
+      ],
+      "source": "https://www.transit.land/explore/stops/s-9q9k3rb7n8-santaclaratransitcenterbay5"
+    },
+    {
+      "id": "s-9q9k3rb67d-santaclaratransitcenterbay6",
+      "name": "Santa Clara Transit Center (Bay 6)",
+      "direction": "",
+      "code": "",
+      "lat": 37.352542,
+      "lon": -121.936757,
+      "routes": [
+        "59"
+      ],
+      "source": "https://www.transit.land/explore/stops/s-9q9k3rb67d-santaclaratransitcenterbay6"
+    },
+    {
+      "id": "s-9q9k3rb387-santaclaratransitcenterbay7",
+      "name": "Santa Clara Transit Center (Bay 7)",
+      "direction": "",
+      "code": "",
+      "lat": 37.3524186,
+      "lon": -121.9368964,
+      "routes": [
+        "21"
+      ],
+      "source": "https://www.transit.land/explore/stops/s-9q9k3rb387-santaclaratransitcenterbay7"
+    },
+    {
+      "id": "s-9q9k3rb0vp-santaclaratransitcenterbay8",
+      "name": "Santa Clara Transit Center (Bay 8)",
+      "direction": "",
+      "code": "",
+      "lat": 37.3523113,
+      "lon": -121.9370359,
+      "routes": [
+        "59"
+      ],
+      "source": "https://www.transit.land/explore/stops/s-9q9k3rb0vp-santaclaratransitcenterbay8"
     },
     {
       "id": "s-9q9k3pzdrx-santaclaratransitcenterbay9",
@@ -234,28 +270,16 @@
       "source": "https://www.transit.land/explore/stops/s-9q9k3pzdrx-santaclaratransitcenterbay9"
     },
     {
-      "id": "s-9q9k3qg51k-elcamino~bellomy",
-      "name": "El Camino & Bellomy",
+      "id": "s-9q9k3q7kzb-thealameda~portola",
+      "name": "The Alameda & Portola",
       "direction": "",
       "code": "",
-      "lat": 37.3471883,
-      "lon": -121.933077,
-      "routes": [
-        "22"
-      ],
-      "source": "https://www.transit.land/explore/stops/s-9q9k3qg51k-elcamino~bellomy"
-    },
-    {
-      "id": "s-9q9k3qgmrc-elcamino~thealameda",
-      "name": "El Camino & The Alameda",
-      "direction": "",
-      "code": "",
-      "lat": 37.3475584,
+      "lat": 37.3447207,
       "lon": -121.9324547,
       "routes": [
         "22"
       ],
-      "source": "https://www.transit.land/explore/stops/s-9q9k3qgmrc-elcamino~thealameda"
+      "source": "https://www.transit.land/explore/stops/s-9q9k3q7kzb-thealameda~portola"
     }
   ]
 }
