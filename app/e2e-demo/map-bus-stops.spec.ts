@@ -33,7 +33,10 @@ for (const width of [390, 1280]) {
     await page.locator('#q').fill('Heafey')
     await page.locator('#hits button').first().click()
     await page.locator('.nearby-bus summary').click()
-    await expect(page.locator('.nearby-bus')).toContainText('straight-line distance')
+    await expect(page.locator('.nearby-bus .bus-note')).toHaveCount(0)
+    for (const stop of await page.locator('.nearby-bus button small').all()) {
+      await expect(stop).toContainText(/\d+ m straight line · Routes /)
+    }
     await expect(page.locator('.nearby-bus button')).toHaveCount(3)
     await page.locator('.nearby-bus button').first().click()
     await expect(page.getByRole('link', { name: 'VTA service alerts' })).toBeVisible()
