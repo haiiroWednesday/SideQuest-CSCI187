@@ -1,5 +1,7 @@
 # SideQuest: Usability Testing
 
+[Shared usability notes (Google Drive)](https://docs.google.com/document/d/1C-J3AY_VkKulx8Jr3m6lA3LfnVPXrBKy/edit) · [Daven's notes (Google Drive)](https://docs.google.com/document/d/167pgfsMeVXScGq057QoHNKUhITFW1KIe/edit) · [Final combined study and signed forms](SideQuest-Usability-Study.pdf)
+
 Five SCU students outside the team tested SideQuest in moderated think-aloud sessions of 10 to 15 minutes. Each student was tested alone, with two team members interviewing. We gave goals to reach, never buttons to press, and asked only neutral follow-up questions.
 
 **Required tests and supplementary sessions.** The assignment asks for two usability tests, run in pairs, where every team member interviews at least once and no one leads more than one. Our two required tests are **P01 (Sara)**, led by Devonny Grajeda with Cynthia Jiao, and **P02 (Ian)**, led by Sembiyan Arunkumar with Daven Baloca. Together they meet every interviewer rule. After them we ran three **supplementary sessions** for more evidence: P03 (Andrei), led by Daven Baloca, and P04 (Cathryn) and P05 (Mark), both led by Cynthia Jiao, which tested every task on a phone as well as a laptop. The findings below draw on all five sessions, and each one names the sessions behind it.
@@ -40,29 +42,29 @@ Sessions are named by ID: P01 and P02 are the required tests, P03 to P05 are sup
 
 ## What we changed after testing
 
-Every change below was made after the December 1 sessions and is on the live site. The pull request numbers are on GitHub.
+Every change below was made after the usability sessions and is on the live site. The pull request numbers are on GitHub.
 
-| Finding | What we changed | When |
+| Finding | What we changed | Implementation evidence |
 | --- | --- | --- |
-| 3. Busy time is hard to remove (P03, P04, P05) | Every busy block on the week shows its time and a **×** when you point at it or tap it, and removing it offers **Undo** (Cmd+Z works too). On a phone, **Edit busy times** also opens from the top of the week, so typed times no longer sit below the fold. | Dec 1 to 2, [#176](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/176), [#177](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/177) |
-| 3. Unsure busy time saved (P02) | Signed out, busy time is now kept in the browser and survives a reload. Before, it lasted only for the visit. | Dec 4, [#201](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/201) |
-| 3. Busy time from a calendar | Times brought in from Google Calendar can be moved or removed in SideQuest, for a week when a class is cancelled. Google Calendar itself is never changed. | Dec 2, [#177](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/177) |
-| 4. Plan to building takes too many steps (P01, P02, P03) | A plan tapped in My Schedule opens the same card as in Discover, with the place and **Walk there**, which opens the campus map at that building. | Dec 5, [#225](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/225) |
-| 2. Some students only type (P05) | Ask SideQuest also searches by plain words, so typing always finds events even when the AI is off or doesn't answer. | Dec 4, [#191](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/191) |
-| 6. Keeping clashing plans (P01, P02) | The clash sheet offers each way through an evening: **Keep this one** for an overlap, or **Keep this line** for plans that run back to back. Both plans can still stay. | Dec 2 to 4, [#177](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/177), [#187](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/187) |
-| 7. Drop-ins (P05) | A drop-in event only counts as a clash when it can't get 20 free minutes, and My Schedule says when to stop by ("Drop in 10–11am"). | Dec 4, [#187](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/187), [#212](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/212) |
-| Team observation: no reminder after "Not now" | "When are you busy?" now comes back whenever the week has no busy time, signed in or not. | Dec 5, [#223](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/223), [#225](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/225) |
-| 3. Busy time added by mistake (P03) | A tap on empty space no longer adds an hour of busy time. Busy time needs a deliberate drag, and small jitter is ignored. | Dec 6, [#218](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/218) |
-| 4 and 5. Finding the building (P01, P02) | Map search puts exact names and short names first, so "Mission" finds Mission Church and "SCDI" finds its building before partial matches. | Dec 6, [#219](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/219) |
-| 6. Labels that mislead (P02) | "See what fits" on an empty day is now **Browse events** and keeps the chosen date. The early hours are shown as "midnight to 7am" instead of "night". | Dec 6, [#233](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/233) |
-| 6. Clash warning at Plan it (P02) | The overlap warning stays when several events are planned at once, even when the last one fits. | Dec 6, [#234](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/234) |
-| 7. Drop-ins (P05) | Large groups of drop-in plans keep the 20-minute rule without slowing the page or showing false clashes. | Dec 6, [#235](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/235) |
+| 3. Busy time is hard to remove (P03, P04, P05) | Every busy block on the week shows its time and a **×** when you point at it or tap it, and removing it offers **Undo** (Cmd+Z works too). On a phone, **Edit busy times** also opens from the top of the week, so typed times no longer sit below the fold. | [#176](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/176), [#177](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/177) |
+| 3. Unsure busy time saved (P02) | Signed out, busy time is now kept in the browser and survives a reload. Before, it lasted only for the visit. | [#201](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/201) |
+| 3. Busy time from a calendar | Times brought in from Google Calendar can be moved or removed in SideQuest, for a week when a class is cancelled. Google Calendar itself is never changed. | [#177](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/177) |
+| 4. Plan to building takes too many steps (P01, P02, P03) | A plan tapped in My Schedule opens the same card as in Discover, with the place and **Walk there**, which opens the campus map at that building. | [#225](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/225) |
+| 2. Some students only type (P05) | Ask SideQuest also searches by plain words, so typing always finds events even when the AI is off or doesn't answer. | [#191](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/191) |
+| 6. Keeping clashing plans (P01, P02) | The clash sheet offers each way through an evening: **Keep this one** for an overlap, or **Keep this line** for plans that run back to back. Both plans can still stay. | [#177](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/177), [#187](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/187) |
+| 7. Drop-ins (P05) | A drop-in event only counts as a clash when it can't get 20 free minutes, and My Schedule says when to stop by ("Drop in 10–11am"). | [#187](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/187), [#212](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/212) |
+| Team observation: no reminder after "Not now" | "When are you busy?" now comes back whenever the week has no busy time, signed in or not. | [#223](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/223), [#225](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/225) |
+| 3. Busy time added by mistake (P03) | A tap on empty space no longer adds an hour of busy time. Busy time needs a deliberate drag, and small jitter is ignored. | [#218](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/218) |
+| 4 and 5. Finding the building (P01, P02) | Map search puts exact names and short names first, so "Mission" finds Mission Church and "SCDI" finds its building before partial matches. | [#219](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/219) |
+| 6. Labels that mislead (P02) | "See what fits" on an empty day is now **Browse events** and keeps the chosen date. The early hours are shown as "midnight to 7am" instead of "night". | [#233](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/233) |
+| 6. Clash warning at Plan it (P02) | The overlap warning stays when several events are planned at once, even when the last one fits. | [#234](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/234) |
+| 7. Drop-ins (P05) | Large groups of drop-in plans keep the 20-minute rule without slowing the page or showing false clashes. | [#235](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/235) |
 
 **Not changed yet.** Finding 8 is still open: the map's pop-ups are the same size. From finding 5, search now finds the right building, but buildings still appear under more than one name ("SCDI" and its full name). From finding 2, the categories are no more visible than before, Discover still lists every day, and Ask SideQuest has no character.
 
 ## Checking the changes
 
-Every change in the table above is merged and deployed. On December 6 the live site reported commit `a29c1ab` at `/api/version`, and that commit includes all of them. Each affected task also has an automated test that runs on every pull request:
+Every change in the table above is merged and deployed. The live deployment was checked at commit `a29c1ab`, which includes those changes. Each affected task also has an automated test that runs on every pull request:
 
 | Task from the sessions | Test |
 | --- | --- |
@@ -83,7 +85,7 @@ Each moderator's notes, as written during the session, are in [usability-notes](
 
 ### Required usability tests
 
-**P01, Sara Kinney.** Interviewers: Devonny (moderator) and Cynthia Jiao. MacBook, December 1, 2026.
+**P01, Sara Kinney.** Interviewers: Devonny (moderator) and Cynthia Jiao. MacBook.
 
 - Browsed the tickets, chose more than one category, liked the day labels and colour coding, and found the opened event gave more detail than she expected.
 - Pressed Plan It, saw the confirmation and found the plan in My Schedule. Called planning straightforward and liked seeing her times.
@@ -92,7 +94,7 @@ Each moderator's notes, as written during the session, are in [usability-notes](
 - Liked the clash information and being able to keep an overlapping plan. Found Post an Event less obvious.
 - "This would be really good as an everyday planner."
 
-**P02, Ian T.** Interviewers: Sembiyan Arunkumar (moderator) and Daven Baloca. Laptop, December 1, 2026.
+**P02, Ian T.** Interviewers: Sembiyan Arunkumar (moderator) and Daven Baloca. Laptop.
 
 - Scrolled the list, opened an event and planned it. Did not use the categories or Ask SideQuest, and didn't notice that colours matched categories.
 - Found "See what fits" vague, thought the Ask box looked like a form to tab through, and felt "night" for 12 am to 7 am was misleading. Found Discover long with every day listed.
@@ -104,14 +106,14 @@ Each moderator's notes, as written during the session, are in [usability-notes](
 
 Run after the two required tests, for more evidence. P04 and P05 tested every task on a phone as well as a laptop.
 
-**P03, Andrei.** Interviewers: Daven Baloca (moderator) and Sembiyan Arunkumar. Laptop, December 1, 2026.
+**P03, Andrei.** Interviewers: Daven Baloca (moderator) and Sembiyan Arunkumar. Laptop.
 
 - Scrolled a little, chose Arts and Performance, opened the coffee and donuts ticket and read the time and place right away.
 - Pressed Plan it, then See my schedule, and saw the event at its time. Clicked blank space in the schedule and added busy time by accident, then found how to remove it.
 - Read the venue under the event title, went to the Map, used the search box at the top left, then tried a walking route. Had to scan the map before picking a starting point, then saw the route line.
 - Found finding an event easiest, was never unsure ("Everything was easy to navigate"), and would change nothing. The accidental busy time was his one surprise.
 
-**P04, Cathryn Lam.** Interviewers: Cynthia Jiao (moderator) and Devonny. December 1, 2026. Every task on a laptop and a phone.
+**P04, Cathryn Lam.** Interviewers: Cynthia Jiao (moderator) and Devonny. Every task on a laptop and a phone.
 
 - Found events by looking over the cards. Never used the categories or Ask SideQuest, and skipped the yellow Ask strip because she doesn't like reading much.
 - Suggested making Ask SideQuest more fun as a character speaking from a chat bubble.
@@ -119,7 +121,7 @@ Run after the two required tests, for more evidence. P04 and P05 tested every ta
 - After dragging a busy block: "wait, how do I delete this." Hesitated before scrolling down to find where to type times.
 - Said it took a little while to learn where everything is, and once she got it, she loved it.
 
-**P05, Mark Fridkin.** Interviewers: Cynthia Jiao (moderator) and Devonny. December 1, 2026. Every task on a laptop and a phone.
+**P05, Mark Fridkin.** Interviewers: Cynthia Jiao (moderator) and Devonny. Every task on a laptop and a phone.
 
 - Searched only by typing into Ask SideQuest.
 - About the coffee and donuts event, pointed out that a drop-in event lets a student come for the food and leave, without staying the whole time.
@@ -130,10 +132,10 @@ Run after the two required tests, for more evidence. P04 and P05 tested every ta
 
 These come from a team member, so they are kept apart from the student findings.
 
-- Discover felt like too much on one screen (Nov 26). Ian's comment on Dec 1 shows it still does.
+- Discover felt like too much on one screen. Ian's comment during usability testing confirmed that concern.
 - SideQuest should keep students inside its own screens rather than sending them to outside maps. Sara's detour back through Discover shows why.
 - After "Not now," the busy-time pop-up never comes back, so a student who skips it gets no reminder.
-- "Connect Google" in the pop-up opened My Schedule without the Google panel, and signing in landed on My Schedule. Both were fixed on Dec 3.
+- "Connect Google" in the pop-up opened My Schedule without the Google panel, and signing in landed on My Schedule. Both were fixed.
 - Nothing stopped a student from posting a made-up event, and the team can't screen posts as SideQuest grows. A report-and-hide workflow was implemented and tested in code, but is disabled on the deployed app until the reviewed SQL is applied and the server flag is enabled.
 
 ## Names and signatures

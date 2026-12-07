@@ -8,12 +8,14 @@
 
 ## Final project deliverables
 
+[Group 3 Google Drive](https://drive.google.com/drive/folders/17dTWERqc3KiuEJ4OYkBSunCA0g1j4X4o) · [Submission index](docs/README.md)
+
 | # | Deliverable | Open |
 | --- | --- | --- |
 | 1 | Proposal and interviews | [Summary](docs/01-Proposal-and-Interviews/README.md) · [Original proposal](https://docs.google.com/document/d/1sz24aVNedVlzwqg5Iamuo0IYeSwjN80AHVI0s3glTpg/edit) · [Interview notes](https://docs.google.com/document/d/1NRX14JTG78lvDj_AUFRzaricBm-QR4vECJiLfvXGu1M/edit) · [Personas](https://docs.google.com/document/d/13OOI6XF8nOiJcPj4t3Jdfxqid2EOuCfh78p7x7cYOGE/edit) |
-| 2 | User requirements | [Requirements](docs/02-User-Requirements/README.md) |
+| 2 | User requirements | [Final requirements](docs/02-User-Requirements/README.md) · [Original requirements (Drive)](https://drive.google.com/drive/folders/19Vej3wS3hBY36L5OU0xxmWoj62hNpISm) |
 | 3 | Specifications | [Specifications](docs/03-Specifications/README.md) |
-| 4 | System architecture, CRC and ER | [All four diagrams](docs/04-Architecture/README.md) · [Editable draw.io](docs/04-Architecture/Editable-Diagrams.drawio) · [Ports and adapters](docs/04-Architecture/README.md#ports-and-adapters) |
+| 4 | System architecture, CRC and ER | [Final diagrams](docs/04-Architecture/README.md) · [Editable source](docs/04-Architecture/Editable-Diagrams.drawio) · [Shared Drive](https://drive.google.com/drive/folders/17dTWERqc3KiuEJ4OYkBSunCA0g1j4X4o) |
 | 5 | Usability study | [Study and signed consent sheets](docs/05-Usability-Testing/SideQuest-Usability-Study.pdf) · [Findings](docs/05-Usability-Testing/README.md) · [Moderator notes](docs/05-Usability-Testing/usability-notes/README.md) |
 | 6 | Demo video | [Watch or download](docs/06-Demo-Video/SideQuest-demo-video.mp4) |
 

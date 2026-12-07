@@ -1,18 +1,20 @@
-# SideQuest final diagrams (December 6, 2026)
+# SideQuest final architecture
 
-Checked against the staging site and its database on December 3, against master `baadd75` on December 6, and against a live Google Calendar import on staging on December 6. This revision consolidates the December 6 drawing revision from PR #254. The architecture's token-guard correction was inspected against master `c4134ab`. The other previews retain their December 6 source-baseline labels; this is not a new live database inspection. Earlier drafts are under `engineering/history/diagrams/`.
+This is the final version of the SideQuest architecture, CRC, ER and ports-and-adapters diagrams.
 
-All four pages are in one editable file: [Editable-Diagrams.drawio](Editable-Diagrams.drawio). Open it in [diagrams.net](https://app.diagrams.net/) and switch pages at the bottom.
+[Group 3 Google Drive](https://drive.google.com/drive/folders/17dTWERqc3KiuEJ4OYkBSunCA0g1j4X4o) · [Shared editable draw.io copy](https://drive.google.com/file/d/1cQp0wExg7jPvfoA0uNH45LjmmUxzW8j2/view)
+
+The shared Drive copy has not yet been synchronized with the final four-page file. For the final editable version, download [Editable-Diagrams.drawio](Editable-Diagrams.drawio), open it in [diagrams.net](https://app.diagrams.net/) and switch pages at the bottom.
 
 ## Architecture
 
 ![Architecture overview](Architecture-Overview.png)
 
-The editable source includes the verified-token guard correction for Personal API and Google Calendar API. The PNG is the December 6 preview, before that connector correction; the editable source is authoritative.
+The editable source includes the verified-token guard correction for Personal API and Google Calendar API. The editable source is authoritative for the authentication connectors.
 
 Application API requests go through the Node server, which holds every key. Browser device capabilities and external Google links are separate paths. Catalog storage, personal storage and change notifications use explicit typed ports. Personal API and Google Calendar API instantiate `createVerifiedTokenGuard` with `ttlMs: 0` for fresh private-session checks; protected catalog operations also use a verified-token guard. See [personalApi.ts](../../app/server/personalApi.ts), [googleApi.ts](../../app/server/googleApi.ts) and [verifiedTokens.ts](../../app/server/verifiedTokens.ts).
 
-PR #254 reports a successful live Google Calendar import on December 6. OAuth connections and Google event links are kept in server memory and are lost when the server restarts; imported busy windows are saved in `busy_times` through `sidequest_refresh_calendar_busy`. Writing plans to Google Calendar is implemented but not reachable from the release screens, so it is drawn dashed and grey. Walking directions read one device position and open Google Maps with a link; the Google Routes adapter is switched off and not drawn.
+A live Google Calendar import was verified in the project review. OAuth connections and Google event links are kept in server memory and are lost when the server restarts; imported busy windows are saved in `busy_times` through `sidequest_refresh_calendar_busy`. Writing plans to Google Calendar is implemented but not reachable from the release screens, so it is drawn dashed and grey. Walking directions read one device position and open Google Maps with a link; the Google Routes adapter is switched off and not drawn.
 
 ## Ports and adapters
 

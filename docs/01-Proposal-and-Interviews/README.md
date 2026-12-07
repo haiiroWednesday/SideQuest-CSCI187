@@ -1,5 +1,7 @@
 # SideQuest: proposal and interview summary
 
+[Group 3 Google Drive](https://drive.google.com/drive/folders/17dTWERqc3KiuEJ4OYkBSunCA0g1j4X4o)
+
 **Proposal:** [SideQuest proposal (Google Doc)](https://docs.google.com/document/d/1sz24aVNedVlzwqg5Iamuo0IYeSwjN80AHVI0s3glTpg/edit)
 
 **Interviews (P1):** [questions and both interviewers' notes (Google Doc)](https://docs.google.com/document/d/1NRX14JTG78lvDj_AUFRzaricBm-QR4vECJiLfvXGu1M/edit). What we drew from them: [personas, scenarios and user requirements (Google Doc)](https://docs.google.com/document/d/13OOI6XF8nOiJcPj4t3Jdfxqid2EOuCfh78p7x7cYOGE/edit).

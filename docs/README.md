@@ -1,6 +1,6 @@
 # SideQuest final project deliverables
 
-[Open SideQuest](https://sidequest-csci187-rc121-staging.onrender.com)
+[Open SideQuest](https://sidequest-csci187-rc121-staging.onrender.com) · [Group 3 Google Drive](https://drive.google.com/drive/folders/17dTWERqc3KiuEJ4OYkBSunCA0g1j4X4o)
 
 | # | Deliverable | Open |
 | --- | --- | --- |

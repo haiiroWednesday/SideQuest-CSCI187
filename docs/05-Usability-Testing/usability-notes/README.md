@@ -1,6 +1,6 @@
 # Individual interview notes
 
-Each file is one session's notes as the moderator wrote them during the session, before the team combined them. The combined, processed notes and the findings are in [SIDEQUEST_USABILITY_TESTING.md](../SIDEQUEST_USABILITY_TESTING.md).
+Each file is one session's notes as the moderator wrote them during the session, before the team combined them. The combined, processed notes and the findings are in [final usability study](../README.md).
 
 | Session | Participant | Notes taken by | File |
 | --- | --- | --- | --- |
