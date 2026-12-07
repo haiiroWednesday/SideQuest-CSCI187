@@ -21,3 +21,16 @@ for (const width of [390, 1280]) {
     await expect(results).toHaveCount(0)
   })
 }
+
+// Do not display a disputed off-campus housing label until its coordinates are verified.
+test('the map omits the unverified Domicilio label and retains nearby food labels', async ({ page }) => {
+  await page.goto('/map/index.html')
+  await page.waitForFunction(() => !!(window as unknown as { __map?: object }).__map)
+  const names = await page.evaluate(() => {
+    const map = (window as unknown as { __map: { D: { poi: [string, number, number, string][] } } }).__map
+    return map.D.poi.map(place => place[0])
+  })
+  expect(names).not.toContain('Domicilio')
+  expect(names).toContain('Wrap This')
+  expect(names).toContain('Ono Poke Bowl')
+})
