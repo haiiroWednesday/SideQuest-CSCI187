@@ -184,6 +184,78 @@
         "21"
       ],
       "source": "https://www.transit.land/explore/stops/s-9q9k3rb387-santaclaratransitcenterbay7"
+    },
+    {
+      "id": "s-9q9k3rbqb9-santaclaratransitcenterbay1",
+      "name": "Santa Clara Transit Center (Bay 1)",
+      "direction": "",
+      "code": "",
+      "lat": 37.3533091,
+      "lon": -121.9368857,
+      "routes": [
+        "60"
+      ],
+      "source": "https://www.transit.land/explore/stops/s-9q9k3rbqb9-santaclaratransitcenterbay1"
+    },
+    {
+      "id": "s-9q9k3rbp74-santaclaratransitcenterbay2",
+      "name": "Santa Clara Transit Center (Bay 2)",
+      "direction": "",
+      "code": "",
+      "lat": 37.3534003,
+      "lon": -121.9371217,
+      "routes": [
+        "60"
+      ],
+      "source": "https://www.transit.land/explore/stops/s-9q9k3rbp74-santaclaratransitcenterbay2"
+    },
+    {
+      "id": "s-9q9k3rbmm9-santaclaratransitcenterbay4",
+      "name": "Santa Clara Transit Center (Bay 4)",
+      "direction": "",
+      "code": "",
+      "lat": 37.3530516,
+      "lon": -121.9366711,
+      "routes": [
+        "22"
+      ],
+      "source": "https://www.transit.land/explore/stops/s-9q9k3rbmm9-santaclaratransitcenterbay4"
+    },
+    {
+      "id": "s-9q9k3pzdrx-santaclaratransitcenterbay9",
+      "name": "Santa Clara Transit Center (Bay 9)",
+      "direction": "",
+      "code": "",
+      "lat": 37.3525688,
+      "lon": -121.9376153,
+      "routes": [
+        "22"
+      ],
+      "source": "https://www.transit.land/explore/stops/s-9q9k3pzdrx-santaclaratransitcenterbay9"
+    },
+    {
+      "id": "s-9q9k3qg51k-elcamino~bellomy",
+      "name": "El Camino & Bellomy",
+      "direction": "",
+      "code": "",
+      "lat": 37.3471883,
+      "lon": -121.933077,
+      "routes": [
+        "22"
+      ],
+      "source": "https://www.transit.land/explore/stops/s-9q9k3qg51k-elcamino~bellomy"
+    },
+    {
+      "id": "s-9q9k3qgmrc-elcamino~thealameda",
+      "name": "El Camino & The Alameda",
+      "direction": "",
+      "code": "",
+      "lat": 37.3475584,
+      "lon": -121.9324547,
+      "routes": [
+        "22"
+      ],
+      "source": "https://www.transit.land/explore/stops/s-9q9k3qgmrc-elcamino~thealameda"
     }
   ]
 }
