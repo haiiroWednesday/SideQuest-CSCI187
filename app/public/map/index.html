@@ -374,6 +374,7 @@ body.embed .walk .pill{min-height:40px;padding:0 12px;font-size:15px}
 .walk-from::after{inset:3px -1px;background:var(--sq-ticket-bg);transition:background .15s ease}
 .walk-from:hover::after{background:var(--sq-ticket-stub)}.walk-from:active{transform:translateY(1px)}
 @media (max-width:899px){.walk-btn{padding:0 12px;font-size:16.5px;gap:6px}.walk-ic{width:32px;height:26px}.side.ticket{max-height:66%}.sticker .tk-body>.actions{bottom:-26px;margin:16px -16px -18px;padding:10px 16px 12px}}
+.nearby-bus{margin:12px 0;border-top:1px solid var(--sq-rule);padding-top:8px}.nearby-bus summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:700}.nearby-bus button{display:block;width:100%;min-height:44px;text-align:left;background:none;border:0;border-top:1px solid var(--sq-rule);padding:8px;color:var(--sq-ink);cursor:pointer}.nearby-bus small{display:block;color:var(--sq-muted)}.bus-note{font:500 14px/1.4 var(--font-sans);color:var(--sq-muted);margin:8px 0}.stub-num .kb{margin:auto;width:32px;height:32px}.stub-num .kb svg{width:22px;height:22px}
 </style>
 </head>
 <body>
@@ -388,7 +389,7 @@ body.embed .walk .pill{min-height:40px;padding:0 12px;font-size:15px}
     <canvas id="map" role="img" aria-label="Map of the Santa Clara University campus. Every place on it is also in the list beside the map."></canvas>
     <div class="tools">
       <div class="find">
-        <input id="q" type="search" autocomplete="off" placeholder="Find a building" aria-label="Find a building, department or number" aria-controls="hits">
+        <input id="q" type="search" autocomplete="off" placeholder="Find a place or bus stop" aria-label="Find a building, department, number or bus stop" aria-controls="hits">
         <ul class="hits" id="hits" hidden></ul>
       </div>
       <div class="meetbar" id="meetBar" hidden><span class="walk-label" id="meetLabel"></span><button class="linkish" id="meetReset">Start over</button></div>
@@ -501,6 +502,14 @@ const C=mk(THEMES.index);
 const REVIEW=new URLSearchParams(location.search).has('motion');if(REVIEW)document.documentElement.classList.add('review-motion');
 const REDUCE=!REVIEW&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 const D=await (await fetch('data.json')).json();
+// The bus snapshot is separate from the building graph. A failed download must not break the campus map.
+const BUS_DATA=await fetch('bus-stops.json').then(r=>r.ok?r.json():null).catch(()=>null);
+const BUS=Array.isArray(BUS_DATA?.stops)?BUS_DATA.stops.filter(b=>b&&typeof b.id==='string'&&typeof b.name==='string'&&Number.isFinite(b.lat)&&Number.isFinite(b.lon)&&Array.isArray(b.routes)).map(b=>{
+  const t=24*Math.PI/180,x=(b.lon+121.946)*Math.cos(37.349*Math.PI/180)*111320,y=(b.lat-37.3425)*110574;
+  const xy=[(x*Math.cos(t)+y*Math.sin(t)-400)*10,(960-(-x*Math.sin(t)+y*Math.cos(t)))*10];
+  return {...b,xy};
+}).filter(b=>b.xy[0]>=0&&b.xy[0]<=D.w&&b.xy[1]>=0&&b.xy[1]<=D.h):[];
+
 /* Opening hours from SCU's own pages (hours.json, also read by the app's model in src/model/placeHours.ts).
    A missing weekday means not posted: never guessed. Same rules as the model; e2e-demo/open-now.spec.ts checks they agree. */
 const HOURS=await fetch('hours.json').then(r=>r.ok?r.json():null).catch(()=>null);
@@ -606,8 +615,9 @@ const KS={class:['Classes',['M4 6.5C6.5 5.5 9.5 5.5 12 7C14.5 5.5 17.5 5.5 20 6.
   park:['Parking',['M9 19.5V4.5H13.2C15.7 4.5 17.2 6.2 17.2 8.5C17.2 10.8 15.7 12.5 13.2 12.5H9'],1],
   gnr:['Restrooms',['M12 4A1.9 1.9 0 1 0 12 7.8A1.9 1.9 0 1 0 12 4Z','M8.2 14L9.6 9.8H14.4L15.8 14','M10 14V20','M14 14V20']],
   open:['Open now',['M12 4.5A7.5 7.5 0 1 0 12 19.5A7.5 7.5 0 1 0 12 4.5Z','M12 8V12.2L14.8 14']],
+  bus:['Bus stops',['M6 18V6Q6 4 12 4Q18 4 18 6V18H6Z','M6 12H18','M8 18V20M16 18V20','M9 15H9.5M14.5 15H15']],
   fit:['Free time',['M5.5 12.5L10.3 17.2L18.5 7.2']]};
-const KCOL={gnr:'#3a3330',open:'#9a6a00',fit:'#a32035'};
+const KCOL={bus:'#176b79',gnr:'#3a3330',open:'#9a6a00',fit:'#a32035'};
 const kcol=k=>KCOL[k]||(PALS[LAB.pal]||TC)[k]||'#5c504a';
 const kbadge=k=>`<span class="kb${KS[k][2]?' sq':''}" style="background:${kcol(k)}"><svg viewBox="0 0 24 24" aria-hidden="true">${KS[k][1].map(d=>`<path d="${d}"/>`).join('')}</svg></span>`;
 const kpill=(k,n,id)=>`<button class="pill ksym"${id?` id="${id}" hidden`:` data-th="${k}"`} aria-pressed="false" aria-label="${esc(n)}" title="${esc(n)}">${kbadge(k)}<span class="kn">${KS[k][0]}</span></button>`;
@@ -720,7 +730,7 @@ const cam={x:D.w/20,y:D.h/20,s:.5,r:0};
 // The map can turn (Nov 30): ROT.to is where cam.r is heading; frame() eases it there along the short way round.
 const ROT={to:0};
 const VIEW_MARGIN={m:0}; // metres the view may roam past campus, grown when you are off campus
-const S={quest:null,meet:{a:null,b:null,top:[]},sel:null,start:null,run:null,route:null,mins:0,theme:null,hover:null,introT:REDUCE?1:0,routeT:1,reachT:1};
+const S={bus:null,busOrigin:null,quest:null,meet:{a:null,b:null,top:[]},sel:null,start:null,run:null,route:null,mins:0,theme:null,hover:null,introT:REDUCE?1:0,routeT:1,reachT:1};
 const phone=()=>innerWidth<900;
 const campBB=bbox(D.camp);
 const coreBB=bbox(D.places.filter(p=>p.grid&&/^[A-E][2-9]$/.test(p.grid)).flatMap(p=>p.bb));
@@ -1185,7 +1195,7 @@ function draw(){
   for(let i=LB.length-1;i>=0;i--){const l=LB[i];const forced=l.place&&must.has(l.place);let a=forced?1:Math.max(0,Math.min(1,(s/l.min-1)/.07+1));if(l.max)a=Math.min(a,Math.max(0,Math.min(1,(l.max-s)/.1+1)));if(a<=0)continue;if(l.place&&l.place===S.sel)continue;
     const[x,y]=labelPos(l);if(x<-160||x>W+160||y<-40||y>H+40)continue;if(MKP&&!(l.place&&(EV.at.has(l.place)||l.place===S.sel))&&hitAny(lbox(l,x,y),MKP))continue;if(l.poi){ctx.save();ctx.globalAlpha=a;ctx.fillStyle=l.poi;ctx.strokeStyle=C.haloG;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x-l.w/2+7,y,3.6,0,6.3);ctx.stroke();ctx.fill();ctx.restore();drawLabel(l,x+6,y,a,l.col);}else drawLabel(l,x,y,a,l.col);}
   if(S.sel){const l=LB.find(l=>l.place===S.sel);if(l){const[x,y]=labelPos(l);const bw=l.w+26,bh=l.h+16;if(!l.tag){ctx.fillStyle=C.halo;ctx.beginPath();ctx.ellipse(x,y,bw/2-4,bh/2-3,0,0,6.3);ctx.fill();}drawLabel(l,x,y,1,C.red);if(imgs['pen-loop'].naturalWidth)ctx.drawImage(imgs['pen-loop'],x-bw/2,y-bh/2,bw,bh);}}
-  drawNotes();drawKindSyms();drawEventPins();placeMe();
+  drawNotes();drawKindSyms();drawBusStops();drawEventPins();placeMe();
 }
 function labelPos(l){if(l.place&&l.place.labAt)return w2s(l.place.labAt[0],l.place.labAt[1]);if(l.place&&l.place.stkLow){const b=l.place.stkLow,q=w2s((b.bb[0]+b.bb[2])/2,b.bb[3]);q[1]+=l.h/2+4;return q;}if(LAB.port&&l.place&&l.place.port){const o=l.place.port.port,q=w2s(o.x,o.y);q[1]+=l.h/2+3;return q;}if(l.stem){const[x,y]=w2s(l.stem.cx,l.stem.cy),d=l.stem.ext*cam.s+22+l.stem.lh;return[x+l.stem.u[0]*d,y+l.stem.u[1]*d];}const q=w2s(l.x,l.y);if(LAB.ground==='lifted'&&l.place&&l.place.blds.length)q[1]-=l.place.blds[0].h*.9*cam.s;return q;}
 function funPaths(s,px){const M=LAB.pth;ctx.save();ctx.lineJoin='round';
@@ -1300,7 +1310,41 @@ const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const mins=m=>Math.max(1,Math.round(m/SPEED));
 const feet=m=>{const f=m*3.281;return f<1000?Math.round(f/10)*10+' ft':(m/1609.34).toFixed(1)+' mi';};
 function byline(p){const bits=[p.kind];if(p.grid)bits.push(p.grid+' on the SCU map');return bits.map(esc).join(' <i>·</i> ');}
+
+/* Bus boarding points use the same projection as GPS, but have their own identities.
+   A nearby graph node is an approach estimate, never a verified sidewalk crossing. */
+const busTitle=b=>b.name+(b.direction?' · '+b.direction:'');
+const busRoutes=b=>b.routes.join(', ');
+const busLabel=b=>busTitle(b)+(b.code?' · Stop '+b.code:'');
+const busVisible=()=>!DISC||S.theme==='bus'||!!S.bus;
+function drawBusStops(){if(!busVisible())return;const r=Math.max(8,Math.min(11,9.5*cam.s));
+  for(const b of BUS){const [x,y]=w2s(...b.xy);if(x<-20||x>W+20||y<-20||y>H+20)continue;
+    ctx.save();if(b.closed)ctx.globalAlpha=.48;kdraw('bus',x,y,r);ctx.restore();
+    if(b===S.bus){ctx.beginPath();ctx.arc(x,y,r+3,0,Math.PI*2);ctx.strokeStyle=C.red;ctx.lineWidth=2;ctx.stroke();}}}
+function busAt(x,y){if(!busVisible())return null;let best=null,dist=18;
+  for(const b of BUS){const [a,c]=w2s(...b.xy),d=Math.hypot(x-a,y-c);if(d<dist){best=b;dist=d;}}return best;}
+function busApproach(b){let node=-1,gap=Infinity;for(let n=0;n<D.gn.length/2;n++){const d=Math.hypot(b.xy[0]-D.gn[n*2],b.xy[1]-D.gn[n*2+1])/10;if(d<gap){gap=d;node=n;}}return {node,gap};}
+function nearBus(p){return BUS.filter(b=>!b.closed).map(b=>({b,d:Math.hypot(b.xy[0]-p.xy[0],b.xy[1]-p.xy[1])/10})).sort((a,b)=>a.d-b.d||a.b.id.localeCompare(b.b.id));}
+function busIndex(){grabHint.textContent=side.classList.contains('open')?'Close':'Index';return '<p class="count-line">VTA bus stops · '+BUS.length+'</p><p class="bus-note">Published stop locations; check VTA for current service. Coverage is '+(BUS_DATA.complete?'from the imported schedule':'an initial verified snapshot')+'.</p><ul class="index">'+BUS.map(b=>'<li><button data-bus="'+esc(b.id)+'">'+kbadge('bus')+'<span><span class="nm">'+esc(busTitle(b))+'</span><span class="by">Routes '+esc(busRoutes(b))+(b.closed?' · Reported closed':'')+'</span></span><span></span></button></li>').join('')+'</ul>';}
+function nearbyBusHTML(p){if(!BUS.length)return '';return '<details class="nearby-bus"><summary>'+kbadge('bus')+' Nearby bus stops</summary><p class="bus-note">Closest mapped stops by straight-line distance, not walking time.</p>'+nearBus(p).slice(0,3).map(({b,d})=>'<button type="button" data-bus="'+esc(b.id)+'"><b>'+esc(busTitle(b))+'</b><small>'+Math.round(d/10)*10+' m straight line · Routes '+esc(busRoutes(b))+'</small></button>').join('')+'</details>';}
+function busSearchOrigin(v){const m=/^(?:bus stops?|vta stops?)\s+near\s+(.+)$/i.exec(v.trim());return m?placeFor(m[1]):null;}
+const busNorm=v=>String(v).toLowerCase().replace(/&|\band\b/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
+function busSearch(v){const origin=busSearchOrigin(v);if(origin)return nearBus(origin).slice(0,8).map(x=>x.b);
+  const q=busNorm(v);if(q==='bus'||q==='bus stop'||q==='bus stops'||q==='vta')return BUS.slice(0,8);
+  if(q.length<3)return [];return BUS.filter(b=>b.code===q||busNorm(busTitle(b)).includes(q)||busNorm('vta '+busTitle(b)).includes(q)).slice(0,8);}
+function busSearchRow(b,i){return '<li><button data-bus="'+esc(b.id)+'" class="'+(i?'':'on')+'"><b>'+esc(busTitle(b))+'</b><small>VTA · Routes '+esc(busRoutes(b))+(b.closed?' · Reported closed':'')+'</small></button></li>';}
+function selectBus(b,origin){endPick();if(WALK.place)stopWalk();S.sel=null;S.quest=null;S.meet.top=[];S.route=null;S.bus=b;S.busOrigin=origin||null;
+  render();if(phone())openSheet(true);fitBox(growBB([b.xy[0],b.xy[1],b.xy[0],b.xy[1]],500),phone()?2.3:2.6,true);dirty();}
+function previewBusApproach(b,p){const a=busApproach(b);if(!p||b.closed||a.node<0||a.gap>25)return;
+  const route=routeTo(dijkstra(p),{acc:[[a.node,0]]});if(!route)return;S.route=route;S.routeT=REDUCE?1:0;fitBox(growBB(bbox(route.pts.concat(b.xy,p.bb)),150),3,true);render();dirty();}
+function renderBus(){grabHint.textContent='Close';const b=S.bus,p=S.busOrigin,a=busApproach(b),canPreview=!!p&&!b.closed&&a.node>=0&&a.gap<=25;
+  const href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(b.lat+','+b.lon)+'&travelmode=walking';
+  const from=p?'From '+esc(p.label)+'. ':'';
+  panel.innerHTML='<article class="sticker" aria-live="polite"><button class="x" id="busClose" aria-label="Close bus stop">×</button><div class="stub-top"><div class="stub-num">'+kbadge('bus')+'<small>VTA bus</small></div><div class="stub-name"><h2>'+esc(b.name)+'</h2><p>'+esc(b.direction||'Boarding point')+(b.code?' · Stop '+esc(b.code):'')+'</p></div></div><div class="tk-body"><dl class="facts"><dt>Routes</dt><dd>'+esc(busRoutes(b))+'</dd>'+(b.notice?'<dt>Alert</dt><dd>'+esc(b.notice)+'</dd>':'')+(S.route?'<dt>Walk</dt><dd>About '+mins(S.route.m)+' min to a mapped path near this stop.<span class="est">Final '+Math.round(a.gap)+' m connection to the boarding point is unverified. Check crossings and street side.</span></dd>':'')+'</dl><p class="bus-note">'+from+'Published stop data checked '+esc(BUS_DATA.checked)+'. No live arrival times. Check current service before travelling.</p><div class="actions">'+(canPreview?'<button type="button" class="walk-btn" id="busPreview">Preview campus approach</button>':'')+(b.closed?'':'<a class="walk-btn" href="'+href+'" target="_blank" rel="noopener">Walking directions</a>')+'<a class="walk-btn" href="https://www.vta.org/go/service-alerts" target="_blank" rel="noopener">VTA service alerts</a><a href="'+esc(b.source)+'" target="_blank" rel="noopener">Stop source</a></div></div></article>';
+  document.getElementById('busClose').onclick=()=>select(null);const preview=document.getElementById('busPreview');if(preview)preview.onclick=()=>previewBusApproach(b,p);}
+
 function renderIndex(){
+  if(S.theme==='bus'){panel.innerHTML=busIndex();return;}
   const list=PL.filter(p=>!S.theme||isTheme(p,S.theme)).sort((a,b)=>a.name.localeCompare(b.name));
   const head=S.theme?THEME[S.theme]:'The index';
   let qh='';if(LAB.quests&&!S.theme){prepQuests();qh=`<p class="count-line">Side quests · ${QUESTS.length}</p><ul class="quests">${QUESTS.map(q=>`<li><button data-q="${q.i}"><span class="qmin"><b>${mins(q.m)}</b><small>min</small></span><span class="qbody"><span class="nm">${esc(q.name)}</span><span class="by">${q.stops.map(p=>esc(p.label)).join(', ')}</span></span></button></li>`).join('')}</ul>`;}
@@ -1339,7 +1383,7 @@ function renderTicket(){
   panel.innerHTML=`<article class="sticker" aria-live="polite"><button class="x" id="tkClose" aria-label="Close ${esc(p.name)}">×</button>
     <div class="stub-top"><div class="stub-num"><b class="${stub.length>3?'long':''}">${esc(stub)}</b><small>${esc(lab)}</small></div><div class="stub-name"><h2>${esc(p.name)}</h2><p>${byline(p)}</p></div></div>
     <div class="tk-body">${DOO[p.label]?`<svg class="tk-doo" viewBox="0 0 100 100" aria-hidden="true"><path d="${DOO[p.label]}"/></svg>`:''}${p.note?`<p class="note">${esc(p.note)}</p>`:''}${facts.length?`<dl class="facts">${facts.map(f=>`<dt>${f[0]}</dt><dd>${f[1]}</dd>`).join('')}</dl>`:''}
-    ${evHere(p)}<div class="actions">${WALK.place!==p?`<button class="sq-plan-button walk-btn" id="tkWalk">${WALK_IN}Go here</button>`:''}${isStart?`<span class="started"><img src="marks/pen-tick.svg" alt="">Starting here. Tap any place.</span>`:`<button class="walk-btn walk-from" id="tkStart">${WALK_OUT}${S.start?'Start here instead':'Start here'}</button>`}</div></div></article>`;
+    ${evHere(p)}${nearbyBusHTML(p)}<div class="actions">${WALK.place!==p?`<button class="sq-plan-button walk-btn" id="tkWalk">${WALK_IN}Go here</button>`:''}${isStart?`<span class="started"><img src="marks/pen-tick.svg" alt="">Starting here. Tap any place.</span>`:`<button class="walk-btn walk-from" id="tkStart">${WALK_OUT}${S.start?'Start here instead':'Start here'}</button>`}</div></div></article>`;
   grabHint.textContent='Close';
   document.getElementById('tkClose').onclick=()=>select(null);
   const b=document.getElementById('tkStart');if(b)b.onclick=()=>setStart(p);
@@ -1356,9 +1400,9 @@ function renderMeet(){const m=S.meet,t=m.top[0];
     <div class="tk-body"><dl class="facts"><dt>From A</dt><dd>${esc(m.a.name)}, about ${mins(t.da)} min</dd><dt>From B</dt><dd>${esc(m.b.name)}, about ${mins(t.db)} min</dd>${m.top.slice(1).map((o,k)=>`<dt>Or ${k+2}</dt><dd>${esc(o.p.name)}, about ${mins(o.da)} and ${mins(o.db)} min</dd>`).join('')}</dl>
     <div class="actions"><span class="started">Estimates at an easy pace.</span></div></div></article>`;
   document.getElementById('tkClose').onclick=()=>meetReset();}
-function render(){const tk=!!(S.sel||S.quest||S.meet.top.length);side.classList.toggle('ticket',tk);side.parentElement.classList.toggle('has-ticket',tk);S.sel?renderTicket():S.quest?renderQuest():S.meet.top.length?renderMeet():renderIndex();document.getElementById('sideScroll').scrollTop=0;}
-panel.addEventListener('click',e=>{const ev=e.target.closest('[data-ev]');if(ev){openEvent(ev.dataset.ev);return;}const qb=e.target.closest('button[data-q]');if(qb){openQuest(QUESTS[+qb.dataset.q]);return;}const b=e.target.closest('button[data-id]');if(!b)return;const p=PL[+b.dataset.id];if(b.dataset.stay){fitBox(growBB(p.bb,500),2.4,true);return;}select(p,true);});
-function openQuest(q){prepQuests();S.quest=q;S.sel=null;S.route=null;render();if(phone())openSheet(true);fitBox(bbox(q.legs.flat()),2.6,true);dirty();}
+function render(){const tk=!!(S.bus||S.sel||S.quest||S.meet.top.length);side.classList.toggle('ticket',tk);side.parentElement.classList.toggle('has-ticket',tk);S.bus?renderBus():S.sel?renderTicket():S.quest?renderQuest():S.meet.top.length?renderMeet():renderIndex();document.getElementById('sideScroll').scrollTop=0;}
+panel.addEventListener('click',e=>{const bs=e.target.closest('button[data-bus]');if(bs){const b=BUS.find(x=>x.id===bs.dataset.bus);if(b)selectBus(b,S.sel||S.busOrigin||S.start);return;}const ev=e.target.closest('[data-ev]');if(ev){openEvent(ev.dataset.ev);return;}const qb=e.target.closest('button[data-q]');if(qb){openQuest(QUESTS[+qb.dataset.q]);return;}const b=e.target.closest('button[data-id]');if(!b)return;const p=PL[+b.dataset.id];if(b.dataset.stay){fitBox(growBB(p.bb,500),2.4,true);return;}select(p,true);});
+function openQuest(q){S.bus=null;S.busOrigin=null;prepQuests();S.quest=q;S.sel=null;S.route=null;render();if(phone())openSheet(true);fitBox(bbox(q.legs.flat()),2.6,true);dirty();}
 const meetBar=document.getElementById('meetBar'),meetLabel=document.getElementById('meetLabel');
 function meetHint(){const m=S.meet;meetBar.hidden=!LAB.meet;meetLabel.textContent=!m.a?'Meet in the middle: tap the first place':!m.b?`From ${m.a.label}. Now tap the second place`:`${m.a.label} and ${m.b.label}`;}
 function meetReset(){S.meet={a:null,b:null,top:[]};meetHint();render();if(phone())openSheet(false);dirty();}
@@ -1378,6 +1422,7 @@ grab.onclick=()=>{if(S.sel&&side.classList.contains('open')){select(null);openSh
 const WALK_IN='<svg class="walk-ic" viewBox="0 0 40 32" aria-hidden="true"><path d="M30 29c-1-2-6.1-7.2-6.3-11.5-.2-4 2.8-6.8 6.4-6.7 3.7.1 6.4 2.9 6.2 6.7-.2 4.3-5.3 9.5-6.3 11.5z" fill="currentColor"/><circle cx="30" cy="17.6" r="2.5" fill="var(--sq-red)"/><path d="M2.5 21.8c3.6-.6 7.6-1.1 15.6-3.3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M13.6 15.4l4.9 3-3.3 4.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const WALK_OUT='<svg class="walk-ic" viewBox="0 0 40 32" aria-hidden="true"><path d="M10 29c-1-2-6.1-7.2-6.3-11.5-.2-4 2.8-6.8 6.4-6.7 3.7.1 6.4 2.9 6.2 6.7-.2 4.3-5.3 9.5-6.3 11.5z" fill="currentColor"/><circle cx="10" cy="17.6" r="2.5" fill="var(--sq-ticket-bg)"/><path d="M19.6 20.2c4-.9 8.2-1.6 17.4-1" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M32.4 14.6l4.8 4.5-4.8 4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function select(p,fly){
+  S.bus=null;S.busOrigin=null;
   if(p&&LAB.meet){meetPick(p);return;}
   if(p)S.quest=null;
   try{if(p)location.hash=p.slug;else if(location.hash)history.replaceState(null,'',location.pathname+location.search);}catch(e){}
@@ -1402,18 +1447,19 @@ function setMins(m){S.mins=m;S.reachT=REDUCE?1:0;for(const b of walk.querySelect
 walk.addEventListener('click',e=>{const b=e.target.closest('[data-min]');if(b){const m=+b.dataset.min;setMins(S.mins===m?0:m);}});
 document.getElementById('walkClear').onclick=()=>{setStart(null);if(S.sel)select(S.sel);};
 const themes=document.getElementById('themes');
-themes.innerHTML=D.themes.map(([k,n])=>KS[k]?kpill(k,n):`<button class="pill" data-th="${k}" aria-pressed="false">${esc(n)}</button>`).join('')+(HOURS?kpill('open','Open now'):'');
-themes.addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;S.theme=S.theme===b.dataset.th?null:b.dataset.th;buildLegend(PALS[LAB.pal]||TC);for(const x of themes.querySelectorAll('[data-th]'))x.setAttribute('aria-pressed',String(x.dataset.th===S.theme));if(!S.sel)render();else{S.sel=null;S.route=null;render();}dirty();});
+themes.innerHTML=D.themes.map(([k,n])=>KS[k]?kpill(k,n):`<button class="pill" data-th="${k}" aria-pressed="false">${esc(n)}</button>`).join('')+(HOURS?kpill('open','Open now'):'')+(BUS.length?kpill('bus','Bus stops'):'');
+themes.addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;S.theme=S.theme===b.dataset.th?null:b.dataset.th;S.bus=null;S.busOrigin=null;S.route=null;buildLegend(PALS[LAB.pal]||TC);for(const x of themes.querySelectorAll('[data-th]'))x.setAttribute('aria-pressed',String(x.dataset.th===S.theme));if(!S.sel)render();else{S.sel=null;S.route=null;render();}if(S.theme==='bus'&&phone())openSheet(true);dirty();});
 
 /* ---------- search ---------- */
 const q=document.getElementById('q'),hits=document.getElementById('hits');
 function search(){const v=q.value.trim().toLowerCase();if(!v){hits.hidden=true;hits.replaceChildren();return;}
+  const bus=busSearch(v);if(bus.length&&!PL.some(p=>p.name.toLowerCase()===v||p.label.toLowerCase()===v)){hits.hidden=false;hits.innerHTML=bus.map((b,i)=>busSearchRow(b,i)).join('');return;}
   const sc=p=>{if(p.label.toLowerCase()===v||p.name.toLowerCase()===v||(p.alias||[]).includes(v))return -1;if(p.label.toLowerCase().startsWith(v)||p.name.toLowerCase().startsWith(v))return 0;if(p.name.toLowerCase().includes(v)||(p.alias||[]).some(a=>a.startsWith(v)))return 1;if((p.num||'').split(', ').includes(v))return 1;return p.hay.includes(v)?2:9;};
   const r=PL.map(p=>[sc(p),p]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||a[1].name.localeCompare(b[1].name)).slice(0,8);
   hits.hidden=false;hits.innerHTML=r.length?r.map(([s,p],i)=>{const m=s===2&&(p.inside||[]).find(t=>t.toLowerCase().includes(v));return`<li><button data-id="${p.id}" class="${i?'':'on'}"><b>${esc(p.name)}</b><small>${m?esc(m)+' is inside':esc(p.kind)+(p.num?' · Building '+esc(p.num):'')}</small></button></li>`;}).join(''):`<li class="none">Nothing on campus matches “${esc(q.value.trim())}”. Try a building name, a department or a building number.</li>`;}
 q.addEventListener('input',search);q.addEventListener('focus',search);
 q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!hits.hidden){const b=hits.querySelector('button');if(b)b.click();}if(e.key==='Escape'){hits.hidden=true;q.blur();}});
-hits.addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b){hits.hidden=true;q.value='';q.blur();const p=PL[+b.dataset.id];if(PICK.on){const c=p.xy||[(p.bb[0]+p.bb[2])/2,(p.bb[1]+p.bb[3])/2];if(p.acc&&p.acc.length){const n=doorNear(p,c[0],c[1]);setPretend(D.gn[2*n],D.gn[2*n+1]);}else setPretend(c[0],c[1]);return;}select(p,true);}});
+hits.addEventListener('click',e=>{const sb=e.target.closest('button[data-bus]');if(sb){const b=BUS.find(x=>x.id===sb.dataset.bus);const origin=busSearchOrigin(q.value);endPick();hits.hidden=true;q.value='';q.blur();if(b)selectBus(b,origin||S.sel||S.start);return;}const b=e.target.closest('button[data-id]');if(b){hits.hidden=true;q.value='';q.blur();const p=PL[+b.dataset.id];if(PICK.on){const c=p.xy||[(p.bb[0]+p.bb[2])/2,(p.bb[1]+p.bb[3])/2];if(p.acc&&p.acc.length){const n=doorNear(p,c[0],c[1]);setPretend(D.gn[2*n],D.gn[2*n+1]);}else setPretend(c[0],c[1]);return;}select(p,true);}});
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.find'))hits.hidden=true;});
 
 /* ---------- pointer: pan, pinch, wheel, tap ---------- */
@@ -1429,7 +1475,7 @@ cv.addEventListener('pointermove',e=>{const p=loc(e);if(!ptrs.has(e.pointerId)){
   if(ptrs.size===1){const dx=p[0]-last[0],dy=p[1]-last[1];moved+=Math.abs(dx)+Math.abs(dy);const[ux,uy]=unturn(dx,dy);cam.x-=ux;cam.y-=uy;vel=[dx*.6+vel[0]*.4,dy*.6+vel[1]*.4];last=p;clampCam();dirty();}
   else if(ptrs.size===2&&pinch){const[a,b]=[...ptrs.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;zoomAt(mx,my,pinch.s*d/pinch.d);}});
 const up=e=>{if(!ptrs.has(e.pointerId))return;const p=ptrs.get(e.pointerId);ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(ptrs.size===1){last=[...ptrs.values()][0];}
-  if(ptrs.size===0){cv.classList.remove('drag');if(moved<7&&performance.now()-downAt<450){if(PICK.on){pickAt(p[0],p[1]);return;}const mv=markerAt(p[0],p[1]);if(mv){if(mv.l.length===1)openEvent(mv.l[0].id);else{select(mv.p,true);if(phone())openSheet(true);}return;}const h=hit(p[0],p[1]);if(h)select(h);else if(S.sel){select(null);if(phone())openSheet(false);}}else if(!REDUCE&&Math.hypot(vel[0],vel[1])>3){inertia={vx:vel[0],vy:vel[1]};dirty();}}};
+  if(ptrs.size===0){cv.classList.remove('drag');if(moved<7&&performance.now()-downAt<450){if(PICK.on){pickAt(p[0],p[1]);return;}const mv=markerAt(p[0],p[1]);if(mv){if(mv.l.length===1)openEvent(mv.l[0].id);else{select(mv.p,true);if(phone())openSheet(true);}return;}const bus=LAB.meet?null:busAt(p[0],p[1]);if(bus){selectBus(bus,S.sel||S.start);return;}const h=hit(p[0],p[1]);if(h)select(h);else if(S.sel||S.bus){select(null);if(phone())openSheet(false);}}else if(!REDUCE&&Math.hypot(vel[0],vel[1])>3){inertia={vx:vel[0],vy:vel[1]};dirty();}}};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 function zoomAt(x,y,ns){const[wx,wy]=s2w(x,y);cam.s=Math.max(MINS(),Math.min(7,ns));const[ux,uy]=unturn(x-W/2,y-H/2);cam.x=wx/10-ux;cam.y=wy/10-uy;clampCam();dirty();}
 cv.addEventListener('wheel',e=>{e.preventDefault();const p=loc(e);zoomAt(p[0],p[1],cam.s*Math.exp(-e.deltaY*(e.ctrlKey?.012:.0022)));},{passive:false});
@@ -1445,7 +1491,7 @@ function compassSync(){const turned=Math.abs(Math.atan2(Math.sin(cam.r),Math.cos
   northBtn.querySelector('svg').style.transform=`rotate(${cam.r/RAD}deg)`;northBtn.setAttribute('aria-disabled',String(!turned));
   northBtn.setAttribute('aria-label',turned?'Turn the map back to campus view':'Map shows campus view');}
 northBtn.addEventListener('click',()=>{if(northBtn.getAttribute('aria-disabled')==='true')return;turnBack();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sel)select(null);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(S.sel||S.bus))select(null);});
 
 /* ---------- lab switches ---------- */
 const labBtn=document.getElementById('labBtn'),labPop=document.getElementById('labPop');
@@ -1494,7 +1540,7 @@ function placeFor(loc){const v=norm(loc);let best=null,bl=0;
   return best;}
 function setEvents(list){EV.list=list;EV.at=new Map();for(const e of list){const p=placeFor(e.location);if(!p)continue;if(!EV.at.has(p))EV.at.set(p,[]);EV.at.get(p).push(e);}
   MK.t0=0;if(DISC&&EV.at.size&&!S.sel){const bb=[...EV.at.keys()].reduce((a,p)=>[Math.min(a[0],p.bb[0]),Math.min(a[1],p.bb[1]),Math.max(a[2],p.bb[2]),Math.max(a[3],p.bb[3])],[1e9,1e9,-1e9,-1e9]);fitBox(growBB(bb,260),2.6,false);}
-  if(!S.sel&&!S.quest)renderIndex();else if(S.sel)renderTicket();dirty();}
+  if(S.bus)renderBus();else if(!S.sel&&!S.quest)renderIndex();else if(S.sel)renderTicket();dirty();}
 const BOOKMARK='<span class="sq-planned-mark"><span class="sq-bookmark" role="img" aria-label="In My Schedule"><svg viewBox="0 0 40 62" aria-hidden="true"><defs><linearGradient id="bmMap" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8e1a30"/><stop offset=".45" stop-color="#c42e4a"/><stop offset="1" stop-color="#9a1f37"/></linearGradient></defs><path d="M6 3H38V60L22 47L6 60Z" fill="rgba(60,30,30,.22)"/><path d="M3 0H35V57L19 44L3 57Z" fill="url(#bmMap)"/><path d="M3 0H35V5H3Z" fill="rgba(60,10,20,.35)"/><path d="M7 8V50M31 8V50" fill="none" stroke="rgba(255,214,140,.75)" stroke-width=".9" stroke-dasharray="2 2"/><path d="M3 31C9 30 15 36 20 46C27 27 40 12 61 3C45 17 32 34 23 56C19 47 12 38 3 31Z" fill="#fff8e8" transform="translate(8 13) scale(.38)"/></svg></span></span>';
 function evRow(e){const t=e.ticket;if(!t)return`<li><button class="sq-stub sq-stub-compact" data-ev="${esc(e.id)}"><span class="sq-stub-body"><strong>${esc(e.title)}</strong><span class="sq-by"><span>${esc(e.when)}</span></span></span>${e.planned?BOOKMARK:''}</button></li>`;
   const dur=/^(\d+\s*hr)\s+(\d+\s*min)$/i.exec(t.durationText),durs=dur?[dur[1],dur[2]]:[t.durationText];
@@ -1725,7 +1771,7 @@ const WALK={place:null,run:null,pts:null,m:0,hop:0,join:null,at:null,fitted:fals
 function walkTo(loc){const p=placeFor(loc);
   if(!p){meNote(`Can't find ${esc(String(loc||''))} on our map`);return;}
   walkToPlace(p);}
-function walkToPlace(p,requestLocation=false){stopSim();
+function walkToPlace(p,requestLocation=false){S.bus=null;S.busOrigin=null;stopSim();
   WALK.place=p;WALK.run=dijkstra(p);WALK.pts=null;WALK.at=null;WALK.fitted=false;meNoteEl.dataset.k='';
   S.quest=null;S.route=null;S.sel=p;render();
   if(!ME.fix)fitBox(growBB(p.bb,500),phone()?2.3:2.6,true);
@@ -1826,7 +1872,7 @@ addEventListener('pagehide',()=>{if(ME.on){stopLocation();locationPrompt();}});
 if(EMBED&&parent!==window)parent.postMessage({type:'sq-map-ready'},location.origin);
 {const w=new URLSearchParams(location.search).get('walk');if(w&&!EMBED)setTimeout(()=>walkTo(w),300);}
 compassSync();
-window.__map={kindsAt,lotSpots,inCampus:(x,y)=>inPoly(x,y,D.camp),turnBack,ROT,faceDeg,hoursAt,openNowAt,EV,FIT,MK,MUTE,ROUTE_INK,routeShown,ME,WALK,SIM,PICK,walkTo,stopWalk,pickSpot,setPretend,walkIt,ll2d,S,cam,PL,select,setStart,setMins,fitBox,LB,D,LAB,setLab,QUESTS,openQuest,applyTheme,THEMES,paintPlaces};
+window.__map={BUS,busApproach,nearBus,busSearch,selectBus,previewBusApproach,kindsAt,lotSpots,inCampus:(x,y)=>inPoly(x,y,D.camp),turnBack,ROT,faceDeg,hoursAt,openNowAt,EV,FIT,MK,MUTE,ROUTE_INK,routeShown,ME,WALK,SIM,PICK,walkTo,stopWalk,pickSpot,setPretend,walkIt,ll2d,S,cam,PL,select,setStart,setMins,fitBox,LB,D,LAB,setLab,QUESTS,openQuest,applyTheme,THEMES,paintPlaces};
 })();
 </script>
 </body>

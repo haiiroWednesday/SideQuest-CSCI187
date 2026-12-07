@@ -16,7 +16,7 @@ async function mapFrame(page: Page): Promise<Frame> {
   return find()!
 }
 const NAMES = { class: ['Classes', 'Classes'], home: ['Housing', 'Housing'], life: ['Food and student life', 'Food & life'], arts: ['Arts and culture', 'Arts'],
-  sport: ['Athletics', 'Athletics'], office: ['Offices', 'Offices'], park: ['Parking', 'Parking'], gnr: ['All-gender restrooms', 'Restrooms'], open: ['Open now', 'Open now'] } as const
+  sport: ['Athletics', 'Athletics'], office: ['Offices', 'Offices'], park: ['Parking', 'Parking'], gnr: ['All-gender restrooms', 'Restrooms'], open: ['Open now', 'Open now'], bus: ['Bus stops', 'Bus stops'] } as const
 
 for (const width of [390, 1280]) {
   test(`the filters are symbol rows inside the key, not a row over the map (${width}px)`, async ({ page }, info) => {
