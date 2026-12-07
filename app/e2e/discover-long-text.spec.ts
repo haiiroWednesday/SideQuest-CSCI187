@@ -37,7 +37,8 @@ test('long posts show in full on the trail without filling it, and the details c
   await long.click()
   const card = page.getByRole('region', { name: LONG_TITLE })
   await expect(card.getByRole('heading', { name: LONG_TITLE })).toBeVisible()
-  await expect(card.getByText(LONG_LOCATION)).toBeVisible()
+  await expect(card).toHaveClass(/sq-flip-done/)
+  await expect(card.locator('.sq-flip-back').getByText(LONG_LOCATION, { exact: true })).toBeVisible()
   // Inline details can grow vertically. Preserve all content and reach the Plan button without sideways scrolling.
   await expect(card.getByText('&'.repeat(2000), { exact: true })).toBeVisible()
   await card.getByRole('button', { name: '+ Plan to attend' }).scrollIntoViewIfNeeded()
