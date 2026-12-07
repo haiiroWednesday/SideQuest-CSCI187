@@ -7,7 +7,7 @@ import './ai-discovery.css'
 
 /** One short line on what the AI's answer was checked against, in plain words (Nov 30). */
 /** The postmark is stamped with today's date (Nov 30: it said Dec 2 every day). */
-const todayStamp = () => new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+const todayStamp = () => new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Los_Angeles' })
 const shortDate = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 type TimeInterpretation = AiDiscoverResult['timeInterpretation']
 /** "Dec 5" or "Dec 5 to Dec 6" for the days the question named, or '' when it named none. */
@@ -49,6 +49,8 @@ export function AiDiscoverPanel({ visibleEventIds, searchable, onChoose }: {
   const [running, setRunning] = useState(false)
   const requestId = useRef(0)
   const controller = useRef<AbortController | null>(null)
+  const currentSearchable = useRef(searchable)
+  currentSearchable.current = searchable
 
   useEffect(() => {
     let mounted = true
@@ -63,7 +65,7 @@ export function AiDiscoverPanel({ visibleEventIds, searchable, onChoose }: {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const words = (note: string) => {
-      setResult({ matches: searchByWords(searchable, query), timeInterpretation: { date: null, start: null, end: null, applied: 'none' }, catalogTruncated: false })
+      setResult({ matches: searchByWords(currentSearchable.current, query), timeInterpretation: { date: null, start: null, end: null, applied: 'none' }, catalogTruncated: false })
       setWordsNote(note)
       setError(null)
     }
@@ -96,7 +98,16 @@ export function AiDiscoverPanel({ visibleEventIds, searchable, onChoose }: {
   }
 
   const listed = new Set(visibleEventIds)
-  const hidden = result?.matches.filter(item => !listed.has(item.id)).length ?? 0
+  const currentById = new Map(searchable.map(item => [item.id, item]))
+  // Word search is local: recompute when the displayed catalog changes. AI ranking stays
+  // intact, but visible suggestions use the current catalog's facts, not the old response.
+  const matches = wordsNote ? searchByWords(searchable, query) : result?.matches.map(item => currentById.get(item.id) ?? item) ?? []
+  const hidden = matches.filter(item => !listed.has(item.id)).length
+  const changed = !wordsNote && result?.matches.some(item => {
+    const current = currentById.get(item.id)
+    return current && (current.date !== item.date || current.start !== item.start || current.end !== item.end || current.endAssumed !== item.endAssumed)
+  })
+  const uncertainEnd = matches.some(item => item.endAssumed)
   // The letter card: gold torn paper taped on, the maroon ASK stub, a round
   // postmark, the bird landing on its edge, and the wish written on ruled lines.
   return (
@@ -112,7 +123,15 @@ export function AiDiscoverPanel({ visibleEventIds, searchable, onChoose }: {
             <div className="sq-ai-lines">
               <label htmlFor="sq-ai-query" className="sq-ai-prefix">I’m in the mood for</label>
               <input id="sq-ai-query" type="search" value={query} maxLength={240}
-                onChange={event => setQuery(event.target.value)}
+                onChange={event => {
+                  requestId.current++
+                  controller.current?.abort()
+                  setQuery(event.target.value)
+                  setRunning(false)
+                  setResult(null)
+                  setWordsNote(null)
+                  setError(null)
+                }}
                 placeholder="an art workshop this weekend" />
             </div>
             <button type="submit" disabled={running || query.trim().length < (available ? 3 : MIN_WORD_QUERY)}>
@@ -124,11 +143,11 @@ export function AiDiscoverPanel({ visibleEventIds, searchable, onChoose }: {
           {result && (
             <div className="sq-ai-results" aria-live="polite">
               <p className="sq-ai-note">
-                {wordsNote ?? aiTimeNote(result.timeInterpretation)}
+                {wordsNote ?? (changed ? 'Event times have changed. Check the current details before planning.' : uncertainEnd && result.timeInterpretation.applied === 'full_window' ? 'Likely fits the times you asked for. Some end times are estimated.' : aiTimeNote(result.timeInterpretation))}
               </p>
-              {result.matches.length ? (
+              {matches.length ? (
                 <ul>
-                  {result.matches.map(item => (
+                  {matches.map(item => (
                     <li key={item.id}>
                       {listed.has(item.id) ? (
                         <button type="button" onClick={() => onChoose(item.id)}
@@ -139,14 +158,14 @@ export function AiDiscoverPanel({ visibleEventIds, searchable, onChoose }: {
                       ) : (
                         <span className="sq-ai-hidden-result">
                           <strong>{item.title}</strong>
-                          <small>Outside the current Discover filter</small>
+                          <small>Not in the current Discover list</small>
                         </span>
                       )}
                     </li>
                   ))}
                 </ul>
               ) : <p className="sq-ai-note">{wordsNote ? WORDS_EMPTY : aiEmptyNote(result.timeInterpretation)}</p>}
-              {hidden > 0 && <p className="sq-ai-note">Clear the free-time filter above to view {hidden} hidden suggestion{hidden === 1 ? '' : 's'}.</p>}
+              {hidden > 0 && <p className="sq-ai-note">{hidden} suggestion{hidden === 1 ? ' is' : 's are'} outside the current list. Adjust filters or search again.</p>}
               {result.catalogTruncated && <p className="sq-ai-note">Only the soonest events were checked. Name a day to look further ahead.</p>}
             </div>
           )}

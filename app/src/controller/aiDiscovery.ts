@@ -19,12 +19,15 @@ export async function requestAiDiscovery(
 ): Promise<AiDiscoverResult> {
   const text = query.trim()
   if (text.length < 3 || text.length > 240) throw new Error('Enter 3–240 characters describing an activity.')
+  // The server may spend 10s reading the catalog and 14s on the provider.
+  const deadline = AbortSignal.timeout(30_000)
+  const requestSignal = signal ? AbortSignal.any([signal, deadline]) : deadline
   let response: Response
   try {
     response = await fetcher('/api/ai/discover', {
       method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query: text }), signal,
+      body: JSON.stringify({ query: text }), signal: requestSignal,
     })
   } catch (error) {
     if (signal?.aborted) throw error
