@@ -64,7 +64,7 @@ npm run test:coverage            # coverage report in app/coverage/index.html
 
 Stop any running dev server before `npm run test:e2e`. The browser tests start their own isolated services and never touch the team database. SQL policy tests run in CI against a throwaway PostgreSQL (`supabase/tests/run-all.sh`).
 
-CI runs automated unit, build, browser and SQL checks; pull requests also run real-Supabase and design-review checks. See the current workflow results rather than relying on a static test count.
+CI runs automated unit, build, browser and SQL checks; pull requests also run real-Supabase and design-review checks. See [final release verification](engineering/FINAL_RELEASE_VERIFICATION.md) for test evidence and the hosted application check.
 
 ## Further documentation
 

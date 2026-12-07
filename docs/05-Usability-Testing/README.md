@@ -60,7 +60,7 @@ Every change below was made after the usability sessions and is on the live site
 | 6. Clash warning at Plan it (P02) | The overlap warning stays when several events are planned at once, even when the last one fits. | [#234](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/234) |
 | 7. Drop-ins (P05) | Large groups of drop-in plans keep the 20-minute rule without slowing the page or showing false clashes. | [#235](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/235) |
 
-**Not changed yet.** Finding 8 is still open: the map's pop-ups are the same size. From finding 5, search now finds the right building, but buildings still appear under more than one name ("SCDI" and its full name). From finding 2, the categories are no more visible than before, Discover still lists every day, and Ask SideQuest has no character.
+**Design decisions retained in the final release.** Map pop-up sizing, building-name variants, category placement, the full Discover list and the restrained Ask SideQuest presentation were outside the changes documented above.
 
 ## Checking the changes
 

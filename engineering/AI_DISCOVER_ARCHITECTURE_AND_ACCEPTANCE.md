@@ -1,5 +1,7 @@
 # SideQuest AI-assisted Discover: architecture and acceptance
 
+> **Historical engineering record.** The following notes preserve the earlier milestone or candidate's original scope and results. They are not a current release checklist. See [final release verification](FINAL_RELEASE_VERIFICATION.md) for the completed release's evidence.
+
 **Status:** implementation branch only; do not claim a working provider deployment or extra-credit award until verified against a real server-held API key. Do not merge automatically into the larger final-project integration draft.
 
 ## Product goal and boundary
