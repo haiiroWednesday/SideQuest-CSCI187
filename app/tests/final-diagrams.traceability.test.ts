@@ -64,8 +64,22 @@ describe('final CRC / ER drawing source and course evidence', () => {
     expect(readme).toContain('docs/diagrams/final/FINAL_DIAGRAMS.md')
     expect(readme).toContain('docs/diagrams/final/Editable-Diagrams.drawio')
     const final = read('docs/diagrams/final/Editable-Diagrams.drawio')
-    expect(final.match(/<diagram /g)).toHaveLength(3)
-    for (const page of ['Architecture', 'CRC', 'ER']) expect(final).toContain(`name="${page}"`)
+    // Dec 6: a fourth page shows the ports and their adapters.
+    expect(final.match(/<diagram /g)).toHaveLength(4)
+    for (const page of ['Architecture', 'CRC', 'ER', 'Ports and adapters']) expect(final).toContain(`name="${page}"`)
+    for (const page of diagrams(final)) {
+      const ids = [...page.matchAll(/<mxCell\b[^>]*\bid="([^"]+)"/g)].map(match => match[1])
+      expect(new Set(ids).size).toBe(ids.length)
+      for (const cell of page.matchAll(/<mxCell\b[^>]*>/g)) {
+        for (const ref of cell[0].matchAll(/\b(?:source|target|parent)="([^"]+)"/g)) {
+          expect(ids).toContain(ref[1])
+        }
+      }
+    }
+    const architecture = diagrams(final)[0]
+    for (const [from, to] of [['n60', 'n88'], ['n61', 'n88'], ['n88', 'n89']]) {
+      expect(architecture).toContain(`source="${from}" target="${to}"`)
+    }
     for (const draft of ['docs/history/diagrams/FINAL_PROJECT_CRC_PREVIEW.md', 'docs/history/diagrams/FINAL_PROJECT_ER_PREVIEW.md']) expect(read(draft)).toContain('Superseded on December 3, 2026')
     expect(guide).toContain('NOT IMPLEMENTED')
     expect(guide).toContain('NOT MIGRATED')

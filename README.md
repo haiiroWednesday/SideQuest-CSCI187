@@ -1,8 +1,37 @@
-# SideQuest
+<p align="center">
+  <a href="https://sidequest-csci187-rc121-staging.onrender.com"><img src="app/public/icons/bird-192.png" alt="SideQuest app icon" width="88"></a>
+</p>
 
-**Find campus events that fit your free time.** SideQuest shows Santa Clara University students what is happening on campus, checks which events fit around their classes, and keeps their plans in one week view.
+<h1 align="center">SideQuest</h1>
+<p align="center">Find campus events that fit your free time.</p>
+<p align="center"><strong><a href="https://sidequest-csci187-rc121-staging.onrender.com">Open SideQuest</a></strong><br>Santa Clara University · CSCI 187 · Group 3</p>
 
-Live site: <https://sidequest-csci187-rc121-staging.onrender.com> (Render, deployed from `master`). `GET /api/version` returns the commit it is running.
+## Final project deliverables
+
+| # | Deliverable | Open |
+| --- | --- | --- |
+| 1 | Proposal and interviews | [Summary](docs/PROPOSAL_AND_INTERVIEW_SUMMARY.md) · [Original proposal](https://docs.google.com/document/d/1sz24aVNedVlzwqg5Iamuo0IYeSwjN80AHVI0s3glTpg/edit) · [Interview notes](https://docs.google.com/document/d/1NRX14JTG78lvDj_AUFRzaricBm-QR4vECJiLfvXGu1M/edit) · [Personas](https://docs.google.com/document/d/13OOI6XF8nOiJcPj4t3Jdfxqid2EOuCfh78p7x7cYOGE/edit) |
+| 2 | User requirements | [Requirements](REQUIREMENTS.md) |
+| 3 | Specifications | [Specifications](SPECIFICATIONS.md) |
+| 4 | System architecture, CRC and ER | [All four diagrams](docs/diagrams/final/FINAL_DIAGRAMS.md) · [Editable draw.io](docs/diagrams/final/Editable-Diagrams.drawio) · [Ports and adapters](docs/diagrams/final/FINAL_DIAGRAMS.md#ports-and-adapters) |
+| 5 | Usability study | [Study and signed consent sheets](docs/SideQuest-Usability-Study.pdf) · [Findings](docs/SIDEQUEST_USABILITY_TESTING.md) · [Moderator notes](docs/usability-notes/README.md) |
+| 6 | Demo video | [Watch or download](docs/SideQuest-demo-video.mp4) |
+
+**Extra credit:** [Demonstration timestamps, implementation and rationale](docs/EXTRA_CREDIT.md).
+
+## What SideQuest does
+
+Students can browse campus events from public campus sources and student posts, search by interest, check whether an event fits their available time, and organize their week. Ask SideQuest suggests real catalog events. Students can add busy time by marking the week, typing or speaking a sentence, or importing Google Calendar free/busy information for review. The campus map displays event locations and walking routes; route times are estimates based on OpenStreetMap.
+
+A verified SCU email-code session is required to post. Students can edit or delete their own posts. WebSocket notifications refresh the event catalog in open browsers. Signed-in users' stored-post plans and busy time follow their accounts; imported-listing plans remain in their account-specific browser storage. Unknown event end times are identified as estimates, and flexible attendance is used only when confirmed.
+
+Groups and Someday are disabled in the release. Event reporting awaits its approved database migration and release configuration. Opening a Google Calendar event draft requires the student to save it; direct OAuth event synchronization is not available in the release UI.
+
+## Implementation
+
+React, TypeScript, Vite, Node, WebSockets and Supabase PostgreSQL. Browser views use controllers and domain models. Typed ports separate catalog, personal storage and change notifications from concrete adapters. Server-side credential handling and session checks protect database operations.
+
+[Source code](app/src/) · [Server](app/server/) · [Database schema](supabase/SCHEMA_AS_DEPLOYED.md) · [Unit tests](app/tests/) · [Browser tests](app/e2e/) · [CI](https://github.com/haiiroWednesday/SideQuest-CSCI187/actions)
 
 ## Run it
 
@@ -33,38 +62,10 @@ npm run test:coverage            # coverage report in app/coverage/index.html
 
 Stop any running dev server before `npm run test:e2e`. The browser tests start their own isolated services and never touch the team database. SQL policy tests run in CI against a throwaway PostgreSQL (`supabase/tests/run-all.sh`).
 
-CI runs on every push and pull request: unit tests and build, 57 browser tests on Chromium plus the cross-browser test on Firefox and WebKit, and SQL tests in a throwaway PostgreSQL. Pull requests also run a disposable real Supabase stack (sign-in, posting, row-level security) and screenshot checks of every approved screen.
+CI runs automated unit, build, browser and SQL checks; pull requests also run real-Supabase and design-review checks. See the current workflow results rather than relying on a static test count.
 
-## What students can do
+## Further documentation
 
-- **Discover:** see upcoming events by day. Events come from student posts, SCU's official calendar, club calendars, Bronco Athletics, SCU Presents, Campus Recreation classes, the Leavey undergraduate newsletter and IEEE meetings on campus. Off-campus, staff-only and alumni events are left out. Filter by kind.
-- **Ask SideQuest:** describe what you want in plain words ("something active tonight"). The AI suggests real listed events, and the normal fit rule still decides what fits.
-- **Busy time:** drag on the week, type times, say a sentence ("class MWF 10 to 11"), or bring in a week from Google Calendar. You check every block before it is added. Discover then shows only events that fit.
-- **My Schedule:** plan an event, see your week with clashes side by side, and open a day. Signed in, plans of student posts and your busy time follow your account to any device. Plans of campus listings stay in the browser you made them in, filed under your account, so no one else who signs in there sees them.
-- **Map and Walk there:** see events and your plans on the SCU campus map and get a walking route along campus paths. The paths come from OpenStreetMap and are not checked on foot, so times are estimates.
-- **Post an event:** sign in with an `@scu.edu` email code, pick a campus building and room, and post. Only the account that posted an event can edit or delete it.
-- **Report a post:** a signed-in student can report a student post as not real or wrong. Enough reports hide it with no one approving (off until its SQL is applied).
-- **Live updates:** a new post appears in every open browser without a reload (WebSockets).
-- **Install:** add it to a phone's home screen.
+[Developer setup](app/README.md) · [Team setup](TEAM_SETUP_GUIDE.md) · [Design decisions](docs/DESIGN_DECISIONS.md) · [Google Calendar setup](docs/GOOGLE_SETUP.md) · [All documentation](docs/README.md)
 
-Event times use `America/Los_Angeles`. An event starts and ends on the same day.
-
-**Switched off on the live site:** Groups (friend groups, invites, shared answers) and Someday (undated ideas). Their code and tests are kept. See [Deferred](REQUIREMENTS.md#deferred-agreed-not-built-yet).
-
-## How it is built
-
-React + TypeScript + Vite in the browser, one Node server for the API and WebSockets, Supabase (PostgreSQL with row-level security) for data. The browser talks only to the Node server, which holds every key.
-
-The code follows MVC: Views (`app/src/view/`) call Controllers (`app/src/controller/`), which use Models (`app/src/model/`). Storage, live notices, sign-in, Google and AI sit behind swappable ports on the server (`app/server/`).
-
-## Deliverables and documents
-
-[docs/README.md](docs/README.md) links every deliverable in the order the assignment lists them: proposal and interview summary, requirements, specifications, diagrams, usability study, demo video, code and tests. [Extra credit](docs/EXTRA_CREDIT.md) shows where each item appears in the video, how it works and why we chose it.
-
-- [Requirements](REQUIREMENTS.md) and [specifications](SPECIFICATIONS.md)
-- [Final diagrams](docs/diagrams/final/FINAL_DIAGRAMS.md): architecture, CRC and ER, with the editable [draw.io file](docs/diagrams/final/Editable-Diagrams.drawio)
-- [Design decisions](docs/DESIGN_DECISIONS.md)
-- Setup: [Google Calendar](docs/GOOGLE_SETUP.md), [app and production start](app/README.md), [team](TEAM_SETUP_GUIDE.md)
-- Earlier milestones: [M1 requirements](docs/history/M1_HISTORICAL_REQUIREMENTS.md), [M2 diagrams](docs/history/M2_IMPLEMENTATION_DIAGRAMS.md)
-
-The proposal, interview and personas Google Docs open for anyone signed in with an `@scu.edu` account.
+The live deployment is hosted on Render; its `/api/version` endpoint identifies the running commit. Linked Google Docs require SCU access.

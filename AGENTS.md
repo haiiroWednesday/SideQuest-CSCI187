@@ -6,7 +6,7 @@
 
 - [README](README.md): what SideQuest does, how to run it, and the deliverables.
 - [REQUIREMENTS.md](REQUIREMENTS.md) and [SPECIFICATIONS.md](SPECIFICATIONS.md): the system as built. Features that are built but switched off say so.
-- [Final diagrams](docs/diagrams/final/FINAL_DIAGRAMS.md): architecture, CRC and ER, checked against staging on Dec 3.
+- [Final diagrams](docs/diagrams/final/FINAL_DIAGRAMS.md): architecture, CRC, ER and ports/adapters; see its stated baseline and review blockers.
 - [supabase/SCHEMA_AS_DEPLOYED.md](supabase/SCHEMA_AS_DEPLOYED.md): the database tables and the order they were applied.
 - [DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md): every approved look, newest last.
 - Older milestone documents (M1, M2, planning notes) are kept for history and do not describe the current app.
@@ -16,7 +16,7 @@
 - Anyone can browse events. Posting needs a verified `@scu.edu` email-code sign-in, and only the poster can edit or delete their event.
 - Every Event has `id,title,hostName,description,location,date,start,end`, plus optional `attend` (`'set'` or `'dropin'`, see `model/attend.ts`) and `tags`. `hostName` is display text.
 - `date` is YYYY-MM-DD and `start,end` are HH:mm on the same day, with `start < end`.
-- A signed-in student's plans, busy time and ideas are kept in their own rows (`my_plans`, `busy_times`, `someday`) and follow them across devices. Signed out, they stay in the browser. Removing a plan never deletes the public Event.
+- A signed-in student's stored-post plans and busy time follow their account (`my_plans`, `busy_times`); imported-listing plans stay in account-specific browser storage. Signed out, plans and busy time stay in the browser. Someday is disabled. Removing a plan never deletes the public Event.
 - Free-time matching: a set-time event must fit entirely, inclusive of its ends. A drop-in event fits when it shares at least 20 minutes (`MIN_DROP_IN_MINUTES`) with free time. Walking times are estimates and never decide a fit.
 - Campus listings are read live from public sources (SPECIFICATIONS S13) and never stored.
 - Switched off, with code kept: Groups (`SIDEQUEST_GROUPS_ENABLED=false`) and the Someday page. Report a post waits on its SQL.
