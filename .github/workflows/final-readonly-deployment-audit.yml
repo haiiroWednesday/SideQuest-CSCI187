@@ -18,6 +18,8 @@ jobs:
         run: |
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict'
+          import https from 'node:https'
+          import { createHash, randomBytes } from 'node:crypto'
           const origin = 'https://sidequest-csci187-rc121-staging.onrender.com'
           async function read(path, attempts = 3) {
             for (let i = 0; i < attempts; i++) {
@@ -54,7 +56,7 @@ jobs:
             assert.match(e.end, /^([01]\d|2[0-3]):[0-5]\d$/)
             assert.ok(e.start < e.end, 'Invalid same-day interval')
             assert.ok(typeof e.title === 'string' && e.title.trim().length > 0)
-            const source = typeof e.source === 'string' ? e.source : e.source ? 'external' : 'student'
+            const source = e.id.startsWith('da2f880c-2a83-8d1a-8c04-') ? 'official SCU' : e.id.startsWith('da2f880c-2a83-8d1a-8c05-') ? 'other live campus calendars' : typeof e.source === 'string' ? e.source : 'stored posts'
             sources[source] = (sources[source] || 0) + 1
           }
           console.log('PASS: ' + events.length + ' unique public event records with valid intervals')
@@ -72,11 +74,25 @@ jobs:
           assert.ok(Array.isArray(map.poi))
           assert.ok(!map.poi.some(p => p[0] === 'Domicilio'))
           console.log('PASS: disputed map label removed')
-          await new Promise((resolve, reject) => {
-            const ws = new WebSocket(origin.replace('https:', 'wss:') + '/api/events/live')
-            const timer = setTimeout(() => { ws.close(); reject(Error('WSS timeout')) }, 15000)
-            ws.addEventListener('open', () => { clearTimeout(timer); ws.close(1000, 'Read-only audit'); resolve() }, {once: true})
-            ws.addEventListener('error', () => { clearTimeout(timer); reject(Error('WSS handshake failed')) }, {once: true})
-          })
-          console.log('PASS: WSS opens (broadcast behavior tested separately)')
+          async function upgrade(originHeader, expected) {
+            await new Promise((resolve, reject) => {
+              const key = randomBytes(16).toString('base64')
+              const req = https.get(origin + '/api/events/live', {headers: {'Connection': 'Upgrade', 'Upgrade': 'websocket', 'Sec-WebSocket-Version': '13', 'Sec-WebSocket-Key': key, 'Origin': originHeader}}, res => {
+                res.resume()
+                if (res.statusCode === expected && expected !== 101) resolve()
+                else reject(Error('Unexpected websocket HTTP status ' + res.statusCode))
+              })
+              req.setTimeout(15000, () => req.destroy(Error('WSS timeout')))
+              req.once('upgrade', (res, socket) => {
+                socket.destroy()
+                const accept = createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64')
+                if (expected === 101 && res.statusCode === 101 && res.headers['sec-websocket-accept'] === accept) resolve()
+                else reject(Error('Unexpected websocket handshake'))
+              })
+              req.once('error', reject)
+            })
+          }
+          await upgrade(origin, 101)
+          await upgrade('https://example.invalid', 403)
+          console.log('PASS: WSS same-origin handshake and cross-origin rejection (broadcast behavior tested separately)')
           JS
