@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest'
 // the drawings in diagrams.net or reviewing the real SQL/auth implementation.
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const read = (path: string) => readFileSync(join(root, path), 'utf8')
-const crc = read('docs/history/diagrams/FINAL_PROJECT_CRC.drawio')
-const er = read('docs/history/diagrams/FINAL_PROJECT_ER.drawio')
+const crc = read('engineering/history/diagrams/FINAL_PROJECT_CRC.drawio')
+const er = read('engineering/history/diagrams/FINAL_PROJECT_ER.drawio')
 
 function diagrams(xml: string): string[] {
   return [...xml.matchAll(/<diagram\b[^>]*>[\s\S]*?<\/diagram>/g)].map(match => match[0])
@@ -57,13 +57,13 @@ describe('final CRC / ER drawing source and course evidence', () => {
     expect(crcPages[1]).toContain('GroupPlanService')
     expect(crcPages[1]).toContain('authorization')
 
-    const guide = read('docs/history/FINAL_PROJECT_ARCHITECTURE_TRACEABILITY.md')
+    const guide = read('engineering/history/FINAL_PROJECT_ARCHITECTURE_TRACEABILITY.md')
     const readme = read('README.md')
     for (const name of ['FINAL_PROJECT_CRC.drawio', 'FINAL_PROJECT_ER.drawio']) expect(guide).toContain(name)
     // Dec 3: the README links the final diagrams checked against staging; the November drafts say they are superseded.
-    expect(readme).toContain('docs/diagrams/final/FINAL_DIAGRAMS.md')
-    expect(readme).toContain('docs/diagrams/final/Editable-Diagrams.drawio')
-    const final = read('docs/diagrams/final/Editable-Diagrams.drawio')
+    expect(readme).toContain('docs/04-Architecture/README.md')
+    expect(readme).toContain('docs/04-Architecture/Editable-Diagrams.drawio')
+    const final = read('docs/04-Architecture/Editable-Diagrams.drawio')
     // Dec 6: a fourth page shows the ports and their adapters.
     expect(final.match(/<diagram /g)).toHaveLength(4)
     for (const page of ['Architecture', 'CRC', 'ER', 'Ports and adapters']) expect(final).toContain(`name="${page}"`)
@@ -80,13 +80,13 @@ describe('final CRC / ER drawing source and course evidence', () => {
     for (const [from, to] of [['n60', 'n88'], ['n61', 'n88'], ['n88', 'n89']]) {
       expect(architecture).toContain(`source="${from}" target="${to}"`)
     }
-    for (const draft of ['docs/history/diagrams/FINAL_PROJECT_CRC_PREVIEW.md', 'docs/history/diagrams/FINAL_PROJECT_ER_PREVIEW.md']) expect(read(draft)).toContain('Superseded on December 3, 2026')
+    for (const draft of ['engineering/history/diagrams/FINAL_PROJECT_CRC_PREVIEW.md', 'engineering/history/diagrams/FINAL_PROJECT_ER_PREVIEW.md']) expect(read(draft)).toContain('Superseded on December 3, 2026')
     expect(guide).toContain('NOT IMPLEMENTED')
     expect(guide).toContain('NOT MIGRATED')
     expect(guide).toContain('Email-code sign-in and verified token gateway')
     expect(guide).toContain('feature OFF by default')
     expect(guide).toContain('NOT IMPLEMENTED')
-    expect(read('docs/history/diagrams/FINAL_PROJECT_ER_PREVIEW.md')).toContain('not yet deployed')
-    expect(read('docs/history/diagrams/FINAL_PROJECT_CRC_PREVIEW.md')).toContain('not connected yet')
+    expect(read('engineering/history/diagrams/FINAL_PROJECT_ER_PREVIEW.md')).toContain('not yet deployed')
+    expect(read('engineering/history/diagrams/FINAL_PROJECT_CRC_PREVIEW.md')).toContain('not connected yet')
   })
 })

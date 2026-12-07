@@ -6,9 +6,9 @@
 
 - [README](README.md): what SideQuest does, how to run it, and the deliverables.
 - [REQUIREMENTS.md](REQUIREMENTS.md) and [SPECIFICATIONS.md](SPECIFICATIONS.md): the system as built. Features that are built but switched off say so.
-- [Final diagrams](docs/diagrams/final/FINAL_DIAGRAMS.md): architecture, CRC, ER and ports/adapters; see its stated baseline and review blockers.
+- [Final diagrams](docs/04-Architecture/README.md): architecture, CRC, ER and ports/adapters; see its stated baseline and review blockers.
 - [supabase/SCHEMA_AS_DEPLOYED.md](supabase/SCHEMA_AS_DEPLOYED.md): the database tables and the order they were applied.
-- [DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md): every approved look, newest last.
+- [DESIGN_DECISIONS.md](engineering/DESIGN_DECISIONS.md): every approved look, newest last.
 - Older milestone documents (M1, M2, planning notes) are kept for history and do not describe the current app.
 
 ## Scope as built
@@ -48,11 +48,11 @@ Follow the [shared coding conventions](TEAM_SETUP_GUIDE.md#shared-coding-convent
 
 **Default:** If a prompt conflicts with the agreed implementation contract or another teammate's file ownership, stop and explain the conflict. Do not invent features.
 
-Current diagrams are in [docs/diagrams/final](docs/diagrams/final/FINAL_DIAGRAMS.md), editable in `Editable-Diagrams.drawio`. Update them when a change moves a responsibility or a table. Do not reuse a local server when running Playwright: browser tests POST events and a developer server may have real Supabase credentials.
+Current diagrams are in [docs/04-Architecture](docs/04-Architecture/README.md), editable in `Editable-Diagrams.drawio`. Update them when a change moves a responsibility or a table. Do not reuse a local server when running Playwright: browser tests POST events and a developer server may have real Supabase credentials.
 
 ## Approved designs: do not regress them
 
-Cynthia owns the UI design. Every look she has approved is listed in [DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md) and pinned by the screenshot tests in `app/e2e-demo/visual-baselines.spec.ts`.
+Cynthia owns the UI design. Every look she has approved is listed in [DESIGN_DECISIONS.md](engineering/DESIGN_DECISIONS.md) and pinned by the screenshot tests in `app/e2e-demo/visual-baselines.spec.ts`.
 
 1. Read DESIGN_DECISIONS.md before any UI change.
 2. If a change alters an approved screen or card, show her before and after at 390 px and 1280 px and wait for her yes. Only then run `npx playwright test -c playwright.demo.config.ts e2e-demo/visual-baselines.spec.ts --update-snapshots` and add a dated line to DESIGN_DECISIONS.md.
@@ -63,6 +63,6 @@ Cynthia owns the UI design. Every look she has approved is listed in [DESIGN_DEC
 
 While the UI is still being finalized, two pages must follow every UI or feature change:
 
-1. **"SideQuest flow and demo"** (Claude artifact `59086d8a-926e-4464-aefd-9b324dcd8db1`, source in `docs/flow-demo/`). Each flow has one real screenshot per step, the repeats still to decide (C1, C2, …), and the Dec 2 demo order. After a UI change: rebuild the review build, retake the screenshots (`docs/flow-demo/update.sh` shows the steps), edit the flows and repeats at the bottom of `index.html` if a step was added, moved or cut, then republish. It is the demo script, so a screen missing here is a screen forgotten in the demo. Cynthia's picks, notes and Q&A facts on that page save by themselves into the page's own store: read them with `db_get` at `review/answers` on that artifact before asking her anything it already answers. The keys in `data.js` (C1…, w1…, the open-item keys) are saved with her answers, so never renumber or reuse one.
+1. **"SideQuest flow and demo"** (Claude artifact `59086d8a-926e-4464-aefd-9b324dcd8db1`, source in `engineering/flow-demo/`). Each flow has one real screenshot per step, the repeats still to decide (C1, C2, …), and the Dec 2 demo order. After a UI change: rebuild the review build, retake the screenshots (`engineering/flow-demo/update.sh` shows the steps), edit the flows and repeats at the bottom of `index.html` if a step was added, moved or cut, then republish. It is the demo script, so a screen missing here is a screen forgotten in the demo. Cynthia's picks, notes and Q&A facts on that page save by themselves into the page's own store: read them with `db_get` at `review/answers` on that artifact before asking her anything it already answers. The keys in `data.js` (C1…, w1…, the open-item keys) are saved with her answers, so never renumber or reuse one.
 2. **"SideQuest extra credit: five points, no shortcuts"** (artifact `5fb5c7be-5fed-400a-8c0d-20b3fbeed49d`). Check each item's status and wording (test counts, where Google time shows, what is built, tested or proven live). Never raise a status without the test or live proof behind it.
 3. The whole app is meant to be autism and ADHD friendly: one job per screen, little to read, pictures over words. New work is checked against the repeats list before it is added.

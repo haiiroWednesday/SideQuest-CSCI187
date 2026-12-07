@@ -67,7 +67,7 @@ Calendar also needs the SideQuest sign-in to work, because it checks who is sign
 - If Google revocation cannot be confirmed, use Google Account permissions to remove access. If local cleanup fails, reopen Calendar and choose **Remove imported Google busy times** to retry.
 
 
-- Busy imports on this branch require the reviewed `sidequest_refresh_calendar_busy` RPC. The phase 2 SQL is in `supabase/proposals/20261127000000_calendar_busy_refresh_REVIEW_ONLY.sql`. Until Daven verifies the hosted schema and approves the change, exercise it with the disposable SQL suite. A missing RPC returns a refresh error and preserves prior windows. A successful empty Google result clears only that account's calendar windows in the requested days.
+- Busy imports on this branch require the reviewed `sidequest_refresh_calendar_busy` RPC. The phase 2 SQL is in `supabase/proposals/20261127000000_calendar_busy_refresh_REVIEW_ONLY.sql`. PR #254 reports a successful staging import; use the disposable SQL suite for local verification and obtain database-owner approval for any future change. A missing RPC returns a refresh error and preserves prior windows. A successful empty Google result clears only that account's calendar windows in the requested days.
 
 - Google tokens are kept in server memory, so a restart means reconnecting. The table that would keep them is in `supabase/proposals/20261125000000_google_connections_REVIEW_ONLY.sql` and needs Daven's review before anything is applied.
 - Google says walking routes are in beta and can miss sidewalks. Every Google route is labelled "Google route, not checked on foot". On campus we use our own path graph.
@@ -85,4 +85,8 @@ The separate-tab consent flow preserves SideQuest's existing memory-only access 
 
 Signed-in students with account storage enabled can open My Schedule → Edit busy times → Bring in a week of busy time → Google Calendar. This temporary placement requests FreeBusy access only. Import reads the seven displayed campus dates and reloads the committed account windows. Repeat the import and verify unchanged intervals keep their IDs, then open My Schedule and check the exact minutes. Verify that an event touching a busy boundary fits and one crossing it does not. Disconnect in My Schedule and verify the imported windows disappear on both pages while manual busy times remain.
 
-Live acceptance is pending an approved staging deployment with the refresh function, a configured OAuth callback, and an authorized Google test account. Record the build revision and pass/fail results without account details or tokens.
+PR #254 reports a successful live Google Calendar import on December 6, including saving and reading back the busy windows. This does not establish that every new Google account can consent, nor replace a fresh owner-authorized acceptance test. Record build revision and results without account details or tokens.
+
+## Grading access and OAuth 403
+
+SideQuest sign-in and Google OAuth consent are separate. If Google's consent screen returns `403 access_denied`, check the selected Google account and the test-user list in Google Auth Platform → Audience for the OAuth client configured on Render. Workspace policy may also block consent. Have the feature owner authorize the grader's account if required; do not bypass consent or broaden scopes. Verify fresh consent and import. Keep SCU email verification and owner-only storage.

@@ -53,7 +53,7 @@ Record the actual date, testers, environment, event ID (not credentials), expect
 
 ## Repository access and live-demo requirements
 
-Authorized repository collaborators can inspect the code, tests, [final diagrams](diagrams/final/FINAL_DIAGRAMS.md), README, requirements and specifications without configuring the database.
+Authorized repository collaborators can inspect the code, tests, [final diagrams](../docs/04-Architecture/README.md), README, requirements and specifications without configuring the database.
 
 For a live shared-catalog demonstration, provide a working hosted Node app with server-side credentials and reviewed deployment protections. Alternatively, run the Node/Vite development server with authorized project variables supplied through a secure channel. No reviewer should need to create the project's database or use privileged credentials.
 

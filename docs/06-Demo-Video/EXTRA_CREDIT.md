@@ -1,16 +1,16 @@
 # SideQuest extra credit
 
-Where to see each one working, how it works, and why we chose it. Times are in the [demo video](SideQuest-demo-video.mp4). Everything marked live was recorded on the hosted site on Dec 4.
+Where to see each one working, how it works, and why we chose it. Times are in the [demo video](SideQuest-demo-video.mp4). Everything marked live was recorded on the hosted site on Dec 4. The posting, editing, deletion and realtime scenes use an isolated test build with sample events; they do not establish a hosted multi-account write test.
 
 | Extra credit | See it working | Code and tests |
 | --- | --- | --- |
-| Advanced architecture | Ports and adapters: [architecture and editable drawings](diagrams/final/FINAL_DIAGRAMS.md) · [ports and adapters](diagrams/final/FINAL_DIAGRAMS.md#ports-and-adapters) | `app/server/` ports, `app/src/model/eventCatalog.ts` |
+| Advanced architecture | Ports and adapters: [architecture and editable drawings](../04-Architecture/README.md) · [ports and adapters](../04-Architecture/README.md#ports-and-adapters) | `app/server/` ports, `app/src/model/eventCatalog.ts` |
 | Realtime WebSockets | 0:55, a post appears in a second browser without a reload | `app/server/catalogRealtime.ts`, `e2e/catalog.realtime.spec.ts` |
 | External systems | 2:15 live: Google Calendar connects and real busy times come in. 1:11 live: SCU and club calendars | `app/server/googleCalendar.ts`, `e2e/google-import.spec.ts`, `app/server/scuCalendar.ts` |
-| Automated E2E | Playwright in CI on every push and pull request: 57 tests on Chromium, the tagged cross-browser test on Firefox and WebKit, plus the screenshot checks on pull requests | `app/e2e/`, `.github/workflows/` |
+| Automated E2E | Playwright in CI on every push and pull request: Chromium tests, the tagged cross-browser test on Firefox and WebKit, plus the screenshot checks on pull requests | `app/e2e/`, `.github/workflows/` |
 | AI integration | 1:28 live: Ask SideQuest suggests two real weekend events; 2:03 live: spoken words become busy time | `app/server/aiDiscover.ts`, `app/server/aiAssist.ts`, `e2e/integration.live-ai.spec.ts` (needs the server key, so CI skips it) |
 | Security | 0:05 live: a gmail address is refused. 0:15 live: SCU email and a real emailed code. Only the poster can edit or delete (row-level security) | `app/server/emailAuthApi.ts`, `supabase/tests/`, the real-supabase CI job |
-| Accessibility | 4:43: keyboard only, visible focus, Escape returns focus | `e2e/accessibility.spec.ts`, `e2e/accessibility-release-gate.spec.ts` |
+| Accessibility | 4:43: keyboard only, visible focus, Escape returns focus; [manual accessibility and mobile testing](https://docs.google.com/document/d/17DnFG4rJ5gvn4z2lTdMk12q64NKoDY3_Wv_QguiDgb8/edit) | `e2e/accessibility.spec.ts`, `e2e/accessibility-release-gate.spec.ts` |
 | Publishing | The [live site](https://sidequest-csci187-rc121-staging.onrender.com) | `render.yaml` |
 | Advanced libraries | React, `ws` WebSockets, `ical.js`, Supabase client, `perfect-freehand` | `app/package.json` |
 

@@ -179,7 +179,7 @@
       "source": "lecture13",
       "criterion": "Descriptive names, small one-purpose functions, meaningful comments, KISS, justified design",
       "status": "pending",
-      "procedure": "docs/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
+      "procedure": "engineering/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
       "verifiedBy": null,
       "verifiedAt": null,
       "evidence": []
@@ -189,7 +189,7 @@
       "source": "lecture13",
       "criterion": "README commands work for an independent teammate; developer, architecture and end-user instructions agree",
       "status": "pending",
-      "procedure": "docs/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
+      "procedure": "engineering/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
       "verifiedBy": null,
       "verifiedAt": null,
       "evidence": []
@@ -199,7 +199,7 @@
       "source": "lecture07",
       "criterion": "Current design diagram/ER accurately matches implemented program; historical P4/P5 clearly labeled",
       "status": "pending",
-      "procedure": "docs/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
+      "procedure": "engineering/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
       "verifiedBy": null,
       "verifiedAt": null,
       "evidence": []
@@ -209,7 +209,7 @@
       "source": "lecture16",
       "criterion": "Independent reviewer checks correctness, style, architecture, tests, documentation and replies to concerns",
       "status": "pending",
-      "procedure": "docs/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
+      "procedure": "engineering/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
       "verifiedBy": null,
       "verifiedAt": null,
       "evidence": []
@@ -219,7 +219,7 @@
       "source": "lecture18",
       "criterion": "Representative SCU student completes a realistic scenario without coaching while neutral observer records problems",
       "status": "pending",
-      "procedure": "docs/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
+      "procedure": "engineering/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
       "verifiedBy": null,
       "verifiedAt": null,
       "evidence": []
@@ -229,7 +229,7 @@
       "source": "lecture18",
       "criterion": "Keyboard-only and screen-reader checks including 200% zoom and dynamic feedback",
       "status": "pending",
-      "procedure": "docs/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
+      "procedure": "engineering/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
       "verifiedBy": null,
       "verifiedAt": null,
       "evidence": []
@@ -239,7 +239,7 @@
       "source": "lecture18",
       "criterion": "Representative deployment timing, load and stress baseline (not local mock capacity)",
       "status": "pending",
-      "procedure": "docs/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
+      "procedure": "engineering/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
       "verifiedBy": null,
       "verifiedAt": null,
       "evidence": []
@@ -249,7 +249,7 @@
       "source": "lecture18",
       "criterion": "Authorized live database permissions/restrictions and deployed migration versions verified independently",
       "status": "pending",
-      "procedure": "docs/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
+      "procedure": "engineering/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
       "verifiedBy": null,
       "verifiedAt": null,
       "evidence": []
@@ -259,7 +259,7 @@
       "source": "finalPresentation",
       "criterion": "Explain problem and intended users; succinct elevator pitch",
       "status": "pending",
-      "procedure": "docs/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
+      "procedure": "engineering/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
       "verifiedBy": null,
       "verifiedAt": null,
       "evidence": []
@@ -269,7 +269,7 @@
       "source": "finalPresentation",
       "criterion": "Demonstrate every feature actually implemented, in 3–6 min",
       "status": "pending",
-      "procedure": "docs/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
+      "procedure": "engineering/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
       "verifiedBy": null,
       "verifiedAt": null,
       "evidence": []
@@ -279,7 +279,7 @@
       "source": "finalPresentation",
       "criterion": "Present usability findings and honest conclusion about success/next steps",
       "status": "pending",
-      "procedure": "docs/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
+      "procedure": "engineering/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
       "verifiedBy": null,
       "verifiedAt": null,
       "evidence": []
@@ -289,7 +289,7 @@
       "source": "finalPresentation",
       "criterion": "Rehearsed 7–10 min group presentation and full Q&A preparation",
       "status": "pending",
-      "procedure": "docs/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
+      "procedure": "engineering/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
       "verifiedBy": null,
       "verifiedAt": null,
       "evidence": []
@@ -299,7 +299,7 @@
       "source": "finalPresentation",
       "criterion": "Take and submit notes for every other project presentation",
       "status": "pending",
-      "procedure": "docs/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
+      "procedure": "engineering/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
       "verifiedBy": null,
       "verifiedAt": null,
       "evidence": []
@@ -309,7 +309,7 @@
       "source": "extraCredit",
       "criterion": "Core requirements pass and individual 70% Week 9 eligibility checked before bonus claims",
       "status": "pending",
-      "procedure": "docs/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
+      "procedure": "engineering/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
       "verifiedBy": null,
       "verifiedAt": null,
       "evidence": []
@@ -319,7 +319,7 @@
       "source": "extraCredit",
       "criterion": "Complete working E2E automation and evidence of CI run, reviewed for award",
       "status": "pending",
-      "procedure": "docs/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
+      "procedure": "engineering/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
       "verifiedBy": null,
       "verifiedAt": null,
       "evidence": []
@@ -329,7 +329,7 @@
       "source": "extraCredit",
       "criterion": "Practical keyboard/screen-reader accessibility proven beyond axe",
       "status": "pending",
-      "procedure": "docs/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
+      "procedure": "engineering/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
       "verifiedBy": null,
       "verifiedAt": null,
       "evidence": []
@@ -339,7 +339,7 @@
       "source": "extraCredit",
       "criterion": "True external-system integration, approved architecture, keys server-side, with user value",
       "status": "pending",
-      "procedure": "docs/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
+      "procedure": "engineering/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
       "verifiedBy": null,
       "verifiedAt": null,
       "evidence": []
@@ -349,7 +349,7 @@
       "source": "extraCredit",
       "criterion": "Genuine public host or installable build independently verified",
       "status": "pending",
-      "procedure": "docs/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
+      "procedure": "engineering/history/CSCI187_KANDEL_RUBRIC_EVIDENCE.md",
       "verifiedBy": null,
       "verifiedAt": null,
       "evidence": []

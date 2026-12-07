@@ -19,7 +19,7 @@
 
 ## How this shaped SideQuest
 
-Interview 1 became our primary persona, Jordan: a short free window and one bounded activity. Interview 2 became Maya, who needs her friends' real availability. The final release answers Jordan's question on campus: which events fit the time I have, and how do I get there. Group planning for Maya was built and then switched off for the final release. [REQUIREMENTS.md](../REQUIREMENTS.md#from-the-interviews-to-these-requirements) maps each P1 requirement area to what shipped.
+Interview 1 became our primary persona, Jordan: a short free window and one bounded activity. Interview 2 became Maya, who needs her friends' real availability. The final release answers Jordan's question on campus: which events fit the time I have, and how do I get there. Group planning for Maya was built and then switched off for the final release. [REQUIREMENTS.md](../../REQUIREMENTS.md#from-the-interviews-to-these-requirements) maps each P1 requirement area to what shipped.
 
 ## Evolution of project scope
 
@@ -32,4 +32,4 @@ Our original P0 proposal described a weekend activity finder for college student
 | Coordinate activities with friends | Group planning was built and tested, then disabled for release; shared availability and group commitments are outside the live scope (R6). |
 | Save and rate activities | My Schedule supports persistent future plans, busy time and conflict handling (R4). Undated Someday ideas were built and disabled; past-activity ratings were not built (R5). |
 
-The final release also introduces campus walking routes (R7), verified SCU email sign-in, owner-only event editing and deletion, real-time catalog updates, and automated browser and database tests (R1, R2, R9). This increases the technical ambition of the individual planning workflow, while leaving some original social and discovery goals unmet. The [final requirements](../REQUIREMENTS.md) distinguish enabled features, disabled implementations and deferred work; the [technical specifications](../SPECIFICATIONS.md) describe the resulting system. The [demo video](SideQuest-demo-video.mp4) and [architecture documentation](diagrams/final/FINAL_DIAGRAMS.md) provide implementation evidence.
+The final release also introduces campus walking routes (R7), verified SCU email sign-in, owner-only event editing and deletion, real-time catalog updates, and automated browser and database tests (R1, R2, R9). This increases the technical ambition of the individual planning workflow, while leaving some original social and discovery goals unmet. The [final requirements](../../REQUIREMENTS.md) distinguish enabled features, disabled implementations and deferred work; the [technical specifications](../../SPECIFICATIONS.md) describe the resulting system. The [demo video](../06-Demo-Video/SideQuest-demo-video.mp4) and [architecture documentation](../04-Architecture/README.md) provide implementation evidence.
