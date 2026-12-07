@@ -112,6 +112,9 @@ for (const width of [390, 1280]) {
     expect(l.x).toBeGreaterThanOrEqual(card.x); expect(l.x + l.width).toBeLessThanOrEqual(card.x + card.width)
     await shot('opened-drop-in')
     await page.getByRole('button', { name: 'Close details' }).first().click()
+    // Wait for the previous card to finish closing before tapping another ticket.
+    await expect(line).toHaveCount(0)
+    await expect(page.locator('.sq-lift-layer')).toHaveCount(0)
     // A set-time event's card says nothing about dropping in.
     await ticket(page, 'Stargazing at Ricard').click()
     await expect(page.getByRole('heading', { name: 'Stargazing at Ricard' })).toBeVisible()
