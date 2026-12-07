@@ -1,4 +1,6 @@
 # Independent event collection: review candidate (November 27)
+
+> **Historical development record.** These notes describe an earlier candidate or planning milestone. For the shipped scope and completed release evidence, see [final release verification](FINAL_RELEASE_VERIFICATION.md) and the [final specifications](../SPECIFICATIONS.md).
  
 This branch builds on PR #86 and does not activate any deployed source or publish events. PR #92 is already on master, fetching the official LiveWhale feed when enabled. Reconcile the two LiveWhale implementations before integrating publication. No schema or approved event semantics change here.
 

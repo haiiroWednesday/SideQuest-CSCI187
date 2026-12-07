@@ -1,5 +1,7 @@
 # Optional email-code sign-in for SideQuest group plans
 
+> **Historical disabled-feature record.** Group planning is outside the final release scope. SCU sign-in and personal accounts are enabled independently of Groups. See [final specifications](../SPECIFICATIONS.md) and [release verification](FINAL_RELEASE_VERIFICATION.md).
+
 **Draft implementation, November 20, 2026. OFF by default.** This branch implements a passwordless email-code screen and server-side Auth exchange. Nothing has been connected to the team's live Supabase Auth service or run against real student accounts. No database migration was applied.
 
 ## What is implemented in code
