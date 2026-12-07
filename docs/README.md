@@ -11,4 +11,4 @@
 | 05 | Usability testing | [Findings and study](05-Usability-Testing/README.md) · [Study PDF](05-Usability-Testing/SideQuest-Usability-Study.pdf) |
 | 06 | Demo video | [Watch or download](06-Demo-Video/README.md) |
 
-[Extra credit](06-Demo-Video/EXTRA_CREDIT.md) · [Engineering notes and history](../engineering/README.md) · [Source and setup](../README.md)
+[Extra credit](06-Demo-Video/EXTRA_CREDIT.md) · [Engineering notes and history](../engineering/README.md) · [Developer setup](../app/README.md)
