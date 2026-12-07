@@ -211,3 +211,30 @@ test('the mobile Post form rejects a date beyond the cap and accepts the last al
     await context.close()
   }
 })
+
+test('partial source outage warns in Discover without hiding healthy events, then clears on recovery', async ({ browser }) => {
+  const backend = sharedCatalogHttpFixture([row])
+  const context = await browser.newContext()
+  try {
+    await backend.attach(context)
+    const page = await context.newPage()
+    await page.clock.install({ time: PAGE_NOW })
+    let unavailable = ['SCU official calendar']
+    let reads = 0
+    await page.route('**/api/catalog/availability', route => {
+      reads++
+      return route.fulfill({ json: { unavailable } })
+    })
+    await page.goto(SHARED_APP)
+    await expect(page.getByRole('button', { name: 'View details for Shared workshop' })).toBeVisible()
+    const warning = page.getByText('Some campus calendars are temporarily unavailable. Discover may be incomplete (SCU official calendar).', { exact: true })
+    await expect(warning).toBeVisible()
+    const before = reads
+    unavailable = []
+    await page.clock.fastForward(61000)
+    await expect.poll(() => reads).toBeGreaterThan(before)
+    await expect(warning).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'View details for Shared workshop' })).toBeVisible()
+    expect((await backend.state()).rows).toHaveLength(1)
+  } finally { await context.close() }
+})

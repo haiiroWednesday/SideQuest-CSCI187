@@ -37,6 +37,7 @@ export type ServerHandlerOptions = {
   photos?: EventPhotoSource
   /** Where students' reports go, when reporting is on (server/eventReports.ts). */
   reports?: ReportGateway
+  unavailableSources?: () => string[]
 }
 
 /** Shared catalog composition and lifecycle for production and development. */
@@ -48,7 +49,7 @@ export function createServerCatalog(env: Env, publisher: CatalogPublisherPort) {
   // Posts enough students reported are left out (server/eventReports.ts), once the reports SQL is applied.
   const reportGateway = createSupabaseReportGatewayFromEnv(env)
   const checked = clubs.catalog && reportGateway ? withHiddenPosts(clubs.catalog, reportGateway) : null
-  return { catalog: checked?.catalog ?? clubs.catalog, photos: scu.photos, reports: checked?.reports, stop: stops.length ? () => { for (const stop of stops) stop() } : undefined }
+  return { catalog: checked?.catalog ?? clubs.catalog, photos: scu.photos, reports: checked?.reports, unavailableSources: () => [...scu.unavailableSources(), ...clubs.unavailableSources()], stop: stops.length ? () => { for (const stop of stops) stop() } : undefined }
 }
 
 /** Every API handler, in the order both servers try them. Static files are not here. */
@@ -81,7 +82,7 @@ export function createServerHandlers(env: Env, options: ServerHandlerOptions = {
     } : null,
     reports: options.reports ?? null,
   } : undefined
-  const api = createCatalogApi(catalog, Date.now, options.publisher, posting)
+  const api = createCatalogApi(catalog, Date.now, options.publisher, posting, options.unavailableSources)
   // Built on the first /api/google/ request, once per environment.
   const google: RequestHandler = async (req, res) =>
     Boolean(req.url?.startsWith('/api/google/')) && await googleApiOnce(env).handle(req, res)
