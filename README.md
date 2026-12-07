@@ -25,7 +25,7 @@
 
 Students can browse campus events from public campus sources and student posts, search by interest, check whether an event fits their available time, and organize their week. Ask SideQuest suggests real catalog events. Students can add busy time by marking the week, typing or speaking a sentence, or importing Google Calendar free/busy information for review. The campus map displays event locations and walking routes; route times are estimates based on OpenStreetMap.
 
-A verified SCU email-code session is required to post. Students can edit or delete their own posts. WebSocket notifications refresh the event catalog in open browsers. Signed-in users' stored-post plans and busy time follow their accounts; imported-listing plans remain in their account-specific browser storage. Unknown event end times are identified as estimates, and flexible attendance is used only when confirmed.
+A verified SCU email-code session is required to post. Students can edit or delete their own posts. WebSocket notifications refresh the event catalog in open browsers. Signed-in users' stored-post plans and busy time, including Google Calendar imports, follow their accounts across sessions and devices. Imported-listing plans remain in their account-specific browser storage. Unknown event end times are identified as estimates, and flexible attendance is used only when confirmed.
 
 Groups and Someday are disabled in the release. Event reporting awaits its approved database migration and release configuration. Opening a Google Calendar event draft requires the student to save it; direct OAuth event synchronization is not available in the release UI.
 

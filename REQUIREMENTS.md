@@ -23,12 +23,12 @@
 - An imported event with no published end is listed with an assumed two-hour length and marked "end not given".
 - A signed-in student can report a student post as not real or with wrong details. A post that enough students report is hidden, with no team member approving. Reports are private. (Built and tested. It turns on once its review-only SQL is applied and `SIDEQUEST_REPORTS_ENABLED` is set.)
 - A student can filter by one or more categories.
-- Loading, empty and failure states are honest and offer a retry.
+- Loading, empty and failed catalog requests offer appropriate feedback and a retry. External listings depend on their sources being available; an unavailable feed can temporarily reduce the catalog.
 - Every scheduled showing is its own event with its own ID, even when titles repeat.
 
 ## R3: Find events that fit free time
 - A student can mark when they are busy on one or more days, by dragging on the day bar or typing times.
-- A student can bring in busy time from a typed or spoken sentence or from Google Calendar, and checks every proposed block before it is added.
+- A student can bring in busy time from a typed or spoken sentence and review the proposed blocks before saving. Google Calendar imports the selected week's free/busy information; the student initiates the import and can edit or remove the resulting blocks without changing the original Google calendar.
 - My Schedule's plans already count as busy.
 - A set-time event fits only when the whole event sits inside a free stretch. Equal boundaries count.
 - A drop-in event fits when it is wholly inside a free stretch or shares at least 20 minutes with it. A shorter drop-in must fit in full.
@@ -44,8 +44,9 @@
 - A signed-in student's plans of student posts follow them across devices. Plans of campus listings (SCU calendar, clubs, athletics) are never stored on the server, so they stay in the browser where they were made, under that student's account ID. Another student who signs in on the same browser never sees them. Without signing in, plans stay on this device.
 - Overlapping plans are shown side by side without blocking the student.
 - Overlapping plans are no clash when there is any order of visits that keeps every set-time plan whole and gives each drop-in at least 20 minutes or its entire duration when shorter. SideQuest finds such an order whenever one exists and says when to drop in.
-- A busy-time change that fails to save never deletes busy time that was already saved.
-- When a saved event can no longer be found, the student is told that it may have been cancelled or moved. A network failure is never shown as a missing event.
+- A signed-in student's busy time, including saved Google Calendar imports, follows their account across sessions and devices. Signed-out busy time is kept in the browser. Reconnecting Google may be necessary after a server restart, but the saved busy blocks remain.
+- A failed busy-time save must report the failure. SideQuest attempts to undo partial changes and re-read the saved data; if recovery cannot be confirmed, it warns that some changes may remain and asks the student to reload to check their busy time.
+- When a lookup confirms that a saved event cannot be found, the student is told that it may have been cancelled or moved. A failed lookup or expired feed snapshot offers a retry without removing the saved plan.
 
 ## R5: Keep Someday ideas (switched off)
 Built and tested, then disabled for release. See [switched off](#built-then-switched-off-for-the-final-release).
@@ -66,7 +67,7 @@ Built and tested, off on the live site. Sign-in itself is live and covered by R1
 ## R9: Dependable, secure and usable
 - The app works with a keyboard and a screen reader, stays readable on phones, and can be installed as a home-screen app.
 - Views talk to Controllers. Controllers coordinate. Models own rules and data.
-- Every core feature has normal, boundary, invalid and failure tests. CI builds the app and runs unit, browser and SQL tests on every push.
+- Core business logic is tested for expected behavior, boundary conditions, invalid inputs and failure states. CI builds the app and runs unit, browser and SQL tests on every push.
 - All database, AI and Google keys stay on the Node server. The browser bundle is scanned for credentials on every build.
 
 ## From the interviews to these requirements
