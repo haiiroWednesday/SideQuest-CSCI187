@@ -79,6 +79,23 @@ describe('presentMapEvents: what the Map tab is sent', () => {
     expect(rows.map(r => [r.id, r.planned, r.fits])).toEqual([['earlier', true, false], ['inside', false, true]])
     expect(presentMapEvents([earlier, inside], [], NOW, ['earlier']).map(r => [r.id, r.posted])).toEqual([['earlier', true], ['inside', false]])
   })
+  it('uses the campus date even after UTC midnight, including the next calendar day', () => {
+    const late = new Date('2026-11-25T06:30:00Z') // Nov 24, 10:30pm at SCU
+    const [tonight, tomorrow] = presentMapEvents([
+      ev('tonight', '22:45', '23:30'),
+      ev('tomorrow', '09:00', '10:00', '2026-11-25'),
+    ], [], late)
+    expect(tonight.when).toBe('Today · 10:45pm–11:30pm')
+    expect(tonight.short).toBe('10:45pm')
+    expect(tomorrow.when).toBe('Tomorrow · 9am–10am')
+    expect(tomorrow.short).toBe('Wed 9am')
+  })
+  it('does not print a guessed ending as a published time in map rows or tickets', () => {
+    const [row] = presentMapEvents([{ ...inside, endAssumed: true }], [], NOW)
+    expect(row.when).toBe('Today · 1:10pm, end not given')
+    expect(row.ticket).toMatchObject({ endAssumed: true })
+    expect(row.ticket?.durationText).toMatch(/^about /)
+  })
   it('still carries the ticket and marker text for each event', () => {
     const [row] = presentMapEvents([inside], [], NOW, [], free)
     expect(row.short).toBe('1:10pm')
