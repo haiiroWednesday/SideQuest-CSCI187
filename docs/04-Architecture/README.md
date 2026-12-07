@@ -2,15 +2,15 @@
 
 This is the final version of the SideQuest architecture, CRC, ER and ports-and-adapters diagrams.
 
-[Group 3 Google Drive](https://drive.google.com/drive/folders/17dTWERqc3KiuEJ4OYkBSunCA0g1j4X4o) · [Shared editable draw.io copy](https://drive.google.com/file/d/1cQp0wExg7jPvfoA0uNH45LjmmUxzW8j2/view)
+**[Open the final four-page diagram directly in draw.io](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2FhaiiroWednesday%2FSideQuest-CSCI187%2Fmaster%2Fdocs%2F04-Architecture%2FEditable-Diagrams.drawio)** · [Group 3 Google Drive](https://drive.google.com/drive/folders/17dTWERqc3KiuEJ4OYkBSunCA0g1j4X4o) · [Editable source file](Editable-Diagrams.drawio)
 
-The shared Drive copy has not yet been synchronized with the final four-page file. For the final editable version, download [Editable-Diagrams.drawio](Editable-Diagrams.drawio), open it in [diagrams.net](https://app.diagrams.net/) and switch pages at the bottom.
+The direct draw.io link opens the canonical repository file without requiring a manual download or import. The [previous shared Drive drawing](https://drive.google.com/file/d/1cQp0wExg7jPvfoA0uNH45LjmmUxzW8j2/view) is retained as an older reference; use the final drawing above.
 
 ## Architecture
 
 ![Architecture overview](Architecture-Overview.png)
 
-The editable source includes the verified-token guard correction for Personal API and Google Calendar API. The editable source is authoritative for the authentication connectors.
+The editable source is authoritative for the authentication connectors.
 
 Application API requests go through the Node server, which holds every key. Browser device capabilities and external Google links are separate paths. Catalog storage, personal storage and change notifications use explicit typed ports. Personal API and Google Calendar API instantiate `createVerifiedTokenGuard` with `ttlMs: 0` for fresh private-session checks; protected catalog operations also use a verified-token guard. See [personalApi.ts](../../app/server/personalApi.ts), [googleApi.ts](../../app/server/googleApi.ts) and [verifiedTokens.ts](../../app/server/verifiedTokens.ts).
 

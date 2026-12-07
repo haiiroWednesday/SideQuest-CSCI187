@@ -5,7 +5,7 @@
 ## Technology and runtime
 - React + TypeScript + Vite UI, Node.js **22.12+** (24 recommended).
 - Vitest tests, React Testing Library, and Playwright browser tests.
-- GitHub Actions runs on every push and pull request: locked install (`npm ci`), unit tests with coverage, the TypeScript/Vite build with the browser-bundle key scan, 57 browser tests on Chromium plus the `@cross-browser` test on Firefox and WebKit (`app/playwright.config.ts`), and SQL tests in a throwaway PostgreSQL. Pull requests that touch `app/` or `supabase/` also run a disposable real Supabase stack (email-code sign-in, posting, row-level security) and the screenshot checks of every approved screen.
+- GitHub Actions runs on every push and pull request: locked install (`npm ci`), unit tests with coverage, the TypeScript/Vite build with the browser-bundle key scan, browser tests on Chromium plus tagged cross-browser tests on Firefox and WebKit (`app/playwright.config.ts`), and SQL tests in a throwaway PostgreSQL. Pull requests that touch `app/` or `supabase/` also run a disposable real Supabase stack (email-code sign-in, posting, row-level security) and the screenshot checks of every approved screen.
 - Start in `app/` with `npm ci && npm run dev`; verify with `npm test`, `npm run build` and `npm run test:e2e` **after stopping any existing development server**. Playwright never reuses a potentially live-connected server.
 
 ## S1 — Shared event data and posting (R1)
