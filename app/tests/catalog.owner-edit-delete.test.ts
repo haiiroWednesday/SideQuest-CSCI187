@@ -6,7 +6,7 @@ import { createInMemoryEventTable } from '../src/model/inMemoryEventTable'
 import { createHttpEventCatalog } from '../src/model/httpEventCatalog'
 import { createSupabaseEventCatalogFromEnv } from '../src/model/supabaseEventTable'
 import { deleteEvent, editEvent, postEvent } from '../src/controller/postEvent'
-import { canChangeEvent, ownsEvent, refreshOwnedEvents, setOwnedEvents } from '../src/controller/ownEvents'
+import { canChangeEvent, captureOwnershipChange, ownsEvent, refreshOwnedEvents, setOwnedEvents } from '../src/controller/ownEvents'
 import { scuCalendarId } from '../src/model/scuCalendarId'
 import { campusDateFromToday } from './fixtures/campusDates'
 
@@ -166,6 +166,74 @@ describe('browser side of owner edit and delete', () => {
     expect(await deleteEvent(local, '11111111-1111-4111-8111-111111111111')).toEqual({ status: 'failed', error: 'Deleting needs a signed-in SCU account. Your event is unchanged.' })
     await refreshOwnedEvents(local, true)
     expect(ownsEvent('11111111-1111-4111-8111-111111111111')).toBe(false)
+  })
+})
+
+describe('ownership across asynchronous account transitions', () => {
+  const A = '11111111-1111-4111-8111-111111111111'
+  const B = '22222222-2222-4222-8222-222222222222'
+  const base = () => createEventCatalog(createInMemoryEventTable())
+  function deferred<T>() {
+    let resolve!: (value: T) => void
+    const promise = new Promise<T>(done => { resolve = done })
+    return { promise, resolve }
+  }
+
+  it('does not restore the old account’s permissions after sign-out', async () => {
+    const old = deferred<string[]>()
+    const a = { ...base(), ownIds: () => old.promise }
+    const read = refreshOwnedEvents(a, true)
+    await refreshOwnedEvents(a, false)
+    old.resolve([A])
+    await read
+    expect(ownsEvent(A)).toBe(false)
+  })
+
+  it('clears previous ownership immediately and ignores late results during an account switch', async () => {
+    const a = { ...base(), ownIds: async () => [A] }
+    await refreshOwnedEvents(a, true)
+    expect(ownsEvent(A)).toBe(true)
+    const old = deferred<string[]>()
+    a.ownIds = () => old.promise
+    const read = refreshOwnedEvents(a, true)
+    const b = { ...base(), ownIds: async () => { throw new Error('offline') } }
+    const switchRead = refreshOwnedEvents(b, true)
+    expect(ownsEvent(A)).toBe(false)
+    await switchRead
+    old.resolve([A])
+    await read
+    expect(ownsEvent(A)).toBe(false)
+  })
+
+  it('keeps a newer post or deletion when an earlier owned-ID read finishes', async () => {
+    const gate = deferred<string[]>()
+    const catalog = { ...base(), ownIds: () => gate.promise }
+    const read = refreshOwnedEvents(catalog, true)
+    const change = captureOwnershipChange(catalog)
+    change(A, true)
+    change(B, false)
+    gate.resolve([B])
+    await read
+    expect(ownsEvent(A)).toBe(true)
+    expect(ownsEvent(B)).toBe(false)
+  })
+
+  it('does not apply a post or deletion callback captured from another account', async () => {
+    const a = { ...base(), ownIds: async () => [A] }
+    await refreshOwnedEvents(a, true)
+    const change = captureOwnershipChange(a)
+    const b = { ...base(), ownIds: async () => [B] }
+    await refreshOwnedEvents(b, true)
+    change(A, true)
+    change(B, false)
+    expect(ownsEvent(A)).toBe(false)
+    expect(ownsEvent(B)).toBe(true)
+  })
+
+  it('reports an uncertain delete without claiming the event still exists', async () => {
+    const catalog = createHttpEventCatalog(async () => { throw new Error('connection lost') }, async () => OWNER)
+    const result = await deleteEvent(catalog, A)
+    expect(result).toEqual({ status: 'failed', error: 'Could not confirm the delete. Check Discover before trying again.' })
   })
 })
 

@@ -5,7 +5,7 @@ export function createHttpEventCatalog(fetcher: typeof fetch = (...args) => fetc
   async function request(path: string, init?: RequestInit): Promise<unknown> {
     let response: Response
     try { response = await fetcher(path, { ...init, credentials: 'same-origin', signal: AbortSignal.timeout(25_000) }) }
-    catch { throw new EventCatalogError('unavailable', init?.method === 'POST' ? 'Could not confirm this post. Check Discover before trying again.' : init?.method === 'PATCH' ? 'Could not save your changes. Check the event before trying again.' : init?.method === 'DELETE' ? 'Could not delete this event right now. It is still posted.' : 'Could not load events. Please try again.') }
+    catch { throw new EventCatalogError('unavailable', init?.method === 'POST' ? 'Could not confirm this post. Check Discover before trying again.' : init?.method === 'PATCH' ? 'Could not save your changes. Check the event before trying again.' : init?.method === 'DELETE' ? 'Could not confirm the delete. Check Discover before trying again.' : 'Could not load events. Please try again.') }
     let data: unknown
     try { data = await response.json() } catch { throw new EventCatalogError('unavailable', 'The catalog returned an unreadable response. Please try again.') }
     if (!response.ok) {
