@@ -336,6 +336,10 @@ export function createCampusCalendarCatalog(base: EventCatalogPort, publisher: C
   return {
     catalog,
     refresh,
+    unavailableSources: () => sources.filter(source => {
+      const snapshot = snapshots.get(source.id)
+      return !snapshot || clock() - snapshot.at >= MAX_SNAPSHOT_AGE_MS
+    }).map(source => source.name),
     start() {
       let timer: ReturnType<typeof setTimeout> | undefined
       const loop = async () => { const ok = await refresh(); timer = setTimeout(() => { void loop() }, ok ? REFRESH_MS : RETRY_MS); timer.unref?.() }
@@ -346,7 +350,7 @@ export function createCampusCalendarCatalog(base: EventCatalogPort, publisher: C
 }
 
 export function withCampusCalendars(base: EventCatalogPort | null, enabled: unknown, publisher: CatalogPublisherPort) {
-  if (!base || enabled !== 'true') return { catalog: base, stop: undefined }
+  if (!base || enabled !== 'true') return { catalog: base, stop: undefined, unavailableSources: () => [] as string[] }
   const live = createCampusCalendarCatalog(base, publisher)
-  return { catalog: live.catalog, stop: live.start() }
+  return { catalog: live.catalog, stop: live.start(), unavailableSources: live.unavailableSources }
 }
