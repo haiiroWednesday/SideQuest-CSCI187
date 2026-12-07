@@ -1699,13 +1699,13 @@ function flyToMe(){if(!ME.fix)return;const[x,y]=ME.fix,gap=campusGap();
 function onFix(pos){const c=pos.coords;if(!Number.isFinite(c.latitude)||!Number.isFinite(c.longitude)||Math.abs(c.latitude)>90||Math.abs(c.longitude)>180){onErr({code:2});return;}ME.fix=ll2d(c.longitude,c.latitude);ME.acc=Math.max(5,c.accuracy||0);
   if(ME.heading===null&&typeof c.heading==='number'&&!isNaN(c.heading)&&(c.speed||0)>.6){ME.gpsHeading=c.heading;aimMap();}
   const gap=campusGap();VIEW_MARGIN.m=gap>0?gap+250:0;
-  if(WALK.place&&gap>OFF_CAMPUS){WALK.pts=null;ME.follow=false;offNote();}
-  else if(WALK.place){const mv=WALK.at?Math.hypot(ME.fix[0]-WALK.at[0],ME.fix[1]-WALK.at[1])/10:1e9;if(mv>15)computeWalk();else walkNote();}
+  if(WALK.place&&gap>OFF_CAMPUS){clearWalkGeometry();ME.follow=false;offNote();}
+  else if(WALK.place){const mv=WALK.at?Math.hypot(ME.fix[0]-WALK.at[0],ME.fix[1]-WALK.at[1])/10:1e9;if(!WALK.pts||mv>15)computeWalk();else walkNote();}
   else liveNote();
   if(ME.follow){if(ME.first){if(WALK.pts)ME.first=false;else flyToMe();}else{const[x,y]=ME.fix;cam.x=x/10;cam.y=y/10;}}
   meEl.hidden=false;meSync();dirty();}
 function resetLocationFix(){ME.fix=null;ME.acc=0;ME.heading=null;ME.gpsHeading=null;ME.first=true;
-  WALK.pts=null;WALK.at=null;WALK.fitted=false;VIEW_MARGIN.m=0;meEl.hidden=true;meEdge.hidden=true;dirty();}
+  clearWalkGeometry();VIEW_MARGIN.m=0;meEl.hidden=true;meEdge.hidden=true;dirty();}
 function stopLocation(){// Invalidate queued callbacks even if a device delivers them after clearWatch.
   ME.generation++;ME.on=false;ME.follow=false;
   if(ME.watch!==null&&navigator.geolocation){try{navigator.geolocation.clearWatch(ME.watch);}catch(_){}}
@@ -1770,22 +1770,24 @@ function placeMe(){if(!ME.fix){meEl.hidden=true;meEdge.hidden=true;return;}
    stand, with the hop counted double so the route joins a path quickly. It ends at the place's own
    entrances (the same entry points the rest of the map uses). It is redrawn when you move 15 m. */
 const WALK={place:null,run:null,pts:null,m:0,hop:0,join:null,at:null,fitted:false};
+// Invalidated routes must not retain a previous origin, distance or camera fit.
+function clearWalkGeometry(){WALK.pts=null;WALK.at=null;WALK.join=null;WALK.m=0;WALK.hop=0;WALK.fitted=false;}
 function walkTo(loc){const p=placeFor(loc);
-  if(!p){meNote(`Can't find ${esc(String(loc||''))} on our map`);return;}
+  if(!p){stopWalk();clearWalkGeometry();meNote(`Can't find ${esc(String(loc||''))} on our map`);return;}
   walkToPlace(p);}
 function walkToPlace(p,requestLocation=false){S.bus=null;S.busOrigin=null;stopSim();
-  WALK.place=p;WALK.run=dijkstra(p);WALK.pts=null;WALK.at=null;WALK.fitted=false;meNoteEl.dataset.k='';
+  WALK.place=p;WALK.run=dijkstra(p);clearWalkGeometry();meNoteEl.dataset.k='';
   S.quest=null;S.route=null;S.sel=p;render();
   if(!ME.fix)fitBox(growBB(p.bb,500),phone()?2.3:2.6,true);
   if(ME.pretend){computeWalk();dirty();return;}
   if(!ME.on){if(requestLocation)startMe();else locationPrompt();}else if(ME.fix)computeWalk();else waitingNote();dirty();}
 function computeWalk(){const p=WALK.place,run=WALK.run;if(!p||!run||!ME.fix)return;
-  if(!ME.pretend&&campusGap()>OFF_CAMPUS){WALK.pts=null;offNote();dirty();return;}
+  if(!ME.pretend&&campusGap()>OFF_CAMPUS){clearWalkGeometry();ME.follow=false;offNote();meSync();dirty();return;}
   const[ux,uy]=ME.fix;let best=-1,bc=1e18,bh=0,near=1e18;
   // Join a path near you: never cut across more than 40 m farther than the nearest path point.
   for(let n=0;n<NN;n++){if(run.dist[n]<1e8)near=Math.min(near,Math.hypot(D.gn[2*n]-ux,D.gn[2*n+1]-uy)/10);}
   for(let n=0;n<NN;n++){const d=run.dist[n];if(d>=1e8)continue;const h=Math.hypot(D.gn[2*n]-ux,D.gn[2*n+1]-uy)/10;if(h>near+40)continue;const c=d+2*h;if(c<bc){bc=c;best=n;bh=h;}}
-  if(best<0){WALK.pts=null;meNote(`<b>${ME.pretend?'Route preview (simulation)':'Live location active'}</b> No path to ${esc(p.label)} from here.<span class="nbs">${ME.pretend?nb('live','Use my location'):nb('stoploc','Stop location')}${nb('stop','Cancel route')}</span>`);dirty();return;}
+  if(best<0){clearWalkGeometry();meNote(`<b>${ME.pretend?'Route preview (simulation)':'Live location active'}</b> No path to ${esc(p.label)} from here.<span class="nbs">${ME.pretend?nb('live','Use my location'):nb('stoploc','Stop location')}${nb('stop','Cancel route')}</span>`);dirty();return;}
   const pts=[];for(let n=best;n>=0;n=run.prev[n])pts.push(D.gn[2*n],D.gn[2*n+1]);
   WALK.pts=pts;WALK.join=[D.gn[2*best],D.gn[2*best+1]];WALK.hop=bh;WALK.m=run.dist[best]+bh;WALK.at=[ux,uy];
   meSync();
@@ -1802,7 +1804,7 @@ function walkNote(){const p=WALK.place;if(!p||!WALK.pts)return;meNoteEl.classLis
   noteSet(`w|${p.label}|${SIM.state}|${ME.pretend}`,`<b>${ME.pretend?'Route preview (simulation)':'Live location active'}</b><br><b data-w="m">${metres(WALK.m)}</b> to ${esc(p.label)}<span data-w="hop">${hop()}</span>. ${ME.pretend?'From your pretend spot. ':'<span data-w="accuracy">Accuracy about '+Math.round(ME.acc)+' m.</span> '}Walking times are estimates.<span class="nbs">${btns}</span>`,
     ()=>{meNoteEl.querySelector('[data-w="m"]').textContent=metres(WALK.m);meNoteEl.querySelector('[data-w="hop"]').textContent=hop();const accuracy=meNoteEl.querySelector('[data-w="accuracy"]');if(accuracy)accuracy.textContent='Accuracy about '+Math.round(ME.acc)+' m.';});}
 function offNote(){meNoteEl.classList.add('walking');noteSet('off',`<b>Live location active</b><br>You're off campus. Pick a spot to start from for a preview.<span class="nbs">${nb('pick','Pick a spot',1)}${nb('stoploc','Stop location')}${nb('stop','Cancel route')}</span>`,()=>{});}
-function stopWalk(){stopSim();if(ME.on)stopLocation();WALK.place=null;WALK.run=null;WALK.pts=null;WALK.at=null;meNoteEl.classList.remove('walking');meNoteEl.dataset.k='';if(!ME.pretend)locationPrompt();if(S.sel)render();dirty();}
+function stopWalk(){stopSim();if(ME.on)stopLocation();WALK.place=null;WALK.run=null;clearWalkGeometry();meNoteEl.classList.remove('walking');meNoteEl.dataset.k='';if(!ME.pretend)locationPrompt();if(S.sel)render();dirty();}
 function drawWalk(){const pts=WALK.pts,n=pts.length/2;
   if(WALK.hop>8&&ME.fix){const[a,b]=w2s(ME.fix[0],ME.fix[1]),[c,d]=w2s(WALK.join[0],WALK.join[1]);ctx.save();ctx.strokeStyle=ROUTE_INK;ctx.globalAlpha=.75;ctx.lineWidth=2.2;ctx.setLineDash([2,7]);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();ctx.restore();}
   trail(pts,1);
