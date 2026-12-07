@@ -3,6 +3,7 @@ dist/
 .env
 .env.*
 !.env.example
+!.env.connected.example
 .DS_Store
 coverage/
 playwright-report/

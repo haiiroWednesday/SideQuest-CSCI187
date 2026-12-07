@@ -17,10 +17,10 @@ From the SideQuest repository root, in the VS Code Terminal:
 ```bash
 cd app
 npm ci
-cp .env.example .env.local
+cp .env.connected.example .env.local
 ```
 
-Open **`app/.env.local`** in the VS Code Explorer. Fill the empty values with the **current authorized team project values**, obtained securely from the database owner:
+For a new installation, open **`app/.env.local`** in the VS Code Explorer. If it already exists, retain your credentials and update the release switches using the connected template rather than replacing the file. Fill the empty values with the **current authorized team project values**, obtained securely from the database owner:
 
 ```dotenv
 SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
@@ -37,7 +37,7 @@ npm run dev
 
 Open the URL printed by Vite, typically `http://localhost:5173/`. After changing `.env.local`, **stop and restart** the dev server; page refresh alone is insufficient.
 
-**Check server configuration:** visiting `http://localhost:5173/api/catalog` should return `{"shared":true}` after both valid-looking variables are loaded. That response only means the server constructed a shared catalog adapter: **it does not certify database reachability, table creation, RLS or grants**. The browser must not show the `Shared catalog not connected` warning, and an actual read/post test must succeed. If the response is `{"shared":false}`, check the filename, both variable names, that the file is in `app/`, and the restart. The old `VITE_` names will not enable shared mode.
+**Check server configuration:** visiting `http://localhost:5173/api/catalog` should report `shared: true` and `postingRequiresSignIn: true` after both valid-looking variables are loaded. That response only means the server constructed a shared catalog adapter: **it does not certify database reachability, table creation, RLS or grants**. The browser should load shared events. Use an isolated environment for mutation testing. If the response is `{"shared":false}`, check the filename, both variable names, that the file is in `app/`, and the restart. The old `VITE_` names will not enable shared mode.
 
 ## Shared catalog regression checks
 
