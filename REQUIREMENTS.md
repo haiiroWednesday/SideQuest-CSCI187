@@ -1,6 +1,6 @@
 # SideQuest: User Requirements (final project)
 
-**Updated December 4, 2026.** This replaces the M2 MVP contract of November 4. The M2 version is kept in Git history, and the M1 requirements stay in [engineering/history/M1_HISTORICAL_REQUIREMENTS.md](engineering/history/M1_HISTORICAL_REQUIREMENTS.md). Anything the team agreed on but has not built is listed under **Deferred**, with the reason. Nothing agreed has been dropped without a note there.
+**Final version.** This replaces the M2 MVP contract. The M2 version is kept in Git history, and the M1 requirements stay in [engineering/history/M1_HISTORICAL_REQUIREMENTS.md](engineering/history/M1_HISTORICAL_REQUIREMENTS.md). Anything the team agreed on but has not built is listed under **Deferred**, with the reason. Nothing agreed has been dropped without a note there.
 
 ## R1: Post a campus event
 - A student signs in with an `@scu.edu` email code before posting. SideQuest stores no password.
@@ -21,7 +21,7 @@
 - Events from public campus sources appear next to student posts, each with a link to its source: SCU's official calendar, club Google calendars, Bronco Athletics home games, a Luma club calendar, SCU Presents, Campus Recreation fitness classes, the Leavey undergraduate newsletter and IEEE meetings on campus.
 - Events off campus, for staff only, for alumni or for applicants are left out.
 - An imported event with no published end is listed with an assumed two-hour length and marked "end not given".
-- A signed-in student can report a student post as not real or with wrong details. A post that enough students report is hidden, with no team member approving. Reports are private. (Built and tested Dec 3. It turns on once its review-only SQL is applied and `SIDEQUEST_REPORTS_ENABLED` is set.)
+- A signed-in student can report a student post as not real or with wrong details. A post that enough students report is hidden, with no team member approving. Reports are private. (Built and tested. It turns on once its review-only SQL is applied and `SIDEQUEST_REPORTS_ENABLED` is set.)
 - A student can filter by one or more categories.
 - Loading, empty and failure states are honest and offer a retry.
 - Every scheduled showing is its own event with its own ID, even when titles repeat.
@@ -48,7 +48,7 @@
 - When a saved event can no longer be found, the student is told that it may have been cancelled or moved. A network failure is never shown as a missing event.
 
 ## R5: Keep Someday ideas (switched off)
-Built and tested, then put away on Nov 28. See [switched off](#built-then-switched-off-for-the-final-release).
+Built and tested, then disabled for release. See [switched off](#built-then-switched-off-for-the-final-release).
 
 ## R6: Plan with friends (switched off)
 Built and tested, off on the live site. Sign-in itself is live and covered by R1. See [switched off](#built-then-switched-off-for-the-final-release).
@@ -92,21 +92,21 @@ These were built and tested, then put away by team decision. Their code and test
 
 | Feature | Decision | What is kept |
 | --- | --- | --- |
-| **Someday ideas** (save an undated idea, later link it to a real event) | Put away Nov 28: no tab, no link. | `model/someday.ts`, `controller/someday.ts`, `view/SomedayView.tsx` and their tests. |
+| **Someday ideas** (save an undated idea, later link it to a real event) | Disabled: no tab or link. | `model/someday.ts`, `controller/someday.ts`, `view/SomedayView.tsx` and their tests. |
 | **Groups** (sign in, join several groups, propose an event, answer Works, If or Cannot, see friends going) | Off on the live site (`SIDEQUEST_GROUPS_ENABLED=false`). The group tables exist in the database but are closed to the API, which answers 503. | Group API, views, review-only SQL and its tests. |
 
 ## Deferred: agreed, not built yet
 
 These were agreed or decided earlier. They stay requirements for later work.
 
-| Requirement | Agreed | Where it stands | Why it waits |
-| --- | --- | --- | --- |
-| One production card with a showtime picker, instead of one ticket per showing | Nov 9 | Each showing is its own event and ticket. Day-based Discover and per-showing fit are unchanged. An "Also showing" line in the opened ticket is being explored, linked only through a production's own source page. | A full EventSeries table needs a database change and touches Discover, My Schedule and groups. Integration, security and CI come first. Showings must never be grouped by shared title, venue or a general calendar link. |
-| Count fitting showings separately from production cards | Nov 9 | Not needed while each showing is its own card. | Comes with the production card above. |
-| Time TBA listings: events with a date but no start time, held for review | Nov 9, Nov 24 | Left out. Events with a start but no end are listed with an assumed two hours (R2). | Needs a review queue and a result type that never counts as a fit. |
-| Keep a cancelled or rescheduled showing so saved plans can say "Cancelled" | Nov 9 | The SCU import skips cancelled rows. A saved plan then shows the missing-event message from R4. | Needs a status column on events (database change). |
-| Post-event photo postcards to hosts | Nov 23; removed Dec 6 | Removed from the user workflow at the owner's direction. Past event history remains. | Outside current scope. |
-| Stay inside SideQuest instead of linking out | Nov 24 | My day and Walk there open SideQuest screens. The opened ticket still offers the official SCU map and a Google Maps search. | The campus paths come from OpenStreetMap and are not checked on foot, so the outside maps stay as a check. |
+| Requirement | Where it stands | Why it waits |
+| --- | --- | --- |
+| One production card with a showtime picker, instead of one ticket per showing | Each showing is its own event and ticket. Day-based Discover and per-showing fit are unchanged. An "Also showing" line in the opened ticket is being explored, linked only through a production's own source page. | A full EventSeries table needs a database change and touches Discover, My Schedule and groups. Integration, security and CI come first. Showings must never be grouped by shared title, venue or a general calendar link. |
+| Count fitting showings separately from production cards | Not needed while each showing is its own card. | Comes with the production card above. |
+| Time TBA listings: events with a date but no start time, held for review | Left out. Events with a start but no end are listed with an assumed two hours (R2). | Needs a review queue and a result type that never counts as a fit. |
+| Keep a cancelled or rescheduled showing so saved plans can say "Cancelled" | The SCU import skips cancelled rows. A saved plan then shows the missing-event message from R4. | Needs a status column on events (database change). |
+| Post-event photo postcards to hosts | Removed from the user workflow at the owner's direction. Past event history remains. | Outside current scope. |
+| Stay inside SideQuest instead of linking out | My day and Walk there open SideQuest screens. The opened ticket still offers the official SCU map and a Google Maps search. | The campus paths come from OpenStreetMap and are not checked on foot, so the outside maps stay as a check. |
 
 **Excluded on purpose:** partial attendance beyond the drop-in rule, travel time deciding a fit, cost, and registration enforcement.
 

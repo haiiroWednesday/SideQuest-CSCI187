@@ -1,6 +1,6 @@
 # SideQuest extra credit
 
-Where to see each one working, how it works, and why we chose it. Times are in the [demo video](SideQuest-demo-video.mp4). Everything marked live was recorded on the hosted site on Dec 4. The posting, editing, deletion and realtime scenes use an isolated test build with sample events; they do not establish a hosted multi-account write test.
+Where to see each one working, how it works, and why we chose it. Times are in the [demo video](SideQuest-demo-video.mp4). Everything marked live was recorded on the hosted site. The posting, editing, deletion and realtime scenes use an isolated test build with sample events; they do not establish a hosted multi-account write test.
 
 | Extra credit | See it working | Code and tests |
 | --- | --- | --- |
