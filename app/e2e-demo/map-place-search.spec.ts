@@ -21,3 +21,13 @@ for (const width of [390, 1280]) {
     await expect(results).toHaveCount(0)
   })
 }
+
+
+test('the disputed Domicilio label stays removed while nearby food labels remain', async ({ page }) => {
+  await page.goto('/map/index.html')
+  await page.waitForFunction(() => !!(window as any).__map)
+  const names = await page.evaluate(() => (window as any).__map.D.poi.map((p: [string, number, number, string]) => p[0]))
+  expect(names).not.toContain('Domicilio')
+  expect(names).toContain('Wrap This')
+  expect(names).toContain('Ono Poke Bowl')
+})
