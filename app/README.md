@@ -13,7 +13,7 @@ npm ci
 cp .env.example .env.local
 ```
 
-In the ignored `.env.local`, set `SIDEQUEST_PUBLIC_QUIET=true` for the final visual theme. Then run:
+The template already enables the final visual theme. Then run:
 
 ```bash
 npm run dev
@@ -23,7 +23,9 @@ Open the URL printed by Vite, usually http://localhost:5173/. Without a shared d
 
 ## Configuration for the connected experience
 
-The environment template has safe development defaults. To reproduce hosted capabilities, use an authorized local or disposable environment with the corresponding settings.
+Two templates are provided: `.env.example` starts with the final appearance and browser-only storage; `.env.connected.example` selects the release feature switches for an authorized configured environment. For a new connected installation, copy the latter to the ignored `.env.local` and fill the server credentials before starting. Do not overwrite an existing local configuration; update its settings individually.
+
+The connected template is not a copy of the production secrets or a verified export of Render's environment.
 
 | Capability | Configuration |
 | --- | --- |
@@ -34,13 +36,13 @@ The environment template has safe development defaults. To reproduce hosted capa
 | Google Calendar | [Calendar configuration](../engineering/GOOGLE_SETUP.md) |
 | AI assistance | Authorized server-side provider key and model configuration |
 
-Keep Groups, signup and reporting disabled to match the release. Restart Vite after changing settings. Do not commit credentials or use a service-role key. Google OAuth and email sign-in also depend on the authorized origin and provider configuration; the live data can differ by environment and time.
+Keep Groups and reporting disabled. The connected template also leaves signup disabled unless explicitly authorized. Restart Vite after changing settings. Do not commit credentials or use a service-role key. Google OAuth and email sign-in also depend on the authorized origin and provider configuration; the live data can differ by environment and time.
 
 The official SCU feed refreshes every five minutes. Successful snapshots remain usable for up to six hours, and unavailable sources are identified in Discover. Imported listings with no published end are marked as estimates.
 
 ## Production-style local build
 
-With the ignored `.env.local` configured, run `npm run real` to build the UI and Node server and load that file at server startup. Alternatively, supply the server settings through the Node environment and run:
+For a production-style local build, update the local origin and OAuth callback to port 3000 (and register them with the providers if used). With the ignored `.env.local` configured, run `npm run real` to build the UI and Node server and load that file at server startup. Alternatively, supply the server settings through the Node environment and run:
 
 ```bash
 npm run build
@@ -51,7 +53,7 @@ The default production port is 3000. The plain `npm start` command does not load
 
 ## Automated tests
 
-Stop running local app servers before browser tests; the test harness uses its own isolated services and must never reuse a server connected to the team database.
+Stop running local app servers before browser tests. Run fixture tests from a clean checkout without a developer `.env.local` or inherited service settings; this keeps the test configuration independent of either profile. The test harness must never reuse a server connected to the team database.
 
 ```bash
 npm test

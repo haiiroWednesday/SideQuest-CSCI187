@@ -33,4 +33,4 @@ React, TypeScript, Node, WebSockets and Supabase PostgreSQL, with MVC and typed 
 
 [Local installation and test commands](app/README.md) · [Team development guide](TEAM_SETUP_GUIDE.md)
 
-Use the hosted application for the complete experience. Local development runs the same code with its own configuration and does not require access to the team database.
+Use the hosted application for the complete experience. Local development defaults to the final appearance and browser-only storage. A connected template enables the release feature switches with authorized credentials.
