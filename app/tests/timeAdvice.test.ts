@@ -15,6 +15,14 @@ describe('walk estimates from the campus map graph', () => {
     expect(placeLabelFor('SCDI 1308')).toBe('SCDI')
     expect(placeLabelFor('Somewhere off campus')).toBeNull()
   })
+  it('does not substitute the transit center for an unmapped bus stop', () => {
+    for (const location of ['VTA Benton & Alviso', 'VTA Lafayette & Franklin', 'Benton & Sherman bus station', 'Lafayette & Market transit stop', 'Police station', 'Train station']) {
+      expect(placeLabelFor(location)).toBeNull()
+      expect(walkBetween('Heafey', location)).toEqual({ status: 'unknown', reason: 'unknown-place' })
+    }
+    expect(placeLabelFor('Santa Clara Transit Center, Bay 7')).toBe('Caltrain')
+    expect(placeLabelFor('Santa Clara Caltrain')).toBe('Caltrain')
+  })
   it('gives whole minutes rounded up, and zero inside one building', () => {
     expect(benson.status).toBe('ready')
     if (benson.status === 'ready') expect(benson.minutes).toBe(Math.ceil(benson.metres / 80))

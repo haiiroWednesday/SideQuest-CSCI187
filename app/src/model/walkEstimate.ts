@@ -12,7 +12,10 @@ export type WalkEstimate =
   | { status: 'unknown'; reason: 'unknown-place' | 'no-path' }
 
 const norm = (text: string) => ' ' + String(text || '').toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim() + ' '
-const KEYS = WALK_PLACES.map(place => place.keys.map(norm).filter(key => key.length > 5))
+// A general transit word does not identify the particular boarding stop.
+const AMBIGUOUS_TRANSIT_KEYS = new Set([' train ', ' station ', ' vta ', ' transit '])
+const KEYS = WALK_PLACES.map(place => place.keys.map(norm).filter(key => key.length > 5 &&
+  !(place.label === 'Caltrain' && AMBIGUOUS_TRANSIT_KEYS.has(key))))
 
 /**
  * The map place a location names, the same rule the map page uses: the longest building name,
