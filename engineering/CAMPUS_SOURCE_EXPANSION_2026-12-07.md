@@ -1,0 +1,19 @@
+# Campus source expansion, December 7, 2026
+
+Current master omits #188 (closed unmerged), although #184, #164, #162 and #92 are integrated. This candidate ports the independent ACM and Circuit adapters from #188, retaining the current production event contract, and registers the organizer-linked AI Kitchen calendar. It is separate from #242 (partial outage disclosure), #290 (realtime invalidation) and #211 (earlier freshness work). No SQL or personal Google integration changes.
+
+## Live source evidence and remaining gates
+
+- [Graduate Engineering index](https://www.scu.edu/engineering/current-student-resources/current-graduate-students/) links Fall 2026 weeks 1–10. [Week 10](https://www.scu.edu/email/engineering/graduate-programs/weekly-newsletters/f26w10/) lists December 8 Finals Week Recharge, 9am–5pm, Graduate Engineering Programs Desk (Heafey 243); December 4 AI Kitchen and December 2 Samsung/IEEE are past as of Dec 7. The February ceremony is outside the 45-day window. The browser rendered the actual source page; raw HTML was not available from this environment. 
+- [SCU ACM](https://www.scuacm.com/calendar) is a JS-rendered calendar; #188 records a prior teammate's successful live download of the club's public calendar. Current direct ICS fetch was blocked. Do not claim a current read or a current event count.
+- [AI Kitchen schedule](https://theaikitchen.org/schedule.html) directly links its Google Calendar with ID c_65897020b77ac3e46324b38ad1ca4588a7f92815f3926a76bd855684906732d5@group.calendar.google.com. Direct ICS access and event visibility remain unverified. Do not infer weekly sessions from the general Friday schedule or cancelled/unnamed dates.
+- GitHub live acceptance workflow runs the actual catalog adapters against these three sources separately. A successful zero count is legitimate but is not proof of future event coverage. If a source fails the real read, do not enable it without resolution. No deployment or hosted write performed.
+- Newsletter extraction now accepts structured event cards only, rejects unknown layouts/partial issue reads, preserves distinct events in one room and time, and applies the current assumed-end flag only to an explicit start without a published end. This intentionally does not guess events from announcements.
+
+## Next source families to investigate
+
+[Official engineering organizations](https://www.scu.edu/engineering/beyond-the-classroom/student-organizations/): AI Collaborate, ACM-W, Maker Club, Bronco Robotics, AIAA, ASME, ASCE, BMES, SHPE, SWE, NSBE, SCID, Women in Cybersecurity, EWB and others. [AI Collaborate](https://www.scuaiclub.com/) and [Hack-A-Stack](https://luma.com/ogfcovu2) demonstrate independent sites/registration pages, not yet verified ongoing feeds.
+
+[CSI directory](https://www.scu.edu/csi/organizations/directory/) and [Get Connected](https://www.scu.edu/csi/getconnected/) are organizer discovery, not events. [ASG weekly email](https://www.scu.edu/csi/organizations/resources/advertising/) is a high-leverage organizer-approved intake channel. [Leavey club directory](https://www.scu.edu/business/undergraduates/beyond-the-classroom/student-organizations/) provides leads beyond the existing newsletter. Request source links/public exports; do not scrape student logins, private room bookings, or private social channels. Compare central LiveWhale occurrences before adding any departmental mirror.
+
+Next: review real runner output, compare against independently verified organizer dates and staging catalog, reconcile existing source-health/realtime PRs with Daven, and only then activate on a tested release. No assumed recurrence, invented starts, personal calendar access or database migration.
