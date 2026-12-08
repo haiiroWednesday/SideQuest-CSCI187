@@ -1,5 +1,7 @@
 # Group security: read-only HTTPS staging acceptance
 
+> **Historical disabled-feature record.** Group planning is outside the final release scope. SCU sign-in and personal accounts are enabled independently of Groups. See [final specifications](../SPECIFICATIONS.md) and [release verification](FINAL_RELEASE_VERIFICATION.md).
+
 **Status: tool ready for review; live authorization not yet established.** The probe lives at `app/scripts/smoke-group-permissions.mjs` and makes **GET requests only**. It never changes data. It can verify existing restricted group and Auth behavior after the backend owner approves staging; it cannot replace independent RLS, revocation, mutation or browser tests.
 
 ## 1. Default public preview must remain OFF

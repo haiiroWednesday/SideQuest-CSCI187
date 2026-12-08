@@ -1,3 +1,5 @@
 # Combined calendar, design, schema, AI and publishing candidate
 
+> **Historical development record.** These notes describe an earlier candidate or planning milestone. For the shipped scope and completed release evidence, see [final release verification](FINAL_RELEASE_VERIFICATION.md) and the [final specifications](../SPECIFICATIONS.md).
+
 This review branch joins the latest calendar lifecycle candidate at 6c70e05 and corrected design acceptance at 53d3243 with the AI/schema/install-shell branch. Retains the account panel and group actor isolation, previous OAuth revoked-session test, fresh session admission and all schema recovery assertions. The local Supabase workflow applies the calendar refresh SQL only to its temporary stack and checks actual caller-scoped RPC persistence, exact minutes, repeated row identity, atomic rollback, anonymous denial and owner isolation. No external Google authorization or hosted schema changes occur. Sembiyan and Daven still own the calendar contract and migration decisions. External-source ingestion is not included here.

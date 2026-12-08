@@ -60,7 +60,7 @@ Only full scheduled events match, except drop-in events explicitly marked by the
 - `supabase/migrations/20261108000000_event_date_sanity_bound.sql` adds a `NOT VALID` CHECK `event_date < 2100-01-01`. It is only a sanity guard against absurd dates, not the posting rule.
 - `supabase/migrations/20261110000000_event_date_posting_horizon.sql` (M2, before posting needed sign-in) replaces the anonymous INSERT policy's `WITH CHECK (true)` with the posting rule: `event_date` from today through today + 1 year in `America/Los_Angeles`, inclusive. A rejected insert fails with an RLS violation. CI tests it as `anon` in `supabase/tests/event_date_posting_horizon.sql`.
 - All Supabase keys, including the publishable key, remain server-side. `model/httpEventCatalog.ts` uses same-origin requests with no database credentials. `server/api.ts` calls the Model adapter; the browser bundle is scanned for credential markers during build. No real keys belong in Git.
-- The existence of a migration file is not proof of deployment. Verify real permissions and two-browser reads/writes in a configured Supabase project before claiming the public catalog works in production.
+- Database-backed browser tests exercise shared reads, authenticated writes, personal persistence and account isolation against disposable Supabase. The hosted application has also passed a public catalog and WebSocket connectivity check. See [final release verification](engineering/FINAL_RELEASE_VERIFICATION.md) for the recorded evidence and test environments.
 - Local storage failures show honest feedback; no success claim after a failed write. Corrupt saved data is not silently replaced. A previously saved plan ID survives a remote lookup error.
 - Abuse limits: posting needs a verified SCU account, the server allows 20 posts a minute per address, and a post can be reported once the reporting SQL is applied (S14).
 
@@ -75,12 +75,12 @@ Only full scheduled events match, except drop-in events explicitly marked by the
 
 **Diagrams of the system as built:** [architecture, CRC, ER and ports and adapters](docs/04-Architecture/README.md). The ER shows the active release tables: Account (`auth.users`), Profile (`profiles`), Event, the posts and plans relationships (`events.posted_by`, `my_plans`) and BusyTime (`busy_times`). Disabled feature tables are identified in the schema record. Signed out, plans and busy time stay in the browser.
 
-## Acceptance and audit procedure
+## Acceptance coverage
 1. Normal user path: post → refresh → browse → free-time search → plan → reload → revisit → remove a plan.
 2. Second browser, same Supabase project: an event posted in A appears in B without a reload (WebSocket). Signed in as the same student, B shows A's plans and busy time. Removing a plan never deletes the public event, and only the poster can edit or delete it.
 3. Boundary/negative cases: already-past posts, posted descriptions 500/501/1000 accepted and 1001 rejected, stored 2,000-character descriptions still readable and plannable, per-field posting limits N/N+1, symbol-only names rejected and Unicode names accepted, invalid times and dates, duplicate plans, 100/101 plan limit, overlapping and back-to-back events, unknown plan IDs, network timeouts and denied/corrupted storage.
 4. Architecture review: Views import only Controller APIs for domain operations; Models never import React or Views; database operations stay in Models.
-5. Verify code, current CRC/ER, README and tests against the [M2 Part 1 acceptance requirements](https://docs.google.com/document/d/1_LlAb9mtASfutgVjKdjjt7Esh7g0ab6J4FmCzREJDEU/edit), including actual shared-data behavior. See the [lecture 01–16 audit](engineering/history/COURSE_LECTURES_01_TO_16_COMPLIANCE_AUDIT.md).
+5. Code, final CRC/ER, README and tests are mapped to the [M2 Part 1 acceptance requirements](https://docs.google.com/document/d/1_LlAb9mtASfutgVjKdjjt7Esh7g0ab6J4FmCzREJDEU/edit), including actual shared-data behavior. See the [lecture 01–16 audit](engineering/history/COURSE_LECTURES_01_TO_16_COMPLIANCE_AUDIT.md).
 
 ## Current implementation diagrams and Node API
 

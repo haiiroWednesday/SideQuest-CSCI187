@@ -11,6 +11,8 @@ const IEEE = 'https://events.vtools.ieee.org'
 /** One issue of the Leavey undergraduate newsletter, e.g. /business/undergraduates/news/2026-2027/career-center-1113-issue-.html. */
 const LEAVEY_ISSUE = /^\/business\/undergraduates\/news\/20\d\d-(?:20)?\d\d\/[a-z0-9-]{1,120}\.html$/
 /** Campus Recreation's two fitness schedule pages, exactly. */
+const ENGINEERING_ISSUE = /^\/email\/engineering\/graduate-programs\/weekly-newsletters\/[fwspu]\d\d-?w\d{1,2}\/?$/i
+const CLUB_GMAIL_CALENDARS = new Set(['santaclara.acm@gmail.com'])
 const FITNESS_PAGES = new Set(['https://www.scu.edu/recreation/fitness/fitnessclassschedule/', 'https://www.scu.edu/recreation/fitness/finalsfitnessclassschedule/'])
 
 /** 48 bits of a SHA-256 hex digest, so the same occurrence keeps the same ID between reads. */
@@ -41,10 +43,11 @@ export function parseCampusCalendarSource(value: string): string | null {
   if (!url.search && url.origin === LUMA && /^\/[a-z0-9-]{2,60}$/.test(url.pathname)) return url.href
   if (!url.search && FITNESS_PAGES.has(url.href)) return url.href
   if (!url.search && url.origin === SCU && LEAVEY_ISSUE.test(url.pathname)) return url.href
+  if (!url.search && url.origin === SCU && ENGINEERING_ISSUE.test(url.pathname)) return url.href
   if (!url.search && url.origin === IEEE && /^\/m\/\d{1,9}$/.test(url.pathname)) return url.href
   if (url.origin + url.pathname !== EMBED) return null
   const src = url.searchParams.get('src') ?? ''
-  return /^[A-Za-z0-9._-]{1,180}@(?:group|resource)\.calendar\.google\.com$/.test(src) ? url.href : null
+  return /^[A-Za-z0-9._-]{1,180}@(?:group|resource)\.calendar\.google\.com$/.test(src) || CLUB_GMAIL_CALENDARS.has(src) ? url.href : null
 }
 
 /** What the link under a calendar listing is called. */
@@ -54,5 +57,6 @@ export const campusCalendarSourceName = (href: string) =>
       : FITNESS_PAGES.has(href) ? 'Campus Recreation fitness schedule'
         : href.startsWith(`${LUMA}/`) ? 'Club page on Luma'
           : href.startsWith(`${SCU}/business/`) ? 'Leavey newsletter issue'
+            : href.startsWith(`${SCU}/email/engineering/`) ? 'Graduate Engineering Circuit issue'
             : href.startsWith(`${IEEE}/`) ? 'IEEE event page'
           : 'Club calendar'

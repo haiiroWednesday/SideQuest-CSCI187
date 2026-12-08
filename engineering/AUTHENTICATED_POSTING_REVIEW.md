@@ -1,5 +1,7 @@
 # Verified event posting: coordinated review
 
+> **Historical development record.** These notes describe an earlier candidate or planning milestone. For the shipped scope and completed release evidence, see [final release verification](FINAL_RELEASE_VERIFICATION.md) and the [final specifications](../SPECIFICATIONS.md).
+
 This proposal changes the M2 anonymous-posting behavior. Guests still browse; an authorized verified SCU account is required to create a shared event. Daven's #124 supplies the independent database policy. This branch deliberately does not apply or duplicate that SQL.
 
 ## Activation order

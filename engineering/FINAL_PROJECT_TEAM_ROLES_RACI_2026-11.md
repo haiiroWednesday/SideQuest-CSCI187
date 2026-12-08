@@ -1,5 +1,7 @@
 # SideQuest Final Project: Team Roles, RACI, Integration, and Quality Plan
 
+> **Historical development record.** These notes describe an earlier candidate or planning milestone. For the shipped scope and completed release evidence, see [final release verification](FINAL_RELEASE_VERIFICATION.md) and the [final specifications](../SPECIFICATIONS.md).
+
 **Prepared:** November 10, 2026  
 **Status: PROPOSED FOR FOUR-PERSON TEAM AGREEMENT.** This is the proposed final-project division of work, not evidence that the team accepted every assignment, shipped a feature, or approved a database migration. After agreement, record the decision and any modifications in the team's [HQ decision log](https://docs.google.com/document/d/1LGYSH-m4x2u8DCHyxFrRgzNRxXPLewnNvMufDJPF8jk/edit) with date, participants, affected interfaces, and responsible reviewers.  
 **Scope:** November 11 M2 Part 2 reflection preparation and development toward the December 2 presentation. This document supplements rather than retroactively replaces the [historical M2 MVP work allocation](history/MVP_TEAM_PLAYBOOK.md). Current implemented M2 remains governed by [REQUIREMENTS.md](../REQUIREMENTS.md), [SPECIFICATIONS.md](../SPECIFICATIONS.md), and reviewed code.

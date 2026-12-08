@@ -1,5 +1,7 @@
 # Group UI handoff: verified session to working participant screens
 
+> **Historical disabled-feature record.** Group planning is outside the final release scope. SCU sign-in and personal accounts are enabled independently of Groups. See [final specifications](../SPECIFICATIONS.md) and [release verification](FINAL_RELEASE_VERIFICATION.md).
+
 **November 20, 2026. Draft branch, no student login or live group deployment.**
 
 The application now contains a responsive, testable React group-planning interface and a typed client adapter:

@@ -1,5 +1,7 @@
 # Authenticated group HTTP gateway: integration draft
 
+> **Historical disabled-feature record.** Group planning is outside the final release scope. SCU sign-in and personal accounts are enabled independently of Groups. See [final specifications](../SPECIFICATIONS.md) and [release verification](FINAL_RELEASE_VERIFICATION.md).
+
 **November 20, 2026 · draft code only · feature OFF by default.**
 
 This branch adds server-only group API routing behind `SIDEQUEST_GROUPS_ENABLED=true`. The flag is intentionally `false` in [`app/.env.example`](../app/.env.example). Do not turn it on for the team instance until the real Supabase Auth provider, proposed SQL RPCs, and their permission tests are approved and installed. M2 EventCatalog and the existing browser-local Schedule/Someday continue to function with the flag off.

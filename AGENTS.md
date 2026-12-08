@@ -6,7 +6,7 @@
 
 - [README](README.md): what SideQuest does, how to run it, and the deliverables.
 - [REQUIREMENTS.md](REQUIREMENTS.md) and [SPECIFICATIONS.md](SPECIFICATIONS.md): the system as built. Features that are built but switched off say so.
-- [Final diagrams](docs/04-Architecture/README.md): architecture, CRC, ER and ports/adapters; see its stated baseline and review blockers.
+- [Final diagrams](docs/04-Architecture/README.md): architecture, CRC, ER and ports/adapters; see the final release scope.
 - [supabase/SCHEMA_AS_DEPLOYED.md](supabase/SCHEMA_AS_DEPLOYED.md): the database tables and the order they were applied.
 - [DESIGN_DECISIONS.md](engineering/DESIGN_DECISIONS.md): every approved look, newest last.
 - Older milestone documents (M1, M2, planning notes) are kept for history and do not describe the current app.
@@ -61,7 +61,7 @@ Cynthia owns the UI design. Every look she has approved is listed in [DESIGN_DEC
 
 ## Keep the flow page and the extra-credit page current
 
-While the UI is still being finalized, two pages must follow every UI or feature change:
+For future UI or feature changes, keep the following supporting records consistent with the final release:
 
 1. **"SideQuest flow and demo"** (Claude artifact `59086d8a-926e-4464-aefd-9b324dcd8db1`, source in `engineering/flow-demo/`). Each flow has one real screenshot per step, the repeats still to decide (C1, C2, …), and the Dec 2 demo order. After a UI change: rebuild the review build, retake the screenshots (`engineering/flow-demo/update.sh` shows the steps), edit the flows and repeats at the bottom of `index.html` if a step was added, moved or cut, then republish. It is the demo script, so a screen missing here is a screen forgotten in the demo. Cynthia's picks, notes and Q&A facts on that page save by themselves into the page's own store: read them with `db_get` at `review/answers` on that artifact before asking her anything it already answers. The keys in `data.js` (C1…, w1…, the open-item keys) are saved with her answers, so never renumber or reuse one.
 2. **"SideQuest extra credit: five points, no shortcuts"** (artifact `5fb5c7be-5fed-400a-8c0d-20b3fbeed49d`). Check each item's status and wording (test counts, where Google time shows, what is built, tested or proven live). Never raise a status without the test or live proof behind it.

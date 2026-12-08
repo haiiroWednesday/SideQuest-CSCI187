@@ -1,5 +1,7 @@
 # SideQuest regression coverage matrix
 
+> **Regression reference.** This matrix records the earlier M2 test baseline and reusable checks. See [final release verification](FINAL_RELEASE_VERIFICATION.md) for current release evidence and [specifications](../SPECIFICATIONS.md) for the current behavior.
+
 **November 16, 2026.** This is a living, risk-based regression register for **the implemented M2 application**. Run the entire automated suite after changes to the shared catalog, Model/Controller/View contracts, API, SQL policies, styles, or persistence. No finite automated suite can prove the absence of every defect.
 
 ## Run a full application regression

@@ -1,0 +1,28 @@
+name: Campus source live acceptance
+on:
+  pull_request:
+    paths:
+      - 'app/server/engineeringNews.ts'
+      - 'app/server/campusCalendars.ts'
+      - 'app/tests/campusSources.live.test.ts'
+      - '.github/workflows/campus-source-live-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  read-public-sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - run: npx vitest run tests/campusSources.live.test.ts
+        env:
+          SIDEQUEST_LIVE_SOURCE_PROBE: '1'

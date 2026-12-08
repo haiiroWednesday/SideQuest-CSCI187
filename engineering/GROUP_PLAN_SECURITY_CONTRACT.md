@@ -1,5 +1,7 @@
 # Group planning: implementable security contract (November 20)
 
+> **Historical disabled-feature record.** Group planning is outside the final release scope. SCU sign-in and personal accounts are enabled independently of Groups. See [final specifications](../SPECIFICATIONS.md) and [release verification](FINAL_RELEASE_VERIFICATION.md).
+
 **Status: gated group API, email-code authentication and participant UI are implemented in the PR #60 integration candidate, but disabled. The group SQL remains REVIEW-ONLY and has not been promoted or verified against live Supabase.**
 The existing M2 public event catalog remains available. The optional Node endpoints live in `app/server/groupApi.ts` and `emailAuthApi.ts`; without the appropriate server flags and approved database setup, group operations return a disabled response. No genuine multi-account acceptance test, live group migration, or secure invitation-discovery workflow has been established.
 
