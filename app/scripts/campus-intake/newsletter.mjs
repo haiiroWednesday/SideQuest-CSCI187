@@ -81,7 +81,7 @@ function parseClockRange(text) {
   return c?.mer ? { start: format(minutes(c,c.mer)), end: null, passage: s[0].trim() } : null
 }
 
-function isoDate(monthName, day, issueDate) {
+export function isoDate(monthName, day, issueDate) {
   const month = MONTHS.indexOf(monthName.slice(0, 3).toLowerCase())
   if (month < 0 || !(day >= 1 && day <= 31)) return null
   const issue = new Date(issueDate + 'T12:00:00Z')
@@ -133,7 +133,7 @@ function speakerFrom(text) {
 
 // Published issues put date and event fields in a nested presentation table.
 // Limit links and evidence to the event cell, even in the final card before the footer.
-function* calendarBlocks(section) {
+export function* calendarBlocks(section) {
   const cards = section.split(/<table\b[^>]*\bclass=["']cal-table["'][^>]*>/i)
   if (cards.length > 1) {
     for (const card of cards.slice(1)) {

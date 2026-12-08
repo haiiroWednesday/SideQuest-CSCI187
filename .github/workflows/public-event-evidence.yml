@@ -1,0 +1,22 @@
+name: Public event evidence audit
+on:
+  pull_request:
+    paths:
+      - 'app/scripts/campus-intake/publicEventEvidence*'
+      - 'app/scripts/campus-intake/clubSportsNewsletter*'
+      - '.github/workflows/public-event-evidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: node --test app/scripts/campus-intake/publicEventEvidence.test.mjs app/scripts/campus-intake/clubSportsNewsletter.test.mjs
+      - run: node app/scripts/campus-intake/publicEventEvidence.live.mjs

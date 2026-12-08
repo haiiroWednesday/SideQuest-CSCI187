@@ -36,6 +36,7 @@ jobs:
       - run: npm ci --prefix app --omit=dev --ignore-scripts --no-audit --no-fund
       - run: node --test app/scripts/campus-intake/intake.test.mjs
       - run: node --test app/scripts/campus-intake/knownAnswers.test.mjs
+      - run: node --test app/scripts/campus-intake/announcementReview.test.mjs app/scripts/campus-intake/publicEventEvidence.test.mjs app/scripts/campus-intake/clubSportsNewsletter.test.mjs
       - run: node --test app/scripts/campus-intake/independentSources.test.mjs app/scripts/campus-intake/googlePublicCalendar.test.mjs app/scripts/campus-intake/publicIcs.test.mjs
       - run: node app/scripts/refresh-independent-events.mjs
       - run: node app/scripts/refresh-campus-events.mjs
