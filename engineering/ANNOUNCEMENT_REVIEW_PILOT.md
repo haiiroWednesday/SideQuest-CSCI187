@@ -16,3 +16,7 @@ Repeated gateway delivery is idempotent within a five-minute in-memory window. I
 4. Add a private review queue with access control, retention and deletion. The existing catalog remains the only consumer-facing boundary; no new React feed or mailbox-specific recommendation path.
 
 Run `node --test app/scripts/campus-intake/announcementReview.test.mjs`. Synthetic tests only; no real mail has been received. Existing campus intake CI also runs the tests.
+
+## Public link enrichment
+
+Public event pages can supply JSON-LD Event evidence when an approved newsletter lacks time or venue. The new adapter parses schema.org Event objects from explicitly approved Luma, LiveWhale and Eventbrite event URLs. It rejects unrelated graph objects, floating dates and private query tokens, preserves cancellations and unknown audience, and returns held normalized candidates. A Devpost submission deadline is not an event time. No automatic link fetch from mail, no inferred identity approval, no publication. The separate live audit probes three fixed historical organizer pages and logs only review fields and retrieval status. Zero structured rows is a valid audit outcome, not proof of working extraction. See PR #298 for public archive discovery.

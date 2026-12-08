@@ -1,0 +1,17 @@
+// Actual public organizer pages; historical events are deliberately review-only.
+import {eventPageEvidence} from './publicEventEvidence.mjs'
+const sources=[
+ {id:'luma-hack-a-stack-review',page:'https://luma.com/ogfcovu2'},
+ {id:'luma-marketing-review',page:'https://luma.com/m8mlwquh'},
+ {id:'scu-hack-for-humanity-review',page:'https://events.scu.edu/school-of-engineering/event/372533-hack-for-humanity-2026-127758'}
+]
+for(const source of sources){
+ try{
+  const r=await fetch(source.page,{redirect:'error',signal:AbortSignal.timeout(15000),headers:{Accept:'text/html'}})
+  if(!r.ok||!r.body||!(r.headers.get('content-type')??'').includes('text/html')){await r.body?.cancel();console.log(JSON.stringify({source:source.id,status:r.status}));continue}
+  const reader=r.body.getReader(),decoder=new TextDecoder();let bytes=0,html=''
+  try{for(;;){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>2_000_000)throw Error('response exceeds cap');html+=decoder.decode(value,{stream:true})}html+=decoder.decode()}finally{await reader.cancel().catch(()=>{});reader.releaseLock()}
+  const out=eventPageEvidence(html,source,{approvedRead:true})
+  console.log(JSON.stringify({source:source.id,status:r.status,structuredEvents:out.structuredEvents,records:out.records.map(e=>({start:e.start,end:e.end,date:e.date,reviewState:e.reviewState,reasons:e.reasons}))}))
+ }catch(e){console.log(JSON.stringify({source:source.id,error:e.message}))}
+}
