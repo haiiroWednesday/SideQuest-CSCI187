@@ -279,6 +279,15 @@
       "calendarUrl": "https://calendar.google.com/calendar/embed?ctz=America%2FLos_Angeles&src=scu.edu_hb8qfpcmucjt83tjffilnpkc5k%40group.calendar.google.com",
       "access": "public-ics-http-404-organizer-export-needed",
       "coverage": "Public ICS returned HTTP 404 on 2026-12-08 05:44 UTC. Discovery lead only; excluded from default runtime registry. Seek organizer-approved public export."
+    },
+    {
+      "id": "scu-graduate-marketing-luma",
+      "name": "SCU Graduate Marketing Club",
+      "page": "https://luma.com/scugmc",
+      "adapter": "luma-ics",
+      "feed": "https://api.lu.ma/ics/get?entity=calendar&id=cal-RkQPt9OJWsE6jWb",
+      "access": "public-ics-verified-candidate",
+      "coverage": "Run 47997601594, 2026-12-08 05:52 UTC: HTTP 200 valid iCalendar, two VEVENT components. Current eligibility and production-adapter acceptance separate. Not deployed."
     }
   ]
 }

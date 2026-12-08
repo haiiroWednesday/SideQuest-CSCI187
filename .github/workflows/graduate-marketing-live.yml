@@ -1,0 +1,27 @@
+name: Graduate Marketing live source acceptance
+on:
+  pull_request:
+    paths:
+      - 'app/tests/graduateMarketingCalendar.test.ts'
+      - 'app/server/campusCalendars.ts'
+      - '.github/workflows/graduate-marketing-live.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - run: npx vitest run tests/graduateMarketingCalendar.test.ts
+        env:
+          SIDEQUEST_LIVE_MARKETING_PROBE: '1'
