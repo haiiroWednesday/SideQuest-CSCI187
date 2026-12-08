@@ -20,6 +20,7 @@ import { presentsEventsFromPage, SCU_PRESENTS_HOME } from './scuPresents'
 import { FINALS_FITNESS_SCHEDULE, FITNESS_SCHEDULE, fitnessEventsFromPages } from './fitnessClasses'
 import { LEAVEY_NEWS_SOURCE } from './leaveyNews'
 import { IEEE_EVENTS_SOURCE } from './ieeeEvents'
+import { ENGINEERING_NEWS_SOURCE } from './engineeringNews'
 
 /** A club's public Google Calendar. */
 export type GoogleCalendarSource = { kind: 'google'; id: string; name: string; calendarId: string }
@@ -73,6 +74,13 @@ export const CLUB_CALENDARS: readonly CampusCalendarSource[] = [
   // Found Dec 3: event lines in the Leavey undergraduate newsletter's issues, and IEEE meetings held on campus.
   LEAVEY_NEWS_SOURCE,
   IEEE_EVENTS_SOURCE,
+  ENGINEERING_NEWS_SOURCE,
+  // Recovered from #188: the ACM club-owned calendar, shared with its subclubs.
+  { kind: 'google', id: 'scu-acm-calendar', name: 'SCU ACM', calendarId: 'santaclara.acm@gmail.com' },
+  // Linked by the organizer at https://theaikitchen.org/schedule.html.
+  { kind: 'google', id: 'scu-ai-kitchen-calendar', name: 'AI Kitchen', calendarId: 'c_65897020b77ac3e46324b38ad1ca4588a7f92815f3926a76bd855684906732d5@group.calendar.google.com' },
+  // Organizer-linked club calendars discovered Dec 7; the live acceptance workflow checks access.
+  { kind: 'google', id: 'scu-xr-calendar', name: 'SCU XR Club', calendarId: 'c_o24uvhe4kmahdthshgfrfobado@group.calendar.google.com' },
 ]
 
 const REFRESH_MS = 10 * 60_000
