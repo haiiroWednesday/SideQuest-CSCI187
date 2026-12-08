@@ -20,7 +20,8 @@ export function publicLinks(html, base) {
         if (/\/(?:edit|responses)(?:\/|$)/.test(u.pathname)) continue
         if (h === 'calendar.google.com' && !['/calendar/embed','/calendar/u/0/r','/calendar'].includes(u.pathname)) continue
         // Strip tracking parameters; only retain organizer identifiers required to resolve an explicitly public route.
-        for (const key of [...u.searchParams.keys()]) if (!['src','cid','ctz','u','id'].includes(key)) u.searchParams.delete(key)
+        if ([...u.searchParams.keys()].some(key => !['src','cid','ctz','u','id'].includes(key) && !/^utm_[a-z_]+$/i.test(key))) continue
+        for (const key of [...u.searchParams.keys()]) if (/^utm_[a-z_]+$/i.test(key)) u.searchParams.delete(key)
         out.add(u.href)
       }
     } catch { /* malformed link */ }
@@ -131,6 +132,28 @@ export function publicEventLinks(html,base) {
   return [...out].sort()
 }
 
+
+// An explicitly linked public group calendar only. Never turn a private calendar
+// link, a token-bearing invitation, or a user calendar identifier into a feed URL.
+export function googleGroupFeed(value) {
+  try {
+    const u=new URL(value)
+    if(u.origin!=='https://calendar.google.com'||u.username||u.password||u.pathname!=='/calendar/embed'||
+       [...u.searchParams.keys()].some(k=>!['src','ctz'].includes(k))||u.searchParams.getAll('src').length!==1||u.hash)return null
+    const id=u.searchParams.get('src')
+    if(!/^c_[a-z0-9]{20,100}@group\.calendar\.google\.com$/.test(id??''))return null
+    return 'https://calendar.google.com/calendar/ical/'+encodeURIComponent(id)+'/public/basic.ics'
+  }catch{return null}
+}
+// Audit counts, not event normalization or publishing. Counts only, no payload logging.
+export function publicCalendarAudit(body) {
+  if(!/^BEGIN:VCALENDAR\r?\n/.test(body)||!body.trimEnd().endsWith('END:VCALENDAR'))return {validIcs:false}
+  const blocks=[...body.replace(/\r?\n[ \t]/g,'').matchAll(/BEGIN:VEVENT\r?\n([\s\S]*?)END:VEVENT/g)]
+  const visible=blocks.filter(([,b])=>!/^CLASS:(?:PRIVATE|CONFIDENTIAL)\s*$/im.test(b))
+  return {validIcs:true,publicOrUnspecifiedComponents:visible.length,
+    explicitUtcStarts:visible.filter(([,b])=>/^DTSTART:\d{8}T\d{6}Z\r?$/im.test(b)).length}
+}
+
 const allowed = h => ['www.mccscu.com','www.scuswe.com','scuswe.com','linktr.ee','luma.com','lu.ma','api.lu.ma','calendar.google.com','eepurl.com','www.scu.edu','scuacm.github.io'].includes(h) || /^[a-z0-9.-]+\.(?:list-manage|campaign-archive)\.com$/.test(h)
 async function get(url) {
   let u = new URL(url)
@@ -174,6 +197,20 @@ async function main() {
     let keys=[];try{keys=Object.keys(JSON.parse(r.text)).slice(0,20)}catch{}
     return {keys,hasStructuredEvents:keys.includes('items')}
   })
+  // Public organizer-linked channels identified in the MCC umbrella's own Linktree.
+  // The source URL is independently observed, not a guessed or enumerated calendar ID.
+  const csa=googleGroupFeed('https://calendar.google.com/calendar/embed?ctz=America%2FLos_Angeles&src=c_9f88967d71877bda25f01bcb583a32c70327d9dde11b5f8c762fb2c8cffb8cd1%40group.calendar.google.com')
+  if(csa)await probe('CSA organizer-linked public calendar',csa,r=>publicCalendarAudit(r.text))
+  for(const [name,signup] of [
+    ['Barkada','https://eepurl.us9.list-manage.com/subscribe?id=4f119c8ae4&u=6efd22bd01906260cd5c3ebc7'],
+    ['MENA','https://scu.us7.list-manage.com/subscribe?id=768369d233&u=84eb4aee2a8acebecd95074f6'],
+    ['Ciocca Student Advisory Board','https://scu.us21.list-manage.com/subscribe?id=ba96867b4d&u=035ef993c49f6856d288827b6']
+  ]) {
+    const archive=publicArchive(signup)
+    if(archive)await probe(name+' public newsletter archive',archive,r=>({
+      campaignLinks:new Set([...r.text.matchAll(/https:\/\/[a-z0-9.-]+\.campaign-archive\.com\/\?[^"'< ]+/gi)].map(m=>m[0])).size
+    }))
+  }
   const swe=await probe('SWE newsletter signup','https://eepurl.com/chejv9',r=>({archiveCandidate:publicArchive(r.url)}))
   if(swe){const archive=publicArchive(swe.url);if(archive)await probe('SWE public newsletter archive',archive,r=>({campaignLinks:(r.text.match(/campaign-archive\.com\/\?[^"'< ]+/g)??[]).length}))}
   await probe('VSA public newsletter archive','https://gmail.us20.campaign-archive.com/home/?u=6857dba4fb10cb90649f7199e&id=aefe098bcf',r=>({campaignLinks:(r.text.match(/campaign-archive\.com\/\?[^"'< ]+/g)??[]).length}))
