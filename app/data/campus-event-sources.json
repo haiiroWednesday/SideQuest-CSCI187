@@ -169,8 +169,8 @@
       "name": "Graduate Engineering Circuit",
       "page": "https://www.scu.edu/engineering/current-student-resources/current-graduate-students/",
       "adapter": "engineering-newsletter",
-      "access": "public-index-verified-recurring-reuse-pending",
-      "coverage": "School index links current issues; timed upcoming rows go to review."
+      "access": "public-index-and-live-adapter-read-verified-candidate",
+      "coverage": "Candidate #297 live read returned one eligible event at 2026-12-08T05:42Z; deployment pending."
     },
     {
       "id": "scu-csa-calendar",
@@ -229,6 +229,56 @@
       "adapter": "luma-ics",
       "access": "public-ics-verified-live",
       "coverage": "Read live through Luma's public calendar subscribe feed since Dec 1."
+    },
+    {
+      "id": "scu-acm-calendar",
+      "name": "SCU ACM",
+      "page": "https://www.scuacm.com/calendar",
+      "adapter": "google-public-calendar",
+      "calendarId": "santaclara.acm@gmail.com",
+      "calendarUrl": "https://calendar.google.com/calendar/embed?ctz=America%2FLos_Angeles&src=santaclara.acm%40gmail.com",
+      "access": "public-ics-verified-candidate",
+      "coverage": "Candidate #297. Do not claim deployed coverage; real network acceptance and release review required."
+    },
+    {
+      "id": "scu-ai-kitchen-calendar",
+      "name": "AI Kitchen",
+      "page": "https://theaikitchen.org/schedule.html",
+      "adapter": "google-public-calendar",
+      "calendarId": "c_65897020b77ac3e46324b38ad1ca4588a7f92815f3926a76bd855684906732d5@group.calendar.google.com",
+      "calendarUrl": "https://calendar.google.com/calendar/embed?ctz=America%2FLos_Angeles&src=c_65897020b77ac3e46324b38ad1ca4588a7f92815f3926a76bd855684906732d5%40group.calendar.google.com",
+      "access": "public-ics-verified-candidate",
+      "coverage": "Candidate #297. Do not claim deployed coverage; real network acceptance and release review required."
+    },
+    {
+      "id": "scu-xr-calendar",
+      "name": "SCU XR Club",
+      "page": "https://linktr.ee/scuxr",
+      "adapter": "google-public-calendar",
+      "calendarId": "c_o24uvhe4kmahdthshgfrfobado@group.calendar.google.com",
+      "calendarUrl": "https://calendar.google.com/calendar/embed?ctz=America%2FLos_Angeles&src=c_o24uvhe4kmahdthshgfrfobado%40group.calendar.google.com",
+      "access": "organizer-linked-live-read-pending",
+      "coverage": "Candidate #297. Do not claim deployed coverage; real network acceptance and release review required."
+    },
+    {
+      "id": "scu-mcc-calendar",
+      "name": "Multicultural Center",
+      "page": "https://www.mccscu.com/calendar-events",
+      "adapter": "google-public-calendar",
+      "calendarId": "c_3304f71f15fa47d32973b52b43a10447ab7190e6b767f8e735cba65117bb80b0@group.calendar.google.com",
+      "calendarUrl": "https://calendar.google.com/calendar/embed?ctz=America%2FLos_Angeles&src=c_3304f71f15fa47d32973b52b43a10447ab7190e6b767f8e735cba65117bb80b0%40group.calendar.google.com",
+      "access": "organizer-linked-live-read-pending",
+      "coverage": "Candidate #297. Do not claim deployed coverage; real network acceptance and release review required."
+    },
+    {
+      "id": "scu-swe-calendar",
+      "name": "Society of Women Engineers",
+      "page": "https://linktr.ee/scuswe",
+      "adapter": "google-public-calendar",
+      "calendarId": "scu.edu_hb8qfpcmucjt83tjffilnpkc5k@group.calendar.google.com",
+      "calendarUrl": "https://calendar.google.com/calendar/embed?ctz=America%2FLos_Angeles&src=scu.edu_hb8qfpcmucjt83tjffilnpkc5k%40group.calendar.google.com",
+      "access": "organizer-linked-live-read-pending",
+      "coverage": "Candidate #297. Do not claim deployed coverage; real network acceptance and release review required."
     }
   ]
 }

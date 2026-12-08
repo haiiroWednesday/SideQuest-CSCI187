@@ -76,6 +76,10 @@ export const CLUB_CALENDARS: readonly CampusCalendarSource[] = [
   { kind: 'google', id: 'scu-acm-calendar', name: 'SCU ACM', calendarId: 'santaclara.acm@gmail.com' },
   // Linked by the organizer at https://theaikitchen.org/schedule.html.
   { kind: 'google', id: 'scu-ai-kitchen-calendar', name: 'AI Kitchen', calendarId: 'c_65897020b77ac3e46324b38ad1ca4588a7f92815f3926a76bd855684906732d5@group.calendar.google.com' },
+  // Organizer-linked club calendars discovered Dec 7; the live acceptance workflow checks access.
+  { kind: 'google', id: 'scu-xr-calendar', name: 'SCU XR Club', calendarId: 'c_o24uvhe4kmahdthshgfrfobado@group.calendar.google.com' },
+  { kind: 'google', id: 'scu-mcc-calendar', name: 'Multicultural Center', calendarId: 'c_3304f71f15fa47d32973b52b43a10447ab7190e6b767f8e735cba65117bb80b0@group.calendar.google.com' },
+  { kind: 'google', id: 'scu-swe-calendar', name: 'Society of Women Engineers', calendarId: 'scu.edu_hb8qfpcmucjt83tjffilnpkc5k@group.calendar.google.com' },
 ]
 
 const REFRESH_MS = 10 * 60_000
