@@ -95,7 +95,43 @@ export function campusIcsLeads(text) {
   return {components:blocks.length, campusLeads:[...new Set(leads)]}
 }
 
-const allowed = h => ['www.mccscu.com','www.scuswe.com','scuswe.com','linktr.ee','luma.com','lu.ma','api.lu.ma','calendar.google.com','eepurl.com','www.scu.edu'].includes(h) || /^[a-z0-9.-]+\.(?:list-manage|campaign-archive)\.com$/.test(h)
+
+// Follow publisher-hosted web copies of newsletters instead of requiring inbox access.
+// Only exact approved SCU archive origins and email paths; no tracking URLs or forms.
+export function newsletterIssueLinks(html,base) {
+  const out=new Set()
+  for(const m of html.matchAll(/href\s*=\s*["']([^"']+)["']/gi)) {
+    try {
+      const u=new URL(decode(m[1]),base)
+      if(u.origin!=='https://www.scu.edu'||u.username||u.password||u.search||u.hash||
+         !/^\/email\/[a-z0-9-]+\/(?:[a-z0-9-]+\/){0,4}$/i.test(u.pathname))continue
+      out.add(u.href)
+    } catch {}
+  }
+  return [...out]
+}
+export function publicEventLinks(html,base) {
+  const out=new Set()
+  for(const m of html.matchAll(/href\s*=\s*["']([^"']+)["']/gi)) {
+    try {
+      const u=new URL(decode(m[1]),base)
+      if(u.protocol!=='https:'||u.username||u.password)continue
+      const path=u.pathname,host=u.hostname
+      if(!(host==='events.scu.edu'&&/\/(?:event|events)\/\d+(?:[-/]|$)/.test(path)||
+        ['luma.com','lu.ma'].includes(host)&&/^\/[a-zA-Z0-9-]{2,120}$/.test(path)||
+        host==='www.eventbrite.com'&&/^\/e\/[a-z0-9-]+-\d+\/?$/i.test(path)||
+        /^[a-z0-9-]+\.devpost\.com$/.test(host)&&host!=='www.devpost.com'&&path==='/'))continue
+      // Query-bearing invitation/registration links may be personal. Never strip a
+      // secret token and treat the result as permission. Only known tracking keys.
+      if([...u.searchParams.keys()].some(k=>!/^utm_[a-z_]+$/i.test(k)))continue
+      u.search='';u.hash=''
+      out.add(u.href)
+    }catch{}
+  }
+  return [...out].sort()
+}
+
+const allowed = h => ['www.mccscu.com','www.scuswe.com','scuswe.com','linktr.ee','luma.com','lu.ma','api.lu.ma','calendar.google.com','eepurl.com','www.scu.edu','scuacm.github.io'].includes(h) || /^[a-z0-9.-]+\.(?:list-manage|campaign-archive)\.com$/.test(h)
 async function get(url) {
   let u = new URL(url)
   for (let i=0;i<4;i++) {
@@ -145,6 +181,22 @@ async function main() {
   // Follow public, organizer-published links before using a regional feed.
   await probe('SCU organization directory','https://www.scu.edu/csi/organizations/directory/',r=>({routes:publicLinks(r.text,r.url).filter(u=>/luma\.com|lu\.ma|linktr\.ee|list-manage/.test(new URL(u).hostname))}))
   await probe('Engineering Circuit public newsletter','https://www.scu.edu/email/engineering/graduate-programs/weekly-newsletters/f26w10/',r=>({routes:publicLinks(r.text,r.url).filter(u=>['luma.com','lu.ma','linktr.ee'].includes(new URL(u).hostname))}))
+  for(const [name,url] of [
+    ['Recreation newsletters','https://www.scu.edu/recreation/about/newsletters/'],
+    ['Club Sports newsletters','https://www.scu.edu/recreation/clubsports/club-sports-newsletters/'],
+    ['Ignatian Center newsletters','https://www.scu.edu/ic/media--publications/newsletters/'],
+    ['Bronco Prep Guides','https://www.scu.edu/orientation/guides/'],
+  ]) {
+    const archive=await probe(name,url,r=>({issues:newsletterIssueLinks(r.text,r.url)}))
+    // Bounded representative sample; not assumed to be current or complete.
+    const issues=archive?newsletterIssueLinks(archive.text,archive.url).slice(0,4):[]
+    for(const issue of issues)await probe(name+' issue',issue,r=>({
+      issue:r.url,eventLinks:publicEventLinks(r.text,r.url),
+      calendarCards:(r.text.match(/class\s*=\s*["']cal-table["']/gi)??[]).length,
+      calendarFields:[...new Set([...r.text.matchAll(/class\s*=\s*["']([^"']*(?:cal-date|cal-event)[^"']*)["']/gi)].map(m=>m[1]))].slice(0,20)
+    }))
+  }
+  await probe('ACM Hack for Humanity organizer site','https://scuacm.github.io/',r=>({eventLinks:publicEventLinks(r.text,r.url)}))
   const city=await probe('Luma public SF discovery page','https://luma.com/sf',r=>({cityId:lumaCityId(r.text,'sf')}))
   const cityId=city&&lumaCityId(city.text,'sf')
   if(cityId)await probe('Luma regional public subscription','https://api.lu.ma/ics/get?entity=discover&id='+cityId,r=>campusIcsLeads(r.text))
