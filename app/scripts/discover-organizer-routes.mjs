@@ -52,6 +52,49 @@ export function lumaCalendarId(html, slug) {
   visit(data)
   return found.size === 1 ? [...found][0] : null
 }
+
+// A public discovery city is a route to organizer/event pages, not a campus catalog.
+// Resolve the identifier from the actual public page, never a private user subscription.
+export function lumaCityId(html, slug) {
+  const raw = /<script[^>]*id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i.exec(html)?.[1]
+  if (!raw) return null
+  let data
+  try { data=JSON.parse(raw) } catch { return null }
+  const found = new Set()
+  function visit(o, depth=0) {
+    if (!o || typeof o !== 'object' || depth>30) return
+    if (!Array.isArray(o)) {
+      const id=o.api_id ?? o.discover_place_api_id
+      const name=o.slug ?? o.url ?? o.path
+      if ([slug,'/'+slug,'https://luma.com/'+slug,'https://lu.ma/'+slug].includes(name) && /^discplace-[A-Za-z0-9-]+$/.test(id??'')) found.add(id)
+    }
+    for (const v of Object.values(o)) visit(v,depth+1)
+  }
+  visit(data)
+  return found.size===1 ? [...found][0] : null
+}
+// Broad regional calendars are discovery-only. Match campus venue/address, not a
+// mention of an alumnus, speaker or sponsor in a description. A match still needs review.
+export function campusIcsLeads(text) {
+  if (!text.trimEnd().endsWith('END:VCALENDAR')) throw Error('Incomplete calendar')
+  const blocks=[...text.replace(/\r?\n[ \t]/g,'').matchAll(/BEGIN:VEVENT\r?\n([\s\S]*?)END:VEVENT/g)]
+  const campus=/\b(?:Santa Clara University|500\s+(?:El Camino Real|ECR)|(?:SCU|Santa Clara University)[ ,:-]+(?:Heafey|Benson|SCDI|Lucas|Leavey|Shapell))\b/i
+  const leads=[]
+  for (const [,block] of blocks) {
+    if (/^CLASS:(?:PRIVATE|CONFIDENTIAL)\s*$/im.test(block) || /^STATUS:CANCELLED\s*$/im.test(block)) continue
+    const place=/^LOCATION(?:;[^:\r\n]*)?:(.*)$/im.exec(block)?.[1]??''
+    if (!campus.test(place)) continue
+    const raw=/^URL(?:;[^:\r\n]*)?:(.*)$/im.exec(block)?.[1]?.trim()
+    try {
+      const u=new URL(raw)
+      if (u.protocol!=='https:' || !['luma.com','lu.ma'].includes(u.hostname) || u.username || u.password || !/^\/[A-Za-z0-9-]{2,120}$/.test(u.pathname)) continue
+      u.search=''; u.hash=''
+      leads.push(u.href)
+    } catch {}
+  }
+  return {components:blocks.length, campusLeads:[...new Set(leads)]}
+}
+
 const allowed = h => ['www.mccscu.com','www.scuswe.com','scuswe.com','linktr.ee','luma.com','lu.ma','api.lu.ma','calendar.google.com','eepurl.com','www.scu.edu'].includes(h) || /^[a-z0-9.-]+\.(?:list-manage|campaign-archive)\.com$/.test(h)
 async function get(url) {
   let u = new URL(url)
@@ -99,6 +142,17 @@ async function main() {
   if(swe){const archive=publicArchive(swe.url);if(archive)await probe('SWE public newsletter archive',archive,r=>({campaignLinks:(r.text.match(/campaign-archive\.com\/\?[^"'< ]+/g)??[]).length}))}
   await probe('VSA public newsletter archive','https://gmail.us20.campaign-archive.com/home/?u=6857dba4fb10cb90649f7199e&id=aefe098bcf',r=>({campaignLinks:(r.text.match(/campaign-archive\.com\/\?[^"'< ]+/g)??[]).length}))
   await probe('SWE website sitemap','https://www.scuswe.com/sitemap.xml',r=>({eventPaths:[...r.text.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]).filter(u=>/event|calendar|news/i.test(u)).slice(0,20)}))
+  // Follow public, organizer-published links before using a regional feed.
+  await probe('SCU organization directory','https://www.scu.edu/csi/organizations/directory/',r=>({routes:publicLinks(r.text,r.url).filter(u=>/luma\.com|lu\.ma|linktr\.ee|list-manage/.test(new URL(u).hostname))}))
+  await probe('Engineering Circuit public newsletter','https://www.scu.edu/email/engineering/graduate-programs/weekly-newsletters/f26w10/',r=>({routes:publicLinks(r.text,r.url).filter(u=>['luma.com','lu.ma','linktr.ee'].includes(new URL(u).hostname))}))
+  const city=await probe('Luma public SF discovery page','https://luma.com/sf',r=>({cityId:lumaCityId(r.text,'sf')}))
+  const cityId=city&&lumaCityId(city.text,'sf')
+  if(cityId)await probe('Luma regional public subscription','https://api.lu.ma/ics/get?entity=discover&id='+cityId,r=>campusIcsLeads(r.text))
+  for(const [name,slug] of [['Silicon Valley Entrepreneurs','sve'],['TechEquity AI community','techequity-ai-community'],['San Jose Gen AI','sanjose'],['Silicon Valley AI Hub','SVAIHub'],['South Bay Systems','southbaysystems']]) {
+    const page=await probe(name+' public calendar','https://luma.com/'+slug,r=>({calendarId:lumaCalendarId(r.text,slug)}))
+    const id=page&&lumaCalendarId(page.text,slug)
+    if(id)await probe(name+' public subscription','https://api.lu.ma/ics/get?entity=calendar&id='+id,r=>campusIcsLeads(r.text))
+  }
   const luma=await probe('Graduate Marketing Club Luma','https://luma.com/scugmc',r=>({calendarId:lumaCalendarId(r.text,'scugmc')}))
   const id=luma&&lumaCalendarId(luma.text,'scugmc')
   if(id)await probe('Graduate Marketing Club public subscription','https://api.lu.ma/ics/get?entity=calendar&id='+id,r=>({validIcs:r.text.trimEnd().endsWith('END:VCALENDAR'),components:(r.text.match(/^BEGIN:VEVENT\r?$/gm)??[]).length}))

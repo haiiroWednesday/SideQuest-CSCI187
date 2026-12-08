@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { publicLinks, publicArchive, lumaCalendarId } from './discover-organizer-routes.mjs'
+import { publicLinks, publicArchive, lumaCalendarId, lumaCityId, campusIcsLeads } from './discover-organizer-routes.mjs'
 test('only public publishing links and safe registration form routes',()=>{
   assert.deepEqual(publicLinks('<a href="/cultural-clubs/vsa">VSA</a><a href="https://linktr.ee/scuvsa?utm_source=abc">Club</a><a href="https://docs.google.com/forms/d/x/edit">Private</a><a href="https://evil.example/">No</a>', 'https://www.mccscu.com/'),['https://linktr.ee/scuvsa','https://www.mccscu.com/cultural-clubs/vsa'])
 })
@@ -12,4 +12,15 @@ test('calendar ID must be attached to the intended public slug',()=>{
   const html='<script id="__NEXT_DATA__" type="application/json">'+JSON.stringify({props:{calendar:{slug:'scugmc',api_id:'cal-example'},other:{slug:'another',api_id:'cal-other'}}})+'</script>'
   assert.equal(lumaCalendarId(html,'scugmc'),'cal-example')
   assert.equal(lumaCalendarId(html,'missing'),null)
+})
+
+test('city identifiers must belong to the requested public discovery route',()=>{
+  const html='<script id="__NEXT_DATA__">'+JSON.stringify({props:{place:{slug:'sf',api_id:'discplace-sf-example'},other:{slug:'nyc',api_id:'discplace-nyc-example'}}})+'</script>'
+  assert.equal(lumaCityId(html,'sf'),'discplace-sf-example')
+  assert.equal(lumaCityId(html,'san-jose'),null)
+})
+test('regional feeds produce only campus-location leads, not private events or sponsor mentions',()=>{
+  const ics=['BEGIN:VCALENDAR','BEGIN:VEVENT','LOCATION:Santa Clara University\, Heafey','URL:https://luma.com/campus-event?utm_source=test','END:VEVENT','BEGIN:VEVENT','LOCATION:San Francisco','DESCRIPTION:SCU alumni guest','URL:https://luma.com/offcampus','END:VEVENT','BEGIN:VEVENT','LOCATION:Santa Clara University','CLASS:PRIVATE','URL:https://luma.com/private','END:VEVENT','END:VCALENDAR'].join('\r\n')
+  assert.deepEqual(campusIcsLeads(ics),{components:3,campusLeads:['https://luma.com/campus-event']})
+  assert.throws(()=>campusIcsLeads('BEGIN:VCALENDAR'),/Incomplete/)
 })

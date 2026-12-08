@@ -22,3 +22,6 @@ MCC: [club directory](https://www.mccscu.com/cultural-clubs) lists 16 individual
 Organizer -> publishing channel -> event listing -> occurrence -> canonical event. Record link discovery evidence, status, last success, date coverage, owner, source authority and confirmed audience. A broken route should trigger discovery of alternatives rather than mark the organizer absent. Track healthy-empty separately from blocked/stale. Follow public co-host, ticketing, newsletter, venue, university and registration links; bound requests and do not read private group channels. Compare event records with known public evidence. A low-friction organizer forwarding address or submission route can cover the long tail; authentication/moderation, correction and withdrawal handling required before deployment.
 
 The workflow probes alternate routes; it does not yet extract or publish events. The result is an audit artifact, not production coverage. The exact observed calendar identifier must match the intended organizer before enabling a source.
+
+
+See [Luma and newsletter architecture decision proposal](LUMA_NEWSLETTER_INTAKE_PROPOSAL.md). This update adds public city/organizer subscription discovery probes and campus-only candidate URLs; it does not add any production adapter or mail connection.
