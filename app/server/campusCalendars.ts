@@ -62,6 +62,9 @@ export const CLUB_CALENDARS: readonly CampusCalendarSource[] = [
   // A club calendar on Luma, read through Luma's public subscribe feed.
   { kind: 'ics', id: 'scu-mba-toastmasters-luma', name: 'SCU MBA Toastmasters',
     ics: 'https://api.lu.ma/ics/get?entity=calendar&id=cal-bSpW8y4oIj6QlBl', page: 'https://luma.com/scumbat' },
+  // Public organizer subscription discovered by following its event back to the club's Luma calendar (#298).
+  { kind: 'ics', id: 'scu-graduate-marketing-luma', name: 'SCU Graduate Marketing Club',
+    ics: 'https://api.lu.ma/ics/get?entity=calendar&id=cal-RkQPt9OJWsE6jWb', page: 'https://luma.com/scugmc' },
   { kind: 'page', id: 'scu-presents', name: 'SCU Presents', pages: [{ url: SCU_PRESENTS_HOME }],
     read: ([home], now) => presentsEventsFromPage(home!, now), sameVenueIsSame: true },
   { kind: 'page', id: 'scu-fitness-classes', name: 'Campus Recreation fitness classes',

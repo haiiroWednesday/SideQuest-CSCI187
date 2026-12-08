@@ -229,6 +229,15 @@
       "adapter": "luma-ics",
       "access": "public-ics-verified-live",
       "coverage": "Read live through Luma's public calendar subscribe feed since Dec 1."
+    },
+    {
+      "id": "scu-graduate-marketing-luma",
+      "name": "SCU Graduate Marketing Club",
+      "page": "https://luma.com/scugmc",
+      "adapter": "luma-ics",
+      "feed": "https://api.lu.ma/ics/get?entity=calendar&id=cal-RkQPt9OJWsE6jWb",
+      "access": "public-ics-verified-candidate",
+      "coverage": "Run 47997601594, 2026-12-08 05:52 UTC: HTTP 200 valid iCalendar, two VEVENT components. Current eligibility and production-adapter acceptance separate. Not deployed."
     }
   ]
 }
