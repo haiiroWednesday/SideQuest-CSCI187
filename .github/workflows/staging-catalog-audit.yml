@@ -1,7 +1,9 @@
 name: Read-only staging catalog verification
 on:
-  push:
-    branches: [audit/staging-catalog-dec07]
+  pull_request:
+    paths:
+      - 'app/scripts/staging-catalog-audit.mjs'
+      - '.github/workflows/staging-catalog-audit.yml'
 permissions:
   contents: read
 jobs:
