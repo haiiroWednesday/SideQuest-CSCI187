@@ -15,3 +15,12 @@ for(const source of sources){
   console.log(JSON.stringify({source:source.id,status:r.status,structuredEvents:out.structuredEvents,records:out.records.map(e=>({start:e.start,end:e.end,date:e.date,reviewState:e.reviewState,reasons:e.reasons}))}))
  }catch(e){console.log(JSON.stringify({source:source.id,error:e.message}))}
 }
+
+import {clubSportsNewsletter} from './clubSportsNewsletter.mjs'
+import {readPublic} from './independentSources.mjs'
+const issueUrl='https://www.scu.edu/email/recreation/club-sports---emails/october-club-sports-news/'
+try{
+ const html=await readPublic(issueUrl,'text/html',fetch)
+ const r=clubSportsNewsletter(html,{issueUrl,published:'2026-10-01'})
+ console.log(JSON.stringify({source:r.source,cards:r.records.length,verifiedStarts:r.records.filter(e=>e.start).length,verifiedCampusPlaces:r.records.filter(e=>e.location).length,publishedEnds:r.records.filter(e=>e.end).length,records:r.records.map(e=>({title:e.title,date:e.date,start:e.start,end:e.end,location:e.location,reasons:e.reasons}))}))
+}catch(e){console.log(JSON.stringify({source:'scu-club-sports-newsletter',error:e.message}))}

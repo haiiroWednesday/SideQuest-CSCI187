@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'app/scripts/campus-intake/publicEventEvidence*'
+      - 'app/scripts/campus-intake/clubSportsNewsletter*'
       - '.github/workflows/public-event-evidence.yml'
   workflow_dispatch:
 permissions:
@@ -17,5 +18,5 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - run: node --test app/scripts/campus-intake/publicEventEvidence.test.mjs
+      - run: node --test app/scripts/campus-intake/publicEventEvidence.test.mjs app/scripts/campus-intake/clubSportsNewsletter.test.mjs
       - run: node app/scripts/campus-intake/publicEventEvidence.live.mjs
