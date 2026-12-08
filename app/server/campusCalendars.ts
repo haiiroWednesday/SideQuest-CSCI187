@@ -9,6 +9,7 @@ import { createHash } from 'node:crypto'
 import ICAL from 'ical.js'
 import { assumedEnd, campusNow, isUpcoming, validateCatalogDraft, compareEvents, EventCatalogError, type CampusEvent, type EventCatalogPort, type EventDraft } from '../src/model/eventCatalog'
 import type { CatalogPublisherPort } from '../src/model/catalogChanged'
+import { isScuCalendarId } from '../src/model/scuCalendarId'
 import { CAMPUS_CALENDAR_SOURCE_LABEL, campusCalendarId, isCampusCalendarId } from '../src/model/campusCalendarId'
 import { campusAudience } from '../src/model/campusAudience'
 import { listingTags } from '../src/model/listingTags'
@@ -254,10 +255,86 @@ const sharesWord = (a: string, b: string) => {
 /** A venue the campus map knows, with the day and start; null when the place is not one it knows. */
 const gameKey = (event: CampusEvent) => { const place = placeIndexFor(event.location); return place < 0 ? null : `${place}|${event.date}|${event.start}` }
 
+type ListingSnapshot = { events: CampusEvent[]; sameVenueIsSame: boolean }
+
+/** Shared by Discover and read-only coverage audit; preserves the existing precedence and match rules. */
+export function mergeCampusListings(listed: CampusEvent[], snapshots: readonly ListingSnapshot[], now: Date): CampusEvent[] {
+  // A club often also lists on the SCU calendar, and two feeds can carry the same event: keep one listing per
+  // title, day and start. Two events with that title and time at two different known buildings are two events
+  // (two clubs' "General Meeting" at 6), so the place is compared when the campus map knows both (Dec 4 audit).
+  const seen = new Map<string, number[]>()
+  const keyOf = (event: CampusEvent) => `${event.title.toLowerCase()}|${event.date}|${event.start}`
+  const remember = (event: CampusEvent) => seen.set(keyOf(event), [...seen.get(keyOf(event)) ?? [], placeIndexFor(event.location)])
+  const alreadyListed = (event: CampusEvent) => {
+    const places = seen.get(keyOf(event)), here = placeIndexFor(event.location)
+    return !!places && places.some(place => place < 0 || here < 0 || place === here)
+  }
+  for (const event of listed) remember(event)
+  // SCU's calendar lists some home games under its own title ("Bronco Men's Basketball vs. …"): a game at the
+  // same venue, day and start is the same game.
+  const venues = new Map<string, string[]>()
+  for (const event of listed) { const key = gameKey(event); if (key) venues.set(key, [...venues.get(key) ?? [], event.title]) }
+  // A club calendar can carry the same event under a longer title (the Forge Garden's "Glean Team Volunteering"
+  // is SCU's "Glean Team", Dec 1): same venue, day and start, and a shared word in the title.
+  const sameAsListed = (event: CampusEvent, anyTitle: boolean) => {
+    const key = gameKey(event), titles = key ? venues.get(key) : undefined
+    return !!titles && (anyTitle || titles.some(title => sharesWord(title, event.title)))
+  }
+  const extra: CampusEvent[] = []
+  for (const event of snapshots.flatMap(s => s.events.filter(item => !sameAsListed(item, s.sameVenueIsSame)))) {
+    if (!isUpcoming(event, now) || alreadyListed(event)) continue
+    extra.push(event); remember(event)
+  }
+  return [...listed, ...extra].sort(compareEvents)
+}
+
+export type SourceContributionInput = ListingSnapshot & {
+  id: string
+  status: 'healthy' | 'retained' | 'unavailable' | 'unread'
+  lastSuccess: string | null
+}
+
+/**
+ * Counts are conditional on the current eligible snapshot and the existing
+ * catalog's heuristic duplicate rules. They are not verified real-world identity
+ * matches, total campus recall, or an estimate of a source's future value.
+ * A source that is unread/unavailable has unknown contribution, not zero.
+ * A leave-one-out count can be signed: greedy matches need not be transitive.
+ */
+export function measureSourceContribution(baseline: CampusEvent[], inputs: readonly SourceContributionInput[], now: Date, baselineHealthy: boolean) {
+  if (new Set(inputs.map(s => s.id)).size !== inputs.length) throw new Error('Duplicate source IDs')
+  const base = baseline.filter(e => isUpcoming(e, now))
+  const usable = inputs.filter(s => s.status === 'healthy' || s.status === 'retained')
+  const official = base.filter(e => isScuCalendarId(e.id))
+  const full = mergeCampusListings(base, usable, now).length
+  const complete = baselineHealthy && inputs.every(s => s.status === 'healthy')
+  return {
+    asOf: now.toISOString(), baselineHealthy, complete,
+    officialCount: baselineHealthy ? official.length : null,
+    baselineCount: base.length, observedCatalogCount: full,
+    observedIncrement: full - base.length,
+    sources: inputs.map(s => {
+      const available = usable.includes(s)
+      const eligible = available ? s.events.filter(e => isUpcoming(e, now)).length : null
+      const standalone = available ? mergeCampusListings([], [s], now).length : null
+      const beyondOfficial = available && baselineHealthy ? mergeCampusListings(official, [s], now).length - official.length : null
+      const beyondBaseline = available && baselineHealthy ? mergeCampusListings(base, [s], now).length - base.length : null
+      const without = available && baselineHealthy ? mergeCampusListings(base, usable.filter(other => other !== s), now).length : null
+      return { id: s.id, status: s.status, lastSuccess: s.lastSuccess, eligible, standalone,
+        beyondOfficial, beyondBaseline,
+        matchedOfficial: standalone !== null && beyondOfficial !== null ? standalone - beyondOfficial : null,
+        observedLeaveOneOutDelta: without === null ? null : full - without,
+        // If any route is stale/failed the exclusive count is provisional.
+        comparable: complete && available }
+    }),
+  }
+}
+
 export function createCampusCalendarCatalog(base: EventCatalogPort, publisher: CatalogPublisherPort, {
   sources = CLUB_CALENDARS, fetcher = fetch, clock = Date.now, log = (message: string) => console.warn(message),
 }: { sources?: readonly CampusCalendarSource[]; fetcher?: typeof fetch; clock?: () => number; log?: (message: string) => void } = {}) {
   const snapshots = new Map<string, { events: CampusEvent[]; at: number; sameVenueIsSame: boolean }>()
+  const failures = new Set<string>()
   let published = ''
   let pending: Promise<boolean> | undefined
 
@@ -278,8 +355,8 @@ export function createCampusCalendarCatalog(base: EventCatalogPort, publisher: C
       await Promise.all(sources.map(async source => {
         const last = snapshots.get(source.id)
         if (source.kind === 'custom' && source.everyMs && last && clock() - last.at < source.everyMs) return
-        try { snapshots.set(source.id, { events: await load(source), at: clock(), sameVenueIsSame: source.kind === 'athletics' || source.kind === 'page' && source.sameVenueIsSame === true }) }
-        catch (error) { allOk = false; log(`Could not read the ${source.name} calendar: ${error instanceof Error ? error.message : 'unknown error'}`) }
+        try { snapshots.set(source.id, { events: await load(source), at: clock(), sameVenueIsSame: source.kind === 'athletics' || source.kind === 'page' && source.sameVenueIsSame === true }); failures.delete(source.id) }
+        catch (error) { failures.add(source.id); allOk = false; log(`Could not read the ${source.name} calendar: ${error instanceof Error ? error.message : 'unknown error'}`) }
       }))
       // The signature covers what a student sees, so a new place, end, title or description is announced too, and
       // not only a new or vanished ID (Dec 4 audit, ADV-06). A new start is a new ID already.
@@ -300,33 +377,7 @@ export function createCampusCalendarCatalog(base: EventCatalogPort, publisher: C
     async listUpcoming() {
       const [listed] = await Promise.all([base.listUpcoming(), pending && snapshots.size === 0 ? pending : undefined])
       const now = new Date(clock())
-      // A club often also lists on the SCU calendar, and two feeds can carry the same event: keep one listing per
-      // title, day and start. Two events with that title and time at two different known buildings are two events
-      // (two clubs' "General Meeting" at 6), so the place is compared when the campus map knows both (Dec 4 audit).
-      const seen = new Map<string, number[]>()
-      const keyOf = (event: CampusEvent) => `${event.title.toLowerCase()}|${event.date}|${event.start}`
-      const remember = (event: CampusEvent) => seen.set(keyOf(event), [...seen.get(keyOf(event)) ?? [], placeIndexFor(event.location)])
-      const alreadyListed = (event: CampusEvent) => {
-        const places = seen.get(keyOf(event)), here = placeIndexFor(event.location)
-        return !!places && places.some(place => place < 0 || here < 0 || place === here)
-      }
-      for (const event of listed) remember(event)
-      // SCU's calendar lists some home games under its own title ("Bronco Men's Basketball vs. …"): a game at the
-      // same venue, day and start is the same game.
-      const venues = new Map<string, string[]>()
-      for (const event of listed) { const key = gameKey(event); if (key) venues.set(key, [...venues.get(key) ?? [], event.title]) }
-      // A club calendar can carry the same event under a longer title (the Forge Garden's "Glean Team Volunteering"
-      // is SCU's "Glean Team", Dec 1): same venue, day and start, and a shared word in the title.
-      const sameAsListed = (event: CampusEvent, anyTitle: boolean) => {
-        const key = gameKey(event), titles = key ? venues.get(key) : undefined
-        return !!titles && (anyTitle || titles.some(title => sharesWord(title, event.title)))
-      }
-      const extra: CampusEvent[] = []
-      for (const event of fresh().flatMap(s => s.events.filter(item => !sameAsListed(item, s.sameVenueIsSame)))) {
-        if (!isUpcoming(event, now) || alreadyListed(event)) continue
-        extra.push(event); remember(event)
-      }
-      return [...listed, ...extra].sort(compareEvents)
+      return mergeCampusListings(listed, fresh(), now)
     },
     async getById(id) {
       if (!isCampusCalendarId(id)) return base.getById(id)
@@ -344,6 +395,22 @@ export function createCampusCalendarCatalog(base: EventCatalogPort, publisher: C
   return {
     catalog,
     refresh,
+    /** Read-only diagnostic: copy only eligible snapshot references, never expose through public routes. */
+    async sourceContribution(baselineHealthy: boolean) {
+      if (pending) await pending
+      const now = new Date(clock())
+      const listed = await base.listUpcoming()
+      const rows = [...snapshots.entries()].map(([id, snap]) => ({ id, ...snap }))
+      // Match the exact current snapshot order used by Discover. Unread sources follow.
+      const ordered = [...rows.map(row => row.id), ...sources.filter(s => !snapshots.has(s.id)).map(s => s.id)]
+      const inputs = ordered.map(id => {
+        const snap = snapshots.get(id)
+        const fresh = !!snap && now.getTime() - snap.at < MAX_SNAPSHOT_AGE_MS
+        return { id, status: fresh ? (failures.has(id) ? 'retained' as const : 'healthy' as const) : (snap || failures.has(id) ? 'unavailable' as const : 'unread' as const),
+          events: fresh ? snap!.events : [], sameVenueIsSame: snap?.sameVenueIsSame ?? false, lastSuccess: snap ? new Date(snap.at).toISOString() : null }
+      })
+      return measureSourceContribution(listed, inputs, now, baselineHealthy)
+    },
     unavailableSources: () => sources.filter(source => {
       const snapshot = snapshots.get(source.id)
       return !snapshot || clock() - snapshot.at >= MAX_SNAPSHOT_AGE_MS
