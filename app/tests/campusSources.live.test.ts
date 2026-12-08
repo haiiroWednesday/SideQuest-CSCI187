@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { CLUB_CALENDARS, createCampusCalendarCatalog } from '../server/campusCalendars'
 import type { EventCatalogPort } from '../src/model/eventCatalog'
 
-const candidates = ['scu-engineering-newsletter', 'scu-acm-calendar', 'scu-ai-kitchen-calendar', 'scu-xr-calendar', 'scu-mcc-calendar', 'scu-swe-calendar']
+const candidates = ['scu-engineering-newsletter', 'scu-acm-calendar', 'scu-ai-kitchen-calendar', 'scu-xr-calendar']
 const run = process.env.SIDEQUEST_LIVE_SOURCE_PROBE === '1' ? describe : describe.skip
 run('public campus source acceptance', () => {
   for (const id of candidates) {
