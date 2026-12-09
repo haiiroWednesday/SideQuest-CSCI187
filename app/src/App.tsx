@@ -54,6 +54,7 @@ import { addPostedId, readPostedIds } from './controller/myPosts'
 import './view/type-scale.css'
 import './view/taste.css'
 import './view/filter-sidebar.css'
+import './view/feel.css'
 
 const baseRoutes = { discover: '#discover', map: '#map', schedule: '#schedule', someday: '#someday', post: '#post' }
 export type VerifiedGroupSession = {
