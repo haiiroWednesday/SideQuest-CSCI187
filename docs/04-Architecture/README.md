@@ -38,6 +38,6 @@ Responsibility cards name their collaborators directly. EventCatalog supplies ev
 
 **[Open ER in draw.io](https://app.diagrams.net/?page-id=p2#Uhttps%3A%2F%2Fraw.githubusercontent.com%2FhaiiroWednesday%2FSideQuest-CSCI187%2Fmaster%2Fdocs%2F04-Architecture%2FEditable-Diagrams.drawio)**
 
-Direct relationship lines carry cardinalities. Associative tables have composite primary keys, and the double oval shows the multivalued tags array. The event_reports table matches its SQL proposal, with a dashed conditional relationship because the deployment record does not confirm activation. Deployed disabled-feature tables are shown separately. No schema or application behavior is changed.
+Direct relationship lines carry cardinalities. Associative tables have composite primary keys, and the double oval shows the multivalued tags array. The event_reports table matches its SQL proposal, with a dashed conditional relationship because the schema record lists the proposal as not applied. Deployed disabled-feature tables are shown separately. No schema or application behavior is changed.
 
 Original PNGs and the earlier shared Drive file are retained for reference; the SVGs above match the current editable CRC and ER.
