@@ -1432,7 +1432,8 @@ function renderTicket(){
   const hrs=hoursAt(p.label);
   if(hrs.length)facts.push(['Hours',`<ul class="hrs">${hrs.map(h=>`<li class="hrs-${h.st}"><b>${esc(h.name)}</b><span>${esc(h.label)}</span></li>`).join('')}</ul><span class="est">From SCU's posted hours. Holiday hours can change.</span>`]);
   if(p.inside)facts.push(['Inside',p.inside.map(esc).join(', ')]);
-  const pr=PRINT_AT[p.label];if(pr)facts.push(['Printing',`<span class="pfact">${pbadge(pr[0])}<b>${PRINT_NAME[pr[0]]}</b></span>${esc(pr[1])}<span class="est">8¢ a page black and white, 15¢ colour, one-sided. From SCU SmartPrint.</span>`]);
+  /* like the bus stops, printing is only in the card while the Printers filter is on */
+  const pr=S.theme==='print'&&PRINT_AT[p.label];if(pr)facts.push(['Printing',`<span class="pfact">${pbadge(pr[0])}<b>${PRINT_NAME[pr[0]]}</b></span>${esc(pr[1])}<span class="est">8¢ a page black and white, 15¢ colour, one-sided. From SCU SmartPrint.</span>`]);
   const built=[];if(p.year)built.push(p.year);if(p.fl)built.push(p.fl+(p.fl===1?' floor':' floors'));if(p.sqft)built.push(p.sqft.toLocaleString('en-US')+' sq ft');
   if(built.length)facts.push(['Built',built.join(' · ')]);
   const facilities=p.facilities.map(t=>t[0]);if(p.gnr)facilities.push('All-gender restroom');

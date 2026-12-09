@@ -3,7 +3,7 @@ import { open } from './helpers'
 
 // Dec 9: SmartPrint printers are a layer in the Key. The list is SCU's own (SmartPrint Printer Locations). The badge says
 // black and white (black), colour (purple) or both (split), and a place's card says where in the building.
-for (const width of [390, 1280]) test(`printers: a Key filter, a list and a card fact (${width}px)`, async ({ page }) => {
+for (const width of [390, 1280]) test(`printers: a Key filter, a list and a card fact, only while the filter is on (${width}px)`, async ({ page }) => {
   await open(page, 'map', width)
   const find = () => page.frames().find(f => f.url().includes('map/index.html'))
   await expect.poll(async () => { const f = find(); return f ? f.evaluate('Boolean(window.__map && window.__map.PRINT_AT)').catch(() => false) : false }, { timeout: 15_000 }).toBe(true)
@@ -14,6 +14,11 @@ for (const width of [390, 1280]) test(`printers: a Key filter, a list and a card
   expect(at.kinds).toEqual({ Library: 'both', SCDI: 'color', Swig: 'bw', Heafey: 'both', Charney: 'both' })
 
   expect(await f.evaluate(() => { const m = (window as any).__map; return m.kindsAt(m.PL.find((p: any) => p.label === 'Swig')).includes('print') }), 'off until asked for').toBe(false)
+  // like the bus stops: a place's card says nothing about printing until the Printers filter is on
+  await f.evaluate(() => { const m = (window as any).__map; m.select(m.PL.find((p: any) => p.label === 'Library')) })
+  await expect(f.locator('.sticker .facts')).toBeVisible()
+  await expect(f.locator('.sticker .facts dt', { hasText: 'Printing' })).toHaveCount(0)
+  await f.locator('#tkClose').click()
   await f.locator('#legendBtn').click()
   await f.locator('#themes [data-th="print"]').click()
   await expect(f.locator('#legendOn .kb.kprint')).toHaveCount(1)
