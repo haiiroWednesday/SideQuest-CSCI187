@@ -60,7 +60,7 @@
 <rect x="1150" y="172" width="350" height="44" rx="7" fill="#e9f4ef" stroke="#71808c" stroke-width="1.5"/>
 <text x="1162" y="194" dominant-baseline="middle" text-anchor="start" font-size="20" font-weight="700" fill="#272e36">public.events</text>
 <text x="1163" y="233" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">PK  id</text>
-<text x="1163" y="261" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">FK  posted_by → auth.users.id (nullable)</text>
+<text x="1163" y="261" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">FK  posted_by → auth.users.id?</text>
 <text x="1163" y="289" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">title / host_name</text>
 <text x="1163" y="317" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">description / location</text>
 <text x="1163" y="345" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">event_date</text>
@@ -77,7 +77,7 @@
 <text x="593" y="747" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">created_at</text>
 <rect x="1150" y="630" width="350" height="172" rx="7" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
 <rect x="1150" y="630" width="350" height="44" rx="7" fill="#fff4df" stroke="#71808c" stroke-width="1.5"/>
-<text x="1162" y="652" dominant-baseline="middle" text-anchor="start" font-size="20" font-weight="700" fill="#272e36">public.event_reports</text>
+<text x="1162" y="652" dominant-baseline="middle" text-anchor="start" font-size="20" font-weight="700" fill="#272e36">public.event_reports (conditional)</text>
 <text x="1163" y="691" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">PK, FK  event_id → events.id</text>
 <text x="1163" y="719" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">PK, FK  reporter → auth.users.id</text>
 <text x="1163" y="747" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">reason</text>
@@ -124,7 +124,7 @@
 <text x="1357" y="1004" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">PK  recipient_id (no FK in this SQL)</text>
 <text x="1357" y="1032" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">expires_at</text>
 <text x="1357" y="1060" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">Plan 1 : 0..* invitations</text>
-<text x="45" y="1215" dominant-baseline="middle" text-anchor="start" font-size="18" font-weight="700" fill="#263e54">Notation: PK = primary key; FK = foreign key; 1 = exactly one; 0..1 = optional one; 0..* = zero or many.</text>
+<text x="45" y="1215" dominant-baseline="middle" text-anchor="start" font-size="18" font-weight="700" fill="#263e54">Notation: PK = primary key; FK = foreign key; ? = nullable; 1 = exactly one; 0..1 = optional one; 0..* = zero or many.</text>
 <text x="45" y="1249" dominant-baseline="middle" text-anchor="start" font-size="17" font-weight="400" fill="#52616c">Posts and has are direct one-to-many relationships. my_plans and event_reports are associative tables with composite keys.</text>
 <text x="45" y="1284" dominant-baseline="middle" text-anchor="start" font-size="17" font-weight="400" fill="#52616c">The double oval denotes the multivalued tags array. Dashed report relationships indicate a conditional schema, not confirmed deployment.</text>
 <text x="45" y="1319" dominant-baseline="middle" text-anchor="start" font-size="17" font-weight="400" fill="#52616c">Live external listings, campus map data, free stretches and browser-only plans are not SQL tables.</text>

@@ -1,10 +1,10 @@
-# SideQuest architecture — post-grading diagram corrections
+# SideQuest architecture
 
-The CRC and ER pages below address instructor feedback after grading. The original graded release remains unchanged on master until this review is merged.
+Current architecture, CRC, ER and ports-and-adapters diagrams. CRC and ER incorporate the instructor's feedback.
 
 **[Original graded editable diagrams (Google Drive)](https://drive.google.com/file/d/1H-6tvryv4l8X833slG2vLorbqbRdXEsS/view)** · [Group 3 Google Drive](https://drive.google.com/drive/folders/17dTWERqc3KiuEJ4OYkBSunCA0g1j4X4o)
 
-The corrected CRC and ER links below open the review branch directly. The Drive file retains the original graded diagrams.
+The repository contains the current editable diagrams. The Drive copy preserves the graded version.
 
 ## Architecture
 
@@ -28,7 +28,7 @@ Each port is a TypeScript interface and each adapter a factory that returns it. 
 
 ![Corrected CRC diagram](CRC-Corrected.svg)
 
-**[Open corrected CRC in draw.io](https://app.diagrams.net/?page-id=p1#Uhttps%3A%2F%2Fraw.githubusercontent.com%2FhaiiroWednesday%2FSideQuest-CSCI187%2Fdocs%2Fpost-grading-diagram-corrections%2Fdocs%2F04-Architecture%2FEditable-Diagrams.drawio)**
+**[Open CRC in draw.io](https://app.diagrams.net/?page-id=p1#Uhttps%3A%2F%2Fraw.githubusercontent.com%2FhaiiroWednesday%2FSideQuest-CSCI187%2Fmaster%2Fdocs%2F04-Architecture%2FEditable-Diagrams.drawio)**
 
 Responsibility cards name their collaborators directly. EventCatalog supplies event records for location filtering; Building retains location and opening-hours data. Ask SideQuest and the feature-gated reporting controller/gateway are included. FreeMarks and clash advice are labeled in the Controller layer, where the current code actually places them. Moving their business rules into Models is a separate code refactor.
 
@@ -36,8 +36,8 @@ Responsibility cards name their collaborators directly. EventCatalog supplies ev
 
 ![Corrected ER diagram](ER-Corrected.svg)
 
-**[Open corrected ER in draw.io](https://app.diagrams.net/?page-id=p2#Uhttps%3A%2F%2Fraw.githubusercontent.com%2FhaiiroWednesday%2FSideQuest-CSCI187%2Fdocs%2Fpost-grading-diagram-corrections%2Fdocs%2F04-Architecture%2FEditable-Diagrams.drawio)**
+**[Open ER in draw.io](https://app.diagrams.net/?page-id=p2#Uhttps%3A%2F%2Fraw.githubusercontent.com%2FhaiiroWednesday%2FSideQuest-CSCI187%2Fmaster%2Fdocs%2F04-Architecture%2FEditable-Diagrams.drawio)**
 
 Direct relationship lines carry cardinalities. Associative tables have composite primary keys, and the double oval shows the multivalued tags array. The event_reports table matches its SQL proposal, with a dashed conditional relationship because the deployment record does not confirm activation. Deployed disabled-feature tables are shown separately. No schema or application behavior is changed.
 
-The previous shared Google Drive file and the original PNGs are retained as the graded versions. The corrected editable pages and SVG previews are in this review branch.
+Original PNGs and the earlier shared Drive file are retained for reference; the SVGs above match the current editable CRC and ER.
