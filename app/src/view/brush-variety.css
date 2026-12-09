@@ -1,0 +1,5 @@
+/* Dec 8: three level brush strokes, so neighbouring buttons are not copies of one stroke. Only the stroke's shape changes. */
+.sq-plan-button:nth-of-type(2n), .sq-setup-add, .sq-delete-no, .sq-post-panel button[type="submit"] {
+  -webkit-mask-image: url('./assets/mat-brush-b.svg') !important; mask-image: url('./assets/mat-brush-b.svg') !important; }
+.sq-setup-google, .sq-delete-yes, .sq-someday-page .sq-someday-add {
+  -webkit-mask-image: url('./assets/mat-brush-c.svg') !important; mask-image: url('./assets/mat-brush-c.svg') !important; }
