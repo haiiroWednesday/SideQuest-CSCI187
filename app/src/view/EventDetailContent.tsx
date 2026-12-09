@@ -34,6 +34,8 @@ type DetailProps = {
   onClose: () => void
   /** More for this card from Discover, drawn inside it (the host's food control, where the event came from). */
   extras?: React.ReactNode
+  /** Flip layouts need the complete listed face before the catalog check finishes. */
+  previewWhileChecking?: boolean
 }
 
 /** Shared by Discover and My Schedule, in both card styles. Only the presenter validates URLs. */
@@ -52,14 +54,15 @@ function EventProvenance({ event }: { event: StubModel }) {
   )
 }
 
-function VerifiedEventDetails({ event, onPlan, onRemove, planningBlocked }: {
+function EventDetails({ event, onPlan, onRemove, planningBlocked, checking }: {
   event: StubModel
   onPlan?: (eventId: string) => void
   onRemove?: (eventId: string) => void
   planningBlocked: boolean
+  checking: boolean
 }) {
   const quiet = useQuiet()
-  if (quiet) return <QuietDetails event={event} onPlan={onPlan} onRemove={onRemove} planningBlocked={planningBlocked} />
+  if (quiet) return <QuietDetails event={event} onPlan={onPlan} onRemove={onRemove} planningBlocked={planningBlocked} checking={checking} />
   return (
     <>
       <div className="sq-sticker-top">
@@ -76,7 +79,7 @@ function VerifiedEventDetails({ event, onPlan, onRemove, planningBlocked }: {
           <small>{event.month}</small>
         </div>
       </div>
-      <div className="sq-sticker-body">
+      <div className="sq-sticker-body" inert={checking || undefined}>
         <h2 id="sq-detail-title" className={titleSizeClass(event.title)}>{event.title}</h2>
         <dl className="sq-facts">
           <dt>Host</dt>
@@ -99,7 +102,7 @@ function VerifiedEventDetails({ event, onPlan, onRemove, planningBlocked }: {
         <DeviceWalkingDirections location={event.location} />
       </div>
       {event.calendarUrl && (
-        <a className="sq-calendar-link" href={event.calendarUrl} target="_blank" rel="noopener noreferrer">
+        <a className="sq-calendar-link" inert={checking || undefined} href={event.calendarUrl} target="_blank" rel="noopener noreferrer">
           Open Google Calendar draft
         </a>
       )}
@@ -116,10 +119,10 @@ function VerifiedEventDetails({ event, onPlan, onRemove, planningBlocked }: {
 
 /** The card's top panel: the time on the left; the picture on the right, inside the same panel,
  *  with the rubber date stamp pressed on its corner. Nothing floats above the card. */
-export function QuietTop({ event, live }: { event: StubModel; live: React.ReactNode }) {
+export function QuietTop({ event, live, checking = false }: { event: StubModel; live: React.ReactNode; checking?: boolean }) {
   const year = Number(event.dateText.slice(-4)) || undefined
   return (
-    <div className="sq-sticker-top sq-quiet-top">
+    <div className="sq-sticker-top sq-quiet-top" inert={checking || undefined}>
       {/* Planned hangs from the card's top left, where it hangs on the ticket before it flips. */}
       {event.planned && <span className="sq-planned-mark sq-card-planned"><Bookmark label="In My Schedule" big /></span>}
       <div className="sq-sticker-time">
@@ -143,13 +146,13 @@ function RemovePlan({ event, onRemove, disabled }: { event: StubModel; onRemove:
   return <button type="button" className="sq-text-button sq-remove sq-card-remove" disabled={disabled} onClick={() => onRemove(event.id)}>Remove<span className="sq-visually-hidden"> {event.title} from My Schedule</span></button>
 }
 
-function QuietDetails({ event, onPlan, onRemove, planningBlocked }: { event: StubModel; onPlan?: (eventId: string) => void; onRemove?: (eventId: string) => void; planningBlocked: boolean }) {
+function QuietDetails({ event, onPlan, onRemove, planningBlocked, checking }: { event: StubModel; onPlan?: (eventId: string) => void; onRemove?: (eventId: string) => void; planningBlocked: boolean; checking: boolean }) {
   useOwnedEvents()
   const now = event.live?.kind === 'now'
   return (
     <>
-      <QuietTop event={event} live={now ? <NowMark /> : event.live ? <span className="sq-soon">{event.live.text}</span> : null} />
-      <div className="sq-sticker-body">
+      <QuietTop event={event} checking={checking} live={now ? <NowMark /> : event.live ? <span className="sq-soon">{event.live.text}</span> : null} />
+      <div className="sq-sticker-body" inert={checking || undefined}>
         <h2 id="sq-detail-title" className={titleSizeClass(event.title)}>{event.title}</h2>
         <ul className="sq-quiet-facts">
           {shownHost(event) && <li><svg viewBox="0 0 24 24" aria-label="Host" role="img"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-5 4-7 8-7s7 2 8 7" /></svg>{event.host}</li>}
@@ -170,7 +173,7 @@ function QuietDetails({ event, onPlan, onRemove, planningBlocked }: { event: Stu
         <QuietHandoffs event={event} />
       </div>
       {/* H3 (Nov 26): the share box and Plan it travel together and stay in reach while the card is read. */}
-      {onPlan && <div className="sq-quiet-act">
+      {onPlan && <div className="sq-quiet-act" inert={checking || undefined}>
         <ShareGoing eventId={event.id} planned={event.planned} />
         {event.planned
           ? <div className="sq-quiet-planned">{onRemove && <RemovePlan event={event} onRemove={onRemove} disabled={planningBlocked} />}</div>
@@ -180,7 +183,7 @@ function QuietDetails({ event, onPlan, onRemove, planningBlocked }: { event: Stu
   )
 }
 
-export function EventDetailContent({ selected, verified, onRetryDetail, onPlan, onRemove, planningBlocked, onClose, extras }: DetailProps) {
+export function EventDetailContent({ selected, verified, onRetryDetail, onPlan, onRemove, planningBlocked, onClose, extras, previewWhileChecking = false }: DetailProps) {
   const quiet = useQuiet()
   if (!selected) {
     return (
@@ -191,11 +194,15 @@ export function EventDetailContent({ selected, verified, onRetryDetail, onPlan, 
     )
   }
 
+  // The list already has the details. Keep their geometry during the flip, but do not
+  // permit actions on the snapshot until the authoritative lookup succeeds.
+  const checking = previewWhileChecking && verified?.status === 'loading'
   return (
     <div className="sq-sticker-card sq-ticket-scroll sq-carded" key={selected.id}>
       <button type="button" className="sq-sheet-close" aria-label="Close details" onClick={onClose}>×</button>
-      {!quiet && <div className="sq-card-face"><EventPicture id={selected.id} title={selected.title} location={selected.location} /></div>}
-      {verified?.status === 'loading' ? (
+      {checking && <span className="sq-flip-checking" role="status">Checking the latest event details…</span>}
+      {!quiet && <div className="sq-card-face" inert={checking || undefined}><EventPicture id={selected.id} title={selected.title} location={selected.location} /></div>}
+      {verified?.status === 'loading' && !checking ? (
         <div className="sq-detail-verification" role="status">
           <h2 id="sq-detail-title">{selected.title}</h2>
           <p>Checking the latest event details…</p>
@@ -214,9 +221,9 @@ export function EventDetailContent({ selected, verified, onRetryDetail, onPlan, 
           )}
         </div>
       ) : (
-        <VerifiedEventDetails event={selected} onPlan={onPlan} onRemove={onRemove} planningBlocked={planningBlocked} />
+        <EventDetails event={selected} onPlan={onPlan} onRemove={onRemove} planningBlocked={planningBlocked || checking} checking={checking} />
       )}
-      {extras && <div className="sq-detail-extras">{extras}</div>}
+      {extras && <div className="sq-detail-extras" inert={checking || undefined}>{extras}</div>}
     </div>
   )
 }

@@ -4,6 +4,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../src/App'
+import { saveDiscoverLayout } from '../src/controller/viewPreferences'
+import { EventDetailContent } from '../src/view/EventDetailContent'
+import { QuietContext } from '../src/view/quietContext'
+import { presentBrowseDetail } from '../src/controller/presentScreens'
 import { PLANNED_IDS_KEY } from '../src/model/schedule'
 import type { CampusEvent, EventCatalogPort } from '../src/model/eventCatalog'
 
@@ -141,5 +145,46 @@ describe('Discover selected details: safe actions and usability', () => {
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(document.activeElement).toBe(ticket)
+  })
+})
+
+describe('Flipping details while the catalog is slow', () => {
+  it.each(['flip-down', 'lift'] as const)('keeps the full %s face mounted before verification, then enables planning', async layout => {
+    saveDiscoverLayout(layout)
+    const pending = deferred<CampusEvent | null>()
+    render(<App catalog={{ catalog: catalog(() => pending.promise), shared: true }} now={now} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'View details for Art Workshop' }))
+    const back = document.querySelector('.sq-flip-back')!
+    const body = back.querySelector('.sq-sticker-body')!
+    expect(body).not.toBeNull()
+    expect(body.textContent).toContain('Catalog list snapshot.')
+    expect(body.hasAttribute('inert')).toBe(true)
+    expect(back.querySelector('[role="status"]')?.textContent).toContain('Checking the latest event details')
+    expect((back.querySelector('.sq-plan-button') as HTMLButtonElement).disabled).toBe(true)
+    expect(localStorage.getItem(PLANNED_IDS_KEY)).toBeNull()
+
+    await act(async () => { pending.resolve({ ...first, description: 'Verified event details.' }) })
+    expect(back.querySelector('.sq-sticker-body')).toBe(body)
+    expect(body.textContent).toContain('Verified event details.')
+    expect(body.hasAttribute('inert')).toBe(false)
+    expect((back.querySelector('.sq-plan-button') as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('keeps the final-theme header, body and action row together and blocks a missing event', () => {
+    const selected = presentBrowseDetail(first, [], now())
+    const onPlan = vi.fn()
+    const draw = (status: 'loading' | 'missing') => <QuietContext.Provider value={true}>
+      <EventDetailContent previewWhileChecking selected={selected} verified={{ id: FIRST, status }}
+        onPlan={onPlan} planningBlocked={false} onClose={() => {}} />
+    </QuietContext.Provider>
+    const { container, rerender } = render(draw('loading'))
+    expect(container.querySelector('.sq-quiet-top')).not.toBeNull()
+    expect(container.querySelector('.sq-sticker-body')?.textContent).toContain('Catalog list snapshot.')
+    expect(container.querySelector('.sq-quiet-act')?.hasAttribute('inert')).toBe(true)
+    expect((container.querySelector('.sq-plan-button') as HTMLButtonElement).disabled).toBe(true)
+    rerender(draw('missing'))
+    expect(screen.getByText('This event is no longer available in the public catalog.')).toBeTruthy()
+    expect(container.querySelector('.sq-plan-button')).toBeNull()
+    expect(onPlan).not.toHaveBeenCalled()
   })
 })
