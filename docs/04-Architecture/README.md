@@ -2,9 +2,9 @@
 
 The CRC and ER pages below address instructor feedback after grading. The original graded release remains unchanged on master until this review is merged.
 
-**[Final editable diagrams (Google Drive)](https://drive.google.com/file/d/1H-6tvryv4l8X833slG2vLorbqbRdXEsS/view)** · [Group 3 Google Drive](https://drive.google.com/drive/folders/17dTWERqc3KiuEJ4OYkBSunCA0g1j4X4o)
+**[Original graded editable diagrams (Google Drive)](https://drive.google.com/file/d/1H-6tvryv4l8X833slG2vLorbqbRdXEsS/view)** · [Group 3 Google Drive](https://drive.google.com/drive/folders/17dTWERqc3KiuEJ4OYkBSunCA0g1j4X4o)
 
-Use the draw.io link under any diagram to open its editable page. A repository-backed link is also available without Google Drive authentication.
+The corrected CRC and ER links below open the review branch directly. The Drive file retains the original graded diagrams.
 
 ## Architecture
 

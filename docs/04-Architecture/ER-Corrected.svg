@@ -15,8 +15,8 @@
 <text x="1218" y="157.5" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="700" fill="#263e54">0..*</text>
 <rect x="700" y="112" width="100" height="26" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1.5"/>
 <text x="750" y="125" dominant-baseline="middle" text-anchor="middle" font-size="15" font-weight="400" fill="#52616c">posts</text>
-<polyline points="190,332 190,615 580,615 580,630" fill="none" stroke="#71808c" stroke-width="2"/>
-<text x="198" y="347.5" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="700" fill="#263e54">1</text>
+<polyline points="190,304 190,615 580,615 580,630" fill="none" stroke="#71808c" stroke-width="2"/>
+<text x="198" y="319.5" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="700" fill="#263e54">1</text>
 <text x="588" y="615.5" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="700" fill="#263e54">0..*</text>
 <rect x="310" y="602" width="100" height="26" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1.5"/>
 <text x="360" y="615" dominant-baseline="middle" text-anchor="middle" font-size="15" font-weight="400" fill="#52616c">saves</text>
@@ -25,13 +25,13 @@
 <text x="888" y="694.5" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="700" fill="#263e54">0..*</text>
 <rect x="965" y="530" width="140" height="26" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1.5"/>
 <text x="1035" y="543" dominant-baseline="middle" text-anchor="middle" font-size="15" font-weight="400" fill="#52616c">planned event</text>
-<polyline points="335,307 380,307 380,830 1060,830 1060,740 1150,740" fill="none" stroke="#71808c" stroke-width="2" stroke-dasharray="7 5"/>
-<text x="343" y="291.5" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="700" fill="#263e54">1</text>
+<polyline points="335,290 380,290 380,830 1060,830 1060,740 1150,740" fill="none" stroke="#71808c" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="343" y="306.5" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="700" fill="#263e54">1</text>
 <text x="1084" y="724.5" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="700" fill="#263e54">0..*</text>
 <rect x="695" y="817" width="145" height="26" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1.5"/>
 <text x="767.5" y="830" dominant-baseline="middle" text-anchor="middle" font-size="15" font-weight="400" fill="#52616c">submits report</text>
-<polyline points="1325,524 1325,630" fill="none" stroke="#71808c" stroke-width="2" stroke-dasharray="7 5"/>
-<text x="1333" y="539.5" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="700" fill="#263e54">1</text>
+<polyline points="1325,512 1325,630" fill="none" stroke="#71808c" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="1333" y="527.5" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="700" fill="#263e54">1</text>
 <text x="1333" y="615.5" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="700" fill="#263e54">0..*</text>
 <rect x="1350" y="560" width="145" height="26" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1.5"/>
 <text x="1422.5" y="573" dominant-baseline="middle" text-anchor="middle" font-size="15" font-weight="400" fill="#52616c">reported event</text>
