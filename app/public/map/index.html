@@ -78,6 +78,7 @@ main{flex:1;min-height:0;display:flex;position:relative}
 .north svg{transition:transform .18s linear}
 .credit{position:absolute;left:14px;bottom:10px;font:500 12.5px var(--font-sans);color:var(--sq-muted);background:var(--sq-paper);padding:2px 8px;border-radius:var(--r-pill)}
 .credit a{color:inherit}
+.lg-credit{margin:12px 0 2px;font:500 12.5px var(--font-sans);color:var(--sq-muted)}.lg-credit a{color:inherit}
 
 .side{flex:none;width:460px;background:var(--sq-paper);border-left:1px solid var(--sq-rule-strong);display:flex;flex-direction:column;min-height:0}
 .side-scroll{overflow:auto;padding:26px 34px 36px 26px;flex:1}
@@ -436,7 +437,7 @@ body.embed .walk .pill{min-height:40px;padding:0 12px;font-size:15px}
       <h3>Little touches</h3><div class="lab-opts" data-g="extra"><button class="pill" data-v="walkers"><b>L1</b>People walking</button><button class="pill" data-v="star"><b>L2</b>Starburst start</button></div>
       <h3>Extras</h3><div class="lab-opts" data-g="extra"><button class="pill" data-v="quests"><b>11</b>Side quests</button><button class="pill" data-v="meet"><b>12</b>Meet in the middle</button></div>
     </div>
-    <div class="legend" id="legend" hidden><button id="legendBtn" aria-expanded="false"><span>Key</span><span id="legendOn"></span><svg id="legendTog" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5L6 8L9.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="lg-body"><div id="legendEv"></div><div class="lg-kinds"><h4>Show on the map</h4><div class="pills" id="themes" role="group" aria-label="Show a kind of place"></div></div><div id="legendBody"></div></div></div>
+    <div class="legend" id="legend" hidden><button id="legendBtn" aria-expanded="false"><span>Key</span><span id="legendOn"></span><svg id="legendTog" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5L6 8L9.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="lg-body"><div id="legendEv"></div><div class="lg-kinds"><h4>Show on the map</h4><div class="pills" id="themes" role="group" aria-label="Show a kind of place"></div></div><div id="legendBody"></div><p class="lg-credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</p></div></div>
     <div class="zoom">
       <button class="north" id="znorth" type="button" aria-label="Map shows campus view" aria-disabled="true"><svg width="34" height="50" viewBox="0 0 34 50" aria-hidden="true"><g id="northG"><path d="M17 5 L23 30 L17 26 L11 30 Z" fill="#a32035"/><path d="M17 26 L17 44" stroke="#302421" stroke-width="1.6" stroke-linecap="round"/></g><text x="17" y="49" text-anchor="middle" font-family="Urbanist,Arial" font-weight="700" font-size="10" fill="#655d58">N</text></svg></button>
       <button id="zme" aria-label="Show where I am" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5L3.8 10.6c-.7.3-.6 1.3.1 1.5l6.4 1.6 1.6 6.4c.2.7 1.2.8 1.5.1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
@@ -445,7 +446,6 @@ body.embed .walk .pill{min-height:40px;padding:0 12px;font-size:15px}
       <button id="zout" aria-label="Zoom out">−</button>
       <button id="zfit" class="fit" aria-label="Show the whole campus">ALL</button>
     </div>
-    <div class="credit">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</div>
   </div>
   <aside class="side" id="side" aria-label="Campus index">
     <button class="grab" id="grab" aria-expanded="false"><span>Places</span><i id="grabHint">Index</i></button>
