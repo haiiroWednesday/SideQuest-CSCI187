@@ -1,6 +1,6 @@
-# SideQuest final architecture
+# SideQuest architecture — post-grading diagram corrections
 
-This is the final version of the SideQuest architecture, CRC, ER and ports-and-adapters diagrams.
+The CRC and ER pages below address instructor feedback after grading. The original graded release remains unchanged on master until this review is merged.
 
 **[Final editable diagrams (Google Drive)](https://drive.google.com/file/d/1H-6tvryv4l8X833slG2vLorbqbRdXEsS/view)** · [Group 3 Google Drive](https://drive.google.com/drive/folders/17dTWERqc3KiuEJ4OYkBSunCA0g1j4X4o)
 
@@ -26,31 +26,18 @@ Each port is a TypeScript interface and each adapter a factory that returns it. 
 
 ## CRC
 
-![CRC diagram](CRC-Diagram.png)
+![Corrected CRC diagram](CRC-Corrected.svg)
 
-**[Open CRC in draw.io (Google Drive)](https://app.diagrams.net/?page-id=p1#G1H-6tvryv4l8X833slG2vLorbqbRdXEsS)** · [Open from GitHub](https://app.diagrams.net/?page-id=p1#Uhttps%3A%2F%2Fraw.githubusercontent.com%2FhaiiroWednesday%2FSideQuest-CSCI187%2Fmaster%2Fdocs%2F04-Architecture%2FEditable-Diagrams.drawio)
+**[Open corrected CRC in draw.io](https://app.diagrams.net/?page-id=p1#Uhttps%3A%2F%2Fraw.githubusercontent.com%2FhaiiroWednesday%2FSideQuest-CSCI187%2Fdocs%2Fpost-grading-diagram-corrections%2Fdocs%2F04-Architecture%2FEditable-Diagrams.drawio)**
 
-Domain classes sit in the middle, the Discover presenter on the left, and the map, media and directions components on the right. Lines use UML: a dashed arrow points to the class it uses, a hollow diamond sits on the whole (EventCatalog holds Events, Schedule holds planned Events and BusyTimes), and a filled diamond sits on the owner (Account owns its Profile and BusyTimes). Following "plan an event": Schedule adds the Event, derives free windows from BusyTimes, and asks WalkEstimator for the walk between plans that clash.
+Responsibility cards name their collaborators directly. EventCatalog supplies event records for location filtering; Building retains location and opening-hours data. Ask SideQuest and the feature-gated reporting controller/gateway are included. FreeMarks and clash advice are labeled in the Controller layer, where the current code actually places them. Moving their business rules into Models is a separate code refactor.
 
 ## ER
 
-![ER diagram](ER-Diagram.png)
+![Corrected ER diagram](ER-Corrected.svg)
 
-**[Open ER in draw.io (Google Drive)](https://app.diagrams.net/?page-id=p2#G1H-6tvryv4l8X833slG2vLorbqbRdXEsS)** · [Open from GitHub](https://app.diagrams.net/?page-id=p2#Uhttps%3A%2F%2Fraw.githubusercontent.com%2FhaiiroWednesday%2FSideQuest-CSCI187%2Fmaster%2Fdocs%2F04-Architecture%2FEditable-Diagrams.drawio)
+**[Open corrected ER in draw.io](https://app.diagrams.net/?page-id=p2#Uhttps%3A%2F%2Fraw.githubusercontent.com%2FhaiiroWednesday%2FSideQuest-CSCI187%2Fdocs%2Fpost-grading-diagram-corrections%2Fdocs%2F04-Architecture%2FEditable-Diagrams.drawio)**
 
-Chen notation: rectangles are tables, the one diamond is the `my_plans` table, ovals are columns and underlined ovals are primary keys. Lines carry no labels; the foreign keys are listed in the legend.
+Direct relationship lines carry cardinalities. Associative tables have composite primary keys, and the double oval shows the multivalued tags array. The event_reports table matches its SQL proposal, with a dashed conditional relationship because the deployment record does not confirm activation. Deployed disabled-feature tables are shown separately. No schema or application behavior is changed.
 
-| Entity or relationship | Table on staging |
-| --- | --- |
-| Account | `auth.users` (Supabase Auth) |
-| Profile | `public.profiles`, with `id` referencing `auth.users.id` |
-| Event | `events` |
-| posts | `events.posted_by` |
-| plans | `my_plans` (key: account and event) |
-| BusyTime | `busy_times` |
-
-Signed out, plans and busy time stay on the device. Category and Building are fixed lists in the code, not tables.
-
-**Campus listings are outside the ER on purpose.** Most events a student sees (SCU calendar, club calendars, athletics, SCU Presents and the rest) are read live from their sources and never stored, so they have no row in `events`. Because `my_plans.event_id` must name a stored event, the `plans` relationship covers plans of student posts only. A signed-in student's plans of listings stay in that browser under their account ID (SPECIFICATIONS S4). 
-
-**Disabled release scope:** Groups (switched off, its tables empty and closed to the API) and Someday (`someday_ideas` exists, but the page is disabled). `event_reports` is a review-only proposal that has not been applied.
+The previous shared Google Drive file and the original PNGs are retained as the graded versions. The corrected editable pages and SVG previews are in this review branch.

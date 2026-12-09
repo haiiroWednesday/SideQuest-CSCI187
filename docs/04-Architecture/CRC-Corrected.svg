@@ -1,0 +1,195 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1690" viewBox="0 0 1800 1690" font-family="Arial, Helvetica, sans-serif" role="img" aria-label="CRC"><rect width="1800" height="1690" fill="#f7f8fa"/><text x="44" y="50" dominant-baseline="middle" text-anchor="start" font-size="34" font-weight="700" fill="#263e54">SideQuest | Class–responsibility–collaborator cards</text>
+<text x="44" y="91.5" dominant-baseline="middle" text-anchor="start" font-size="19" font-weight="400" fill="#52616c">Post-grading correction • actual responsibilities and collaborators • feature-gated components marked</text>
+<rect x="44" y="132" width="416" height="230" rx="8" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="44" y="132" width="416" height="64" rx="8" fill="#e9f4ef" stroke="#71808c" stroke-width="1.5"/>
+<text x="56" y="154" dominant-baseline="middle" text-anchor="start" font-size="19" font-weight="700" fill="#272e36">EventCatalog</text>
+<text x="56" y="180" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#52616c">Model / port</text>
+<text x="58" y="219" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Retrieves event records by identity</text>
+<text x="58" y="244" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Lists upcoming events in time order</text>
+<text x="58" y="269" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Creates, edits and removes student posts</text>
+<text x="58" y="294" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Supplies records for location filtering</text>
+<text x="56" y="326" dominant-baseline="middle" text-anchor="start" font-size="13" font-weight="700" fill="#52616c">Collaborators</text>
+<text x="56" y="346" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#263e54">Event · Category · ReportGateway</text>
+<rect x="474" y="132" width="416" height="230" rx="8" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="474" y="132" width="416" height="64" rx="8" fill="#e9f4ef" stroke="#71808c" stroke-width="1.5"/>
+<text x="486" y="154" dominant-baseline="middle" text-anchor="start" font-size="19" font-weight="700" fill="#272e36">Event</text>
+<text x="486" y="180" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#52616c">Model / entity</text>
+<text x="488" y="219" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Holds identity, host, date and time</text>
+<text x="488" y="244" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Holds location, tags and attendance</text>
+<text x="488" y="269" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Tracks source and end-time certainty</text>
+<text x="488" y="294" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Validates event fields</text>
+<text x="486" y="326" dominant-baseline="middle" text-anchor="start" font-size="13" font-weight="700" fill="#52616c">Collaborators</text>
+<text x="486" y="346" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#263e54">EventCatalog · Building · FitAssessment</text>
+<rect x="904" y="132" width="416" height="230" rx="8" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="904" y="132" width="416" height="64" rx="8" fill="#e9f4ef" stroke="#71808c" stroke-width="1.5"/>
+<text x="916" y="154" dominant-baseline="middle" text-anchor="start" font-size="19" font-weight="700" fill="#272e36">Building</text>
+<text x="916" y="180" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#52616c">Map data</text>
+<text x="918" y="219" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Holds building name and map position</text>
+<text x="918" y="244" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Holds opening hours</text>
+<text x="918" y="269" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Determines whether the place is open</text>
+<text x="916" y="326" dominant-baseline="middle" text-anchor="start" font-size="13" font-weight="700" fill="#52616c">Collaborators</text>
+<text x="916" y="346" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#263e54">CampusMap · MapPresenter</text>
+<rect x="1334" y="132" width="416" height="230" rx="8" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="1334" y="132" width="416" height="64" rx="8" fill="#e9f4ef" stroke="#71808c" stroke-width="1.5"/>
+<text x="1346" y="154" dominant-baseline="middle" text-anchor="start" font-size="19" font-weight="700" fill="#272e36">Category</text>
+<text x="1346" y="180" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#52616c">Model / classification</text>
+<text x="1348" y="219" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Defines category labels and symbols</text>
+<text x="1348" y="244" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Suggests categories from event text</text>
+<text x="1346" y="326" dominant-baseline="middle" text-anchor="start" font-size="13" font-weight="700" fill="#52616c">Collaborators</text>
+<text x="1346" y="346" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#263e54">Event · DiscoverPresenter</text>
+<rect x="44" y="376" width="416" height="230" rx="8" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="44" y="376" width="416" height="64" rx="8" fill="#e9f4ef" stroke="#71808c" stroke-width="1.5"/>
+<text x="56" y="398" dominant-baseline="middle" text-anchor="start" font-size="19" font-weight="700" fill="#272e36">Schedule</text>
+<text x="56" y="424" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#52616c">Model</text>
+<text x="58" y="463" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Stores planned event references</text>
+<text x="58" y="488" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Adds and removes plans</text>
+<text x="58" y="513" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Delegates visit placement to dropInPlan</text>
+<text x="56" y="570" dominant-baseline="middle" text-anchor="start" font-size="13" font-weight="700" fill="#52616c">Collaborators</text>
+<text x="56" y="590" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#263e54">EventCatalog · Account · BusyTime</text>
+<rect x="474" y="376" width="416" height="230" rx="8" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="474" y="376" width="416" height="64" rx="8" fill="#e9f4ef" stroke="#71808c" stroke-width="1.5"/>
+<text x="486" y="398" dominant-baseline="middle" text-anchor="start" font-size="19" font-weight="700" fill="#272e36">FitAssessment</text>
+<text x="486" y="424" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#52616c">Model</text>
+<text x="488" y="463" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Evaluates set-time and drop-in fit</text>
+<text x="488" y="488" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Calculates overlap and fit explanations</text>
+<text x="486" y="570" dominant-baseline="middle" text-anchor="start" font-size="13" font-weight="700" fill="#52616c">Collaborators</text>
+<text x="486" y="590" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#263e54">Event · FreeWindow</text>
+<rect x="904" y="376" width="416" height="230" rx="8" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="904" y="376" width="416" height="64" rx="8" fill="#e9f4ef" stroke="#71808c" stroke-width="1.5"/>
+<text x="916" y="398" dominant-baseline="middle" text-anchor="start" font-size="19" font-weight="700" fill="#272e36">FreeWindow / BusyTime</text>
+<text x="916" y="424" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#52616c">Model / value objects</text>
+<text x="918" y="463" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Hold date and time bounds</text>
+<text x="918" y="488" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• BusyTime retains source and identity</text>
+<text x="918" y="513" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Validate time ranges</text>
+<text x="916" y="570" dominant-baseline="middle" text-anchor="start" font-size="13" font-weight="700" fill="#52616c">Collaborators</text>
+<text x="916" y="590" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#263e54">Schedule · FreeMarks</text>
+<rect x="1334" y="376" width="416" height="230" rx="8" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="1334" y="376" width="416" height="64" rx="8" fill="#e9f4ef" stroke="#71808c" stroke-width="1.5"/>
+<text x="1346" y="398" dominant-baseline="middle" text-anchor="start" font-size="19" font-weight="700" fill="#272e36">WalkEstimator</text>
+<text x="1346" y="424" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#52616c">Model</text>
+<text x="1348" y="463" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Holds campus walking estimates</text>
+<text x="1348" y="488" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Estimates travel between places</text>
+<text x="1346" y="570" dominant-baseline="middle" text-anchor="start" font-size="13" font-weight="700" fill="#52616c">Collaborators</text>
+<text x="1346" y="590" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#263e54">Building · ClashPresenter</text>
+<rect x="44" y="620" width="416" height="230" rx="8" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="44" y="620" width="416" height="64" rx="8" fill="#e9f1f7" stroke="#71808c" stroke-width="1.5"/>
+<text x="56" y="642" dominant-baseline="middle" text-anchor="start" font-size="19" font-weight="700" fill="#272e36">DiscoverPresenter</text>
+<text x="56" y="668" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#52616c">Controller</text>
+<text x="58" y="707" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Coordinates search and category filters</text>
+<text x="58" y="732" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Groups upcoming events by day</text>
+<text x="58" y="757" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Presents verified availability fit</text>
+<text x="56" y="814" dominant-baseline="middle" text-anchor="start" font-size="13" font-weight="700" fill="#52616c">Collaborators</text>
+<text x="56" y="834" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#263e54">EventCatalog · FitAssessment · FreeMarks</text>
+<rect x="474" y="620" width="416" height="230" rx="8" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="474" y="620" width="416" height="64" rx="8" fill="#fff4df" stroke="#71808c" stroke-width="1.5"/>
+<text x="486" y="642" dominant-baseline="middle" text-anchor="start" font-size="19" font-weight="700" fill="#272e36">FreeMarks</text>
+<text x="486" y="668" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#52616c">Controller — current implementation</text>
+<text x="488" y="707" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Converts busy marks into free stretches</text>
+<text x="488" y="732" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Applies five-minute / minimum-gap rules</text>
+<text x="488" y="757" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Builds day and week display models</text>
+<text x="486" y="814" dominant-baseline="middle" text-anchor="start" font-size="13" font-weight="700" fill="#52616c">Collaborators</text>
+<text x="486" y="834" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#263e54">BusyTime · Schedule · FreeWindow</text>
+<rect x="904" y="620" width="416" height="230" rx="8" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="904" y="620" width="416" height="64" rx="8" fill="#fff4df" stroke="#71808c" stroke-width="1.5"/>
+<text x="916" y="642" dominant-baseline="middle" text-anchor="start" font-size="19" font-weight="700" fill="#272e36">ClashPresenter / timeAdvice</text>
+<text x="916" y="668" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#52616c">Controller — current implementation</text>
+<text x="918" y="707" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Groups clashes and compares alternatives</text>
+<text x="918" y="732" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Builds clash advice using model rules</text>
+<text x="918" y="757" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Requests walking and drop-in estimates</text>
+<text x="916" y="814" dominant-baseline="middle" text-anchor="start" font-size="13" font-weight="700" fill="#52616c">Collaborators</text>
+<text x="916" y="834" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#263e54">Schedule · WalkEstimator · dropInPlan</text>
+<rect x="1334" y="620" width="416" height="230" rx="8" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="1334" y="620" width="416" height="64" rx="8" fill="#e9f1f7" stroke="#71808c" stroke-width="1.5"/>
+<text x="1346" y="642" dominant-baseline="middle" text-anchor="start" font-size="19" font-weight="700" fill="#272e36">BusyImport</text>
+<text x="1346" y="668" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#52616c">Controller + model</text>
+<text x="1348" y="707" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Interprets proposed busy intervals</text>
+<text x="1348" y="732" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Validates proposed time ranges</text>
+<text x="1348" y="757" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Coordinates confirmation and import</text>
+<text x="1346" y="814" dominant-baseline="middle" text-anchor="start" font-size="13" font-weight="700" fill="#52616c">Collaborators</text>
+<text x="1346" y="834" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#263e54">BusyTime · Account · Google Calendar</text>
+<rect x="44" y="864" width="416" height="230" rx="8" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="44" y="864" width="416" height="64" rx="8" fill="#e9f1f7" stroke="#71808c" stroke-width="1.5"/>
+<text x="56" y="886" dominant-baseline="middle" text-anchor="start" font-size="19" font-weight="700" fill="#272e36">Ask SideQuest</text>
+<text x="56" y="912" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#52616c">View + controller + server</text>
+<text x="58" y="951" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Accepts plain-language event queries</text>
+<text x="58" y="976" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Requests AI discovery; validates reply</text>
+<text x="58" y="1001" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Falls back to keyword search</text>
+<text x="58" y="1026" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Server verifies IDs and time fit</text>
+<text x="56" y="1058" dominant-baseline="middle" text-anchor="start" font-size="13" font-weight="700" fill="#52616c">Collaborators</text>
+<text x="56" y="1078" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#263e54">EventCatalog · FitAssessment · AI provider</text>
+<rect x="474" y="864" width="416" height="230" rx="8" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="474" y="864" width="416" height="64" rx="8" fill="#fff4df" stroke="#71808c" stroke-width="1.5"/>
+<text x="486" y="886" dominant-baseline="middle" text-anchor="start" font-size="19" font-weight="700" fill="#272e36">ReportPost</text>
+<text x="486" y="912" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#52616c">Controller — feature gated</text>
+<text x="488" y="951" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Checks reporting eligibility</text>
+<text x="488" y="976" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Sends reason and event ID</text>
+<text x="488" y="1001" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Shows result; never counts reports</text>
+<text x="486" y="1058" dominant-baseline="middle" text-anchor="start" font-size="13" font-weight="700" fill="#52616c">Collaborators</text>
+<text x="486" y="1078" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#263e54">EventCatalog · ReportGateway · Account</text>
+<rect x="904" y="864" width="416" height="230" rx="8" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="904" y="864" width="416" height="64" rx="8" fill="#fff4df" stroke="#71808c" stroke-width="1.5"/>
+<text x="916" y="886" dominant-baseline="middle" text-anchor="start" font-size="19" font-weight="700" fill="#272e36">ReportGateway</text>
+<text x="916" y="912" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#52616c">Server adapter — feature gated</text>
+<text x="918" y="951" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Records a report under verified session</text>
+<text x="918" y="976" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Reads hidden event IDs from database</text>
+<text x="918" y="1001" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Filters hidden student posts</text>
+<text x="916" y="1058" dominant-baseline="middle" text-anchor="start" font-size="13" font-weight="700" fill="#52616c">Collaborators</text>
+<text x="916" y="1078" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#263e54">ReportPost · EventCatalog · event_reports</text>
+<rect x="1334" y="864" width="416" height="230" rx="8" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="1334" y="864" width="416" height="64" rx="8" fill="#e9f4ef" stroke="#71808c" stroke-width="1.5"/>
+<text x="1346" y="886" dominant-baseline="middle" text-anchor="start" font-size="19" font-weight="700" fill="#272e36">Account / Profile</text>
+<text x="1346" y="912" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#52616c">Model / personal store</text>
+<text x="1348" y="951" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Holds verified account identity</text>
+<text x="1348" y="976" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Holds display name and personal data</text>
+<text x="1348" y="1001" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Owns posted events and saved plans</text>
+<text x="1346" y="1058" dominant-baseline="middle" text-anchor="start" font-size="13" font-weight="700" fill="#52616c">Collaborators</text>
+<text x="1346" y="1078" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#263e54">Schedule · BusyTime · EventCatalog</text>
+<rect x="44" y="1108" width="416" height="230" rx="8" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="44" y="1108" width="416" height="64" rx="8" fill="#e9f1f7" stroke="#71808c" stroke-width="1.5"/>
+<text x="56" y="1130" dominant-baseline="middle" text-anchor="start" font-size="19" font-weight="700" fill="#272e36">MapPresenter / MapView</text>
+<text x="56" y="1156" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#52616c">Controller + view</text>
+<text x="58" y="1195" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Receives event records from catalog</text>
+<text x="58" y="1220" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Maps records to location markers</text>
+<text x="58" y="1245" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Keeps selected availability filter</text>
+<text x="56" y="1302" dominant-baseline="middle" text-anchor="start" font-size="13" font-weight="700" fill="#52616c">Collaborators</text>
+<text x="56" y="1322" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#263e54">EventCatalog · Building · CampusMap</text>
+<rect x="474" y="1108" width="416" height="230" rx="8" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="474" y="1108" width="416" height="64" rx="8" fill="#e9f1f7" stroke="#71808c" stroke-width="1.5"/>
+<text x="486" y="1130" dominant-baseline="middle" text-anchor="start" font-size="19" font-weight="700" fill="#272e36">CampusMap</text>
+<text x="486" y="1156" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#52616c">Embedded map</text>
+<text x="488" y="1195" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Holds campus places and walking paths</text>
+<text x="488" y="1220" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Shows event markers and device position</text>
+<text x="488" y="1245" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Finds campus pedestrian routes</text>
+<text x="486" y="1302" dominant-baseline="middle" text-anchor="start" font-size="13" font-weight="700" fill="#52616c">Collaborators</text>
+<text x="486" y="1322" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#263e54">MapView · Building · DeviceLocation</text>
+<rect x="904" y="1108" width="416" height="230" rx="8" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="904" y="1108" width="416" height="64" rx="8" fill="#e9f1f7" stroke="#71808c" stroke-width="1.5"/>
+<text x="916" y="1130" dominant-baseline="middle" text-anchor="start" font-size="19" font-weight="700" fill="#272e36">EventPhotoCatalog / EventPhoto</text>
+<text x="916" y="1156" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#52616c">Media components</text>
+<text x="918" y="1195" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Finds photos by event identity</text>
+<text x="918" y="1220" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Holds image URL and alternative text</text>
+<text x="918" y="1245" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Retains displayed photos on read failure</text>
+<text x="916" y="1302" dominant-baseline="middle" text-anchor="start" font-size="13" font-weight="700" fill="#52616c">Collaborators</text>
+<text x="916" y="1322" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#263e54">EventCatalog · DiscoverPresenter</text>
+<rect x="1334" y="1108" width="416" height="230" rx="8" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="1334" y="1108" width="416" height="64" rx="8" fill="#e9f1f7" stroke="#71808c" stroke-width="1.5"/>
+<text x="1346" y="1130" dominant-baseline="middle" text-anchor="start" font-size="19" font-weight="700" fill="#272e36">WalkingDirections / DeviceLocation</text>
+<text x="1346" y="1156" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#52616c">View + controller</text>
+<text x="1348" y="1195" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Requests device position on user action</text>
+<text x="1348" y="1220" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Opens Google Maps walking directions</text>
+<text x="1348" y="1245" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Falls back to venue search on failure</text>
+<text x="1346" y="1302" dominant-baseline="middle" text-anchor="start" font-size="13" font-weight="700" fill="#52616c">Collaborators</text>
+<text x="1346" y="1322" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#263e54">Building · CampusMap · MapView</text>
+<rect x="44" y="1352" width="416" height="230" rx="8" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="44" y="1352" width="416" height="64" rx="8" fill="#e9f1f7" stroke="#71808c" stroke-width="1.5"/>
+<text x="56" y="1374" dominant-baseline="middle" text-anchor="start" font-size="19" font-weight="700" fill="#272e36">ProfilePicture</text>
+<text x="56" y="1400" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#52616c">Device-local component</text>
+<text x="58" y="1439" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Holds chosen avatar or photo</text>
+<text x="58" y="1464" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Checks image type and size</text>
+<text x="58" y="1489" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">• Stores choice on current device</text>
+<text x="56" y="1546" dominant-baseline="middle" text-anchor="start" font-size="13" font-weight="700" fill="#52616c">Collaborators</text>
+<text x="56" y="1566" dominant-baseline="middle" text-anchor="start" font-size="14" font-weight="400" fill="#263e54">Account · Profile</text>
+<text x="474" y="1405" dominant-baseline="middle" text-anchor="start" font-size="18" font-weight="700" fill="#263e54">Architecture note: FreeMarks and clash advice still contain business rules in Controllers.</text>
+<text x="474" y="1436" dominant-baseline="middle" text-anchor="start" font-size="17" font-weight="400" fill="#52616c">A future refactor would move pure rules into Model services; this diagram does not claim that change.</text>
+<text x="474" y="1477" dominant-baseline="middle" text-anchor="start" font-size="17" font-weight="400" fill="#52616c">Reporting is implemented behind a feature flag; the deployment record does not establish activation.</text>
+<text x="474" y="1517" dominant-baseline="middle" text-anchor="start" font-size="17" font-weight="400" fill="#52616c">Groups and Someday are disabled in the release. Cards represent components as well as domain classes.</text></svg>

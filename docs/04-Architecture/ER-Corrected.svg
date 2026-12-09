@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1530" viewBox="0 0 1800 1530" font-family="Arial, Helvetica, sans-serif" role="img" aria-label="ER"><rect width="1800" height="1530" fill="#f7f8fa"/><text x="45" y="49.5" dominant-baseline="middle" text-anchor="start" font-size="34" font-weight="700" fill="#263e54">SideQuest | Entity–relationship diagram</text>
+<text x="45" y="93" dominant-baseline="middle" text-anchor="start" font-size="19" font-weight="400" fill="#52616c">Post-grading correction • relational notation • explicit multiplicity, primary keys and foreign keys</text>
+<polyline points="335,220 470,220 470,195 580,195" fill="none" stroke="#71808c" stroke-width="2"/>
+<text x="343" y="204.5" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="700" fill="#263e54">1</text>
+<text x="514" y="179.5" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="700" fill="#263e54">0..1</text>
+<rect x="389" y="177" width="110" height="26" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1.5"/>
+<text x="444" y="190" dominant-baseline="middle" text-anchor="middle" font-size="15" font-weight="400" fill="#52616c">has profile</text>
+<polyline points="335,275 440,275 440,428 580,428" fill="none" stroke="#71808c" stroke-width="2"/>
+<text x="343" y="259.5" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="700" fill="#263e54">1</text>
+<text x="514" y="412.5" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="700" fill="#263e54">0..*</text>
+<rect x="377" y="350" width="125" height="26" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1.5"/>
+<text x="439.5" y="363" dominant-baseline="middle" text-anchor="middle" font-size="15" font-weight="400" fill="#52616c">has busy times</text>
+<polyline points="190,160 190,125 1210,125 1210,172" fill="none" stroke="#71808c" stroke-width="2"/>
+<text x="198" y="145.5" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="700" fill="#263e54">0..1</text>
+<text x="1218" y="157.5" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="700" fill="#263e54">0..*</text>
+<rect x="700" y="112" width="100" height="26" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1.5"/>
+<text x="750" y="125" dominant-baseline="middle" text-anchor="middle" font-size="15" font-weight="400" fill="#52616c">posts</text>
+<polyline points="190,332 190,615 580,615 580,630" fill="none" stroke="#71808c" stroke-width="2"/>
+<text x="198" y="347.5" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="700" fill="#263e54">1</text>
+<text x="588" y="615.5" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="700" fill="#263e54">0..*</text>
+<rect x="310" y="602" width="100" height="26" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1.5"/>
+<text x="360" y="615" dominant-baseline="middle" text-anchor="middle" font-size="15" font-weight="400" fill="#52616c">saves</text>
+<polyline points="1150,365 1050,365 1050,710 880,710" fill="none" stroke="#71808c" stroke-width="2"/>
+<text x="1084" y="349.5" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="700" fill="#263e54">1</text>
+<text x="888" y="694.5" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="700" fill="#263e54">0..*</text>
+<rect x="965" y="530" width="140" height="26" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1.5"/>
+<text x="1035" y="543" dominant-baseline="middle" text-anchor="middle" font-size="15" font-weight="400" fill="#52616c">planned event</text>
+<polyline points="335,307 380,307 380,830 1060,830 1060,740 1150,740" fill="none" stroke="#71808c" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="343" y="291.5" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="700" fill="#263e54">1</text>
+<text x="1084" y="724.5" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="700" fill="#263e54">0..*</text>
+<rect x="695" y="817" width="145" height="26" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1.5"/>
+<text x="767.5" y="830" dominant-baseline="middle" text-anchor="middle" font-size="15" font-weight="400" fill="#52616c">submits report</text>
+<polyline points="1325,524 1325,630" fill="none" stroke="#71808c" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="1333" y="539.5" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="700" fill="#263e54">1</text>
+<text x="1333" y="615.5" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="700" fill="#263e54">0..*</text>
+<rect x="1350" y="560" width="145" height="26" rx="0" fill="#f7f8fa" stroke="none" stroke-width="1.5"/>
+<text x="1422.5" y="573" dominant-baseline="middle" text-anchor="middle" font-size="15" font-weight="400" fill="#52616c">reported event</text>
+<rect x="45" y="160" width="290" height="144" rx="7" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="45" y="160" width="290" height="44" rx="7" fill="#e9f4ef" stroke="#71808c" stroke-width="1.5"/>
+<text x="57" y="182" dominant-baseline="middle" text-anchor="start" font-size="20" font-weight="700" fill="#272e36">auth.users</text>
+<text x="58" y="221" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">PK  id : uuid</text>
+<text x="58" y="249" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">email : text (Auth-managed)</text>
+<text x="58" y="277" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">Other Auth columns omitted</text>
+<rect x="580" y="150" width="300" height="144" rx="7" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="580" y="150" width="300" height="44" rx="7" fill="#e9f4ef" stroke="#71808c" stroke-width="1.5"/>
+<text x="592" y="172" dominant-baseline="middle" text-anchor="start" font-size="20" font-weight="700" fill="#272e36">public.profiles</text>
+<text x="593" y="211" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">PK, FK  id → auth.users.id</text>
+<text x="593" y="239" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">display_name</text>
+<text x="593" y="267" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">created_at</text>
+<rect x="580" y="360" width="300" height="228" rx="7" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="580" y="360" width="300" height="44" rx="7" fill="#e9f4ef" stroke="#71808c" stroke-width="1.5"/>
+<text x="592" y="382" dominant-baseline="middle" text-anchor="start" font-size="20" font-weight="700" fill="#272e36">public.busy_times</text>
+<text x="593" y="421" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">PK  id</text>
+<text x="593" y="449" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">FK  user_id → auth.users.id</text>
+<text x="593" y="477" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">busy_date</text>
+<text x="593" y="505" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">start_time / end_time</text>
+<text x="593" y="533" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">source</text>
+<text x="593" y="561" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">created_at</text>
+<rect x="1150" y="172" width="350" height="340" rx="7" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="1150" y="172" width="350" height="44" rx="7" fill="#e9f4ef" stroke="#71808c" stroke-width="1.5"/>
+<text x="1162" y="194" dominant-baseline="middle" text-anchor="start" font-size="20" font-weight="700" fill="#272e36">public.events</text>
+<text x="1163" y="233" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">PK  id</text>
+<text x="1163" y="261" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">FK  posted_by → auth.users.id (nullable)</text>
+<text x="1163" y="289" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">title / host_name</text>
+<text x="1163" y="317" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">description / location</text>
+<text x="1163" y="345" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">event_date</text>
+<text x="1163" y="373" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">start_time / end_time</text>
+<text x="1163" y="401" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">created_at</text>
+<text x="1163" y="429" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">attend</text>
+<text x="1163" y="457" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">tags : text[] (multivalued)</text>
+<text x="1163" y="485" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">tags_by</text>
+<rect x="580" y="630" width="300" height="144" rx="7" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="580" y="630" width="300" height="44" rx="7" fill="#e9f4ef" stroke="#71808c" stroke-width="1.5"/>
+<text x="592" y="652" dominant-baseline="middle" text-anchor="start" font-size="20" font-weight="700" fill="#272e36">public.my_plans</text>
+<text x="593" y="691" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">PK, FK  user_id → auth.users.id</text>
+<text x="593" y="719" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">PK, FK  event_id → events.id</text>
+<text x="593" y="747" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">created_at</text>
+<rect x="1150" y="630" width="350" height="172" rx="7" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="1150" y="630" width="350" height="44" rx="7" fill="#fff4df" stroke="#71808c" stroke-width="1.5"/>
+<text x="1162" y="652" dominant-baseline="middle" text-anchor="start" font-size="20" font-weight="700" fill="#272e36">public.event_reports</text>
+<text x="1163" y="691" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">PK, FK  event_id → events.id</text>
+<text x="1163" y="719" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">PK, FK  reporter → auth.users.id</text>
+<text x="1163" y="747" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">reason</text>
+<text x="1163" y="775" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">created_at</text>
+<polyline points="1500,458 1530,458 1530,343 1555,343" fill="none" stroke="#71808c" stroke-width="2"/>
+<ellipse cx="1657.5" cy="343" rx="102.5" ry="37" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<ellipse cx="1657.5" cy="343" rx="96.5" ry="31" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<text x="1657.5" y="342" dominant-baseline="middle" text-anchor="middle" font-size="17" font-weight="700" fill="#263e54">tags (text[])</text>
+<text x="1647" y="400" dominant-baseline="middle" text-anchor="middle" font-size="15" font-weight="400" fill="#52616c">Multivalued attribute</text>
+<text x="45" y="880" dominant-baseline="middle" text-anchor="start" font-size="23" font-weight="700" fill="#263e54">Deployed but disabled feature tables (foreign keys and multiplicities listed in the cards)</text>
+<rect x="45" y="915" width="408" height="256" rx="7" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="45" y="915" width="408" height="44" rx="7" fill="#edf0f2" stroke="#71808c" stroke-width="1.5"/>
+<text x="57" y="937" dominant-baseline="middle" text-anchor="start" font-size="20" font-weight="700" fill="#272e36">public.someday_ideas</text>
+<text x="58" y="976" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">PK  id</text>
+<text x="58" y="1004" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">FK  user_id → auth.users.id</text>
+<text x="58" y="1032" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">FK  event_id → events.id (nullable)</text>
+<text x="58" y="1060" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">title / note / status / source</text>
+<text x="58" y="1088" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">created_at</text>
+<text x="58" y="1116" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">Account 1 : 0..* ideas</text>
+<text x="58" y="1144" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">Event 0..1 : 0..* ideas</text>
+<rect x="478" y="915" width="408" height="256" rx="7" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="478" y="915" width="408" height="44" rx="7" fill="#edf0f2" stroke="#71808c" stroke-width="1.5"/>
+<text x="490" y="937" dominant-baseline="middle" text-anchor="start" font-size="20" font-weight="700" fill="#272e36">public.group_plans</text>
+<text x="491" y="976" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">PK  id</text>
+<text x="491" y="1004" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">FK  event_id → events.id</text>
+<text x="491" y="1032" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">FK  organizer_id → auth.users.id</text>
+<text x="491" y="1060" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">status / revision</text>
+<text x="491" y="1088" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">created_at / updated_at</text>
+<text x="491" y="1116" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">Event 1 : 0..* group plans</text>
+<text x="491" y="1144" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">Account 1 : 0..* group plans</text>
+<rect x="911" y="915" width="408" height="228" rx="7" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="911" y="915" width="408" height="44" rx="7" fill="#edf0f2" stroke="#71808c" stroke-width="1.5"/>
+<text x="923" y="937" dominant-baseline="middle" text-anchor="start" font-size="20" font-weight="700" fill="#272e36">public.group_participants</text>
+<text x="924" y="976" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">PK, FK  plan_id → group_plans.id</text>
+<text x="924" y="1004" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">PK, FK  user_id → auth.users.id</text>
+<text x="924" y="1032" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">response / if_condition</text>
+<text x="924" y="1060" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">invited_at / responded_at</text>
+<text x="924" y="1088" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">Plan 1 : 0..* participants</text>
+<text x="924" y="1116" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">Account 1 : 0..* participants</text>
+<rect x="1344" y="915" width="408" height="172" rx="7" fill="#ffffff" stroke="#71808c" stroke-width="1.5"/>
+<rect x="1344" y="915" width="408" height="44" rx="7" fill="#edf0f2" stroke="#71808c" stroke-width="1.5"/>
+<text x="1356" y="937" dominant-baseline="middle" text-anchor="start" font-size="20" font-weight="700" fill="#272e36">public.group_invitations</text>
+<text x="1357" y="976" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">PK, FK  plan_id → group_plans.id</text>
+<text x="1357" y="1004" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">PK  recipient_id (no FK in this SQL)</text>
+<text x="1357" y="1032" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">expires_at</text>
+<text x="1357" y="1060" dominant-baseline="middle" text-anchor="start" font-size="16" font-weight="400" fill="#272e36">Plan 1 : 0..* invitations</text>
+<text x="45" y="1215" dominant-baseline="middle" text-anchor="start" font-size="18" font-weight="700" fill="#263e54">Notation: PK = primary key; FK = foreign key; 1 = exactly one; 0..1 = optional one; 0..* = zero or many.</text>
+<text x="45" y="1249" dominant-baseline="middle" text-anchor="start" font-size="17" font-weight="400" fill="#52616c">Posts and has are direct one-to-many relationships. my_plans and event_reports are associative tables with composite keys.</text>
+<text x="45" y="1284" dominant-baseline="middle" text-anchor="start" font-size="17" font-weight="400" fill="#52616c">The double oval denotes the multivalued tags array. Dashed report relationships indicate a conditional schema, not confirmed deployment.</text>
+<text x="45" y="1319" dominant-baseline="middle" text-anchor="start" font-size="17" font-weight="400" fill="#52616c">Live external listings, campus map data, free stretches and browser-only plans are not SQL tables.</text>
+<text x="45" y="1354" dominant-baseline="middle" text-anchor="start" font-size="17" font-weight="400" fill="#52616c">Source: repository migration and proposal SQL, plus SCHEMA_AS_DEPLOYED.md. Reporting activation remains unverified.</text></svg>
