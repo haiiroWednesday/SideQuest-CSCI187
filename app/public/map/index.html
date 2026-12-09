@@ -300,6 +300,11 @@ body.embed .find{margin-right:0!important}
 .me-note::before{content:"";position:absolute;inset:0;z-index:-1;background:#fffaf2;filter:drop-shadow(0 1px 1.5px rgba(60,40,30,.22));-webkit-mask:url(marks/mat-torn.svg) 0 0/100% 100% no-repeat;mask:url(marks/mat-torn.svg) 0 0/100% 100% no-repeat}
 .me-note[hidden]{display:none}
 .evkeys li{display:flex;align-items:center;gap:8px}
+.kb.kprint{background:#8a5cc2;overflow:hidden}.kb.kprint.p-bw{background:#2b2625}.kb.kprint.p-both{background:#8a5cc2 linear-gradient(90deg,#2b2625 0 47%,#fffaf2 47% 53%,#8a5cc2 53%)}
+.kb.kprint svg{width:100%!important;height:100%!important;stroke-width:1.35;fill:none;stroke:none}
+.pkeys{list-style:none;display:flex;flex-wrap:wrap;gap:8px 16px;margin:6px 6px 4px;padding:0;font:600 13.5px var(--font-sans)}.pnote{display:block;margin:0 6px 8px;color:var(--sq-muted);font:400 13.5px/1.35 var(--font-sans)}
+.index .kb.kprint{width:30px;height:30px;align-self:center;display:grid;border-radius:50%;box-shadow:0 0 0 1.5px #fffaf2,0 1px 2px rgba(48,36,33,.35)}
+.pfact{display:flex;align-items:center;gap:8px;margin-bottom:2px}.pfact .kb{width:24px;height:24px;display:grid;border-radius:50%;flex:none}
 .me-note b{font:600 13px/1.35 var(--font-sans,system-ui)}
 .me-note a{color:#a32035;font:500 13px var(--font-sans,system-ui)}
 @media (prefers-reduced-motion:reduce){.me-ring,.me-spark{animation:none}.me-ring{display:none}.me-arrow{transition:none}}
@@ -510,6 +515,30 @@ const C=mk(THEMES.index);
 const REVIEW=new URLSearchParams(location.search).has('motion');if(REVIEW)document.documentElement.classList.add('review-motion');
 const REDUCE=!REVIEW&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 const D=await (await fetch('data.json')).json();
+/* Dec 9: on Sobrato and Casa Italiana only, small dents and bays in the footprint (under 4 m) are flattened. Every other
+   building keeps its surveyed outline. With side walls each one became its own dark sliver,
+   which read as clutter on the halls (Sobrato, Casa Italiana). A jog is a short edge standing across two near-parallel
+   neighbours: the shorter neighbour slides onto the longer one's line, so corners stay square. Curves are left alone. */
+function undent(r,T){let P=[];for(let i=0;i<r.length;i+=2)P.push([r[i],r[i+1]]);
+  const X=(a,b,c,d)=>{const x1=b[0]-a[0],y1=b[1]-a[1],x2=d[0]-c[0],y2=d[1]-c[1],den=x1*y2-y1*x2;if(Math.abs(den)<1e-6)return null;const t=((c[0]-a[0])*y2-(c[1]-a[1])*x2)/den;return[a[0]+t*x1,a[1]+t*y1];};
+  const tidy=()=>{for(let i=0;i<P.length&&P.length>4;){const n=P.length,a=P[(i+n-1)%n],b=P[i],c=P[(i+1)%n],ux=b[0]-a[0],uy=b[1]-a[1],vx=c[0]-b[0],vy=c[1]-b[1],lu=Math.hypot(ux,uy),lv=Math.hypot(vx,vy);
+    if(lu<1||lv<1||(Math.abs(ux*vy-uy*vx)<.03*lu*lv&&ux*vx+uy*vy>0))P.splice(i,1);else i++;}};
+  tidy();
+  for(let pass=0;pass<200&&P.length>5;pass++){const n=P.length;let best=-1,bl=T;
+    for(let i=0;i<n;i++){const Z=P[(i+n-1)%n],A=P[i],B=P[(i+1)%n],C=P[(i+2)%n],l=Math.hypot(B[0]-A[0],B[1]-A[1]);if(l>=bl)continue;
+      const px=A[0]-Z[0],py=A[1]-Z[1],nx=C[0]-B[0],ny=C[1]-B[1],sx=B[0]-A[0],sy=B[1]-A[1],lp=Math.hypot(px,py),ln=Math.hypot(nx,ny);
+      if(Math.abs(px*ny-py*nx)>.26*lp*ln)continue;if(Math.abs(px*sx+py*sy)>.71*lp*l||Math.abs(nx*sx+ny*sy)>.71*ln*l)continue;best=i;bl=l;}
+    if(best<0)break;
+    const i=best,i0=(i+n-1)%n,i1=(i+1)%n,i2=(i+2)%n,i3=(i+3)%n,im=(i+n-2)%n,Z=P[i0],A=P[i],B=P[i1],C=P[i2];
+    const lp=Math.hypot(A[0]-Z[0],A[1]-Z[1]),ln=Math.hypot(C[0]-B[0],C[1]-B[1]);let q,drop;
+    if(ln<=lp){q=X(Z,A,C,P[i3]);drop=[i,i1,i2];}else{q=X(B,C,P[im],Z);drop=[i0,i,i1];}
+    if(!q||Math.hypot(q[0]-A[0],q[1]-A[1])>Math.max(lp,ln)+3*T){P[i]=[(A[0]+B[0])/2,(A[1]+B[1])/2];P.splice(i1,1);tidy();continue;}
+    const keep=P.filter((_,k)=>!drop.includes(k)),at=drop.includes(0)?keep.length:drop[0]-(drop.filter(k=>k<drop[0]).length);
+    keep.splice(Math.min(at,keep.length),0,q);P=keep;tidy();}
+  return P.length>=4?P.flat().map(v=>Math.round(v)):r;}
+const UNDENT=['Sobrato Hall','Casa Italiana'];
+for(const b of D.b)if(b.c&&b.p>=0&&UNDENT.includes(D.places[b.p].label))b.r=b.r.map(r=>undent(r,40));
+
 // The bus snapshot is separate from the building graph. A failed download must not break the campus map.
 const BUS_DATA=await fetch('bus-stops.json').then(r=>r.ok?r.json():null).catch(()=>null);
 const BUS=Array.isArray(BUS_DATA?.stops)?BUS_DATA.stops.filter(b=>b&&typeof b.id==='string'&&typeof b.name==='string'&&Number.isFinite(b.lat)&&Number.isFinite(b.lon)&&Array.isArray(b.routes)).map(b=>{
@@ -574,7 +603,7 @@ const PL=D.places;
 for(const p of PL){p.blds=[];p.areas=[];}
 for(const b of CB)if(b.p>=0)PL[b.p].blds.push(b);
 for(const a of D.a)if(a.p>=0){a.path=pathOf(a.r,a.hl);a.bb=bbox(a.r.flat());PL[a.p].areas.push(a);}
-const THEME=Object.fromEntries(D.themes);THEME.out='Outdoors';THEME.near='Getting here';THEME.open='Open now';
+const THEME=Object.fromEntries(D.themes);THEME.out='Outdoors';THEME.near='Getting here';THEME.open='Open now';THEME.print='Printers';
 for(const p of PL){p.path=new Path2D();for(const b of p.blds)p.path.addPath(b.path);for(const a of p.areas)p.path.addPath(a.path);p.kind=THEME[p.th[0]]||'';
   p.hay=[p.name,p.label,p.num||'',...(p.alias||[]),...(p.inside||[])].join(' | ').toLowerCase();}
 
@@ -624,29 +653,47 @@ const KS={class:['Classes',['M4 6.5C6.5 5.5 9.5 5.5 12 7C14.5 5.5 17.5 5.5 20 6.
   gnr:['Restrooms',['M12 4A1.9 1.9 0 1 0 12 7.8A1.9 1.9 0 1 0 12 4Z','M8.2 14L9.6 9.8H14.4L15.8 14','M10 14V20','M14 14V20']],
   open:['Open now',['M12 4.5A7.5 7.5 0 1 0 12 19.5A7.5 7.5 0 1 0 12 4.5Z','M12 8V12.2L14.8 14']],
   bus:['Bus stops',['M6 18V6Q6 4 12 4Q18 4 18 6V18H6Z','M6 12H18','M8 18V20M16 18V20','M9 15H9.5M14.5 15H15']],
-  fit:['Free time',['M5.5 12.5L10.3 17.2L18.5 7.2']]};
-const KCOL={bus:'#176b79',gnr:'#3a3330',open:'#9a6a00',fit:'#a32035'};
+  fit:['Free time',['M5.5 12.5L10.3 17.2L18.5 7.2']],
+  print:['Printers',['M8.3 7.4V4.2H15.7V7.4','M6.9 13.8H4.6V7.4H19.4V13.8H17.1','M6.9 11.6H17.1V20.5H6.9Z']]};
+const KCOL={bus:'#176b79',gnr:'#3a3330',open:'#9a6a00',fit:'#a32035',print:'#8a5cc2'};
 const kcol=k=>KCOL[k]||(PALS[LAB.pal]||TC)[k]||'#5c504a';
-const kbadge=k=>`<span class="kb${KS[k][2]?' sq':''}" style="background:${kcol(k)}"><svg viewBox="0 0 24 24" aria-hidden="true">${KS[k][1].map(d=>`<path d="${d}"/>`).join('')}</svg></span>`;
+const kbadge=k=>k==='print'?pbadge('both'):`<span class="kb${KS[k][2]?' sq':''}" style="background:${kcol(k)}"><svg viewBox="0 0 24 24" aria-hidden="true">${KS[k][1].map(d=>`<path d="${d}"/>`).join('')}</svg></span>`;
 const kpill=(k,n,id)=>`<button class="pill ksym"${id?` id="${id}" hidden`:` data-th="${k}"`} aria-pressed="false" aria-label="${esc(n)}" title="${esc(n)}">${kbadge(k)}<span class="kn">${KS[k][0]}</span></button>`;
 const KP={};for(const k in KS)KP[k]=KS[k][1].map(d=>new Path2D(d));
+/* Dec 9: SmartPrint printers, from SCU's printer locations page (scu.edu/technology, SmartPrint Printer Locations). A
+   building is 'bw', 'color' or 'both'. The badge says which at a glance: black for black and white, purple for colour,
+   split for both, and the three lines on the page are black, colour, or half and half. Bellarmine Hall also has one
+   and is off this map. */
+const PRINT_AT={Campisi:['bw','Campisi lobby'],'Casa Italiana':['bw','Service desk'],Dunne:['bw','1st floor lounge'],Finn:['bw','Service desk'],Graham:['bw','Service desk'],
+  'McLaughlin-Walsh':['bw','Service desk between McLaughlin and Walsh'],Nobili:['bw','Service desk'],Sanfilippo:['bw','Service desk'],'Sobrato Hall':['bw','Service desk'],
+  'St. Clare Commons':['bw','Study Room 1'],Swig:['bw','Service desk'],'University Villas':['bw','Print area behind the service desk'],
+  Benson:['bw','By the ACCESS card office'],Lucas:['bw','Front desk area'],'Guadalupe Hall':['bw','Room 200A, ECP student lounge'],"O'Connor":['bw','Basement, Room 30 (Math Lab)'],
+  Library:['both','Black and white on every floor. Colour in the copy room by the restrooms on every floor, and in Room 331.'],
+  Charney:['both','Black and white in Rooms 116, 241A and 309. Colour in Room 116.'],Heafey:['both','1st floor atrium'],SCDI:['color','2nd floor, Room 2306']};
+const PRINT_NAME={bw:'Black and white',color:'Colour',both:'Black and white and colour'};
+const PK='#2b2625',PP='#8a5cc2',PINK=['#19a7ce','#e0388b','#f2b705'];
+const pbadge=t=>`<span class="kb kprint p-${t}"><svg viewBox="0.7 0.7 22.6 22.6" aria-hidden="true"><path d="M8.3 4.2h7.4v3.6H8.3z" fill="#fff"/><rect x="4.6" y="7.4" width="14.8" height="6.4" rx="1.7" fill="#fff"/><rect x="6.9" y="11.6" width="10.2" height="8.9" rx=".8" fill="#fff" stroke="#5a5350" stroke-width=".7"/>${[13.9,16.1,18.3].map((y,i)=>t==='both'?`<path d="M8.4 ${y}H12" stroke="${PK}"/><path d="M12 ${y}H15.6" stroke="${PINK[i]}"/>`:`<path d="M8.4 ${y}H15.6" stroke="${t==='bw'?PK:PINK[i]}"/>`).join('')}</svg></span>`;
+function pdraw(t,x,y,r){ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,6.3);ctx.clip();ctx.fillStyle=t==='bw'?PK:PP;ctx.fillRect(x-r,y-r,2*r,2*r);if(t==='both'){ctx.fillStyle=PK;ctx.fillRect(x-r,y-r,r,2*r);ctx.fillStyle='#fffaf2';ctx.fillRect(x-.6,y-r,1.2,2*r);}ctx.restore();
+  ctx.beginPath();ctx.arc(x,y,r,0,6.3);ctx.lineWidth=1.5;ctx.strokeStyle='#fffaf2';ctx.stroke();
+  const q=r/11.3;ctx.save();ctx.translate(x-12*q,y-12*q);ctx.scale(q,q);ctx.fillStyle='#fff';ctx.fillRect(8.3,4.2,7.4,3.6);rrect(4.6,7.4,14.8,6.4,1.7);ctx.fill();ctx.fillRect(6.9,11.6,10.2,8.9);ctx.lineWidth=.7;ctx.strokeStyle='#5a5350';ctx.strokeRect(6.9,11.6,10.2,8.9);
+  ctx.lineWidth=1.35;ctx.lineCap='round';[13.9,16.1,18.3].forEach((ly,i)=>{const seg=(a,b,c)=>{ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(a,ly);ctx.lineTo(b,ly);ctx.stroke();};if(t==='both'){seg(8.4,12,PK);seg(12,15.6,PINK[i]);}else seg(8.4,15.6,t==='bw'?PK:PINK[i]);});ctx.restore();}
 const FOOD_AT=['Benson','Adobe Lodge','Library','SCDI','Charney','Lucas'];
 function inPoly(x,y,r){let c=false;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2){const xi=r[i],yi=r[i+1],xj=r[j],yj=r[j+1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;}return c;}
 let LOT_AT=null;
 function lotSpots(){return LOT_AT||(LOT_AT=D.a.filter(a=>a.k==='lot').map(a=>{const r=a.r[0],n=r.length/2;let A=0,cx=0,cy=0;for(let i=0;i<n;i++){const j=(i+1)%n,f=r[2*i]*r[2*j+1]-r[2*j]*r[2*i+1];A+=f;cx+=(r[2*i]+r[2*j])*f;cy+=(r[2*i+1]+r[2*j+1])*f;}A/=2;return Math.abs(A)>150000?[cx/(6*A),cy/(6*A)]:null;}).filter(c=>c&&inPoly(c[0],c[1],D.camp)));}
 function kindsAt(p){const ks=[];if(FOOD_AT.includes(p.label))ks.push('life');if(p.th.includes('park'))ks.push('park');
   const t=S.theme;if(t&&t!=='open'&&t!=='life'&&!ks.includes(t)&&isTheme(p,t))ks.push(t);return ks;}
-function kdraw(k,x,y,r){if(KS[k][2])rrect(x-r,y-r,2*r,2*r,3);else{ctx.beginPath();ctx.arc(x,y,r,0,6.3);}ctx.fillStyle=kcol(k);ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#fffaf2';ctx.stroke();
+function kdraw(k,x,y,r,p){if(k==='print'&&p&&PRINT_AT[p.label])return pdraw(PRINT_AT[p.label][0],x,y,r);if(KS[k][2])rrect(x-r,y-r,2*r,2*r,3);else{ctx.beginPath();ctx.arc(x,y,r,0,6.3);}ctx.fillStyle=kcol(k);ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#fffaf2';ctx.stroke();
   const q=(r*1.5)/24;ctx.save();ctx.translate(x-12*q,y-12*q);ctx.scale(q,q);ctx.strokeStyle='#fff';ctx.lineWidth=2.2;ctx.lineCap='round';ctx.lineJoin='round';for(const d of KP[k])ctx.stroke(d);ctx.restore();}
 /* A badge stands at the foot of its building, like a sign by the door; a lot's P sits in the middle of the lot. */
 function drawKindSyms(){const r=Math.max(8,Math.min(11,9.5*cam.s));
   for(const[x,y]of lotSpots()){const[q0,q1]=w2s(x,y);if(q0<-20||q1<-20||q0>W+20||q1>H+20)continue;kdraw('park',q0,q1,r);}
   for(const p of PL){const ks=kindsAt(p);if(!ks.length)continue;const[q0,q1]=w2s(p.xy[0],p.bb[3]);if(q0<-40||q1<-20||q0>W+40||q1>H+20)continue;
-    ks.forEach((k,i)=>kdraw(k,q0+(i-(ks.length-1)/2)*(2*r+3),q1-r+2,r));}}
+    ks.forEach((k,i)=>kdraw(k,q0+(i-(ks.length-1)/2)*(2*r+3),q1-r+2,r,p));}}
 const FACILITIES=[['Classes or studios','diag',['Dowd','Music and Dance','Mayer Theatre'],'class'],['Offices and help desks','horiz',['Varsi',"O'Connor",'Library','Kenna','Heafey','Nobili','Mayer Theatre','Main Parking'],'office'],['Study space','grid',['Athletic Excellence','Heafey'],'life'],['Events','back',['Locatelli','Stevens Stadium','Mission Church'],'arts']];
 // Preserve secondary facilities as useful facts, without a separate map pattern or hierarchy.
 for(const p of PL){p.facilities=FACILITIES.filter(t=>t[2].includes(p.label)&&!p.th.includes(t[3]));p.facilityKinds=new Set(p.facilities.map(t=>t[3]));}
-const isTheme=(p,t)=>t&&(t==='gnr'?p.gnr:t==='open'?openNowAt(p.label):p.th.includes(t)||p.facilityKinds.has(t));
+const isTheme=(p,t)=>t&&(t==='print'?!!PRINT_AT[p.label]:t==='gnr'?p.gnr:t==='open'?openNowAt(p.label):p.th.includes(t)||p.facilityKinds.has(t));
 const MINB=[[2,'#12564f','2 min or less'],[5,'#3f8f82','5 min'],[10,'#93c5b6','10 min'],[1e9,'#dbe7dd','Farther']];
 for(const p of PL){p.school=SCHOOLS.find(sc=>sc[3].includes(p.label))||null;p.era=p.year?ERAS.find(e=>e[3](p.year)):null;}
 function meaning(p,which,PAL){
@@ -1357,7 +1404,8 @@ function renderIndex(){
   const list=PL.filter(p=>!S.theme||isTheme(p,S.theme)).sort((a,b)=>a.name.localeCompare(b.name));
   const head=S.theme?THEME[S.theme]:'The index';
   let qh='';if(LAB.quests&&!S.theme){prepQuests();qh=`<p class="count-line">Side quests · ${QUESTS.length}</p><ul class="quests">${QUESTS.map(q=>`<li><button data-q="${q.i}"><span class="qmin"><b>${mins(q.m)}</b><small>min</small></span><span class="qbody"><span class="nm">${esc(q.name)}</span><span class="by">${q.stops.map(p=>esc(p.label)).join(', ')}</span></span></button></li>`).join('')}</ul>`;}
-  panel.innerHTML=evIndex()+qh+`<p class="count-line">${esc(head)} · ${list.length}</p><ul class="index">${list.map(p=>`<li><button data-id="${p.id}"><span class="num">${esc((p.num||'').split(',')[0])}</span><span><span class="nm">${esc(p.name)}</span><span class="by">${S.run?`about ${mins(p.reach)} min from ${esc(S.start.label)}`:(S.theme==='open'?hoursAt(p.label).filter(h=>h.st==='open').map(h=>esc(h.name+': '+h.label.toLowerCase())).join(', '):p.facilityKinds.has(S.theme)?esc(p.facilities.find(t=>t[3]===S.theme)[0]):esc(p.kind))}</span></span>${DOO[p.label]?`<svg class="doo" viewBox="0 0 100 100" aria-hidden="true"><path d="${DOO[p.label]}"/></svg>`:'<span></span>'}</button></li>`).join('')}</ul>`;
+  const pkey=S.theme==='print'?`<ul class="evkeys pkeys">${['bw','color','both'].map(t=>`<li>${pbadge(t)}<span>${t==='both'?'Both':PRINT_NAME[t]}</span></li>`).join('')}</ul><p class="est pnote">8¢ a page black and white, 15¢ colour, one-sided. Tap your ACCESS card at the printer. From SCU SmartPrint.</p>`:'';
+  panel.innerHTML=evIndex()+qh+`<p class="count-line">${esc(head)} · ${list.length}</p>${pkey}<ul class="index">${list.map(p=>`<li><button data-id="${p.id}"><span class="num">${esc((p.num||'').split(',')[0])}</span><span><span class="nm">${esc(p.name)}</span><span class="by">${S.run?`about ${mins(p.reach)} min from ${esc(S.start.label)}`:(S.theme==='print'?esc(PRINT_NAME[PRINT_AT[p.label][0]]+' · '+PRINT_AT[p.label][1]):S.theme==='open'?hoursAt(p.label).filter(h=>h.st==='open').map(h=>esc(h.name+': '+h.label.toLowerCase())).join(', '):p.facilityKinds.has(S.theme)?esc(p.facilities.find(t=>t[3]===S.theme)[0]):esc(p.kind))}</span></span>${S.theme==='print'?pbadge(PRINT_AT[p.label][0]):DOO[p.label]?`<svg class="doo" viewBox="0 0 100 100" aria-hidden="true"><path d="${DOO[p.label]}"/></svg>`:'<span></span>'}</button></li>`).join('')}</ul>`;
   grabHint.textContent=side.classList.contains('open')?'Close':'Index';
 }
 
@@ -1384,6 +1432,8 @@ function renderTicket(){
   const hrs=hoursAt(p.label);
   if(hrs.length)facts.push(['Hours',`<ul class="hrs">${hrs.map(h=>`<li class="hrs-${h.st}"><b>${esc(h.name)}</b><span>${esc(h.label)}</span></li>`).join('')}</ul><span class="est">From SCU's posted hours. Holiday hours can change.</span>`]);
   if(p.inside)facts.push(['Inside',p.inside.map(esc).join(', ')]);
+  /* like the bus stops, printing is only in the card while the Printers filter is on */
+  const pr=S.theme==='print'&&PRINT_AT[p.label];if(pr)facts.push(['Printing',`<span class="pfact">${pbadge(pr[0])}<b>${PRINT_NAME[pr[0]]}</b></span>${esc(pr[1])}<span class="est">8¢ a page black and white, 15¢ colour, one-sided. From SCU SmartPrint.</span>`]);
   const built=[];if(p.year)built.push(p.year);if(p.fl)built.push(p.fl+(p.fl===1?' floor':' floors'));if(p.sqft)built.push(p.sqft.toLocaleString('en-US')+' sq ft');
   if(built.length)facts.push(['Built',built.join(' · ')]);
   const facilities=p.facilities.map(t=>t[0]);if(p.gnr)facilities.push('All-gender restroom');
@@ -1456,7 +1506,7 @@ function setMins(m){S.mins=m;S.reachT=REDUCE?1:0;for(const b of walk.querySelect
 walk.addEventListener('click',e=>{const b=e.target.closest('[data-min]');if(b){const m=+b.dataset.min;setMins(S.mins===m?0:m);}});
 document.getElementById('walkClear').onclick=()=>{setStart(null);if(S.sel)select(S.sel);};
 const themes=document.getElementById('themes');
-themes.innerHTML=D.themes.map(([k,n])=>KS[k]?kpill(k,n):`<button class="pill" data-th="${k}" aria-pressed="false">${esc(n)}</button>`).join('')+(HOURS?kpill('open','Open now'):'')+(BUS.length?kpill('bus','Bus stops'):'');
+themes.innerHTML=D.themes.map(([k,n])=>KS[k]?kpill(k,n):`<button class="pill" data-th="${k}" aria-pressed="false">${esc(n)}</button>`).join('')+(HOURS?kpill('open','Open now'):'')+(BUS.length?kpill('bus','Bus stops'):'')+kpill('print','Printers');
 themes.addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;S.theme=S.theme===b.dataset.th?null:b.dataset.th;S.bus=null;S.busOrigin=null;S.route=null;buildLegend(PALS[LAB.pal]||TC);for(const x of themes.querySelectorAll('[data-th]'))x.setAttribute('aria-pressed',String(x.dataset.th===S.theme));if(!S.sel)render();else{S.sel=null;S.route=null;render();}if(S.theme==='bus'&&phone())openSheet(true);dirty();});
 
 /* ---------- search ---------- */
@@ -1884,7 +1934,7 @@ addEventListener('pagehide',()=>{if(ME.on){stopLocation();locationPrompt();}});
 if(EMBED&&parent!==window)parent.postMessage({type:'sq-map-ready'},location.origin);
 {const w=new URLSearchParams(location.search).get('walk');if(w&&!EMBED)setTimeout(()=>walkTo(w),300);}
 compassSync();
-window.__map={BUS,visibleBusStops,busApproach,nearBus,busSearch,selectBus,previewBusApproach,kindsAt,lotSpots,inCampus:(x,y)=>inPoly(x,y,D.camp),turnBack,ROT,faceDeg,hoursAt,openNowAt,EV,FIT,MK,MUTE,ROUTE_INK,routeShown,ME,WALK,SIM,PICK,walkTo,stopWalk,pickSpot,setPretend,walkIt,ll2d,S,cam,PL,select,setStart,setMins,fitBox,LB,D,LAB,setLab,QUESTS,openQuest,applyTheme,THEMES,paintPlaces};
+window.__map={PRINT_AT,BUS,visibleBusStops,busApproach,nearBus,busSearch,selectBus,previewBusApproach,kindsAt,lotSpots,inCampus:(x,y)=>inPoly(x,y,D.camp),turnBack,ROT,faceDeg,hoursAt,openNowAt,EV,FIT,MK,MUTE,ROUTE_INK,routeShown,ME,WALK,SIM,PICK,walkTo,stopWalk,pickSpot,setPretend,walkIt,ll2d,S,cam,PL,select,setStart,setMins,fitBox,LB,D,LAB,setLab,QUESTS,openQuest,applyTheme,THEMES,paintPlaces};
 })();
 </script>
 </body>
