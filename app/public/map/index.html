@@ -510,6 +510,28 @@ const C=mk(THEMES.index);
 const REVIEW=new URLSearchParams(location.search).has('motion');if(REVIEW)document.documentElement.classList.add('review-motion');
 const REDUCE=!REVIEW&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 const D=await (await fetch('data.json')).json();
+/* Dec 9: small dents and bays in a footprint (under 4 m) are flattened. With side walls each one became its own dark sliver,
+   which read as clutter on the halls (Sobrato, Casa Italiana). A jog is a short edge standing across two near-parallel
+   neighbours: the shorter neighbour slides onto the longer one's line, so corners stay square. Curves are left alone. */
+function undent(r,T){let P=[];for(let i=0;i<r.length;i+=2)P.push([r[i],r[i+1]]);
+  const X=(a,b,c,d)=>{const x1=b[0]-a[0],y1=b[1]-a[1],x2=d[0]-c[0],y2=d[1]-c[1],den=x1*y2-y1*x2;if(Math.abs(den)<1e-6)return null;const t=((c[0]-a[0])*y2-(c[1]-a[1])*x2)/den;return[a[0]+t*x1,a[1]+t*y1];};
+  const tidy=()=>{for(let i=0;i<P.length&&P.length>4;){const n=P.length,a=P[(i+n-1)%n],b=P[i],c=P[(i+1)%n],ux=b[0]-a[0],uy=b[1]-a[1],vx=c[0]-b[0],vy=c[1]-b[1],lu=Math.hypot(ux,uy),lv=Math.hypot(vx,vy);
+    if(lu<1||lv<1||(Math.abs(ux*vy-uy*vx)<.03*lu*lv&&ux*vx+uy*vy>0))P.splice(i,1);else i++;}};
+  tidy();
+  for(let pass=0;pass<200&&P.length>5;pass++){const n=P.length;let best=-1,bl=T;
+    for(let i=0;i<n;i++){const Z=P[(i+n-1)%n],A=P[i],B=P[(i+1)%n],C=P[(i+2)%n],l=Math.hypot(B[0]-A[0],B[1]-A[1]);if(l>=bl)continue;
+      const px=A[0]-Z[0],py=A[1]-Z[1],nx=C[0]-B[0],ny=C[1]-B[1],sx=B[0]-A[0],sy=B[1]-A[1],lp=Math.hypot(px,py),ln=Math.hypot(nx,ny);
+      if(Math.abs(px*ny-py*nx)>.26*lp*ln)continue;if(Math.abs(px*sx+py*sy)>.71*lp*l||Math.abs(nx*sx+ny*sy)>.71*ln*l)continue;best=i;bl=l;}
+    if(best<0)break;
+    const i=best,i0=(i+n-1)%n,i1=(i+1)%n,i2=(i+2)%n,i3=(i+3)%n,im=(i+n-2)%n,Z=P[i0],A=P[i],B=P[i1],C=P[i2];
+    const lp=Math.hypot(A[0]-Z[0],A[1]-Z[1]),ln=Math.hypot(C[0]-B[0],C[1]-B[1]);let q,drop;
+    if(ln<=lp){q=X(Z,A,C,P[i3]);drop=[i,i1,i2];}else{q=X(B,C,P[im],Z);drop=[i0,i,i1];}
+    if(!q||Math.hypot(q[0]-A[0],q[1]-A[1])>Math.max(lp,ln)+3*T){P[i]=[(A[0]+B[0])/2,(A[1]+B[1])/2];P.splice(i1,1);tidy();continue;}
+    const keep=P.filter((_,k)=>!drop.includes(k)),at=drop.includes(0)?keep.length:drop[0]-(drop.filter(k=>k<drop[0]).length);
+    keep.splice(Math.min(at,keep.length),0,q);P=keep;tidy();}
+  return P.length>=4?P.flat().map(v=>Math.round(v)):r;}
+for(const b of D.b)if(b.c&&b.p>=0)b.r=b.r.map(r=>undent(r,40));
+
 // The bus snapshot is separate from the building graph. A failed download must not break the campus map.
 const BUS_DATA=await fetch('bus-stops.json').then(r=>r.ok?r.json():null).catch(()=>null);
 const BUS=Array.isArray(BUS_DATA?.stops)?BUS_DATA.stops.filter(b=>b&&typeof b.id==='string'&&typeof b.name==='string'&&Number.isFinite(b.lat)&&Number.isFinite(b.lon)&&Array.isArray(b.routes)).map(b=>{
