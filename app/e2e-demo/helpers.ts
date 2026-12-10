@@ -13,6 +13,8 @@ export async function open(page: Page, route: string, width = 390) {
   if (route !== 'setup') await page.addInitScript(() => { try { sessionStorage.setItem('sidequest.setup.later.v2:device', '1') } catch { /* no storage */ } })
   // The week of busy and free time lives in My Schedule since Nov 28: 'discover/when' is kept as its name here.
   await page.goto('/demo.html#' + (route === 'discover/when' ? 'schedule' : route === 'discover/events' ? 'discover' : route))
+  // Dec 9: a page change is drawn as a transition (the tab lights up first). Wait until the page itself has arrived.
+  await page.waitForFunction(() => !document.documentElement.dataset.going)
   await page.addStyleTag({ content: '[class*=toast]{visibility:hidden!important}' })
 }
 
