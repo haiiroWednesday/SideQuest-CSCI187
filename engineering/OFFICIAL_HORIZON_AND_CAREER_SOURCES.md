@@ -1,0 +1,18 @@
+# Official calendar horizon and career-event coverage
+
+December 9, 2026. Public example: [Winter Internships Fair](https://events.scu.edu/school-of-education-and-counseling/event/506204-winter-internships-fair), Feb 3 2027 2–5 PM at Locatelli; [Handshake registration](https://scu.joinhandshake.com/edu/career_fairs/67303). Verified as an official public listing. Its 56-day lead time is beyond the existing 45-day feed request. The public listing ID remains canonical, and the registration page is a separate route to the same event, not another event. No personal email, tracking URL, recipient or flyer copied to this repository.
+
+This change requests 90 days from the official LiveWhale source only. Existing pagination limit, response caps, timeout, same-day interval, start verification, cancellation, audience, source ID, picture handling and snapshot retention are unchanged. Real read-only comparative acceptance measures both horizons and reports page count, overlap and the known career fair. Do not merge if larger responses fail the existing limits or CI. No changes to independent calendar limits in this PR: DISC recurrence expansion previously caused memory issues and needs separate profiling. No assumption that the UI date filter displays the entire feed on every screen.
+
+## Additional routes to investigate
+
+- [Career Center events](https://www.scu.edu/careercenter/events/), [career fair calendar](https://www.scu.edu/careercenter/calendar/), [public Director newsletter](https://www.scu.edu/email/careercenter/oct2026/): official duplicate detection and registration evidence.
+- [Handshake external feeds](https://support.joinhandshake.com/hc/en-us/articles/222083748-School-Settings-External-Feeds): school administrator can publish scoped Events and Career Fairs RSS feeds; v2 provides richer details and 200-item cap. Ask Career Center for sanctioned student-event-only feed. [School calendar export](https://support.joinhandshake.com/hc/en-us/articles/115002923087-School-Settings-Details) may include interview schedules, so use filtered public events/fairs, not private calendars.
+- [Center for Arts and Humanities](https://www.scu.edu/cas/initiatives/center-for-the-arts-and-humanities/events/), ASG This Week at SCU, MCC weekly newsletter, Inclusive Excellence announcements: sources for upcoming events, with image-only evidence held for authorized review. Obtain publisher-approved public archive or dedicated shared inbox, never expose personal recipient metadata or individualized job recommendations.
+- Record independently confirmed public occurrence IDs and event facts only. Application deadlines, personalized recommendations, private appointments, and multi-day programs without distinct timed sessions remain excluded from the schedulable catalog.
+
+No actual Handshake feed credentials, mailbox subscription, deployment or DB migration in this PR. Full live and regular CI required.
+
+## Bounded capacity fallback
+
+The first live audit returned 120 eligible events across five pages at 45 days and 298 across ten pages at 90 days, with no lost original IDs. The February fair was present at its official UUID. The longer query is close to the existing 12-page budget. If a valid response declares more pages than the cap, try 60 days, then 45 days, retaining existing response size and pagination checks. Report missing extended coverage rather than presenting the shorter horizon as a complete 90-day snapshot. An unknown official event ID while the shorter window is active is unavailable, not confirmed deleted. Other provider failures preserve the prior snapshot under the existing rules. Re-run full CI/live acceptance on the amended head before merge.

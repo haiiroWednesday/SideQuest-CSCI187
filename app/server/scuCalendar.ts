@@ -12,13 +12,15 @@ import { gameTitle } from '../src/model/gameTitle'
 import { listingIntro, plainText } from '../src/model/listingText'
 import { listingAllowsDropIn } from '../src/model/listingAttendance'
 
-export const SCU_CALENDAR_FEED = 'https://events.scu.edu/live/json/v2/events/end_date/%2B45%20days/response_fields/location,group_title,status,thumbnail,summary,description,cost,has_registration,event_types'
+export const SCU_CALENDAR_FEED = 'https://events.scu.edu/live/json/v2/events/end_date/%2B90%20days/response_fields/location,group_title,status,thumbnail,summary,description,cost,has_registration,event_types'
 const REFRESH_MS = 5 * 60_000
 // How long the last good read keeps serving while refreshes fail. Ended events are filtered at read
 // time, so an old copy only risks showing a late cancellation. On Nov 30 a 15-minute limit emptied
 // Discover during a short feed hiccup; six hours rides out an afternoon of trouble.
 const MAX_SNAPSHOT_AGE_MS = 6 * 60 * 60_000
 const MAX_PAGES = 12
+const DISCOVERY_HORIZONS = [90, 60, 45] as const
+class CalendarCapacityError extends Error {}
 const MAX_PAGE_BYTES = 2_000_000
 const MAX_ROWS_PER_PAGE = 1000
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:00(?:Z|[+-]\d{2}:\d{2})$/
@@ -135,16 +137,19 @@ async function readFeedBody(response: Response): Promise<Fields> {
   }
 }
 
-async function fetchSnapshot(fetcher: typeof fetch): Promise<{ events: Map<string, CampusEvent>; photos: Map<string, ScuPhoto>; setAside: SetAside }> {
+async function fetchSnapshot(fetcher: typeof fetch, horizonDays: number): Promise<{ events: Map<string, CampusEvent>; photos: Map<string, ScuPhoto>; setAside: SetAside }> {
   // A cold Render instance can take several seconds for its first outside request.
   const signal = AbortSignal.timeout(20_000)
   async function read(page: number): Promise<FeedPage> {
-    const response = await fetcher(`${SCU_CALENDAR_FEED}?page=${page}`, {
+    const response = await fetcher(`${SCU_CALENDAR_FEED.replace('%2B90%20days', `%2B${horizonDays}%20days`)}?page=${page}`, {
       redirect: 'error', headers: { Accept: 'application/json' }, signal,
     })
     if (!response.ok) throw new Error(`SCU calendar returned HTTP ${response.status}`)
     const body = await readFeedBody(response), meta = fields(body.meta)
     const { total_pages: pages, total_results: total, per_page: perPage } = meta
+    if (meta.type === 'events' && meta.page === page && typeof pages === 'number' && Number.isSafeInteger(pages) && pages > MAX_PAGES) {
+      throw new CalendarCapacityError('SCU calendar exceeds the bounded page budget')
+    }
     if (meta.type !== 'events' || !Array.isArray(body.data) || meta.page !== page ||
         typeof pages !== 'number' || !Number.isInteger(pages) || pages < 0 || pages > MAX_PAGES ||
         typeof total !== 'number' || !Number.isSafeInteger(total) || total < 0 ||
@@ -158,7 +163,7 @@ async function fetchSnapshot(fetcher: typeof fetch): Promise<{ events: Map<strin
 
   const first = await read(1)
   const rest = await Promise.all(Array.from({ length: Math.max(0, first.pages - 1) }, (_, index) => read(index + 2)))
-  // LiveWhale caches each page on its own for up to ~17 minutes, and the "+45 days" window moves,
+  // LiveWhale caches each page on its own for up to ~17 minutes, and the rolling window moves,
   // so pages read together can disagree on the total by an event or two. Up to one page of drift is
   // accepted: a row may then sit on two neighbouring pages (kept once) or be missed until the next read.
   if (rest.some(page => page.perPage !== first.perPage || Math.abs(page.total - first.total) > first.perPage)) {
@@ -205,7 +210,7 @@ async function fetchSnapshot(fetcher: typeof fetch): Promise<{ events: Map<strin
 export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: CatalogPublisherPort, {
   fetcher = fetch, clock = Date.now,
 }: { fetcher?: typeof fetch; clock?: () => number } = {}) {
-  let snapshot: { events: Map<string, CampusEvent>; photos: Map<string, ScuPhoto>; at: number } | undefined
+  let snapshot: { events: Map<string, CampusEvent>; photos: Map<string, ScuPhoto>; at: number; horizonDays: number } | undefined
   let published = new Map<string, CampusEvent>()
   let pending: Promise<void> | undefined
 
@@ -215,9 +220,19 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
     if (pending) return pending
     pending = (async () => {
       try {
-        const { events, photos, setAside } = await fetchSnapshot(fetcher)
-        snapshot = { events, photos, at: clock() }
-        if (setAside.size) console.info(`SCU calendar: ${events.size} campus events; set aside ${[...setAside].map(([why, n]) => `${n} ${why}`).join(', ')}`)
+        // A busier term can exceed the fixed page budget. Narrow only on capacity,
+        // never reinterpret a malformed or failed read as a successful empty feed.
+        for (const horizonDays of DISCOVERY_HORIZONS) {
+          try {
+            const { events, photos, setAside } = await fetchSnapshot(fetcher, horizonDays)
+            snapshot = { events, photos, at: clock(), horizonDays }
+            if (setAside.size) console.info(`SCU calendar: ${events.size} campus events; set aside ${[...setAside].map(([why, n]) => `${n} ${why}`).join(', ')}`)
+            break
+          } catch (error) {
+            if (!(error instanceof CalendarCapacityError) || horizonDays === 45) throw error
+            console.warn(`SCU calendar: ${horizonDays}-day window exceeds page budget; trying a shorter window`)
+          }
+        }
       } catch (error) {
         console.warn('Could not refresh the SCU calendar:', error instanceof Error ? error.message : 'unknown error')
       }
@@ -249,7 +264,9 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
       if (pending && !snapshot) await pending
       const events = current()
       if (!events) throw new EventCatalogError('unavailable', 'SCU calendar details are temporarily unavailable. Please try again.')
-      return events.get(id.toLowerCase()) ?? null
+      const event = events.get(id.toLowerCase())
+      if (!event && snapshot && snapshot.horizonDays < 90) throw new EventCatalogError('unavailable', 'The extended SCU calendar is temporarily unavailable. Please try again.')
+      return event ?? null
     },
   }
 
@@ -272,7 +289,7 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
     catalog,
     photos,
     refresh,
-    unavailableSources: () => current() ? [] : ['SCU official calendar'],
+    unavailableSources: () => !current() ? ['SCU official calendar'] : snapshot && snapshot.horizonDays < 90 ? [`SCU official calendar (beyond ${snapshot.horizonDays} days)`] : [],
     start() {
       void refresh()
       const interval = setInterval(() => { void refresh() }, REFRESH_MS)
