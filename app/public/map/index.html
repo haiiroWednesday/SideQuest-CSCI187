@@ -306,7 +306,7 @@ body.embed .find{margin-right:0!important}
 @media (prefers-reduced-motion:reduce){:where(button,a):active{scale:none}}
 .kb.kprint{background:#8a5cc2;overflow:hidden}.kb.kprint.p-bw{background:#2b2625}.kb.kprint.p-both{background:#8a5cc2 linear-gradient(90deg,#2b2625 0 47%,#fffaf2 47% 53%,#8a5cc2 53%)}
 .kb.kprint svg{width:100%!important;height:100%!important;stroke-width:1.35;fill:none;stroke:none}
-.pkeys{list-style:none;display:flex;flex-wrap:wrap;gap:8px 16px;margin:6px 6px 4px;padding:0;font:600 13.5px var(--font-sans)}.pnote{display:block;margin:0 6px 8px;color:var(--sq-muted);font:400 13.5px/1.35 var(--font-sans)}
+.pkeys{list-style:none;display:flex;flex-wrap:wrap;gap:8px 16px;margin:6px 6px 4px;padding:0;font:600 13.5px var(--font-sans)}
 .index .kb.kprint{width:30px;height:30px;align-self:center;display:grid;border-radius:50%;box-shadow:0 0 0 1.5px #fffaf2,0 1px 2px rgba(48,36,33,.35)}
 .pfact{display:flex;align-items:center;gap:8px;margin-bottom:2px}.pfact .kb{width:24px;height:24px;display:grid;border-radius:50%;flex:none}
 .me-note b{font:600 13px/1.35 var(--font-sans,system-ui)}
@@ -782,7 +782,7 @@ function reachOf(run,place){return SQRoute.reachOf(run,place);}
 function routeTo(run,place){return SQRoute.routeTo(RG,run,place);}
 
 /* ---------- view state ---------- */
-const stage=document.getElementById('stage'),cv=document.getElementById('map'),ctx=cv.getContext('2d');
+const stage=document.getElementById('stage'),cv=document.getElementById('map');let ctx=cv.getContext('2d');const CTX0=ctx;
 const side=document.getElementById('side');
 let W=0,H=0,dpr=1;
 const cam={x:D.w/20,y:D.h/20,s:.5,r:0};
@@ -1144,7 +1144,23 @@ function buildLabels(){
 
 /* ---------- drawing ---------- */
 let needs=true,raf=0,lastT=0;
-function dirty(){needs=true;if(!raf)raf=requestAnimationFrame(frame);}
+/* Dec 9: dragging the map moves a picture of it. A full redraw took about 50 ms on a slowed processor, so a drag ran at
+   about 12 frames a second. While one finger drags (or the map coasts), the map is drawn once, a bit larger than the
+   screen, and that picture is slid under the finger. Anything else (zoom, turn, a tap, new data) redraws in full, and
+   so does letting go, which also puts the tap targets back where they are drawn. */
+let fullNeed=true,panUsed=false;const SNAPOFF=[0,0];const PAN={c:null,ok:false,x:0,y:0,s:0,r:0,W:0,H:0,mx:0,my:0,sd:1,t:0};
+function dirty(pan){needs=true;if(!pan)fullNeed=true;if(!raf)raf=requestAnimationFrame(frame);}
+function panSnap(){const mx=Math.round(W*.35),my=Math.round(H*.35),sd=Math.min(dpr,2),c=PAN.c||(PAN.c=document.createElement('canvas'));
+  const w=Math.round((W+2*mx)*sd),h=Math.round((H+2*my)*sd);if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
+  /* the event pins keep their tap targets from the last real draw, and steer round the buttons as they do on screen */
+  const keep=[W,H,dpr],plan=MK.plan;ctx=c.getContext('2d');W+=2*mx;H+=2*my;dpr=sd;SNAPOFF[0]=mx;SNAPOFF[1]=my;try{draw();}finally{ctx=CTX0;[W,H,dpr]=keep;MK.plan=plan;SNAPOFF[0]=SNAPOFF[1]=0;}
+  Object.assign(PAN,{ok:true,x:cam.x,y:cam.y,s:cam.s,r:cam.r,W,H,mx,my,sd});}
+function panBlit(){if(!PAN.ok||PAN.s!==cam.s||PAN.r!==cam.r||PAN.W!==W||PAN.H!==H)return false;
+  const c=Math.cos(cam.r),n=Math.sin(cam.r),dx=(PAN.x-cam.x)*cam.s,dy=(PAN.y-cam.y)*cam.s,X=c*dx-n*dy,Y=n*dx+c*dy;if(Math.abs(X)>PAN.mx-1||Math.abs(Y)>PAN.my-1)return false;
+  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(PAN.c,(X-PAN.mx)*dpr,(Y-PAN.my)*dpr,(W+2*PAN.mx)*dpr,(H+2*PAN.my)*dpr);placeMe();panUsed=true;return true;}
+const panning=()=>!fly&&S.introT>=1&&S.routeT>=1&&S.reachT>=1&&!REDUCE&&((ptrs.size===1&&moved>=7)||(!!inertia&&ptrs.size===0));
+function drawFrame(){if(!fullNeed&&panning()){if(panBlit())return;panSnap();if(panBlit())return;}
+  fullNeed=false;PAN.ok=false;panUsed=false;draw();clearTimeout(PAN.t);PAN.t=setTimeout(()=>{if(!ptrs.size&&!fly&&!inertia&&!needs&&S.introT>=1&&!REDUCE){panSnap();placeMe();}},350);}
 function resize(){const r=stage.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(2.5,devicePixelRatio||1);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);dirty();}
 function pen(pts,wd,seed){ /* a red-pen stroke: variable width, slight wobble, overshoot */
   let s=seed;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647-.5;};
@@ -1155,16 +1171,17 @@ function pen(pts,wd,seed){ /* a red-pen stroke: variable width, slight wobble, o
 function seg(a,b,n){const o=[];for(let i=0;i<=n;i++){const u=i/n;o.push(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u);}return o;}
 function frame(now){
   raf=0;
-  if(fly){const u=Math.min(1,(now-fly.t0)/fly.d),e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;cam.x=fly.x0+(fly.x-fly.x0)*e;cam.y=fly.y0+(fly.y-fly.y0)*e;cam.s=Math.exp(Math.log(fly.s0)+(Math.log(fly.s)-Math.log(fly.s0))*e);if(u>=1)fly=null;needs=true;}
+  if(fly){const u=Math.min(1,(now-fly.t0)/fly.d),e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;cam.x=fly.x0+(fly.x-fly.x0)*e;cam.y=fly.y0+(fly.y-fly.y0)*e;cam.s=Math.exp(Math.log(fly.s0)+(Math.log(fly.s)-Math.log(fly.s0))*e);if(u>=1)fly=null;needs=true;fullNeed=true;}
   let anim=!!fly;
-  {let d=ROT.to-cam.r;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)>.002){cam.r+=REDUCE?d:d*Math.min(1,.18);anim=true;needs=true;placeMe();compassSync();}else if(cam.r!==ROT.to){cam.r=ROT.to;needs=true;placeMe();compassSync();}}
+  {let d=ROT.to-cam.r;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)>.002){cam.r+=REDUCE?d:d*Math.min(1,.18);anim=true;needs=true;fullNeed=true;placeMe();compassSync();}else if(cam.r!==ROT.to){cam.r=ROT.to;needs=true;fullNeed=true;placeMe();compassSync();}}
   const dt=Math.min(.1,(now-(lastT||now))/1000);lastT=now;
-  if(S.introT<1){S.introT=Math.min(1,S.introT+dt/1.5);anim=true;needs=true;}
-  if(S.routeT<1){S.routeT=Math.min(1,S.routeT+dt/.65);anim=true;needs=true;}
-  if(S.reachT<1){S.reachT=Math.min(1,S.reachT+dt/.55);anim=true;needs=true;}
-  if(inertia){const[ux,uy]=unturn(inertia.vx,inertia.vy);cam.x-=ux;cam.y-=uy;inertia.vx*=.92;inertia.vy*=.92;clampCam();if(Math.hypot(inertia.vx,inertia.vy)<.25)inertia=null;else anim=true;needs=true;}
-  if(needs){needs=false;draw();}
+  if(S.introT<1){S.introT=Math.min(1,S.introT+dt/1.5);anim=true;needs=true;fullNeed=true;}
+  if(S.routeT<1){S.routeT=Math.min(1,S.routeT+dt/.65);anim=true;needs=true;fullNeed=true;}
+  if(S.reachT<1){S.reachT=Math.min(1,S.reachT+dt/.55);anim=true;needs=true;fullNeed=true;}
+  if(inertia){const[ux,uy]=unturn(inertia.vx,inertia.vy);cam.x-=ux;cam.y-=uy;inertia.vx*=.92;inertia.vy*=.92;clampCam();if(Math.hypot(inertia.vx,inertia.vy)<.25){inertia=null;fullNeed=true;}else anim=true;needs=true;}
+  if(needs){needs=false;drawFrame();}
   if(anim&&!raf)raf=requestAnimationFrame(frame);else if(!anim)lastT=0;
+  if(!anim&&panUsed&&!ptrs.size)dirty(); /* the coast has stopped: draw it sharp */
 }
 function draw(){
   const s=cam.s,k=s/10,px=1/k;
@@ -1408,7 +1425,7 @@ function renderIndex(){
   const list=PL.filter(p=>!S.theme||isTheme(p,S.theme)).sort((a,b)=>a.name.localeCompare(b.name));
   const head=S.theme?THEME[S.theme]:'The index';
   let qh='';if(LAB.quests&&!S.theme){prepQuests();qh=`<p class="count-line">Side quests · ${QUESTS.length}</p><ul class="quests">${QUESTS.map(q=>`<li><button data-q="${q.i}"><span class="qmin"><b>${mins(q.m)}</b><small>min</small></span><span class="qbody"><span class="nm">${esc(q.name)}</span><span class="by">${q.stops.map(p=>esc(p.label)).join(', ')}</span></span></button></li>`).join('')}</ul>`;}
-  const pkey=S.theme==='print'?`<ul class="evkeys pkeys">${['bw','color','both'].map(t=>`<li>${pbadge(t)}<span>${t==='both'?'Both':PRINT_NAME[t]}</span></li>`).join('')}</ul><p class="est pnote">8¢ a page black and white, 15¢ colour, one-sided. Tap your ACCESS card at the printer. From SCU SmartPrint.</p>`:'';
+  const pkey=S.theme==='print'?`<ul class="evkeys pkeys">${['bw','color','both'].map(t=>`<li>${pbadge(t)}<span>${t==='both'?'Both':PRINT_NAME[t]}</span></li>`).join('')}</ul>`:'';
   panel.innerHTML=evIndex()+qh+`<p class="count-line">${esc(head)} · ${list.length}</p>${pkey}<ul class="index">${list.map(p=>`<li><button data-id="${p.id}"><span class="num">${esc((p.num||'').split(',')[0])}</span><span><span class="nm">${esc(p.name)}</span><span class="by">${S.run?`about ${mins(p.reach)} min from ${esc(S.start.label)}`:(S.theme==='print'?esc(PRINT_NAME[PRINT_AT[p.label][0]]+' · '+PRINT_AT[p.label][1]):S.theme==='open'?hoursAt(p.label).filter(h=>h.st==='open').map(h=>esc(h.name+': '+h.label.toLowerCase())).join(', '):p.facilityKinds.has(S.theme)?esc(p.facilities.find(t=>t[3]===S.theme)[0]):esc(p.kind))}</span></span>${S.theme==='print'?pbadge(PRINT_AT[p.label][0]):DOO[p.label]?`<svg class="doo" viewBox="0 0 100 100" aria-hidden="true"><path d="${DOO[p.label]}"/></svg>`:'<span></span>'}</button></li>`).join('')}</ul>`;
   grabHint.textContent=side.classList.contains('open')?'Close':'Index';
 }
@@ -1437,7 +1454,7 @@ function renderTicket(){
   if(hrs.length)facts.push(['Hours',`<ul class="hrs">${hrs.map(h=>`<li class="hrs-${h.st}"><b>${esc(h.name)}</b><span>${esc(h.label)}</span></li>`).join('')}</ul><span class="est">From SCU's posted hours. Holiday hours can change.</span>`]);
   if(p.inside)facts.push(['Inside',p.inside.map(esc).join(', ')]);
   /* like the bus stops, printing is only in the card while the Printers filter is on */
-  const pr=S.theme==='print'&&PRINT_AT[p.label];if(pr)facts.push(['Printing',`<span class="pfact">${pbadge(pr[0])}<b>${PRINT_NAME[pr[0]]}</b></span>${esc(pr[1])}<span class="est">8¢ a page black and white, 15¢ colour, one-sided. From SCU SmartPrint.</span>`]);
+  const pr=S.theme==='print'&&PRINT_AT[p.label];if(pr)facts.push(['Printing',`<span class="pfact">${pbadge(pr[0])}<b>${PRINT_NAME[pr[0]]}</b></span>${esc(pr[1])}`]);
   const built=[];if(p.year)built.push(p.year);if(p.fl)built.push(p.fl+(p.fl===1?' floor':' floors'));if(p.sqft)built.push(p.sqft.toLocaleString('en-US')+' sq ft');
   if(built.length)facts.push(['Built',built.join(' · ')]);
   const facilities=p.facilities.map(t=>t[0]);if(p.gnr)facilities.push('All-gender restroom');
@@ -1533,13 +1550,14 @@ function hit(x,y){const[wx,wy]=s2w(x,y);if(LAB.port)for(const b of PORTS){const 
   if(best)return best[1];
   for(const l of LB){if(!l.place||cam.s<l.min)continue;const[lx,ly]=labelPos(l);if(Math.abs(x-lx)<l.w/2&&Math.abs(y-ly)<l.h/2)return l.place;}return null;}
 const loc=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];};
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,loc(e));fly=null;inertia=null;if(ptrs.size===1){moved=0;downAt=performance.now();last=loc(e);vel=[0,0];cv.classList.add('drag');}else if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),s:cam.s};moved=99;}});
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,loc(e));fly=null;if(inertia){inertia=null;dirty();}if(ptrs.size===1){moved=0;downAt=performance.now();last=loc(e);vel=[0,0];cv.classList.add('drag');}else if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),s:cam.s};moved=99;}});
 cv.addEventListener('pointermove',e=>{const p=loc(e);if(!ptrs.has(e.pointerId)){if(e.pointerType==='mouse'){const h=hit(p[0],p[1]);if(h!==S.hover){S.hover=h;cv.classList.toggle('hot',!!h);dirty();}}return;}
   ptrs.set(e.pointerId,p);
-  if(ptrs.size===1){const dx=p[0]-last[0],dy=p[1]-last[1];moved+=Math.abs(dx)+Math.abs(dy);const[ux,uy]=unturn(dx,dy);cam.x-=ux;cam.y-=uy;vel=[dx*.6+vel[0]*.4,dy*.6+vel[1]*.4];last=p;clampCam();dirty();}
+  if(ptrs.size===1){const dx=p[0]-last[0],dy=p[1]-last[1];moved+=Math.abs(dx)+Math.abs(dy);const[ux,uy]=unturn(dx,dy);cam.x-=ux;cam.y-=uy;vel=[dx*.6+vel[0]*.4,dy*.6+vel[1]*.4];last=p;clampCam();dirty(true);}
   else if(ptrs.size===2&&pinch){const[a,b]=[...ptrs.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;zoomAt(mx,my,pinch.s*d/pinch.d);}});
 const up=e=>{if(!ptrs.has(e.pointerId))return;const p=ptrs.get(e.pointerId);ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(ptrs.size===1){last=[...ptrs.values()][0];}
-  if(ptrs.size===0){cv.classList.remove('drag');if(moved<7&&performance.now()-downAt<450){if(PICK.on){pickAt(p[0],p[1]);return;}const mv=markerAt(p[0],p[1]);if(mv){if(mv.l.length===1)openEvent(mv.l[0].id);else{select(mv.p,true);if(phone())openSheet(true);}return;}const bus=LAB.meet?null:busAt(p[0],p[1]);if(bus){selectBus(bus,S.sel||S.start);return;}const h=hit(p[0],p[1]);if(h)select(h);else if(S.sel||S.bus){select(null);if(phone())openSheet(false);}}else if(!REDUCE&&Math.hypot(vel[0],vel[1])>3){inertia={vx:vel[0],vy:vel[1]};dirty();}}};
+  if(ptrs.size===0&&panUsed&&!(moved>=7&&!REDUCE&&Math.hypot(vel[0],vel[1])>3)){needs=false;fullNeed=true;drawFrame();}
+  if(ptrs.size===0){cv.classList.remove('drag');if(moved<7&&performance.now()-downAt<450){if(PICK.on){pickAt(p[0],p[1]);return;}const mv=markerAt(p[0],p[1]);if(mv){if(mv.l.length===1)openEvent(mv.l[0].id);else{select(mv.p,true);if(phone())openSheet(true);}return;}const bus=LAB.meet?null:busAt(p[0],p[1]);if(bus){selectBus(bus,S.sel||S.start);return;}const h=hit(p[0],p[1]);if(h)select(h);else if(S.sel||S.bus){select(null);if(phone())openSheet(false);}}else if(!REDUCE&&Math.hypot(vel[0],vel[1])>3){inertia={vx:vel[0],vy:vel[1]};dirty(true);}}};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 function zoomAt(x,y,ns){const[wx,wy]=s2w(x,y);cam.s=Math.max(MINS(),Math.min(7,ns));const[ux,uy]=unturn(x-W/2,y-H/2);cam.x=wx/10-ux;cam.y=wy/10-uy;clampCam();dirty();}
 cv.addEventListener('wheel',e=>{e.preventDefault();const p=loc(e);zoomAt(p[0],p[1],cam.s*Math.exp(-e.deltaY*(e.ctrlKey?.012:.0022)));},{passive:false});
@@ -1661,7 +1679,7 @@ function mkDraw(m,el){const {kind,ax,ay,sz,t,mine,dir}=m,plain=m.tone==='ink',co
   ctx.translate(-ax,0);if(dir>0)body(ax+1,top,sz.w,sz.h,true);else{ctx.translate(ax,0);ctx.scale(-1,1);ctx.translate(-ax,0);}
   ctx.restore();
   if(dir<0&&fk>0){ctx.save();ctx.translate(ax,0);ctx.scale(fk,1);ctx.translate(-ax,0);body(ax-1-sz.w,top,sz.w,sz.h,true);ctx.restore();}}
-function uiBoxes(){const c=cv.getBoundingClientRect(),out=[];document.querySelectorAll('.tools > *, .legend, #zin, #zout, #zfit, .credit, .north, #meNote').forEach(e=>{const r=e.getBoundingClientRect();if(r.width&&r.height&&getComputedStyle(e).visibility!=='hidden')out.push({x:r.left-c.left-4,y:r.top-c.top-4,w:r.width+8,h:r.height+8});});return out;}
+function uiBoxes(){const c=cv.getBoundingClientRect(),out=[];document.querySelectorAll('.tools > *, .legend, #zin, #zout, #zfit, .credit, .north, #meNote').forEach(e=>{const r=e.getBoundingClientRect();if(r.width&&r.height&&getComputedStyle(e).visibility!=='hidden')out.push({x:r.left-c.left-4+SNAPOFF[0],y:r.top-c.top-4+SNAPOFF[1],w:r.width+8,h:r.height+8});});return out;}
 function planPins(){const labels=labelBoxes().concat(uiBoxes()),placed=[],out=[];const roomy=!phone()||cam.s>=1;
   const list=[...EV.at].map(([p,l])=>{const f=leadEvent(l);return {p,l,mine:!!f.posted,tone:f.posted?'gold':f.planned?'red':'ink',first:f.at||''};});
   // Yours claim room first, so a crowded corner drops someone else's tag before it drops one of yours.
@@ -1938,7 +1956,7 @@ addEventListener('pagehide',()=>{if(ME.on){stopLocation();locationPrompt();}});
 if(EMBED&&parent!==window)parent.postMessage({type:'sq-map-ready'},location.origin);
 {const w=new URLSearchParams(location.search).get('walk');if(w&&!EMBED)setTimeout(()=>walkTo(w),300);}
 compassSync();
-window.__map={PRINT_AT,BUS,visibleBusStops,busApproach,nearBus,busSearch,selectBus,previewBusApproach,kindsAt,lotSpots,inCampus:(x,y)=>inPoly(x,y,D.camp),turnBack,ROT,faceDeg,hoursAt,openNowAt,EV,FIT,MK,MUTE,ROUTE_INK,routeShown,ME,WALK,SIM,PICK,walkTo,stopWalk,pickSpot,setPretend,walkIt,ll2d,S,cam,PL,select,setStart,setMins,fitBox,LB,D,LAB,setLab,QUESTS,openQuest,applyTheme,THEMES,paintPlaces};
+window.__map={PAN,get panUsed(){return panUsed},PRINT_AT,BUS,visibleBusStops,busApproach,nearBus,busSearch,selectBus,previewBusApproach,kindsAt,lotSpots,inCampus:(x,y)=>inPoly(x,y,D.camp),turnBack,ROT,faceDeg,hoursAt,openNowAt,EV,FIT,MK,MUTE,ROUTE_INK,routeShown,ME,WALK,SIM,PICK,walkTo,stopWalk,pickSpot,setPretend,walkIt,ll2d,S,cam,PL,select,setStart,setMins,fitBox,LB,D,LAB,setLab,QUESTS,openQuest,applyTheme,THEMES,paintPlaces};
 })();
 </script>
 </body>
