@@ -1,0 +1,18 @@
+/* Dec 9: how the app feels under a thumb.
+   Measured on the event list at phone width with the processor slowed four times: a frame took 42 ms (about 24 a
+   second). The pulsing dots alone cost 13 ms of that, because a growing box-shadow repaints the ticket under it on
+   every frame. Rules here are wrapped in :where() so they never outrank a rule written for one component. */
+
+/* 1. A tap answers at once. Without this, phones wait to see whether a tap is the start of a double-tap zoom. */
+:where(a, button, [role="button"], input, select, textarea, label, summary) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+/* 2. A button gives a little under the finger. `scale` is its own property, so brush buttons and stamps that are
+      already tilted keep their tilt. The week grid is left out: its blocks are dragged, and must not change size. */
+:where(button, [role="button"], a[class*="button"], a.sq-post):where(:not([class*="wk"], [class*="week"], [class*="busy"], [draggable="true"], :disabled)) { transition: scale .09s ease-out; }
+:where(button, [role="button"], a[class*="button"], a.sq-post):where(:not([class*="wk"], [class*="week"], [class*="busy"], [draggable="true"], :disabled)):active { scale: .96; }
+:where(.sq-stub, .sq-category-option):active { scale: .985; }
+@media (prefers-reduced-motion: reduce) { :where(button, [role="button"], a):active { scale: none; } }
+
+/* 3. The "now" dots blink with opacity and size only. The browser can do both without repainting the page. */
+.sq-live-now::before, .sq-foodnow-dot { will-change: opacity, transform; }
+/* (their keyframes are in discover.css and foodtime.css) */

@@ -300,6 +300,10 @@ body.embed .find{margin-right:0!important}
 .me-note::before{content:"";position:absolute;inset:0;z-index:-1;background:#fffaf2;filter:drop-shadow(0 1px 1.5px rgba(60,40,30,.22));-webkit-mask:url(marks/mat-torn.svg) 0 0/100% 100% no-repeat;mask:url(marks/mat-torn.svg) 0 0/100% 100% no-repeat}
 .me-note[hidden]{display:none}
 .evkeys li{display:flex;align-items:center;gap:8px}
+/* Dec 9: taps answer at once and buttons give a little under the finger (same as the app's feel.css) */
+:where(a,button,input,summary){touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:where(button,a.bus-link):active{scale:.96}:where(.index button,.hits button):active{scale:.985}
+@media (prefers-reduced-motion:reduce){:where(button,a):active{scale:none}}
 .kb.kprint{background:#8a5cc2;overflow:hidden}.kb.kprint.p-bw{background:#2b2625}.kb.kprint.p-both{background:#8a5cc2 linear-gradient(90deg,#2b2625 0 47%,#fffaf2 47% 53%,#8a5cc2 53%)}
 .kb.kprint svg{width:100%!important;height:100%!important;stroke-width:1.35;fill:none;stroke:none}
 .pkeys{list-style:none;display:flex;flex-wrap:wrap;gap:8px 16px;margin:6px 6px 4px;padding:0;font:600 13.5px var(--font-sans)}.pnote{display:block;margin:0 6px 8px;color:var(--sq-muted);font:400 13.5px/1.35 var(--font-sans)}

@@ -17,7 +17,7 @@
 
 /* Food left, come now: a torn note with the live dot used for "Happening now". */
 .sq-foodnow-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--sq-red, #a32035); box-shadow: 0 0 0 4px rgba(163, 32, 53, .18); animation: sq-foodnow-pulse 1.6s ease-in-out infinite; }
-@keyframes sq-foodnow-pulse { 50% { box-shadow: 0 0 0 8px rgba(163, 32, 53, 0); } }
+@keyframes sq-foodnow-pulse { 50% { opacity: .45; transform: scale(1.35); } }
 .sq-foodleft { display: inline-flex; align-items: center; gap: 9px; padding-left: 4px; font: 800 12px/1.35 var(--font-sans); letter-spacing: .12em; text-transform: uppercase; color: var(--sq-red-deep, #751728); white-space: nowrap; }
 
 /* One pick per free stretch. */
