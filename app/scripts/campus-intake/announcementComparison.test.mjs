@@ -1,0 +1,115 @@
+import { test } from 'node:test'
+import { createHmac } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import assert from 'node:assert/strict'
+import { compareAnnouncements } from './announcementComparison.mjs'
+
+const now = new Date('2026-12-01T08:00:00Z')
+const card = {
+  source: 'scu-acmw-archive', issueUrl: 'https://mailchi.mp/012345abcdef/fixture',
+  title: 'Gingerbread Social', date: '2026-12-02', start: '18:00', end: '19:00', location: 'Kenna 102',
+  reviewState: 'held', reasons: ['duplicate-review-required'],
+}
+const event = {
+  id: 'existing', title: 'General Workshop', date: card.date, start: card.start, end: card.end,
+  location: card.location, hostName: 'ACM',
+}
+
+test('offers newsletter details for review while preserving the existing event identity', () => {
+  const report = compareAnnouncements([card, { ...card }], [event], now)
+  assert.equal(report.published, 0)
+  assert.equal(report.records.length, 1)
+  const [result] = report.records
+  assert.equal(result.match, 'detail-review')
+  assert.equal(result.candidates[0].id, 'existing')
+  assert.equal(result.candidates[0].title, 'General Workshop')
+  assert.equal(result.title, 'Gingerbread Social')
+})
+
+test('repeat posts retain their links and do not amplify the candidate count', () => {
+  const reminder = { ...card, issueUrl: 'https://mailchi.mp/abcdef012345/reminder' }
+  const report = compareAnnouncements([card, reminder, reminder], [event], now)
+  assert.equal(report.counts['detail-review'], 1)
+  assert.deepEqual(report.records[0].evidenceUrls, [card.issueUrl, reminder.issueUrl])
+})
+
+test('repeating and reordering source evidence leaves match counts and candidate identities invariant', () => {
+  const base = Array.from({ length: 40 }, (_, i) => ({
+    ...card,
+    occurrenceKey: 'club:' + i,
+    date: '2026-12-' + String(2 + i % 20).padStart(2, '0'),
+    title: 'Workshop ' + i,
+  }))
+  const catalog = base.filter((_, i) => i % 3 === 0).map(row => ({ ...row, id: row.occurrenceKey }))
+  const expected = compareAnnouncements(base, catalog, now)
+  const expanded = base.flatMap(row => [row, row, {
+    ...row, issueUrl: 'https://mailchi.mp/abcdef012345/reminder',
+  }]).reverse()
+  const compared = compareAnnouncements(expanded, catalog.toReversed(), now)
+  const matches = report => report.records.map(row => [row.occurrenceKey, row.match,
+    row.candidates.map(candidate => candidate.id).sort()]).sort((a, b) => a[0].localeCompare(b[0]))
+  assert.deepEqual(compared.counts, expected.counts)
+  assert.deepEqual(matches(compared), matches(expected))
+  assert.equal(compared.published, 0)
+})
+
+test('a moved or canceled occurrence stays tied to evidence for the old slot', () => {
+  const initial = { ...card, occurrenceKey: 'club:1' }
+  const moved = { ...initial, start: '20:00', end: '21:00' }
+  const canceled = { ...moved, start: null, reasons: ['canceled'] }
+  const report = compareAnnouncements([initial, moved, canceled], [event], now)
+  assert.deepEqual(report.records.map(row => row.match), ['cancellation-review', 'correction-review', 'correction-review'])
+  assert.ok(report.records.every(row => row.relatedCandidates[0].id === event.id))
+  assert.ok(report.records.every(row => row.reasons.includes('source-record-conflict')))
+  assert.equal(report.published, 0)
+})
+
+test('handles conflicts, missing starts, unconfirmed ends and cancellations', () => {
+  assert.equal(compareAnnouncements([card], [event, { ...event, id: 'another' }], now).records[0].match, 'ambiguous')
+  assert.equal(compareAnnouncements([{ ...card, start: null }], [event], now).records[0].match, 'schedule-review')
+  assert.equal(compareAnnouncements([{ ...card, reasons: ['canceled'] }], [event], now).records[0].match, 'cancellation-review')
+  const titled = { ...event, title: card.title }
+  assert.equal(compareAnnouncements([card], [titled], now).records[0].match, 'possible-duplicate')
+  assert.equal(compareAnnouncements([card], [{ ...titled, endAssumed: true }], now).records[0].match, 'detail-review')
+  assert.equal(compareAnnouncements([card], [], now).records[0].match, 'unmatched')
+  assert.deepEqual(compareAnnouncements([{ ...card, issueUrl: card.issueUrl + '?id=private' }], [], now).records, [])
+  assert.throws(() => compareAnnouncements([card], [{ id: 'bad' }], now), /Invalid catalog/)
+})
+
+test('the intake command accepts a signed approved delivery and refuses a changed envelope', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'announcement-review-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  function input(name, value) {
+    const path = join(dir, name)
+    writeFileSync(path, JSON.stringify(value))
+    return path
+  }
+  const secret = 'fixture-signing-key-only-for-this-test'
+  const sources = input('sources.json', [{
+    id: 'fixture-club', reuseApproved: true, publicOrigins: ['https://example.org'],
+  }])
+  const envelope = JSON.stringify({
+    version: 1, sourceId: 'fixture-club', deliveryId: 'private-receipt', issuedAt: new Date().toISOString(),
+    blocks: [
+      ['Event: Social', 'Organizer: Fixture Club', 'Location: Kenna 102',
+        'Starts: 2030-12-02T18:00:00-08:00', 'Ends: unknown', 'Audience: scu-students',
+        'Status: scheduled', 'Event ID: fixture-1', 'Public URL: https://example.org/events/social'].join('\n'),
+    ],
+  })
+  const signature = 'sha256=' + createHmac('sha256', secret).update(envelope).digest('hex')
+  const catalog = input('catalog.json', [])
+  const runner = fileURLToPath(new URL('../review-club-announcements.mjs', import.meta.url))
+  const run = gateway => execFileSync(process.execPath, [runner, '--catalog', catalog, '--sources', sources, '--gateway', gateway],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, SIDEQUEST_ANNOUNCEMENT_GATEWAY_KEY: secret } })
+  const result = run(input('delivery.json', { envelope, signature }))
+  assert.equal(JSON.parse(result).records[0].match, 'unmatched')
+  assert.equal(JSON.parse(result).published, 0)
+  assert.doesNotMatch(result, /private-receipt/)
+  assert.throws(() => run(input('changed.json', { envelope: envelope + ' ', signature })), /Announcement review failed/)
+  const batch = [{ envelope, signature }, { envelope, signature }]
+  assert.equal(JSON.parse(run(input('batch.json', batch))).records.length, 1)
+})

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { collectPublicGoogleCalendar } from './googlePublicCalendar.mjs'
+import { collectPublicGoogleCalendar, registeredCalendarUrl } from './googlePublicCalendar.mjs'
 
 const source={id:'scu-fixture-calendar',name:'Fixture calendar',adapter:'google-public-calendar',
   calendarId:'c_fixture@group.calendar.google.com',
@@ -11,6 +11,15 @@ const timed={id:'fixture_1',status:'confirmed',summary:'Fixture workshop',locati
 const json=(payload,status=200)=>new Response(JSON.stringify(payload),{status,headers:{'Content-Type':'application/json'}})
 const page=(items,nextPageToken)=>json({accessRole:'reader',items,nextPageToken})
 const opts={approvedRead:true,apiKey:'fixture-key',now}
+
+test('allows the verified club Gmail calendar only under its registered source ID', () => {
+  const club = { ...source, id: 'scu-queer-qualified-calendar',
+    calendarId: 'queerandqualified@gmail.com',
+    calendarUrl: 'https://calendar.google.com/calendar/embed?src=queerandqualified%40gmail.com' }
+  assert.equal(registeredCalendarUrl(club), club.calendarUrl)
+  assert.throws(() => registeredCalendarUrl({ ...club, id: source.id }), /Unknown/)
+  assert.throws(() => registeredCalendarUrl({ ...club, calendarId: 'arbitrary@gmail.com' }), /Unknown/)
+})
 
 test('documented API pages expand instances, keep explicit ends and source link, exclude private and missing starts',async()=>{
   const calls=[]

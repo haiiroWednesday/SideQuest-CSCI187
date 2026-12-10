@@ -1,0 +1,100 @@
+import { campusParts } from './normalize.mjs'
+
+const key = value => typeof value === 'string'
+  ? value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+  : ''
+const timed = value => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value ?? '')
+const dated = value => /^\d{4}-\d{2}-\d{2}$/.test(value ?? '')
+const slotKey = row => dated(row.date) && timed(row.start) && key(row.location)
+  ? JSON.stringify([row.date, row.start, key(row.location)])
+  : null
+
+function publicLink(value) {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && !url.search && !url.hash &&
+      !url.username && !url.password && url.pathname !== '/' ? url.href : null
+  } catch {
+    return null
+  }
+}
+
+/** Compare evidence only. A collision or title disagreement never changes an event ID. */
+export function compareAnnouncements(records, catalog, now = new Date()) {
+  if (!Array.isArray(records) || !Array.isArray(catalog)) throw Error('Expected evidence and catalog arrays')
+  if (catalog.some(event => !event || typeof event.id !== 'string' || !event.id ||
+      typeof event.title !== 'string' || typeof event.location !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(event.date ?? '') || !timed(event.start))) {
+    throw Error('Invalid catalog snapshot')
+  }
+  const today = campusParts(now)
+  const bySlot = new Map()
+  for (const event of catalog) {
+    const slot = slotKey(event)
+    if (!slot) continue
+    if (!bySlot.has(slot)) bySlot.set(slot, [])
+    bySlot.get(slot).push(event)
+  }
+  const evidence = new Map()
+  const byOccurrence = new Map()
+  for (const row of records) {
+    if (row?.reviewState !== 'held') continue
+    const url = publicLink(row.sourceUrl ?? row.issueUrl)
+    const source = row.provider ?? row.source
+    if (!url || typeof source !== 'string' || !key(row.title)) continue
+    const reasons = Array.isArray(row.reasons) ? row.reasons : []
+    const slot = slotKey(row)
+    const canceled = reasons.includes('canceled')
+    const occurrence = typeof row.occurrenceKey === 'string' && row.occurrenceKey
+      ? JSON.stringify([source, row.occurrenceKey]) : null
+    // Untimed notices without an ID cannot safely be grouped across issues.
+    const unique = JSON.stringify([source, occurrence, occurrence || slot ? null : url, key(row.title),
+      key(row.location), row.date, row.start, row.end ?? null, canceled])
+    const prior = evidence.get(unique)
+    if (prior) {
+      if (!prior.evidenceUrls.includes(url)) prior.evidenceUrls.push(url)
+      prior.reasons = [...new Set([...prior.reasons, ...reasons])]
+      continue
+    }
+    const eligibleStart = dated(row.date) && timed(row.start) &&
+      (row.date > today.date || (row.date === today.date && row.start > today.time))
+    const candidates = eligibleStart && slot ? bySlot.get(slot) ?? [] : []
+    const existing = candidates.length === 1 ? candidates[0] : null
+    const match = canceled ? 'cancellation-review'
+      : !eligibleStart || !key(row.location) ? 'schedule-review'
+      : !candidates.length ? 'unmatched'
+      : !existing ? 'ambiguous'
+      : key(existing.title) !== key(row.title) || (timed(row.end) && (existing.endAssumed || row.end !== existing.end))
+        ? 'detail-review' : 'possible-duplicate'
+    const result = {
+      source, sourceUrl: url, occurrenceKey: row.occurrenceKey ?? null,
+      evidenceUrls: [url],
+      title: row.title, location: row.location ?? null, date: row.date ?? null,
+      start: row.start ?? null, end: row.end ?? null,
+      reviewState: 'held', match, reasons,
+      candidates: candidates.map(event => ({
+        id: event.id, title: event.title, host: event.hostName ?? null, end: event.endAssumed ? null : event.end ?? null,
+      })),
+    }
+    evidence.set(unique, result)
+    if (occurrence) {
+      if (!byOccurrence.has(occurrence)) byOccurrence.set(occurrence, [])
+      byOccurrence.get(occurrence).push(result)
+    }
+  }
+  for (const versions of byOccurrence.values()) {
+    if (versions.length < 2) continue
+    // Carry the old slot to a correction that moved or canceled the same source occurrence.
+    const related = [...new Map(versions.flatMap(row => row.candidates).map(event => [event.id, event])).values()]
+    for (const version of versions) {
+      version.reasons = [...new Set([...version.reasons, 'source-record-conflict'])]
+      version.relatedCandidates = related
+      if (version.match !== 'cancellation-review') version.match = 'correction-review'
+    }
+  }
+  const priority = ['cancellation-review', 'correction-review', 'ambiguous', 'detail-review', 'unmatched', 'schedule-review', 'possible-duplicate']
+  const ordered = [...evidence.values()].sort((a, b) => priority.indexOf(a.match) - priority.indexOf(b.match) ||
+    (a.date ?? '').localeCompare(b.date ?? '') || (a.start ?? '').localeCompare(b.start ?? ''))
+  const counts = Object.fromEntries(priority.map(match => [match, ordered.filter(row => row.match === match).length]))
+  return { catalogSize: catalog.length, published: 0, counts, records: ordered }
+}
