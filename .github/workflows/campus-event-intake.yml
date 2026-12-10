@@ -18,6 +18,10 @@ on:
         description: 'Run approved read-only collection (requires repository approval variable)'
         type: boolean
         default: false
+      verify_sources:
+        description: 'Run live RSS, Localist JSON, and club iCalendar contracts'
+        type: boolean
+        default: false
   schedule:
     - cron: '23 */6 * * *'
 permissions:
@@ -26,6 +30,20 @@ concurrency:
   group: campus-intake-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  live-independent-contracts:
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix app --omit=dev --ignore-scripts --no-audit --no-fund
+      - env:
+          SIDEQUEST_LIVE_INDEPENDENT_CONTRACTS: '1'
+        run: node --test app/scripts/campus-intake/independentContracts.live.test.mjs
+
   offline-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 5

@@ -37,6 +37,26 @@ test('repeat posts retain their links and do not amplify the candidate count', (
   assert.deepEqual(report.records[0].evidenceUrls, [card.issueUrl, reminder.issueUrl])
 })
 
+test('repeating and reordering source evidence leaves match counts and candidate identities invariant', () => {
+  const base = Array.from({ length: 40 }, (_, i) => ({
+    ...card,
+    occurrenceKey: 'club:' + i,
+    date: '2026-12-' + String(2 + i % 20).padStart(2, '0'),
+    title: 'Workshop ' + i,
+  }))
+  const catalog = base.filter((_, i) => i % 3 === 0).map(row => ({ ...row, id: row.occurrenceKey }))
+  const expected = compareAnnouncements(base, catalog, now)
+  const expanded = base.flatMap(row => [row, row, {
+    ...row, issueUrl: 'https://mailchi.mp/abcdef012345/reminder',
+  }]).reverse()
+  const compared = compareAnnouncements(expanded, catalog.toReversed(), now)
+  const matches = report => report.records.map(row => [row.occurrenceKey, row.match,
+    row.candidates.map(candidate => candidate.id).sort()]).sort((a, b) => a[0].localeCompare(b[0]))
+  assert.deepEqual(compared.counts, expected.counts)
+  assert.deepEqual(matches(compared), matches(expected))
+  assert.equal(compared.published, 0)
+})
+
 test('a moved or canceled occurrence stays tied to evidence for the old slot', () => {
   const initial = { ...card, occurrenceKey: 'club:1' }
   const moved = { ...initial, start: '20:00', end: '21:00' }

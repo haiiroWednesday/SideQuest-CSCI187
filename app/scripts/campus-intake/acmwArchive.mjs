@@ -24,10 +24,10 @@ function textLines(html) {
 
 function campaignRecords(html, url, published) {
   const start = /<hr\b[^>]*>\s*ACM-W Events(?:&nbsp;|\s)*<hr\b[^>]*>/i.exec(html)
-  if (!start) return { recognized: false, records: [] }
+  if (!start) return { recognized: false, cards: 0, records: [] }
   const tail = html.slice(start.index + start[0].length)
   const end = /<hr\b[^>]*>\s*Other Opportunities(?:&nbsp;|\s)*<hr\b[^>]*>/i.exec(tail)
-  if (!end) return { recognized: false, records: [] }
+  if (!end) return { recognized: false, cards: 0, records: [] }
   const blocks = tail.slice(0, end.index).split(/<table\b[^>]*\bclass="mcnTextBlock"[^>]*>/i).slice(1)
   const records = []
   for (const block of blocks) {
@@ -57,7 +57,7 @@ function campaignRecords(html, url, published) {
         ...(!time.end ? ['end-unavailable'] : [])],
     })
   }
-  return { recognized: true, records }
+  return { recognized: true, cards: blocks.length, records }
 }
 
 export function readAcmwArchive(xml, now) {
@@ -71,6 +71,7 @@ export function readAcmwArchive(xml, now) {
   let recognizedIssues = 0
   let eligibleIssues = 0
   let historical = 0
+  let cards = 0
   for (const [, item] of items) {
     const link = /<link>(https:\/\/mailchi\.mp\/[a-f0-9]{12}\/[a-z0-9-]+)<\/link>/.exec(item)?.[1]
     const stamp = Date.parse(/<pubDate>([^<]+)<\/pubDate>/.exec(item)?.[1] ?? '')
@@ -80,6 +81,7 @@ export function readAcmwArchive(xml, now) {
     eligibleIssues++
     const issue = campaignRecords(html, link, campusParts(new Date(stamp)).date)
     if (issue.recognized) recognizedIssues++
+    cards += issue.cards
     for (const record of issue.records) {
       if (record.date < nowLocal.date || (record.date === nowLocal.date && record.start <= nowLocal.time)) historical++
       else records.push(record)
@@ -88,7 +90,8 @@ export function readAcmwArchive(xml, now) {
   if (eligibleIssues && !recognizedIssues) {
     throw Error('ACM-W event section layout unavailable')
   }
-  return { source, complete: false, issueCount: items.length, recognizedIssues, historical, records }
+  return { source, complete: false, issueCount: items.length, recognizedIssues, cards,
+    skippedCards: cards - historical - records.length, historical, records }
 }
 
 export async function collectAcmwArchive({ approvedRead = false, now = new Date(), fetchImpl = fetch } = {}) {

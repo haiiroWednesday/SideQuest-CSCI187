@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { readFile } from 'node:fs/promises'
+import { collectAcmwArchive, readAcmwArchive } from './acmwArchive.mjs'
+import { collectSjsuConcerts } from './sjsuConcerts.mjs'
+import { compareAnnouncements } from './announcementComparison.mjs'
+
+const now = new Date()
+const live = process.env.SIDEQUEST_LIVE_INDEPENDENT_CONTRACTS === '1'
+const clock = /^(?:[01]\d|2[0-3]):[0-5]\d$/
+
+test('ACM-W RSS exposes well-formed review evidence and accounts for every event card', { skip: !live }, async () => {
+  let capturedResponse
+  const result = await collectAcmwArchive({ approvedRead: true, now, fetchImpl: async (url, request) => {
+    const response = await fetch(url, request)
+    capturedResponse = response.ok ? response.clone() : null
+    return response
+  } })
+  // Only decode the capture after the production reader has accepted its bounded body.
+  const archive = await capturedResponse?.text()
+  assert.ok(result.recognizedIssues <= result.issueCount)
+  assert.equal(result.cards, result.skippedCards + result.historical + result.records.length)
+  for (const row of result.records) {
+    assert.match(row.start, clock)
+    assert.equal(row.reviewState, 'held')
+    assert.equal(new URL(row.issueUrl).origin, 'https://mailchi.mp')
+  }
+  // The recent-issues feed rolls forward. Replay the historical case only while it is still in the archive.
+  const issue = 'https://mailchi.mp/819e9f641486/week-1-announcements-14203434'
+  if (archive?.includes(`<link>${issue}</link>`)) {
+    const asOf = new Date('2026-12-01T08:00:00Z')
+    const replay = readAcmwArchive(archive, asOf)
+    const expected = replay.records.find(row => row.issueUrl === issue && row.title === 'Gingerbread Social!')
+    assert.ok(expected)
+    assert.deepEqual([expected.date, expected.start, expected.end, expected.location], ['2026-12-02', '18:00', '19:00', 'Kenna 102'])
+    const report = compareAnnouncements([expected], [{
+      id: 'recorded-calendar-id', title: 'ACM-W General Workshop!', date: '2026-12-02',
+      start: '18:00', end: '19:00', location: 'Kenna 102',
+    }], asOf)
+    assert.equal(report.records[0].match, 'detail-review')
+    assert.equal(report.records[0].candidates[0].id, 'recorded-calendar-id')
+    assert.equal(report.published, 0)
+    console.log('ACM-W historical known answer verified against current public archive')
+  }
+  console.log('ACM-W live', JSON.stringify({ issues: result.issueCount, recognized: result.recognizedIssues,
+    cards: result.cards, skipped: result.skippedCards, historical: result.historical, upcoming: result.records.length }))
+})
+
+test('SJSU Localist returns only timed Mission Santa Clara evidence with provider IDs', { skip: !live }, async () => {
+  const result = await collectSjsuConcerts({ approvedRead: true, now })
+  for (const event of result.records) {
+    assert.match(event.start, clock)
+    assert.match(event.occurrenceKey, /^sjsu-concerts-scu:\d+$/)
+    assert.equal(event.location, 'Mission Santa Clara de Asís')
+    assert.equal(event.reviewState, 'held')
+    assert.equal(new URL(event.sourceUrl).origin, 'https://events.sjsu.edu')
+  }
+  console.log('SJSU live', JSON.stringify({ pages: result.pages, upcoming: result.records.length }))
+})
+
+for (const id of ['scu-sps-calendar', 'scu-queer-qualified-calendar']) {
+  test(`public iCalendar contract for ${id}`, { skip: !live }, async () => {
+    const registry = JSON.parse(await readFile(new URL('../../data/campus-event-sources.json', import.meta.url), 'utf8'))
+    const source = registry.sources.find(entry => entry.id === id)
+    assert.ok(source)
+    const { collectPublicIcs } = await import('./publicIcs.mjs')
+    const result = await collectPublicIcs(source, { approvedRead: true, now })
+    assert.equal(result.received, result.records.length + Object.values(result.omitted).reduce((sum, count) => sum + count, 0))
+    for (const row of result.records) {
+      assert.match(row.start, clock)
+      assert.equal(row.reviewState, 'held')
+      assert.equal(row.sourceUrl, source.calendarUrl)
+    }
+    console.log(id, JSON.stringify({ received: result.received, upcoming: result.records.length }))
+  })
+}
