@@ -338,7 +338,7 @@ export function createCampusCalendarCatalog(base: EventCatalogPort, publisher: C
 }: { sources?: readonly CampusCalendarSource[]; fetcher?: typeof fetch; clock?: () => number; log?: (message: string) => void } = {}) {
   const snapshots = new Map<string, { events: CampusEvent[]; at: number; sameVenueIsSame: boolean }>()
   const failures = new Set<string>()
-  let published = ''
+  let published = new Map<string, string>()
   let pending: Promise<boolean> | undefined
 
   const fresh = () => [...snapshots.values()].filter(s => clock() - s.at < MAX_SNAPSHOT_AGE_MS)
@@ -361,14 +361,14 @@ export function createCampusCalendarCatalog(base: EventCatalogPort, publisher: C
         try { snapshots.set(source.id, { events: await load(source), at: clock(), sameVenueIsSame: source.kind === 'athletics' || source.kind === 'page' && source.sameVenueIsSame === true }); failures.delete(source.id) }
         catch (error) { failures.add(source.id); allOk = false; log(`Could not read the ${source.name} calendar: ${error instanceof Error ? error.message : 'unknown error'}`) }
       }))
-      // The signature covers what a student sees, so a new place, end, title or description is announced too, and
-      // not only a new or vanished ID (Dec 4 audit, ADV-06). A new start is a new ID already.
-      const shown = current().map(e => [e.id, e.title, e.date, e.start, e.end, e.location, e.description, e.endAssumed ?? false, e.attend ?? ''])
-        .sort((a, b) => String(a[0]).localeCompare(String(b[0])))
-      const signature = createHash('sha256').update(JSON.stringify(shown)).digest('hex')
-      if (signature !== published) {
-        published = signature
-        try { publisher.publish(String(shown[0]?.[0] ?? 'calendars')) } catch { /* A failed broadcast cannot discard a snapshot. */ }
+      // Match the official calendar's notification contract: use a real changed occurrence ID,
+      // including the final removal. Clients re-read the entire catalog when notified.
+      const next = new Map(current().map(event => [event.id, JSON.stringify(event)]))
+      const ids = new Set([...published.keys(), ...next.keys()])
+      const changed = [...ids].find(id => published.get(id) !== next.get(id))
+      published = next
+      if (changed) {
+        try { publisher.publish(changed) } catch { /* A failed broadcast cannot discard a snapshot. */ }
       }
       return allOk
     })().finally(() => { pending = undefined })
