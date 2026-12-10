@@ -1,7 +1,7 @@
 // VIEW: compose the shared catalog, posting form and device-local Schedule.
 import { postFoodNotice, presentFoodNotices, presentLeaveNotes, type FoodNotice } from './controller/presentAdvice'
 import { isEventTag, type EventTag } from './controller/tags'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MapView } from './view/MapView'
 import { MAP_FITS_ROUTE } from './controller/presentMap'
 import { toggleCategory, type EventCategory } from './controller/presentDiscover'
@@ -407,13 +407,20 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   }
   useEffect(() => {
     const navigate = () => {
-      setPage(pageFromHash()); setMapFocus(mapFocusFromHash()); setMapWalk(walkFromHash()); setDayFocus(dayFromHash())
-      const day = discoverDayFromHash()
-      if (day) { setMarkDate(day); setMarkWhen('week') }
+      // The tab lights up at once (feel.css reads data-going), and the page behind it is drawn as a transition, so the
+      // thumb gets an answer before a heavy page has finished drawing.
+      const to = pageFromHash()
+      document.documentElement.dataset.going = to
+      startTransition(() => {
+        setPage(to); setMapFocus(mapFocusFromHash()); setMapWalk(walkFromHash()); setDayFocus(dayFromHash())
+        const day = discoverDayFromHash()
+        if (day) { setMarkDate(day); setMarkWhen('week') }
+      })
     }
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
+  useEffect(() => { delete document.documentElement.dataset.going }, [page])
   // A new page starts at its top, with focus on its heading, so keyboard and
   // zoomed-in users are not left mid-page where the last page was scrolled.
   const firstPage = useRef(true)

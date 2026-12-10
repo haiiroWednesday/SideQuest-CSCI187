@@ -16,3 +16,18 @@
 /* 3. The "now" dots blink with opacity and size only. The browser can do both without repainting the page. */
 .sq-live-now::before, .sq-foodnow-dot { will-change: opacity, transform; }
 /* (their keyframes are in discover.css and foodtime.css) */
+
+/* 4. A tapped tab lights up at once, before its page has finished drawing (App.tsx sets data-going on the tap). */
+:root[data-going] .sq-tab[aria-current="page"] { border-bottom-color: transparent; }
+:root[data-going] .sq-tab[aria-current="page"] .sq-ic { color: inherit; }
+:root[data-going="discover"] .sq-tab-discover, :root[data-going="map"] .sq-tab-map, :root[data-going="schedule"] .sq-tab-schedule,
+:root[data-going="someday"] .sq-tab-someday, :root[data-going="groups"] .sq-tab-groups { border-bottom-color: var(--sq-gold); }
+:root[data-going="discover"] .sq-tab-discover .sq-ic, :root[data-going="map"] .sq-tab-map .sq-ic, :root[data-going="schedule"] .sq-tab-schedule .sq-ic,
+:root[data-going="someday"] .sq-tab-someday .sq-ic, :root[data-going="groups"] .sq-tab-groups .sq-ic { color: var(--sq-gold); }
+
+/* 5. Sheets and dialogs rise into place instead of appearing in one frame. `translate` and `scale` are their own
+      properties, so a dialog that is centred with a transform stays centred. */
+@media (prefers-reduced-motion: no-preference) {
+  :where([role="dialog"], dialog[open]) { animation: sq-rise .2s cubic-bezier(.22, 1, .36, 1) backwards; }
+  @keyframes sq-rise { from { opacity: 0; translate: 0 10px; scale: .985; } }
+}
