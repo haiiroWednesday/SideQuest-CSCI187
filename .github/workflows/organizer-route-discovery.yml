@@ -1,0 +1,25 @@
+name: Organizer route discovery
+on:
+  pull_request:
+    paths:
+      - 'app/scripts/discover-organizer-routes*'
+      - '.github/workflows/organizer-route-discovery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: node --test app/scripts/discover-organizer-routes.test.mjs
+      - run: node app/scripts/discover-organizer-routes.mjs | tee organizer-routes.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: organizer-routes
+          path: organizer-routes.jsonl
