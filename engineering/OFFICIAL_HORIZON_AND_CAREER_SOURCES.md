@@ -12,3 +12,7 @@ This change requests 90 days from the official LiveWhale source only. Existing p
 - Record independently confirmed public occurrence IDs and event facts only. Application deadlines, personalized recommendations, private appointments, and multi-day programs without distinct timed sessions remain excluded from the schedulable catalog.
 
 No actual Handshake feed credentials, mailbox subscription, deployment or DB migration in this PR. Full live and regular CI required.
+
+## Bounded capacity fallback
+
+The first live audit returned 120 eligible events across five pages at 45 days and 298 across ten pages at 90 days, with no lost original IDs. The February fair was present at its official UUID. The longer query is close to the existing 12-page budget. If a valid response declares more pages than the cap, try 60 days, then 45 days, retaining existing response size and pagination checks. Report missing extended coverage rather than presenting the shorter horizon as a complete 90-day snapshot. An unknown official event ID while the shorter window is active is unavailable, not confirmed deleted. Other provider failures preserve the prior snapshot under the existing rules. Re-run full CI/live acceptance on the amended head before merge.
