@@ -25,9 +25,9 @@
 :root[data-going="discover"] .sq-tab-discover .sq-ic, :root[data-going="map"] .sq-tab-map .sq-ic, :root[data-going="schedule"] .sq-tab-schedule .sq-ic,
 :root[data-going="someday"] .sq-tab-someday .sq-ic, :root[data-going="groups"] .sq-tab-groups .sq-ic { color: var(--sq-gold); }
 
-/* 5. Sheets and dialogs rise into place instead of appearing in one frame. `translate` and `scale` are their own
-      properties, so a dialog that is centred with a transform stays centred. */
+/* 5. Sheets and dialogs rise into place instead of appearing in one frame. `translate` is its own property, so a
+      dialog that is centred with a transform stays centred. */
 @media (prefers-reduced-motion: no-preference) {
   :where([role="dialog"], dialog[open]) { animation: sq-rise .2s cubic-bezier(.22, 1, .36, 1) backwards; }
-  @keyframes sq-rise { from { opacity: 0; translate: 0 10px; scale: .985; } }
+  @keyframes sq-rise { from { opacity: 0; translate: 0 10px; } } /* no scale: a tap target must measure its full size the moment it shows */
 }
