@@ -1,0 +1,19 @@
+name: Read-only staging catalog verification
+on:
+  pull_request:
+    paths:
+      - 'app/scripts/staging-catalog-audit.mjs'
+      - '.github/workflows/staging-catalog-audit.yml'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: node app/scripts/staging-catalog-audit.mjs
