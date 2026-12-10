@@ -72,6 +72,7 @@ describe('catalog requests that never settle', () => {
 describe('production save failures and asynchronous actions', () => {
   it('does not claim a failed plan save succeeded, and leaves the catalog readable', async () => {
     render(<App catalog={{ catalog: port(), shared: true }} now={clock} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'View details for Ceramics' }))
     const plan = await screen.findByRole('button', { name: '+ Plan to attend' })
     await waitFor(() => expect((plan as HTMLButtonElement).disabled).toBe(false))
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw Error('quota') })
@@ -80,6 +81,8 @@ describe('production save failures and asynchronous actions', () => {
     expect(screen.queryByText(/Added “/)).toBeNull()
     expect(screen.queryByRole('button', { name: 'In My Schedule' })).toBeNull()
     expect(localStorage.getItem(PLANNED_IDS_KEY)).toBeNull()
+    expect(screen.getByRole('region', { name: 'Ceramics' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Close details' }))
     expect(screen.getByRole('button', { name: 'View details for Ceramics' })).toBeTruthy()
   })
   it('does not hide a plan or claim removal when its storage write fails', async () => {

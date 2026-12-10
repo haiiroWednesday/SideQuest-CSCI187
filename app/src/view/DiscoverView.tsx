@@ -302,7 +302,7 @@ export type DiscoverViewProps = {
   routes?: SideQuestRoutes
   sourceNote?: string
   aiSearchEnabled?: boolean
-  /** Design review only: show the switch between the side panel and the flip cards. */
+  /** Design review only: show the switch between ticket animations. */
   layoutSwitcher?: boolean
   /** Design review: mark free time on a day bar instead of the single time form. */
   marker?: MarkerProps
@@ -322,7 +322,7 @@ export type DiscoverViewProps = {
   reportedEvent?: (eventId: string) => boolean
 }
 
-const LAYOUT_NAMES: [DiscoverLayout, string][] = [['panel', 'Side panel'], ['flip-row', 'Flip across'], ['flip-down', 'Flip down'], ['lift', 'Lift up']]
+const LAYOUT_NAMES: [DiscoverLayout, string][] = [['flip-row', 'Flip across'], ['flip-down', 'Flip down'], ['lift', 'Lift up']]
 
 export function DiscoverView({
   screen: listed, onRetry, onPlan, onRemove, onFreeWindowChange, onCategoryChange, routes, sourceNote, aiSearchEnabled = false,
@@ -339,12 +339,16 @@ export function DiscoverView({
   const resultsHeading = useRef<HTMLHeadingElement>(null)
   const trigger = useRef<HTMLElement | null>(null)
   const phone = usePhoneViewport()
-  // The designed look opens a ticket in place. The side panel stays the plain look's default.
   const designed = useQuiet()
-  const [layout, setLayout] = useState<DiscoverLayout>(() => readDiscoverLayout(undefined, designed ? 'flip-down' : 'panel'))
-  const flip = layout !== 'panel'
+  const [layout, setLayout] = useState<DiscoverLayout>(() => readDiscoverLayout())
+  // The plain mobile build retains its keyboard-accessible sheet. Desktop and the designed look use tickets.
+  const mobileSheet = phone && !designed && layout === 'flip-down'
+  const flip = !mobileSheet
   const [flipFrom, setFlipFrom] = useState<Box | null>(null)
   const [closing, setClosing] = useState(false)
+  // A close animation belongs to one opening, even if the same event is reopened.
+  const opening = useRef(0)
+  const openingAtRender = opening.current
   const list = useRef<HTMLDivElement>(null)
   const before = useRef<Map<string, Box> | null>(null)
   const closeSheet = useCallback(() => setSheetOpen(false), [])
@@ -371,11 +375,10 @@ export function DiscoverView({
   const foodLeft = new Map(foodNotices.map(n => [n.eventId, n.minutesLeft]))
   const stubs = days.flatMap(day => day.events)
   const requested = stubs.find(stub => stub.id === requestedId)
-  const showSheet = sheetOpen && ((!phone && !flip) || requested !== undefined)
-  const modal = flip ? layout === 'lift' && showSheet : phone && showSheet
-  // Keep the student's pick while it is still listed; otherwise fall back to the first event.
-  // Flip cards have no resting selection: nothing is open until a card is tapped.
-  const listedSelection = requested ?? (flip ? null : stubs[0] ?? null)
+  const showSheet = sheetOpen && requested !== undefined
+  const modal = (mobileSheet || layout === 'lift') && showSheet
+  // Nothing is selected until a ticket is opened. Never substitute a different event if it disappears.
+  const listedSelection = requested ?? null
   // The ID must match the current selection: a late result for a previous
   // ticket can never replace this ticket's details.
   const verified = listedSelection && detail?.id === listedSelection.id ? detail : null
@@ -391,6 +394,7 @@ export function DiscoverView({
     // after a post, and the ticket used to close before it arrived (Nov 29, found on the shared database).
     if (screen.status === 'loading') return
     if (!showSheet) {
+      opening.current++
       closeSheet()
       setClosing(false)
       setFlipFrom(null)
@@ -400,7 +404,7 @@ export function DiscoverView({
     }
   }, [sheetOpen, showSheet, screen.status, screen.count, closeSheet])
   useMobileDetailFocus({
-    phone: phone && !flip, sheetOpen: showSheet && !flip, panelRef: sheet, returnFocusRef: trigger, onClose: closeSheet,
+    phone: mobileSheet, sheetOpen: showSheet && mobileSheet, panelRef: sheet, returnFocusRef: trigger, onClose: closeSheet,
     selectedId: selected?.id, selectedPlanned: selected?.planned, planningBlocked: screen.planningBlocked,
   })
   const ready = screen.status === 'ready'
@@ -421,9 +425,9 @@ export function DiscoverView({
     before.current = null
   }, [openFlipId, closing])
   const requestClose = useCallback(() => { if (flip) setClosing(true); else setSheetOpen(false) }, [flip])
-  const finishClose = useCallback((expectedId: string) => {
-    // An old close animation must not dismiss a newly selected event.
-    if (openIdRef.current !== expectedId) return
+  const finishClose = useCallback((expectedId: string, expectedOpening: number) => {
+    // An old close animation must not dismiss a newly opened ticket, even for the same ID.
+    if (openIdRef.current !== expectedId || opening.current !== expectedOpening) return
     before.current = snapCards(list.current)
     const id = openIdRef.current
     setClosing(false)
@@ -449,9 +453,11 @@ export function DiscoverView({
     return () => { window.clearTimeout(arm); document.removeEventListener('keydown', onKey); document.removeEventListener('click', onTap) }
   }, [openFlipId])
   const pickLayout = (next: DiscoverLayout) => {
+    opening.current++
     saveDiscoverLayout(next); setLayout(next); setSheetOpen(false); setClosing(false); setFlipFrom(null)
   }
   const openStub = (id: string, el: HTMLElement | null) => {
+    opening.current++
     trigger.current = (el ?? document.activeElement) as HTMLElement
     if (flip) {
       const btn = el?.closest('[data-flip-id]')?.querySelector('.sq-stub') ?? el
@@ -522,8 +528,6 @@ export function DiscoverView({
       events.forEach(e => window.addEventListener(e, stop, { once: true, passive: true }))
       return () => { stop(); events.forEach(e => window.removeEventListener(e, stop)) }
     }
-    if (phone) return
-    document.querySelector('.sq-stub-selected')?.scrollIntoView({ block: 'center' })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openId])
 
@@ -568,7 +572,7 @@ export function DiscoverView({
         )}
 
         {shows('events') && <>
-        <div className={`sq-board${flip ? ' sq-flipmode' : ''}`}>
+        <div className={`sq-board${flip ? ' sq-flipmode' : ''}${!designed && flip ? ' sq-plain-flip' : ''}`}>
           <section inert={modal || undefined} className="sq-results" aria-labelledby="sq-events-heading">
             <h2 id="sq-events-heading" ref={resultsHeading} tabIndex={-1} className="sq-visually-hidden"
               aria-live="polite" aria-atomic="true">{screen.headingText}</h2>
@@ -613,7 +617,7 @@ export function DiscoverView({
                         const isOpen = openFlipId === stub.id
                         if (isOpen && layout !== 'lift') return (
                           <li key={stub.id} data-flip-id={stub.id} className={`sq-flip-open-${layout}`}>
-                            <FlipCard mode={layout as Exclude<DiscoverLayout, 'panel'>} from={flipFrom} phone={phone} closing={closing} onClosed={() => finishClose(stub.id)}
+                            <FlipCard mode={layout} from={flipFrom} phone={phone} closing={closing} onClosed={() => finishClose(stub.id, openingAtRender)}
                               front={<EventStub face stub={stub} dim={stub.fit === 'outside'}>{pills(stub)}</EventStub>}>
                               {detailFor(stub)}
                             </FlipCard>
@@ -635,7 +639,7 @@ export function DiscoverView({
               </div>
             )}
           </section>
-          {ready && !flip && <aside ref={sheet} className={`sq-sticker${showSheet ? ' sq-open' : ''}`} hidden={phone && !showSheet} role={modal ? 'dialog' : undefined} aria-modal={modal || undefined} aria-labelledby="sq-detail-title">
+          {ready && mobileSheet && opened && <aside ref={sheet} className={`sq-sticker${showSheet ? ' sq-open' : ''}`} hidden={!showSheet} role="dialog" aria-modal={showSheet || undefined} aria-labelledby="sq-detail-title">
             <EventDetailContent selected={opened} verified={verified} onRetryDetail={onRetryDetail} onPlan={onPlan} onRemove={onRemove} planningBlocked={screen.planningBlocked} onClose={closeSheet}
               extras={detailExtras(selected)} />
           </aside>}
@@ -655,9 +659,9 @@ export function DiscoverView({
           </section>
         )}
         </>}
-        {!flip && <div className={`sq-scrim${showSheet && selected && ready ? ' sq-open' : ''}`} aria-hidden="true" onClick={closeSheet} />}
+        {mobileSheet && <div className={`sq-scrim${showSheet && selected && ready ? ' sq-open' : ''}`} aria-hidden="true" onClick={closeSheet} />}
         {layout === 'lift' && openFlipId && selected && (
-          <FlipCard key={openFlipId} mode="lift" from={flipFrom} phone={phone} closing={closing} onClosed={() => finishClose(selected.id)}
+          <FlipCard key={openFlipId} mode="lift" from={flipFrom} phone={phone} closing={closing} onClosed={() => finishClose(selected.id, openingAtRender)}
             front={<EventStub stub={selected}>{pills(selected)}</EventStub>}>
             {detailFor(selected)}
           </FlipCard>

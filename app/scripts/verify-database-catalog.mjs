@@ -88,7 +88,7 @@ export async function verifyDatabaseCatalog({ browser, base, admin, app, json, p
         const bounds = await openDetail.boundingBox()
         expect(bounds.x).toBeGreaterThanOrEqual(-1)
         expect(bounds.x + bounds.width).toBeLessThanOrEqual(width + 1)
-        if (expectQuiet || width === 320) {
+        {
           console.log('CHECK: close database occurrence ' + (index + 1) + ' at ' + width + 'px')
           await openDetail.getByRole('button', { name: 'Close details' }).click()
           await expect(target).toBeVisible()

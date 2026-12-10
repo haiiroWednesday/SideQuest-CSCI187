@@ -114,3 +114,10 @@
   .sq-plan-card-host .sq-flip-back .sq-carded > .sq-sticker-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .sq-plan-card-host .sq-flip-back .sq-carded > .sq-quiet-act { margin-bottom: 0 !important; }
 }
+
+/* The plain desktop fallback has larger ticket type than the designed look. Give it the full trail width. */
+@media (min-width: 761px) {
+  .sq-board.sq-plain-flip .sq-stubs { grid-template-columns: minmax(0, 1fr); }
+  .sq-plain-flip .sq-flip:not(.sq-flip-lift) .sq-ticket-scroll { max-height: none; }
+  .sq-plain-flip .sq-flip-back h2 { overflow-wrap: anywhere; }
+}
