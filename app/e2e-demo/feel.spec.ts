@@ -19,3 +19,18 @@ test('buttons answer a tap at once and give under the finger; the now dot does n
   expect(props.length).toBeGreaterThan(0)
   expect([...new Set(props)].sort()).toEqual(['opacity', 'transform'])
 })
+
+// A tapped tab lights up in the same frame as the tap, before its page has been drawn.
+test('a tapped tab lights up at once, and the mark clears when the page arrives', async ({ page }) => {
+  await open(page, 'discover', 390)
+  const seen = await page.evaluate(async () => {
+    const got: (string | undefined)[] = []
+    window.addEventListener('hashchange', () => got.push(document.documentElement.dataset.going))
+    ;(document.querySelector('.sq-tab-map') as HTMLElement).click()
+    await new Promise(r => setTimeout(r, 0)); await new Promise(r => requestAnimationFrame(r))
+    return got
+  })
+  expect(seen).toEqual(['map'])
+  await expect(page.locator('.sq-tab-map')).toHaveAttribute('aria-current', 'page')
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.going)).toBeUndefined()
+})

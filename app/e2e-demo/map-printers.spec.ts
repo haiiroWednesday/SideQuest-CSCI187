@@ -28,11 +28,12 @@ for (const width of [390, 1280]) test(`printers: a Key filter, a list and a card
   const bg = await f.locator('.pkeys .kb').evaluateAll(els => els.map(el => getComputedStyle(el).backgroundColor + '|' + (getComputedStyle(el).backgroundImage !== 'none')))
   expect(new Set(bg).size).toBe(3)
   expect(await f.locator('.pkeys .kb.p-bw svg path[stroke]').count()).toBe(3)
-  await expect(f.locator('.pnote + .index [data-id]')).toHaveCount(20)
-  await expect(f.locator('.pnote + .index li', { hasText: 'Sobrato Campus for Discovery' })).toContainText('Colour · 2nd floor, Room 2306')
+  await expect(f.locator('.pkeys + .index [data-id]')).toHaveCount(20)
+  await expect(f.locator('.pkeys + .index li', { hasText: 'Sobrato Campus for Discovery' })).toContainText('Colour · 2nd floor, Room 2306')
 
   await f.evaluate(() => { const m = (window as any).__map; m.select(m.PL.find((p: any) => p.label === 'Library')) })
-  const fact = f.locator('.sticker .facts dd', { hasText: 'SCU SmartPrint' })
+  const fact = f.locator('.sticker .facts dd', { hasText: 'Black and white and colour' })
   await expect(fact).toContainText('Black and white and colour')
-  await expect(fact).toContainText('8¢ a page black and white, 15¢ colour')
+  // no prices or source lines: the map says where a printer is, and nothing else
+  await expect(f.locator('.sticker, .index-wrap, #panel').filter({ hasText: /¢|SmartPrint/ })).toHaveCount(0)
 })

@@ -403,7 +403,7 @@
   @keyframes sq-bookmark-in { from { transform: scaleY(.2); } }
 }
 /* Cards far off screen skip painting until they scroll near (opening a card no longer repaints the whole list). */
-.sq-stubs > li { content-visibility: auto; contain-intrinsic-size: auto 120px; overflow-clip-margin: 4px; } /* content-visibility clips painting to the row; the 1.2px outline on .sq-edge sits just outside it */
+.sq-stubs > li { content-visibility: auto; contain-intrinsic-size: auto 120px; padding: 4px; margin: -4px; } /* content-visibility clips painting to the row; the 1.2px outline on .sq-edge sits just outside it */
 .sq-stubs > li:has(.sq-flip) { content-visibility: visible; }
 
 /* Opened card: the end time and the length each get a line; the length never breaks (Nov 24). */
@@ -551,9 +551,9 @@
 .sq-quiet-access li svg { margin-top: 3px; }
 :root[data-quiet] .sq-quiet-access li:last-child span { line-height: 1.35; }
 .sq-quiet-access li { min-width: 0; overflow-wrap: break-word; }
-/* Safari has no overflow-clip-margin, so content-visibility cut the 1.2px ticket edge off every row there and the
-   tickets sank into the page. Without the margin, rows are painted whole. */
-@supports not (overflow-clip-margin: 4px) { .sq-stubs > li { content-visibility: visible; } }
+/* Dec 9: Safari has no overflow-clip-margin, so rows there used to be painted whole (all of them, on every iPhone).
+   The row now carries 4px of padding with a matching negative margin: the ticket edge sits inside the row's own box,
+   nothing is clipped in any browser, and off-screen tickets are skipped on iPhones too. */
 
 /* Edit your event (Nov 29): only on tickets this browser posted. A full-height tap target. */
 .sq-quiet-facts .sq-edit-own a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; }
