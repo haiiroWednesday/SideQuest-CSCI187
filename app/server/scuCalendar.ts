@@ -12,7 +12,7 @@ import { gameTitle } from '../src/model/gameTitle'
 import { listingIntro, plainText } from '../src/model/listingText'
 import { listingAllowsDropIn } from '../src/model/listingAttendance'
 
-export const SCU_CALENDAR_FEED = 'https://events.scu.edu/live/json/v2/events/end_date/%2B45%20days/response_fields/location,group_title,status,thumbnail,summary,description,cost,has_registration,event_types'
+export const SCU_CALENDAR_FEED = 'https://events.scu.edu/live/json/v2/events/end_date/%2B90%20days/response_fields/location,group_title,status,thumbnail,summary,description,cost,has_registration,event_types'
 const REFRESH_MS = 5 * 60_000
 // How long the last good read keeps serving while refreshes fail. Ended events are filtered at read
 // time, so an old copy only risks showing a late cancellation. On Nov 30 a 15-minute limit emptied
@@ -158,7 +158,7 @@ async function fetchSnapshot(fetcher: typeof fetch): Promise<{ events: Map<strin
 
   const first = await read(1)
   const rest = await Promise.all(Array.from({ length: Math.max(0, first.pages - 1) }, (_, index) => read(index + 2)))
-  // LiveWhale caches each page on its own for up to ~17 minutes, and the "+45 days" window moves,
+  // LiveWhale caches each page on its own for up to ~17 minutes, and the rolling window moves,
   // so pages read together can disagree on the total by an event or two. Up to one page of drift is
   // accepted: a row may then sit on two neighbouring pages (kept once) or be missed until the next read.
   if (rest.some(page => page.perPage !== first.perPage || Math.abs(page.total - first.total) > first.perPage)) {

@@ -1,0 +1,27 @@
+name: Official calendar horizon live audit
+on:
+  pull_request:
+    paths:
+      - 'app/server/scuCalendar.ts'
+      - 'app/tests/officialHorizon.live.test.ts'
+      - '.github/workflows/official-horizon.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - run: npx vitest run tests/scu-calendar.test.ts tests/officialHorizon.live.test.ts
+        env:
+          SIDEQUEST_LIVE_HORIZON: '1'

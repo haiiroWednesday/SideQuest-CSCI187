@@ -233,3 +233,13 @@ describe('official SCU calendar: online meetings typed as places', () => {
     ])
   })
 })
+
+describe('extended official calendar planning window',()=>{
+  it('requests 90 days and preserves the published occurrence ID for the Winter Internships Fair',async()=>{
+    const {catalog,fetcher,refresh}=setup()
+    fetcher.mockResolvedValueOnce(page([{...row(506204),title:'Winter Internships Fair',group_title:'Career Center',location:'Locatelli center',url:'https://events.scu.edu/school-of-education-and-counseling/event/506204-winter-internships-fair',date_iso:'2027-02-03T22:00:00Z',date2_iso:'2027-02-04T01:00:00Z',has_registration:1}]))
+    await refresh()
+    expect(String(fetcher.mock.calls[0][0])).toContain('%2B90%20days')
+    expect(await catalog.getById(scuCalendarId(506204))).toMatchObject({id:scuCalendarId(506204),date:'2027-02-03',start:'14:00',end:'17:00'})
+  })
+})
