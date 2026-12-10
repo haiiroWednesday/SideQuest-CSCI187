@@ -17,6 +17,25 @@ Repeated gateway delivery is idempotent within a five-minute in-memory window. I
 
 Run `node --test app/scripts/campus-intake/announcementReview.test.mjs`. Synthetic tests only; no real mail has been received. Existing campus intake CI also runs the tests.
 
-## Public link enrichment
+## Comparing announcements with the catalog
+
+`app/scripts/review-club-announcements.mjs` reads a current `GET /api/events` JSON export and either the public ACM-W collection snapshot or an approved, signed announcement delivery. It emits a review report on stdout. Exact start and room are used to suggest possible matches. Changed titles or newly published end times are flagged, multiple same-slot listings are ambiguous, and cancellations and untimed cards are held separately. Existing event IDs are carried as suggestions only.
+
+```sh
+node app/scripts/review-club-announcements.mjs --catalog events.json --snapshot independent-events.json
+node app/scripts/review-club-announcements.mjs --catalog events.json --gateway delivery.json --sources approved-sources.json
+```
+
+The signed delivery file contains `envelope` (the exact signed JSON string) and `signature`, or an array of these objects for one review batch. Supply the key in `SIDEQUEST_ANNOUNCEMENT_GATEWAY_KEY`. Keep delivery files outside the repository. The command emits the event facts and candidate IDs, with no raw message or delivery ID. The mail gateway still handles durable replay prevention across runs.
+
+## Confirmations, corrections, and freshness
+
+Identical timed announcements from the same source collapse into one review item with all public evidence URLs. Several reminders from one publisher supply context for a single announcement. A changed time, room, or cancellation for the same provider occurrence is flagged for review and includes any candidates found at the old slot. Corrections and cancellations appear before routine matches.
+
+The report shows when the archive was checked and distinguishes an unavailable read from a successful empty one. An unavailable source supplies no evidence of cancellation. A timestamp shows when the source was checked, which can differ from when the organizer confirmed an event.
+
+The scheduled independent workflow can emit the public archive comparison alongside its collection receipt when `SIDEQUEST_ANNOUNCEMENT_CATALOG_URL` is set to an approved HTTPS Discover `/api/events` URL. The runner uses a read-only request. A failed catalog read leaves the original intake result available without a misleading comparison report. Mailbox provisioning and provider delivery remain separate.
+
+## Public event pages
 
 Public event pages can supply JSON-LD Event evidence when an approved newsletter lacks time or venue. The new adapter parses schema.org Event objects from explicitly approved Luma, LiveWhale and Eventbrite event URLs. It rejects unrelated graph objects, floating dates and private query tokens, preserves cancellations and unknown audience, and returns held normalized candidates. A Devpost submission deadline is not an event time. No automatic link fetch from mail, no inferred identity approval, no publication. The separate live audit probes three fixed historical organizer pages and logs only review fields and retrieval status. Zero structured rows is a valid audit outcome, not proof of working extraction. See PR #298 for public archive discovery.

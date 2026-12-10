@@ -2,6 +2,42 @@
   "version": 1,
   "sources": [
     {
+      "id": "scu-acmw-archive",
+      "name": "SCU ACM-W public newsletter archive",
+      "page": "https://www.scuacmw.com/newsletter.html",
+      "adapter": "acmw-archive",
+      "access": "verified-public-review-only",
+      "coverage": "Publisher-linked Mailchimp archive. Review dated on-campus event cards and compare with the ACM calendar before publication."
+    },
+    {
+      "id": "scu-sps-calendar",
+      "name": "SCU Society of Physics Students",
+      "page": "https://linktr.ee/scu.sps",
+      "adapter": "google-public-calendar",
+      "calendarId": "c_7cd87b2506f293e540336727f5f3013239cafff42b17e318de3d433d4ba583d3@group.calendar.google.com",
+      "calendarUrl": "https://calendar.google.com/calendar/embed?src=c_7cd87b2506f293e540336727f5f3013239cafff42b17e318de3d433d4ba583d3%40group.calendar.google.com&ctz=America%2FLos_Angeles",
+      "access": "verified-public-review-only",
+      "coverage": "Anonymous iCalendar download verified December 9, 2026. Organizer-linked calendar."
+    },
+    {
+      "id": "scu-queer-qualified-calendar",
+      "name": "SCU Queer & Qualified",
+      "page": "https://linktr.ee/qqscu",
+      "adapter": "google-public-calendar",
+      "calendarId": "queerandqualified@gmail.com",
+      "calendarUrl": "https://calendar.google.com/calendar/embed?src=queerandqualified%40gmail.com&ctz=America%2FLos_Angeles",
+      "access": "verified-public-review-only",
+      "coverage": "Anonymous iCalendar download verified December 9, 2026. Organizer-linked calendar."
+    },
+    {
+      "id": "sjsu-concerts-scu",
+      "name": "SJSU School of Music concerts at Mission Santa Clara",
+      "page": "https://events.sjsu.edu",
+      "adapter": "sjsu-campus-concerts",
+      "access": "verified-public-review-only",
+      "coverage": "Public SJSU Localist concert group with exact SCU venue and campus address checks. No automatic publication."
+    },
+    {
       "id": "scu-livewhale",
       "name": "SCU university calendar",
       "page": "https://events.scu.edu/all",

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { collectEngineeringNewsletters, collectOrganizerFeed, discoverNewsletterIssues } from './independentSources.mjs'
+import { collectEngineeringNewsletters, collectOrganizerFeed, discoverNewsletterIssues, readPublic } from './independentSources.mjs'
 import { parseTimeRange } from './newsletter.mjs'
 
 const now = new Date('2026-11-27T18:00:00Z')
@@ -8,6 +8,27 @@ const path = '/email/engineering/graduate-programs/weekly-newsletters/'
 const index = '<a href="' + path + 'f26w8/">Week 8</a><a href="' + path + 'f26w7/">Week 7</a><a href="https://example.org' + path + 'f26w10/">Wrong origin</a>'
 const html = '<h3>Upcoming Student Events</h3><table><tr><td>Dec</td><td>1</td></tr></table><p>Workshop</p><p>1:00-3:00 p.m., Benson CA Mission Room</p><table><tr><td>Dec</td><td>2</td></tr></table><p>No start</p><p>Time TBA</p><table><tr><td>Dec</td><td>3</td></tr></table><p>No end</p><p>8:00 p.m., Theatre</p>'
 const response = (body, mime = 'text/html') => new Response(body, {headers: {'content-type': mime}})
+test('public reads retry a brief upstream outage once within the original deadline', async () => {
+  const options = []
+  const result = await readPublic('https://example.org/feed', 'text/html', async (_url, request) => {
+    options.push(request)
+    return options.length === 1 ? new Response('', { status: 503, headers: { 'retry-after': '0' } }) : response('recovered')
+  })
+  assert.equal(result, 'recovered')
+  assert.equal(options.length, 2)
+  assert.equal(options[0].signal, options[1].signal)
+})
+
+test('public reads honor long backoff and avoid retrying access failures', async () => {
+  for (const status of [403, 404, 429, 503]) {
+    let calls = 0
+    await assert.rejects(readPublic('https://example.org/feed', 'text/html', async () => {
+      calls++
+      return new Response('', { status, headers: { 'retry-after': '60' } })
+    }), /Unavailable/)
+    assert.equal(calls, 1)
+  }
+})
 test('discover only linked school issue URLs in most-recent order', () => {
   assert.deepEqual(discoverNewsletterIssues(index).map(i => i.code), ['f26w8','f26w7'])
 })
@@ -29,7 +50,7 @@ test('a failed issue is reported and never interpreted as an empty successful sn
   let calls = 0
   const result = await collectEngineeringNewsletters({approvedRead:true, now, fetchImpl:async () => {
     calls++
-    return calls === 1 ? response(index) : calls === 2 ? new Response('',{status:503}) : response(html)
+    return calls === 1 ? response(index) : calls <= 3 ? new Response('',{status:503}) : response(html)
   }})
   assert.equal(result.complete,false)
   assert.equal(result.failures.length,1)

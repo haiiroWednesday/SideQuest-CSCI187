@@ -7,6 +7,9 @@ const MAX_PAGES = 10
 const MAX_BYTES = 2_000_000
 const MAX_ROWS = 1000
 const CALENDAR_ID = /^[A-Za-z0-9._-]{1,180}@(?:group|resource)\.calendar\.google\.com$/
+const VERIFIED_CLUB_CALENDARS = new Map([
+  ['scu-queer-qualified-calendar', 'queerandqualified@gmail.com'],
+])
 const EVENT_ID = /^[A-Za-z0-9_-]{1,160}$/
 const OFFSET = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/
 
@@ -35,7 +38,10 @@ async function readJson(response) {
 }
 
 export function registeredCalendarUrl(source) {
-  if (source?.adapter !== 'google-public-calendar' || !CALENDAR_ID.test(source.calendarId ?? '')) throw new Error('Unknown public calendar')
+  if (source?.adapter !== 'google-public-calendar' ||
+      !(CALENDAR_ID.test(source.calendarId ?? '') || VERIFIED_CLUB_CALENDARS.get(source.id) === source.calendarId && Boolean(source.calendarId))) {
+    throw new Error('Unknown public calendar')
+  }
   // This is a verified source calendar link, not an invented per-event URL.
   const url = new URL(source.calendarUrl)
   if (url.origin !== 'https://calendar.google.com' || url.pathname !== '/calendar/embed' ||
