@@ -1,0 +1,14 @@
+/* Dec 9: filled buttons are small tickets. A brush stroke read as slanted next to straight text, and the app is built
+   on tickets already. The notches are true half-circles at any button size (the brush SVG stretched with the button).
+   Highlighter marks behind text and the small badges and pills keep the brush. */
+:root {
+  --sq-ticket-mask: radial-gradient(circle at 0 50%, #0000 5.5px, #000 6px) 0 0 / 51% 100% no-repeat,
+                    radial-gradient(circle at 100% 50%, #0000 5.5px, #000 6px) 100% 0 / 51% 100% no-repeat;
+}
+.sq-plan-button, .sq-post-panel button[type="submit"], .sq-delete-yes, .sq-delete-no, .sq-setup-google, .sq-setup-add,
+.sq-someday-page .sq-someday-add, .sq-ai-form button, .sqm-dayrow .sqm-clash-open,
+.sq-categories .sq-category-option::before, .sqm-toggle button::before, .sq-mk-switch button::before,
+.sq-login-form > button[type="submit"]::before, :is(.sq-marks-left, .sq-ft) .sq-dayleaf::after {
+  -webkit-mask: var(--sq-ticket-mask) !important; mask: var(--sq-ticket-mask) !important;
+}
+@media (min-width: 761px) { .sq-masthead .sq-post { -webkit-mask: var(--sq-ticket-mask) !important; mask: var(--sq-ticket-mask) !important; } }

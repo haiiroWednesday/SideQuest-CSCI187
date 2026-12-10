@@ -304,6 +304,9 @@ body.embed .find{margin-right:0!important}
 :where(a,button,input,summary){touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 :where(button,a.bus-link):active{scale:.96}:where(.index button,.hits button):active{scale:.985}
 @media (prefers-reduced-motion:reduce){:where(button,a):active{scale:none}}
+/* Dec 9: filled buttons are small tickets, same as the app's ticket-buttons.css */
+.sq-plan-button::before,.me-note .nb.go::before,.walk-from::before,.walk-from::after{-webkit-mask:radial-gradient(circle at 0 50%,#0000 5.5px,#000 6px) 0 0/51% 100% no-repeat,radial-gradient(circle at 100% 50%,#0000 5.5px,#000 6px) 100% 0/51% 100% no-repeat!important;mask:radial-gradient(circle at 0 50%,#0000 5.5px,#000 6px) 0 0/51% 100% no-repeat,radial-gradient(circle at 100% 50%,#0000 5.5px,#000 6px) 100% 0/51% 100% no-repeat!important}
+.walk-from::after{inset:2px 0!important}
 .kb.kprint{background:#8a5cc2;overflow:hidden}.kb.kprint.p-bw{background:#2b2625}.kb.kprint.p-both{background:#8a5cc2 linear-gradient(90deg,#2b2625 0 47%,#fffaf2 47% 53%,#8a5cc2 53%)}
 .kb.kprint svg{width:100%!important;height:100%!important;stroke-width:1.35;fill:none;stroke:none}
 .pkeys{list-style:none;display:flex;flex-wrap:wrap;gap:8px 16px;margin:6px 6px 4px;padding:0;font:600 13.5px var(--font-sans)}
@@ -1449,7 +1452,7 @@ function renderTicket(){
   else if(p.num){stub=p.num.split(',')[0];lab='building';}
   else{stub=p.grid||'SCU';lab=p.grid?'on the SCU map':'outdoors';}
   const facts=[];
-  if(S.route&&S.start!==p)facts.push(['Walk',`About ${mins(S.route.m)} min from ${esc(S.start.label)}, ${feet(S.route.m)}<span class="est">An estimate at an easy pace. Doors and shortcuts are not checked yet.</span>`]);
+  if(S.route&&S.start!==p)facts.push(['Walk',`About ${mins(S.route.m)} min from ${esc(S.start.label)}, ${feet(S.route.m)}`]);
   const hrs=hoursAt(p.label);
   if(hrs.length)facts.push(['Hours',`<ul class="hrs">${hrs.map(h=>`<li class="hrs-${h.st}"><b>${esc(h.name)}</b><span>${esc(h.label)}</span></li>`).join('')}</ul><span class="est">From SCU's posted hours. Holiday hours can change.</span>`]);
   if(p.inside)facts.push(['Inside',p.inside.map(esc).join(', ')]);
@@ -1478,7 +1481,7 @@ function renderMeet(){const m=S.meet,t=m.top[0];
   panel.innerHTML=`<article class="sticker"><button class="x" id="tkClose" aria-label="Close">×</button>
     <div class="stub-top"><div class="stub-num"><b>${mins(Math.max(t.da,t.db))}</b><small>min at most</small></div><div class="stub-name"><h2>Meet at ${esc(t.p.label)}</h2><p>Between ${esc(m.a.label)} and ${esc(m.b.label)}</p></div></div>
     <div class="tk-body"><dl class="facts"><dt>From A</dt><dd>${esc(m.a.name)}, about ${mins(t.da)} min</dd><dt>From B</dt><dd>${esc(m.b.name)}, about ${mins(t.db)} min</dd>${m.top.slice(1).map((o,k)=>`<dt>Or ${k+2}</dt><dd>${esc(o.p.name)}, about ${mins(o.da)} and ${mins(o.db)} min</dd>`).join('')}</dl>
-    <div class="actions"><span class="started">Estimates at an easy pace.</span></div></div></article>`;
+    </div></article>`;
   document.getElementById('tkClose').onclick=()=>meetReset();}
 function render(){const tk=!!(S.bus||S.sel||S.quest||S.meet.top.length);side.classList.toggle('ticket',tk);side.parentElement.classList.toggle('has-ticket',tk);S.bus?renderBus():S.sel?renderTicket():S.quest?renderQuest():S.meet.top.length?renderMeet():renderIndex();document.getElementById('sideScroll').scrollTop=0;}
 panel.addEventListener('click',e=>{const bs=e.target.closest('button[data-bus]');if(bs){const b=BUS.find(x=>x.id===bs.dataset.bus);if(b)selectBus(b,S.sel||S.busOrigin||S.start);return;}const ev=e.target.closest('[data-ev]');if(ev){openEvent(ev.dataset.ev);return;}const qb=e.target.closest('button[data-q]');if(qb){openQuest(QUESTS[+qb.dataset.q]);return;}const b=e.target.closest('button[data-id]');if(!b)return;const p=PL[+b.dataset.id];if(b.dataset.stay){fitBox(growBB(p.bb,500),2.4,true);return;}select(p,true);});
@@ -1793,7 +1796,7 @@ function stopLocation(){// Invalidate queued callbacks even if a device delivers
   if(!ME.pretend)resetLocationFix();if(ME.facing)turnBack();meSync();}
 function locationPrompt(message='Location off'){if(!WALK.place&&message==='Location off'){meNote('');return;}meNoteEl.classList.toggle('walking',!!WALK.place);
   const dest=WALK.place?' Destination: '+esc(WALK.place.label)+'.':'';
-  noteSet('loc|'+message+'|'+dest,`<b>${message}</b>${dest} <span class="why">Your position stays on this map.</span><span class="nbs">${nb('live','Use my location',1)}${WALK.place?nb('pick','Pick a preview spot'):''}${WALK.place?nb('stop','Cancel route'):''}</span>`,()=>{});}
+  noteSet('loc|'+message+'|'+dest,`<b>${message}</b>${dest}<span class="nbs">${nb('live','Use my location',1)}${WALK.place?nb('pick','Pick a preview spot'):''}${WALK.place?nb('stop','Cancel route'):''}</span>`,()=>{});}
 function waitingNote(){meNoteEl.classList.toggle('walking',!!WALK.place);
   noteSet('loc-wait',`<b>Finding your location…</b> Allow location access in your browser.<span class="nbs">${nb('stoploc','Stop location')}${WALK.place?nb('pick','Pick a preview spot'):''}</span>`,()=>{});}
 function liveNote(){const gap=campusGap();const detail=()=>gap>0?`You're ${metres(gap)} from campus. `:'';
