@@ -67,6 +67,8 @@ export function MapView({ routes, plannedCount, events, plannedIds, postedIds = 
       if (e.data.type === 'sq-fit' && typeof e.data.on === 'boolean') saveFitChoice(e.data.on)
     }
     window.addEventListener('message', onMessage)
+    // Kept alive on other tabs (App.tsx), the map may have finished loading while this listener was paused.
+    if ((frame.current?.contentWindow as (Window & { __map?: unknown }) | null)?.__map) setReady(true)
     return () => window.removeEventListener('message', onMessage)
   }, [onOpenEvent])
 

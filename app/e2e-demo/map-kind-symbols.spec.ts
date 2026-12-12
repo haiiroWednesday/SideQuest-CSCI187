@@ -113,3 +113,16 @@ for (const width of [390, 1280]) {
     expect((await note.locator('.nb.go').boundingBox())!.height).toBeGreaterThanOrEqual(44)
   })
 }
+
+// Dec 12: symbol colours are spaced by how people see colour. A light badge carries a dark icon, so every icon reads
+// at 3:1 or better against its badge, and no two symbols share a colour.
+test('every Key symbol has its own colour and an icon that reads on it', async ({ page }) => {
+  await open(page, 'map', 390)
+  const frame = await mapFrame(page)
+  await frame.locator('#legendBtn').click()
+  const badges = await frame.locator('#themes .pill.ksym:not([hidden]) .kb:not(.kprint)').evaluateAll(els => els.map(el => { const s = getComputedStyle(el); return { bg: s.backgroundColor, ink: s.color } }))
+  expect(badges.length).toBeGreaterThanOrEqual(10)
+  expect(new Set(badges.map(b => b.bg)).size, 'no two symbols share a colour').toBe(badges.length)
+  const lum = (c: string) => { const v = c.match(/[\d.]+/g)!.slice(0, 3).map(Number).map(x => x / 255).map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2] }
+  for (const b of badges) { const [hi, lo] = [lum(b.bg), lum(b.ink)].sort((x, y) => y - x); expect((hi + .05) / (lo + .05), b.bg).toBeGreaterThanOrEqual(3) }
+})

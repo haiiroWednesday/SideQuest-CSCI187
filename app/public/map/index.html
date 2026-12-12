@@ -141,7 +141,7 @@ body.disc .lg-kinds{display:none}
 .pill.ksym .kb,.evkeys .kb{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;box-shadow:0 0 0 1.5px #fffaf2,0 1px 2px rgba(48,36,33,.35)}
 .kb.sq{border-radius:6px!important}
 .evkeys .kb{width:22px;height:22px}.evkeys .kb svg{width:15px;height:15px}
-.kb svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.kb svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pill.ksym[aria-pressed="true"]::after{left:30px!important;right:-2px!important;top:50%!important;height:24px!important;transform:translateY(-50%) rotate(-1.5deg)!important}
 .pill .dot{display:none;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:-1px}
 body.dots .pill .dot{display:inline-block}
@@ -662,12 +662,16 @@ const KS={class:['Classes',['M4 6.5C6.5 5.5 9.5 5.5 12 7C14.5 5.5 17.5 5.5 20 6.
   bus:['Bus stops',['M6 18V6Q6 4 12 4Q18 4 18 6V18H6Z','M6 12H18','M8 18V20M16 18V20','M9 15H9.5M14.5 15H15']],
   fit:['Free time',['M5.5 12.5L10.3 17.2L18.5 7.2']],
   print:['Printers',['M8.3 7.4V4.2H15.7V7.4','M6.9 13.8H4.6V7.4H19.4V13.8H17.1','M6.9 11.6H17.1V20.5H6.9Z']]};
-/* Dec 12: symbol colours are set apart from the building fills (option 2, 'Open is green'). Each pair of symbols is at
-   least four times further apart in colour than before, none is grey, and white icons still read on all of them.
-   The buildings keep their own palette (PALS). */
-const KCOL={class:'#494597',home:'#007979',life:'#d36c00',arts:'#b13290',sport:'#8a9600',office:'#875800',park:'#2563c9',bus:'#299abe',gnr:'#c45770',open:'#168b49',fit:'#a32035',print:'#8a5cc2'};
+/* Dec 12: symbol colours, spaced by how people see colour (CIEDE2000). Parking, Printers and Free time are fixed. The
+   other nine were searched so every pair is as far apart as it can be: the closest pair is now 25 apart (was 14), and
+   red-green colour blindness still keeps them 8 or more apart (was under 2). Each colour then went to the place whose
+   meaning fits it: chalkboard green for classes, brick for housing, blue for restrooms. The buildings keep PALS. */
+const KCOL={class:'#057953',home:'#fc736a',life:'#fcb457',arts:'#f3a8dd',sport:'#809e05',office:'#966612',park:'#2563c9',bus:'#12b3b7',gnr:'#76aefe',open:'#48e498',fit:'#a32035',print:'#8a5cc2'};
+/* A light badge gets a dark icon, the way a road sign does, so light colours are free to use. Whichever icon colour
+   reads better is used (contrast 3:1 or more either way). */
+const kink=k=>{const c=kcol(k),v=[1,3,5].map(i=>{const x=parseInt(c.slice(i,i+2),16)/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}),Y=.2126*v[0]+.7152*v[1]+.0722*v[2];return 1.05/(Y+.05)>=(Y+.05)/.0721?'#fff':'#2b2625';};
 const kcol=k=>KCOL[k]||(PALS[LAB.pal]||TC)[k]||'#5c504a';
-const kbadge=k=>k==='print'?pbadge('both'):`<span class="kb${KS[k][2]?' sq':''}" style="background:${kcol(k)}"><svg viewBox="0 0 24 24" aria-hidden="true">${KS[k][1].map(d=>`<path d="${d}"/>`).join('')}</svg></span>`;
+const kbadge=k=>k==='print'?pbadge('both'):`<span class="kb${KS[k][2]?' sq':''}" style="background:${kcol(k)};color:${kink(k)}"><svg viewBox="0 0 24 24" aria-hidden="true">${KS[k][1].map(d=>`<path d="${d}"/>`).join('')}</svg></span>`;
 const kpill=(k,n,id)=>`<button class="pill ksym"${id?` id="${id}" hidden`:` data-th="${k}"`} aria-pressed="false" aria-label="${esc(n)}" title="${esc(n)}">${kbadge(k)}<span class="kn">${KS[k][0]}</span></button>`;
 const KP={};for(const k in KS)KP[k]=KS[k][1].map(d=>new Path2D(d));
 /* Dec 9: SmartPrint printers, from SCU's printer locations page (scu.edu/technology, SmartPrint Printer Locations). A
@@ -694,7 +698,7 @@ function lotSpots(){return LOT_AT||(LOT_AT=D.a.filter(a=>a.k==='lot').map(a=>{co
 function kindsAt(p){const ks=[];if(FOOD_AT.includes(p.label))ks.push('life');if(p.th.includes('park'))ks.push('park');
   const t=S.theme;if(t&&t!=='open'&&t!=='life'&&!ks.includes(t)&&isTheme(p,t))ks.push(t);return ks;}
 function kdraw(k,x,y,r,p){if(k==='print'&&p&&PRINT_AT[p.label])return pdraw(PRINT_AT[p.label][0],x,y,r);if(KS[k][2])rrect(x-r,y-r,2*r,2*r,3);else{ctx.beginPath();ctx.arc(x,y,r,0,6.3);}ctx.fillStyle=kcol(k);ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#fffaf2';ctx.stroke();
-  const q=(r*1.5)/24;ctx.save();ctx.translate(x-12*q,y-12*q);ctx.scale(q,q);ctx.strokeStyle='#fff';ctx.lineWidth=2.2;ctx.lineCap='round';ctx.lineJoin='round';for(const d of KP[k])ctx.stroke(d);ctx.restore();}
+  const q=(r*1.5)/24;ctx.save();ctx.translate(x-12*q,y-12*q);ctx.scale(q,q);ctx.strokeStyle=kink(k);ctx.lineWidth=2.2;ctx.lineCap='round';ctx.lineJoin='round';for(const d of KP[k])ctx.stroke(d);ctx.restore();}
 /* A badge stands at the foot of its building, like a sign by the door; a lot's P sits in the middle of the lot. */
 function drawKindSyms(){const r=Math.max(8,Math.min(11,9.5*cam.s));
   for(const[x,y]of lotSpots()){const[q0,q1]=w2s(x,y);if(q0<-20||q1<-20||q0>W+20||q1>H+20)continue;kdraw('park',q0,q1,r);}
@@ -1486,7 +1490,14 @@ function renderMeet(){const m=S.meet,t=m.top[0];
     <div class="tk-body"><dl class="facts"><dt>From A</dt><dd>${esc(m.a.name)}, about ${mins(t.da)} min</dd><dt>From B</dt><dd>${esc(m.b.name)}, about ${mins(t.db)} min</dd>${m.top.slice(1).map((o,k)=>`<dt>Or ${k+2}</dt><dd>${esc(o.p.name)}, about ${mins(o.da)} and ${mins(o.db)} min</dd>`).join('')}</dl>
     </div></article>`;
   document.getElementById('tkClose').onclick=()=>meetReset();}
-function render(){const tk=!!(S.bus||S.sel||S.quest||S.meet.top.length);side.classList.toggle('ticket',tk);side.parentElement.classList.toggle('has-ticket',tk);S.bus?renderBus():S.sel?renderTicket():S.quest?renderQuest():S.meet.top.length?renderMeet():renderIndex();document.getElementById('sideScroll').scrollTop=0;}
+/* Dec 12: render() also runs when data changes (new events, the minute ticking over). Only a newly opened card slides in
+   and starts at the top. A refresh of the card already open keeps its place and does not replay the slide. */
+let shownKey='';
+function render(){const tk=!!(S.bus||S.sel||S.quest||S.meet.top.length);side.classList.toggle('ticket',tk);side.parentElement.classList.toggle('has-ticket',tk);
+  const key=S.bus?'b'+S.bus.id:S.sel?'p'+S.sel.label:S.quest?'q'+QUESTS.indexOf(S.quest):S.meet.top.length?'m':'i',fresh=key!==shownKey;shownKey=key;
+  const sc=document.getElementById('sideScroll'),top=sc.scrollTop;
+  S.bus?renderBus():S.sel?renderTicket():S.quest?renderQuest():S.meet.top.length?renderMeet():renderIndex();
+  if(fresh)sc.scrollTop=0;else{sc.scrollTop=top;for(const t of panel.querySelectorAll('.sticker'))t.style.animation='none';}}
 panel.addEventListener('click',e=>{const bs=e.target.closest('button[data-bus]');if(bs){const b=BUS.find(x=>x.id===bs.dataset.bus);if(b)selectBus(b,S.sel||S.busOrigin||S.start);return;}const ev=e.target.closest('[data-ev]');if(ev){openEvent(ev.dataset.ev);return;}const qb=e.target.closest('button[data-q]');if(qb){openQuest(QUESTS[+qb.dataset.q]);return;}const b=e.target.closest('button[data-id]');if(!b)return;const p=PL[+b.dataset.id];if(b.dataset.stay){fitBox(growBB(p.bb,500),2.4,true);return;}select(p,true);});
 function openQuest(q){S.bus=null;S.busOrigin=null;prepQuests();S.quest=q;S.sel=null;S.route=null;render();if(phone())openSheet(true);fitBox(bbox(q.legs.flat()),2.6,true);dirty();}
 const meetBar=document.getElementById('meetBar'),meetLabel=document.getElementById('meetLabel');
