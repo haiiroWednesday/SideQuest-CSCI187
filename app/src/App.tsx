@@ -1,7 +1,7 @@
 // VIEW: compose the shared catalog, posting form and device-local Schedule.
 import { postFoodNotice, presentFoodNotices, presentLeaveNotes, type FoodNotice } from './controller/presentAdvice'
 import { isEventTag, type EventTag } from './controller/tags'
-import { Activity, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MapView } from './view/MapView'
 import { MAP_FITS_ROUTE } from './controller/presentMap'
 import { toggleCategory, type EventCategory } from './controller/presentDiscover'
@@ -497,8 +497,8 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   if (busyMarks.error) toasts.push({ key: `busy-${busyMarks.error}`, tone: 'error', text: busyMarks.error })
   if (page !== 'schedule' && plans.schedule.capacityMessage) toasts.push({ key: `capacity-${feedbackRevision}`, tone: 'info', text: plans.schedule.capacityMessage })
 
-  // Dec 12: once opened, the map stays loaded while you are on other tabs (hidden, its effects paused), so coming back
-  // is instant instead of reloading the campus. It sits after the page in the DOM, so the visible page comes first.
+  // Dec 12: once opened, the map stays loaded while you are on other tabs (hidden, see MapView's `active`), so coming
+  // back is instant instead of reloading the campus. It sits after the page in the DOM, so the visible page comes first.
   const mapView = (
         <MapView active={page === 'map'} routes={routes} plannedCount={plans.schedule.ids.length} events={events.events}
           plannedIds={plans.schedule.ids} postedIds={postedIds} focus={mapFocus} walk={mapWalk} now={now?.() ?? new Date()} designReview={designReview}
@@ -621,8 +621,8 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
           onAddBusy={() => { answerSetup(); window.location.hash = '#schedule' }} />
       )}
       {designReview && designKit
-        ? <designKit.Providers events={events.events} plannedIds={plans.schedule.ids} now={nowFn} myFree={myFree} groupFit={groupFit} onGroupFit={setGroupFit}>{content}{mapKept && <Activity mode={page === 'map' ? 'visible' : 'hidden'}>{mapView}</Activity>}</designKit.Providers>
-        : <>{content}{mapKept && <Activity mode={page === 'map' ? 'visible' : 'hidden'}>{mapView}</Activity>}</>}
+        ? <designKit.Providers events={events.events} plannedIds={plans.schedule.ids} now={nowFn} myFree={myFree} groupFit={groupFit} onGroupFit={setGroupFit}>{content}{mapKept && mapView}</designKit.Providers>
+        : <>{content}{mapKept && mapView}</>}
       {page === 'schedule' && planCard && (() => {
         const event = events.events.find(e => e.id === planCard.id)
         const ready = selectedDetail?.status === 'ready' && selectedDetail.id === planCard.id ? selectedDetail.stub : null

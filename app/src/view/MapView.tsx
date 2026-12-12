@@ -55,10 +55,11 @@ export function MapView({ routes, plannedCount, events, plannedIds, postedIds = 
       const el = area.current, z = el && el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth : 1
       setHeight(Math.max(320, Math.round((navTop - top) / (z || 1))))
     }
+    if (!active) return
     fit()
     window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
-  }, [])
+  }, [active])
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
@@ -69,8 +70,6 @@ export function MapView({ routes, plannedCount, events, plannedIds, postedIds = 
       if (e.data.type === 'sq-fit' && typeof e.data.on === 'boolean') saveFitChoice(e.data.on)
     }
     window.addEventListener('message', onMessage)
-    // Kept alive on other tabs (App.tsx), the map may have finished loading while this listener was paused.
-    if ((frame.current?.contentWindow as (Window & { __map?: unknown }) | null)?.__map) setReady(true)
     return () => window.removeEventListener('message', onMessage)
   }, [onOpenEvent])
 
@@ -92,7 +91,7 @@ export function MapView({ routes, plannedCount, events, plannedIds, postedIds = 
   }, [ready, active, fitAsked])
 
   return (
-    <div className="sq-discover-page sq-map-page">
+    <div className="sq-discover-page sq-map-page" style={active ? undefined : { display: 'none' }}>
       {active && <SideQuestHeader routes={routes} active="map" plannedCount={plannedCount} />}
       <main className="sq-map-main" id={active ? 'content' : undefined} ref={area} aria-labelledby={active ? 'sq-map-title' : undefined}>
         {active && <h1 id="sq-map-title" className="sq-visually-hidden">Campus map</h1>}
