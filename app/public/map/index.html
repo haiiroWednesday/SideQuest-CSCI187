@@ -662,7 +662,10 @@ const KS={class:['Classes',['M4 6.5C6.5 5.5 9.5 5.5 12 7C14.5 5.5 17.5 5.5 20 6.
   bus:['Bus stops',['M6 18V6Q6 4 12 4Q18 4 18 6V18H6Z','M6 12H18','M8 18V20M16 18V20','M9 15H9.5M14.5 15H15']],
   fit:['Free time',['M5.5 12.5L10.3 17.2L18.5 7.2']],
   print:['Printers',['M8.3 7.4V4.2H15.7V7.4','M6.9 13.8H4.6V7.4H19.4V13.8H17.1','M6.9 11.6H17.1V20.5H6.9Z']]};
-const KCOL={bus:'#176b79',gnr:'#3a3330',open:'#9a6a00',fit:'#a32035',print:'#8a5cc2'};
+/* Dec 12: symbol colours are set apart from the building fills (option 2, 'Open is green'). Each pair of symbols is at
+   least four times further apart in colour than before, none is grey, and white icons still read on all of them.
+   The buildings keep their own palette (PALS). */
+const KCOL={class:'#494597',home:'#007979',life:'#d36c00',arts:'#b13290',sport:'#8a9600',office:'#875800',park:'#2563c9',bus:'#299abe',gnr:'#c45770',open:'#168b49',fit:'#a32035',print:'#8a5cc2'};
 const kcol=k=>KCOL[k]||(PALS[LAB.pal]||TC)[k]||'#5c504a';
 const kbadge=k=>k==='print'?pbadge('both'):`<span class="kb${KS[k][2]?' sq':''}" style="background:${kcol(k)}"><svg viewBox="0 0 24 24" aria-hidden="true">${KS[k][1].map(d=>`<path d="${d}"/>`).join('')}</svg></span>`;
 const kpill=(k,n,id)=>`<button class="pill ksym"${id?` id="${id}" hidden`:` data-th="${k}"`} aria-pressed="false" aria-label="${esc(n)}" title="${esc(n)}">${kbadge(k)}<span class="kn">${KS[k][0]}</span></button>`;

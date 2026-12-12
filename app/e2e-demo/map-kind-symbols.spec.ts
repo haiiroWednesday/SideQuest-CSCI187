@@ -97,7 +97,7 @@ for (const width of [390, 1280]) {
     expect((await frame.locator('#legend').boundingBox())!.y).toBeGreaterThanOrEqual(0)
   })
 
-  test(`a route with location off still offers the choices, in paper and brush (${width}px)`, async ({ page }) => {
+  test(`a route with location off still offers the choices, in paper and a ticket button (${width}px)`, async ({ page }) => {
     await open(page, 'map', width)
     const frame = await mapFrame(page)
     await frame.evaluate(`window.__map.walkTo('Benson')`)
@@ -107,9 +107,9 @@ for (const width of [390, 1280]) {
     const look = await note.evaluate(el => {
       const go = el.querySelector('.nb.go')!, n = getComputedStyle(el), b = getComputedStyle(go), paper = getComputedStyle(el, '::before'), brush = getComputedStyle(go, '::before')
       return { card: n.boxShadow !== 'none' || n.backgroundColor !== 'rgba(0, 0, 0, 0)', boxed: b.borderTopWidth !== '0px' || b.backgroundColor !== 'rgba(0, 0, 0, 0)',
-        paper: /mat-torn/.test(paper.maskImage || paper.webkitMaskImage), brush: /mat-brush/.test(brush.maskImage || brush.webkitMaskImage) }
+        paper: /mat-torn/.test(paper.maskImage || paper.webkitMaskImage), ticket: /radial-gradient/.test(brush.maskImage || brush.webkitMaskImage) }
     })
-    expect(look).toEqual({ card: false, boxed: false, paper: true, brush: true })
+    expect(look).toEqual({ card: false, boxed: false, paper: true, ticket: true })
     expect((await note.locator('.nb.go').boundingBox())!.height).toBeGreaterThanOrEqual(44)
   })
 }
