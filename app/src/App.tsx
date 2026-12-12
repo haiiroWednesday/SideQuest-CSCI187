@@ -500,7 +500,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   // Dec 12: once opened, the map stays loaded while you are on other tabs (hidden, its effects paused), so coming back
   // is instant instead of reloading the campus. It sits after the page in the DOM, so the visible page comes first.
   const mapView = (
-        <MapView routes={routes} plannedCount={plans.schedule.ids.length} events={events.events}
+        <MapView active={page === 'map'} routes={routes} plannedCount={plans.schedule.ids.length} events={events.events}
           plannedIds={plans.schedule.ids} postedIds={postedIds} focus={mapFocus} walk={mapWalk} now={now?.() ?? new Date()} designReview={designReview}
           // The map's "Fits my free time" filter reads the same free stretches Discover filters by.
           free={look && hasTold(markInput) ? freeWindows(markInput) : null} fitAsked={window.location.hash === MAP_FITS_ROUTE}

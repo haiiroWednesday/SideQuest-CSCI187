@@ -1751,6 +1751,9 @@ addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;con
   if(d.type==='sq-events'&&Array.isArray(d.events)){EV.ready=true;evKey();EV.all=d.events.filter(x=>x&&typeof x.id==='string').map(x=>({id:x.id,title:String(x.title||''),location:String(x.location||''),when:String(x.when||''),planned:!!x.planned,posted:!!x.posted,fits:!!x.fits,short:String(x.short||''),at:String(x.at||''),ticket:x.ticket&&typeof x.ticket==='object'?{time:String(x.ticket.time||''),ampm:String(x.ticket.ampm||''),endText:String(x.ticket.endText||''),endAssumed:x.ticket.endAssumed===true,durationText:String(x.ticket.durationText||''),host:x.ticket.host?String(x.ticket.host):null,day:String(x.ticket.day||'')}:null}));fitFromApp(d.fit);applyFit();}
   if(d.type==='sq-focus')focusVenue(d.location);
   if(d.type==='sq-walk')walkTo(d.location);
+  /* Dec 12: the map now stays loaded between tabs, so Discover's "See these on the map" link has to switch the filter
+     on here, over an earlier tap on the chip, the way a fresh load used to. */
+  if(d.type==='sq-fit-ask'&&FIT.shown&&EV.all.some(e=>e.fits)){FIT.on=true;FIT.touched=false;applyFit();}
   if(d.type==='sq-style'&&['flag','ticket'].includes(d.style))mkStyle(d.style);});
 function mkStyle(st){MK.style=st;MK.t0=0;dirty();}
 if(EMBED){const st=new URLSearchParams(location.search).get('mk');if(['flag','ticket'].includes(st))MK.style=st;}
