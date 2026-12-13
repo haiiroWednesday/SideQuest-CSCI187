@@ -66,3 +66,32 @@ test('a map card keeps its scroll and stays still when it refreshes', async ({ p
   const fresh = await f.evaluate(() => { const m = (window as any).__map; m.select(m.PL.find((p: any) => p.label === 'Benson')); return { top: document.getElementById('sideScroll')!.scrollTop, anim: (document.querySelector('.sticker') as HTMLElement).style.animation } })
   expect(fresh).toEqual({ top: 0, anim: '' })
 })
+
+// Dec 12: Safari on iPhone does not focus a tapped button. The card must still grow out of the ticket that was tapped
+// (it used to start from the whole page), and the flip must be quick: open in 0.42 s, close in 0.32 s.
+test('a tapped ticket turns over from its own place, quickly, even without focus', async ({ page }) => {
+  await open(page, 'discover', 390)
+  const card = page.getByRole('button', { name: 'View details for Stargazing at Ricard' })
+  await card.evaluate(e => e.scrollIntoView({ block: 'center' }))
+  await page.waitForTimeout(400)
+  const before = await card.evaluate(e => { const r = e.closest('.sq-stub')!.getBoundingClientRect(); return [r.x, r.y, r.width, r.height] })
+  await card.evaluate((e: HTMLElement) => { (document.activeElement as HTMLElement | null)?.blur(); e.click() })
+  const start = await page.evaluate(() => new Promise<{ box: number[], longest: number }>(res => requestAnimationFrame(() => {
+    const anims = document.getAnimations().filter(a => !(a as any).animationName)
+    anims.forEach(a => { a.pause(); a.currentTime = 0 })
+    const r = document.querySelector('.sq-flip-front')!.getBoundingClientRect()
+    res({ box: [r.x, r.y, r.width, r.height], longest: Math.max(...anims.map(a => Number(a.effect!.getTiming().duration))) })
+  })))
+  // Centred on the tapped ticket and about its size (a mouse adds the hover tilt, so not to the pixel).
+  const centre = (b: number[]) => [b[0] + b[2] / 2, b[1] + b[3] / 2]
+  const [c0, c1] = [centre(before), centre(start.box)]
+  expect(Math.hypot(c0[0] - c1[0], c0[1] - c1[1]), 'starts on the tapped ticket').toBeLessThan(25)
+  expect(start.box[3] / before[3]).toBeGreaterThan(.8)
+  expect(start.box[3] / before[3]).toBeLessThan(1.1)
+  expect(start.longest).toBeLessThanOrEqual(460)
+  await page.evaluate(() => document.getAnimations().forEach(a => a.play()))
+  await expect(page.locator('.sq-flip.sq-flip-done')).toBeVisible()
+  await page.keyboard.press('Escape')
+  const closing = await page.evaluate(() => new Promise<number>(res => requestAnimationFrame(() => res(Math.max(...document.getAnimations().filter(a => !(a as any).animationName).map(a => Number(a.effect!.getTiming().duration)))))))
+  expect(closing).toBeLessThanOrEqual(340)
+})

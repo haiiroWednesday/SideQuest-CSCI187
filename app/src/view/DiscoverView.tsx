@@ -477,7 +477,10 @@ export function DiscoverView({
   )
   // Opening a card re-renders Discover; unchanged cards skip it (that render was the lag on phones).
   const openRef = useRef(openStub); openRef.current = openStub
-  const openStable = useCallback((id: string) => openRef.current(id, document.activeElement as HTMLElement), [])
+  // Dec 12: the card grows out of the ticket that was tapped, found by its event. Safari on iPhone does not focus a
+  // button when it is tapped, so document.activeElement was the page itself and the card flew in from the wrong box.
+  const openStable = useCallback((id: string) => openRef.current(id,
+    list.current?.querySelector<HTMLElement>(`[data-flip-id="${CSS.escape(id)}"] .sq-stub`) ?? document.activeElement as HTMLElement), [])
   const pills = (stub: StubModel) => <>
     {stub.planned && <span className="sq-planned-mark"><Bookmark label="In My Schedule" /></span>}
     <GoingFaces eventId={stub.id} />
