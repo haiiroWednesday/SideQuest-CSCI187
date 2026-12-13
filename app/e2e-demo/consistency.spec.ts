@@ -91,7 +91,10 @@ async function surfaces(page: Page, width: number) {
   found['My Schedule'] = await read(page, '.sq-stubs .sq-stub', TICKET)
   // Dec 5: a plan opens as Discover's card. Its ticket is read with the other tickets, then it closes.
   await page.locator('.sqm-label:visible').first().click({ force: true }); await page.waitForTimeout(600)
+  // Dec 12: the turn now ends in 0.46 s, after which the ticket face is put away. Keep it showing while it is read.
+  const face = await page.addStyleTag({ content: '.sq-lift-layer .sq-flip-done .sq-flip-front { display: block !important; }' })
   found['My Schedule card'] = await read(page, '.sq-lift-layer .sq-stub', TICKET)
+  await face.evaluate(el => el.remove())
   await page.keyboard.press('Escape'); await expect(page.locator('.sq-lift-layer')).toHaveCount(0)
   await page.getByRole('button', { name: /\d clash/ }).first().click()
   await expect(page.locator('.sq-clash-plans .sq-stub').first()).toBeVisible()
