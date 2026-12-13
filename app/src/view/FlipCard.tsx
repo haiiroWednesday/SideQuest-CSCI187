@@ -26,7 +26,10 @@ export function FlipCard({ mode, from, front, children, closing, onClosed, phone
   const scrim = useRef<HTMLDivElement>(null)
   const axis = mode === 'flip-down' ? 'X' : 'Y'
   const lift = mode === 'lift'
-  const D = 900, ease = 'cubic-bezier(.45,.05,.2,1)'
+  // Dec 12: quicker, and moving from the first frame. The old curve barely moved for the first third, so a turning
+  // card sat edge-on (a thin line where the ticket was) for about 0.4 s. Ease-out passes the edge in a few frames and
+  // spends its time settling, which is what reads as smooth on a phone.
+  const D = 460, ease = 'cubic-bezier(.25,1,.5,1)'
 
   useLayoutEffect(() => {
     const el = card.current, t = turn.current, fr = frontRef.current
@@ -42,7 +45,7 @@ export function FlipCard({ mode, from, front, children, closing, onClosed, phone
       if (axis === 'X') el.classList.add('sq-flip-running-x')
     }
     // One beat, the same as closing: turn over and unfold together.
-    const DO = 640
+    const DO = 420
     fr.style.width = `${from.w}px`; fr.style.height = `${from.h}px`
     // Turning top over bottom pivots on the middle of the small card, so the back unfolds downward like a postcard.
     if (axis === 'X' && !lift) {
@@ -86,7 +89,7 @@ export function FlipCard({ mode, from, front, children, closing, onClosed, phone
     if (!lift) el.classList.add('sq-flip-running')
     if (axis === 'X' && !lift) { t.style.transformOrigin = `50% ${from.h / 2 + 14}px`; const back = t.querySelector<HTMLElement>('.sq-flip-back'); if (back) back.style.transformOrigin = `50% ${from.h / 2 + 14}px` }
     fr.style.width = `${from.w}px`; fr.style.height = `${from.h}px`
-    const DC = 640
+    const DC = 320
     if (lift) {
       el.animate([{ transformOrigin: '0 0', transform: 'none' }, { transformOrigin: '0 0', transform: `translate(${from.x - now.x}px, ${from.y - now.y}px) scale(${from.w / now.w}, ${from.h / now.h})` }], { duration: DC, easing: ease, fill: 'forwards' })
       scrim.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DC, fill: 'forwards' })
@@ -168,7 +171,7 @@ export function slideOthers(list: Element | null, before: Map<string, Box> | nul
     moves.push({ el: li, dx, dy })
   })
   for (const { el, dx, dy } of moves) {
-    el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 640, easing: 'cubic-bezier(.45,.05,.2,1)' })
+    el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.25,1,.5,1)' })
   }
 }
 
