@@ -480,7 +480,7 @@ export function DiscoverView({
   // Dec 12: the card grows out of the ticket that was tapped, found by its event. Safari on iPhone does not focus a
   // button when it is tapped, so document.activeElement was the page itself and the card flew in from the wrong box.
   const openStable = useCallback((id: string) => openRef.current(id,
-    list.current?.querySelector<HTMLElement>(`[data-flip-id="${CSS.escape(id)}"] .sq-stub`) ?? document.activeElement as HTMLElement), [])
+    list.current?.querySelector<HTMLElement>(`[data-flip-id="${typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : id.replace(/["\\]/g, '\\$&')}"] .sq-stub`) ?? document.activeElement as HTMLElement), [])
   const pills = (stub: StubModel) => <>
     {stub.planned && <span className="sq-planned-mark"><Bookmark label="In My Schedule" /></span>}
     <GoingFaces eventId={stub.id} />

@@ -92,7 +92,7 @@ describe('Flip animation geometry', () => {
     try {
       slideOthers(list, before, 'opened')
       expect(trace).toEqual(['read:first', 'read:second', 'read:stationary', 'read:offscreen', 'animate:first', 'animate:second'])
-      expect(first).toHaveBeenCalledWith([{ transform: 'translate(0px, -60px)' }, { transform: 'none' }], expect.objectContaining({ duration: 640 }))
+      expect(first).toHaveBeenCalledWith([{ transform: 'translate(0px, -60px)' }, { transform: 'none' }], expect.objectContaining({ duration: 420 }))
       expect(second).toHaveBeenCalledTimes(1)
       expect(stationary).not.toHaveBeenCalled()
       expect(offscreen).not.toHaveBeenCalled()

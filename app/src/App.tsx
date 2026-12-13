@@ -420,11 +420,16 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
       })
       // Dec 12: let the browser paint the lit tab first. Started straight away, React's work ran before the next frame,
       // so a tap showed nothing at all until the new page was ready (about 0.2 s on My Schedule).
-      if (typeof requestAnimationFrame === 'function' && document.visibilityState === 'visible') requestAnimationFrame(() => setTimeout(go, 0))
+      // Only for a tap on a tab: links and code that change the address still switch at once.
+      if (tabTapped && typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(go, 0))
       else go()
+      tabTapped = false
     }
+    let tabTapped = false
+    const onTap = (e: MouseEvent) => { tabTapped = !!(e.target as Element | null)?.closest?.('.sq-tab') }
+    document.addEventListener('click', onTap, true)
     window.addEventListener('hashchange', navigate)
-    return () => window.removeEventListener('hashchange', navigate)
+    return () => { window.removeEventListener('hashchange', navigate); document.removeEventListener('click', onTap, true) }
   }, [])
   useEffect(() => { delete document.documentElement.dataset.going }, [page])
   // A new page starts at its top, with focus on its heading, so keyboard and
