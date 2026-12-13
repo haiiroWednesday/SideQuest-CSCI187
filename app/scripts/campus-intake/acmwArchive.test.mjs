@@ -43,3 +43,10 @@ test('a past event stays historical and approval is required for the recurring f
   await assert.rejects(collectAcmwArchive({ fetchImpl: () => assert.fail('no request') }), /approval/)
   assert.throws(() => readAcmwArchive(xml.slice(0, -6), from), /Invalid/)
 })
+
+test('requires the entire clock field and detects a changed newsletter layout', () => {
+  const xml = feed(section(...['TBD, ends at 5 PM', '5 PM or 6–7 PM', '5 PM EST', '5 AM PT / 8–9 AM ET']
+    .map(clock => card('Social', '📅 Wednesday, December 2nd', '🕐' + clock, '📍Kenna 102'))))
+  assert.deepEqual(readAcmwArchive(xml, from).records, [])
+  assert.throws(() => readAcmwArchive(xml.replaceAll('mcnTextBlock', 'changed'), from), /layout/)
+})

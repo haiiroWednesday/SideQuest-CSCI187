@@ -65,7 +65,9 @@ export async function collectSjsuConcerts({ approvedRead = false, now = new Date
     if (!Array.isArray(events) || events.length > pageSize || page?.current !== index ||
         !Number.isInteger(page.total) || page.total < 0 || page.total > maxPages ||
         (totalPages !== undefined && totalPages !== page.total) ||
-        (index < page.total && events.length === 0)) {
+        events.some(item => !Number.isSafeInteger(item?.event?.id)) ||
+        (page.total === 0 && events.length > 0) ||
+        (!events.length && (page.total > 1 || (page.total === 1 && page.total_items !== 0)))) {
       throw Error('Invalid or incomplete Localist pages')
     }
     totalPages = page.total

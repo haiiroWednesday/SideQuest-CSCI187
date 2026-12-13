@@ -29,6 +29,7 @@ function campaignRecords(html, url, published) {
   const end = /<hr\b[^>]*>\s*Other Opportunities(?:&nbsp;|\s)*<hr\b[^>]*>/i.exec(tail)
   if (!end) return { recognized: false, cards: 0, records: [] }
   const blocks = tail.slice(0, end.index).split(/<table\b[^>]*\bclass="mcnTextBlock"[^>]*>/i).slice(1)
+  if (!blocks.length && tail.slice(0, end.index).trim()) throw Error('Unknown ACM-W card layout')
   const records = []
   for (const block of blocks) {
     const [title, ...lines] = textLines(block)
@@ -48,8 +49,9 @@ function campaignRecords(html, url, published) {
     if (
         weekdays[dateObject.getUTCDay()]?.toLowerCase() !== weekday.toLowerCase() ||
         Math.abs(dateObject - new Date(published + 'T12:00:00Z')) > 14 * 86_400_000) continue
-    const time = parseTimeRange(inlineTime ?? clocks[0].replace(clockMarker, ''))
-    if (!time) continue
+    const clock = (inlineTime ?? clocks[0].replace(clockMarker, '')).trim()
+    const time = parseTimeRange(clock)
+    if (!time || time.passage !== clock) continue
     records.push({
       source, issueUrl: url, organizer: 'SCU ACM-W', title, date, start: time.start, end: time.end, location,
       reviewState: 'held',

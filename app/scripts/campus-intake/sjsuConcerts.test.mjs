@@ -77,3 +77,17 @@ test('accepts a healthy empty group and reads every page of a nonempty group', a
   assert.equal(campusOnlyOnPageTwo.pages, 2)
   assert.equal(campusOnlyOnPageTwo.records.length, 1)
 })
+
+test('malformed Localist rows and contradictory totals fail visibly', async () => {
+  for (const reply of [response([concert], 1, 0), response([], 1, 2),
+    Response.json({ events: [{}], page: { current: 1, total: 1 } })]) {
+    await assert.rejects(collectSjsuConcerts({ approvedRead: true, now,
+      fetchImpl: async () => reply }), /incomplete Localist/)
+  }
+})
+
+test('accepts the explicit empty first page served by Localist on December 13', async () => {
+  const result = await collectSjsuConcerts({ approvedRead: true, now, fetchImpl: async () =>
+    Response.json({ events: [], page: { current: 1, size: 25, total: 1, total_items: 0 } }) })
+  assert.deepEqual(result.records, [])
+})

@@ -24,12 +24,16 @@ function validSource(source) {
     catch {return false}
   })
 }
+export function publicPath(url) {
+  return /^\/[a-z0-9._~/-]+$/i.test(url.pathname) &&
+    !/\/(?:private|invite|ticket|checkout|edit|responses|unsubscribe)(?:\/|$)/i.test(url.pathname)
+}
 function publicLink(value,source) {
   try {
     const u=new URL(value)
     return u.protocol==='https:' && source.publicOrigins.includes(u.origin) &&
       !u.username&&!u.password&&!u.search&&!u.hash&&u.pathname!=='/'&&
-      !/\/(?:private|invite|ticket|checkout|edit|responses|unsubscribe)(?:\/|$)/i.test(u.pathname) && u.href===value
+      publicPath(u) && u.href===value
       ? u.href:null
   } catch {return null}
 }

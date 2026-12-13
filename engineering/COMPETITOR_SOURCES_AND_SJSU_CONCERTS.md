@@ -55,3 +55,11 @@ The ACM-W reader uses dated campus-room cards from the issue's own event section
 SIDEQUEST_INDEPENDENT_FEEDS='{"scu-acmw-archive":{"approved":true}}' \
   node app/scripts/refresh-independent-events.mjs --approved-read --output /tmp/acmw-review.json
 ```
+
+## Qlusion and CSI source audit, December 13, 2026
+
+The indexed October 12 [Qlusion page](https://www.qlusion.com/) displayed a day picker and the same ten categories in the same order as the [SCU directory](https://www.scu.edu/csi/organizations/directory/). The current request failed upstream. The matching categories suggest a shared classification scheme. No listing, public feed or documentation established how Qlusion obtained events. Keep the historical host disabled.
+
+[CSI event planning](https://www.scu.edu/csi/organizations/events/) directs student organizations to 25Live for campus space requests. A request does not establish approval, public access or an event time. No evidence connects 25Live to Qlusion.
+
+Run Campus event intake manually with verify_sources enabled. The club-directory artifact lists unresolved names by category and includes registry access status for exact aliases. The current ten panels yielded 162 distinct names. Six mapped to individual registry entries, including CSA and SWE whose access remains unresolved. The other 156 need source checks, starting with AI Collaborate, SCU Maker Club and Santa Clara University Robotics. Shared calendars may already list their events. The audit excludes organizations outside those panels and never writes to Discover.

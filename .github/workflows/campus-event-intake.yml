@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'app/scripts/campus-intake/**'
+      - 'app/scripts/*club_directory.py'
       - 'app/scripts/refresh-campus-events.mjs'
       - 'app/scripts/refresh-independent-events.mjs'
       - 'app/scripts/review-club-announcements.mjs'
@@ -44,6 +45,22 @@ jobs:
           SIDEQUEST_LIVE_INDEPENDENT_CONTRACTS: '1'
         run: node --test app/scripts/campus-intake/independentContracts.live.test.mjs
 
+  club-directory:
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl --fail --silent --show-error --max-time 30 --max-filesize 2000000 \
+            https://www.scu.edu/csi/organizations/directory/ -o roster.html
+          python3 app/scripts/audit_club_directory.py < roster.html > club-directory.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: club-directory
+          path: club-directory.json
+          retention-days: 7
+
   offline-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -53,6 +70,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --prefix app --omit=dev --ignore-scripts --no-audit --no-fund
+      - run: python3 app/scripts/test_club_directory.py
       - run: node --test app/scripts/campus-intake/intake.test.mjs
       - run: node --test app/scripts/campus-intake/knownAnswers.test.mjs
       - run: node --test app/scripts/campus-intake/announcementReview.test.mjs app/scripts/campus-intake/publicEventEvidence.test.mjs app/scripts/campus-intake/clubSportsNewsletter.test.mjs
@@ -100,7 +118,7 @@ jobs:
           SIDEQUEST_GOOGLE_PUBLIC_CALENDAR_API_KEY: ${{ secrets.SIDEQUEST_GOOGLE_PUBLIC_CALENDAR_API_KEY }}
         run: node app/scripts/refresh-independent-events.mjs --approved-read --output intake-output/independent-events.json
       - name: Compare club announcements with Discover
-        if: ${{ vars.SIDEQUEST_ANNOUNCEMENT_CATALOG_URL != '' }}
+        if: ${{ !cancelled() && hashFiles('intake-output/independent-events.json') != '' && vars.SIDEQUEST_ANNOUNCEMENT_CATALOG_URL != '' }}
         env:
           SIDEQUEST_ANNOUNCEMENT_CATALOG_URL: ${{ vars.SIDEQUEST_ANNOUNCEMENT_CATALOG_URL }}
         run: |

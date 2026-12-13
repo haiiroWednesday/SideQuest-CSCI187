@@ -113,3 +113,14 @@ test('the intake command accepts a signed approved delivery and refuses a change
   const batch = [{ envelope, signature }, { envelope, signature }]
   assert.equal(JSON.parse(run(input('batch.json', batch))).records.length, 1)
 })
+
+test('organizer conflicts survive comparison and overnight times cannot match a same-day event', () => {
+  const row = { ...card, occurrenceKey: 'club:1', title: event.title }
+  const conflicts = compareAnnouncements(['SWE', 'ACM'].map(listedCalendar => ({ ...row, listedCalendar })), [event], now)
+  assert.equal(conflicts.counts['correction-review'], 2)
+  assert.deepEqual(conflicts.records.map(r => r.organizer).sort(), ['ACM', 'SWE'])
+  const overnight = { ...row, reasons: ['outside-same-day-contract'], endEpochSeconds: 1796353200 }
+  const [result] = compareAnnouncements([overnight], [event], now).records
+  assert.equal(result.match, 'schedule-review')
+  assert.equal(result.endEpochSeconds, overnight.endEpochSeconds)
+})

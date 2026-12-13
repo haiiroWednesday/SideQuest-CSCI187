@@ -1,3 +1,4 @@
+import { publicPath } from './announcementReview.mjs'
 import { campusParts } from './normalize.mjs'
 
 const key = value => typeof value === 'string'
@@ -13,7 +14,7 @@ function publicLink(value) {
   try {
     const url = new URL(value)
     return url.protocol === 'https:' && !url.search && !url.hash &&
-      !url.username && !url.password && url.pathname !== '/' ? url.href : null
+      !url.username && !url.password && publicPath(url) ? url.href : null
   } catch {
     return null
   }
@@ -48,15 +49,18 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
     const occurrence = typeof row.occurrenceKey === 'string' && row.occurrenceKey
       ? JSON.stringify([source, row.occurrenceKey]) : null
     // Untimed notices without an ID cannot safely be grouped across issues.
+    const organizer = row.listedCalendar ?? row.organizer ?? null
+    const startEpochSeconds = row.startEpochSeconds ?? null
+    const endEpochSeconds = row.endEpochSeconds ?? null
     const unique = JSON.stringify([source, occurrence, occurrence || slot ? null : url, key(row.title),
-      key(row.location), row.date, row.start, row.end ?? null, canceled])
+      key(organizer), startEpochSeconds, endEpochSeconds, key(row.location), row.date, row.start, row.end ?? null, canceled])
     const prior = evidence.get(unique)
     if (prior) {
       if (!prior.evidenceUrls.includes(url)) prior.evidenceUrls.push(url)
       prior.reasons = [...new Set([...prior.reasons, ...reasons])]
       continue
     }
-    const eligibleStart = dated(row.date) && timed(row.start) &&
+    const eligibleStart = !reasons.includes('outside-same-day-contract') && dated(row.date) && timed(row.start) &&
       (row.date > today.date || (row.date === today.date && row.start > today.time))
     const candidates = eligibleStart && slot ? bySlot.get(slot) ?? [] : []
     const existing = candidates.length === 1 ? candidates[0] : null
@@ -68,7 +72,7 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
         ? 'detail-review' : 'possible-duplicate'
     const result = {
       source, sourceUrl: url, occurrenceKey: row.occurrenceKey ?? null,
-      evidenceUrls: [url],
+      organizer, startEpochSeconds, endEpochSeconds, evidenceUrls: [url],
       title: row.title, location: row.location ?? null, date: row.date ?? null,
       start: row.start ?? null, end: row.end ?? null,
       reviewState: 'held', match, reasons,
