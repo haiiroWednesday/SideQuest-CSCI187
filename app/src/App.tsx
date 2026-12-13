@@ -413,11 +413,15 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
       // thumb gets an answer before a heavy page has finished drawing.
       const to = pageFromHash()
       document.documentElement.dataset.going = to
-      startTransition(() => {
+      const go = () => startTransition(() => {
         setPage(to); setMapFocus(mapFocusFromHash()); setMapWalk(walkFromHash()); setDayFocus(dayFromHash())
         const day = discoverDayFromHash()
         if (day) { setMarkDate(day); setMarkWhen('week') }
       })
+      // Dec 12: let the browser paint the lit tab first. Started straight away, React's work ran before the next frame,
+      // so a tap showed nothing at all until the new page was ready (about 0.2 s on My Schedule).
+      if (typeof requestAnimationFrame === 'function' && document.visibilityState === 'visible') requestAnimationFrame(() => setTimeout(go, 0))
+      else go()
     }
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
