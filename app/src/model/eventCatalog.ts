@@ -279,10 +279,20 @@ export function campusNow(now: Date = new Date()): { date: string; time: string 
     timeZone: CAMPUS_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   })
-  const parts = campusFormat.formatToParts(now)
-  const get = (type: string) => parts.find(part => part.type === type)?.value ?? ''
-  return { date: `${get('year')}-${get('month')}-${get('day')}`, time: `${get('hour')}:${get('minute')}` }
+  // Dec 12: the answer only changes once a minute, and formatToParts is slow. A page change called this hundreds of
+  // times (every ticket asks), so the last few minutes are kept. Copies are returned, so a caller can never change the cache.
+  const minute = Math.floor(now.getTime() / 60000)
+  let hit = campusCache.get(minute)
+  if (!hit) {
+    const parts = campusFormat.formatToParts(now)
+    const get = (type: string) => parts.find(part => part.type === type)?.value ?? ''
+    hit = { date: `${get('year')}-${get('month')}-${get('day')}`, time: `${get('hour')}:${get('minute')}` }
+    if (campusCache.size > 32) campusCache.clear()
+    campusCache.set(minute, hit)
+  }
+  return { ...hit }
 }
+const campusCache = new Map<number, { date: string; time: string }>()
 
 // Posting horizon: an event date may be at most this many years after the
 // current campus date, inclusive. Posting and the Post form's date max use

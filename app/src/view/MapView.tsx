@@ -11,7 +11,7 @@ import type { MapMarkerStyle } from '../controller/viewPreferences'
 import { SideQuestHeader, type SideQuestRoutes } from './DiscoverView'
 import './map.css'
 
-export function MapView({ routes, plannedCount, events, plannedIds, postedIds = [], focus, walk = null, now, onOpenEvent, designReview = false, free = null, fitAsked = false }: {
+export function MapView({ routes, plannedCount, events, plannedIds, postedIds = [], focus, walk = null, now, onOpenEvent, designReview = false, free = null, fitAsked = false, active = true }: {
   routes: SideQuestRoutes
   plannedCount: number
   events: CampusEvent[]
@@ -25,6 +25,8 @@ export function MapView({ routes, plannedCount, events, plannedIds, postedIds = 
   onOpenEvent: (id: string) => void
   /** Design review only: the switch between marker styles. */
   designReview?: boolean
+  /** False while the map is kept loaded behind another tab (App.tsx): no second tab bar, heading or #content then. */
+  active?: boolean
   /** The student's free stretches, or null while they have said nothing about their time. */
   free?: readonly FreeStretch[] | null
   /** Opened from Discover's "See these on the map": the filter starts on. */
@@ -53,10 +55,11 @@ export function MapView({ routes, plannedCount, events, plannedIds, postedIds = 
       const el = area.current, z = el && el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth : 1
       setHeight(Math.max(320, Math.round((navTop - top) / (z || 1))))
     }
+    if (!active) return
     fit()
     window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
-  }, [])
+  }, [active])
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
@@ -82,12 +85,16 @@ export function MapView({ routes, plannedCount, events, plannedIds, postedIds = 
   useEffect(() => {
     if (ready && walk) frame.current?.contentWindow?.postMessage({ type: 'sq-walk', location: walk }, window.location.origin)
   }, [ready, walk])
+  // Kept loaded between tabs, the map hears Discover's "See these on the map" each time you arrive by it.
+  useEffect(() => {
+    if (ready && active && fitAsked) frame.current?.contentWindow?.postMessage({ type: 'sq-fit-ask' }, window.location.origin)
+  }, [ready, active, fitAsked])
 
   return (
-    <div className="sq-discover-page sq-map-page">
-      <SideQuestHeader routes={routes} active="map" plannedCount={plannedCount} />
-      <main className="sq-map-main" id="content" ref={area} aria-labelledby="sq-map-title">
-        <h1 id="sq-map-title" className="sq-visually-hidden">Campus map</h1>
+    <div className="sq-discover-page sq-map-page" style={active ? undefined : { display: 'none' }}>
+      {active && <SideQuestHeader routes={routes} active="map" plannedCount={plannedCount} />}
+      <main className="sq-map-main" id={active ? 'content' : undefined} ref={area} aria-labelledby={active ? 'sq-map-title' : undefined}>
+        {active && <h1 id="sq-map-title" className="sq-visually-hidden">Campus map</h1>}
         {/* Flag markers were dropped (Nov 2026): every event marker on the map is a ticket. */}
         <iframe ref={frame} className="sq-map-frame" allow="geolocation" src={`map/index.html?embed=1${designReview ? '&motion=1' : ''}`} title="SideQuest campus map with this week's events"
           style={height ? { height } : undefined} />

@@ -139,6 +139,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   useEffect(() => trackInputModality(), [])
   const [connection] = useState(() => catalog ?? connectBrowserEventCatalog({}))
   const [page, setPage] = useState(pageFromHash)
+  const mapSeen = useRef(false)
   const look = designReview || quiet
   // Sign out shows only to someone signed in. The review build has Groups without an account, so it still offers Sign in.
   const account = Boolean(groupSession) || signedIn
@@ -496,8 +497,10 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   if (busyMarks.error) toasts.push({ key: `busy-${busyMarks.error}`, tone: 'error', text: busyMarks.error })
   if (page !== 'schedule' && plans.schedule.capacityMessage) toasts.push({ key: `capacity-${feedbackRevision}`, tone: 'info', text: plans.schedule.capacityMessage })
 
-  const content = page === 'map' ? (
-        <MapView routes={routes} plannedCount={plans.schedule.ids.length} events={events.events}
+  // Dec 12: once opened, the map stays loaded while you are on other tabs (hidden, see MapView's `active`), so coming
+  // back is instant instead of reloading the campus. It sits after the page in the DOM, so the visible page comes first.
+  const mapView = (
+        <MapView active={page === 'map'} routes={routes} plannedCount={plans.schedule.ids.length} events={events.events}
           plannedIds={plans.schedule.ids} postedIds={postedIds} focus={mapFocus} walk={mapWalk} now={now?.() ?? new Date()} designReview={designReview}
           // The map's "Fits my free time" filter reads the same free stretches Discover filters by.
           free={look && hasTold(markInput) ? freeWindows(markInput) : null} fitAsked={window.location.hash === MAP_FITS_ROUTE}
@@ -507,7 +510,10 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
             if (!discover.days.some(day => day.events.some(stub => stub.id === id))) { setShowAll(true); setCategories([]); setEventTags([]) }
             openFromMap(id)
           }} />
-      ) : page === 'schedule' ? (
+  )
+  const mapKept = mapSeen.current || page === 'map'
+  if (page === 'map') mapSeen.current = true
+  const content = page === 'map' ? null : page === 'schedule' ? (
         <ScheduleTrailView screen={schedule} routes={routes} onOpenCard={openPlanCard} week={timeEnabled ? <FreeMarker {...marker} onClear={null} fitText={null} onOpenPlan={openPlanCard} /> : null} day={timeEnabled ? marker.model.week.find(d => d.selected)?.date ?? null : null} weekDates={timeEnabled ? marker.model.week.map(d => d.date) : undefined} accountStorage={Boolean(personalStore)} now={now?.() ?? new Date()} focusId={dayFocus}
           onPlan={id => { void plans.add(id) }}
           onRemove={id => { void plans.remove(id) }} onRemoveMany={ids => { void plans.removeMany(ids) }} onRecover={plans.recover}
@@ -615,8 +621,8 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
           onAddBusy={() => { answerSetup(); window.location.hash = '#schedule' }} />
       )}
       {designReview && designKit
-        ? <designKit.Providers events={events.events} plannedIds={plans.schedule.ids} now={nowFn} myFree={myFree} groupFit={groupFit} onGroupFit={setGroupFit}>{content}</designKit.Providers>
-        : content}
+        ? <designKit.Providers events={events.events} plannedIds={plans.schedule.ids} now={nowFn} myFree={myFree} groupFit={groupFit} onGroupFit={setGroupFit}>{content}{mapKept && mapView}</designKit.Providers>
+        : <>{content}{mapKept && mapView}</>}
       {page === 'schedule' && planCard && (() => {
         const event = events.events.find(e => e.id === planCard.id)
         const ready = selectedDetail?.status === 'ready' && selectedDetail.id === planCard.id ? selectedDetail.stub : null
