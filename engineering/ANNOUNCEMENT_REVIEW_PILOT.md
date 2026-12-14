@@ -88,3 +88,11 @@ node app/scripts/review-club-announcements.mjs --snapshot /tmp/independent-event
 ```
 
 When exact room strings differ, a matching date and complete interval plus at least two common title words and two shared place words can suggest an existing listing for review. Reviewers see both names and both locations. Such matches cannot change an ID, establish venue equivalence or publish an event. The number of unmatched slots measures leads in one snapshot, not confirmed additions.
+
+## Individual Luma notices
+
+For the optional `scu-luma` source, configure only reviewed public SCU event slugs. For example, `{"scu-luma":{"approved":true,"slugs":["6puczb8w","n8n-j2jq","akrlpsha"]}}` rechecks three historical pages. No mailbox is connected. A maximum of twelve entries bounds traffic. Repeated slugs are fetched once. A failure index points to the first position of that slug in the configuration, starting at zero.
+
+The [original Buildathon page](https://luma.com/6puczb8w) still described a scheduled event in structured metadata while the headline explicitly directed readers to another page. The [replacement](https://luma.com/n8n-j2jq) has a distinct identifier and a different venue description. A replay as of November 10 flags the original for correction and keeps the replacement and [robotics workshop](https://luma.com/akrlpsha) separate. The reader never follows embedded instructions or subscribes to an individual's calendar. Historical pages are omitted from current reports.
+
+The [Leavey directory](https://www.scu.edu/business/undergraduates/beyond-the-classroom/student-organizations/) also led to the [Microfinance archive](https://us21.campaign-archive.com/home/?u=1b56d1d2e37419ef7b4b1c955&id=1298790c6f) and [Investment Fund feed](https://us5.campaign-archive.com/feed?u=db7ff9c149f78d6e0faf65a7a&id=13989d600f). The newest issue dates were April 2025 and May 2026 respectively. The RSS channel timestamps were current. Check actual item dates before treating either archive as fresh.

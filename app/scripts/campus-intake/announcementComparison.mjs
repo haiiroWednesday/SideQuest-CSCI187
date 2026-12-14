@@ -86,6 +86,7 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
       : exact
     const existing = candidates.length === 1 ? candidates[0] : null
     const match = canceled ? 'cancellation-review'
+      : reasons.includes('superseded-page-review') ? 'correction-review'
       : !eligibleStart || !key(row.location) ? 'schedule-review'
       : !candidates.length ? 'unmatched'
       : !existing ? 'ambiguous'

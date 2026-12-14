@@ -124,3 +124,22 @@ test('club sports publishes public issues with campus-only review evidence', { s
   console.log('Club sports issues', result.issues.length, 'upcoming', result.records.length, 'failures', result.failures.length)
   assert.deepEqual(result.failures, [])
 })
+
+test('public Luma page replay distinguishes moved registration from the replacement and a different workshop',
+  { skip: !live }, async () => {
+    const { collectLumaPages } = await import('./lumaPages.mjs')
+    const asOf = new Date('2026-11-10T12:00Z')
+    const slugs = ['6puczb8w', 'n8n-j2jq', 'akrlpsha']
+    const result = await collectLumaPages({ approvedRead: true, slugs, now: asOf })
+    const evidence = result.records
+    assert.deepEqual(result.failures, [])
+    assert.deepEqual(evidence.map(row => row.providerId), slugs)
+    const report = compareAnnouncements(evidence, [], asOf)
+    assert.equal(report.counts['correction-review'], 1)
+    assert.equal(report.counts.unmatched, 2)
+    assert.equal(report.published, 0)
+    assert.ok(evidence[0].reasons.includes('superseded-page-review'))
+    assert.deepEqual(evidence.map(row => [row.date, row.start, row.end]), [
+      ['2026-11-15', '11:00', '17:00'], ['2026-11-15', '11:00', '17:00'], ['2026-11-19', '17:00', '18:00'],
+    ])
+  })

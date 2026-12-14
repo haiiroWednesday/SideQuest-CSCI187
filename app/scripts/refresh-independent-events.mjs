@@ -5,6 +5,7 @@ import { collectEngineeringNewsletters, collectOrganizerFeed } from './campus-in
 import { collectScuPresents } from './campus-intake/scuPresents.mjs'
 import { collectSjsuConcerts } from './campus-intake/sjsuConcerts.mjs'
 import { collectInclusiveNewsletters } from './campus-intake/inclusiveNewsletter.mjs'
+import { collectLumaPages } from './campus-intake/lumaPages.mjs'
 import { collectArtsArchive } from './campus-intake/artsArchive.mjs'
 import { collectClubSports } from './campus-intake/clubSportsArchive.mjs'
 import { collectAcmwArchive } from './campus-intake/acmwArchive.mjs'
@@ -36,7 +37,7 @@ async function main() {
       value?.approved === true &&
       (value.transport === undefined || (source.adapter === 'google-public-calendar' && value.transport === 'public-ics')) &&
       (['google-public-calendar', 'scu-presents-dance', 'engineering-newsletter', 'sjsu-campus-concerts'].includes(source.adapter) ||
-        newsletters.has(id) ||
+        newsletters.has(id) || id === 'scu-luma' ||
         typeof value.url === 'string')
     if (!supported) return { id, status:'failed', reason:'invalid-or-unapproved-source', checkedAt:now.toISOString() }
     try {
@@ -44,6 +45,7 @@ async function main() {
       if (id === 'scu-engineering-newsletter') snapshot = await collectEngineeringNewsletters({approvedRead:true, now})
       else if (id === 'scu-presents-dance') snapshot = await collectScuPresents({approvedRead:true,now})
       else if (id === 'sjsu-concerts-scu') snapshot = await collectSjsuConcerts({approvedRead:true,now})
+      else if (id === 'scu-luma') snapshot = await collectLumaPages({ approvedRead: true, now, slugs: value.slugs })
       else if (newsletters.has(id)) snapshot = await newsletters.get(id)({ approvedRead: true, now })
       else if (value.transport === 'public-ics') {
         const { collectPublicIcs } = await import('./campus-intake/publicIcs.mjs')

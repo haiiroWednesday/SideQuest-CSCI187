@@ -37,3 +37,22 @@ test('multiple unattributed events stay unresolved, no invented identity',()=>{
  const a={...event,url:undefined},b={...a,name:'Other'}
  assert.equal(read([a,b]).records.length,0)
 })
+
+test('an explicit replacement notice overrides scheduled metadata without following links or merging identities', async () => {
+  const { compareAnnouncements } = await import('./announcementComparison.mjs')
+  const moved = read({ ...event, name: 'Using a new Luma page, not this one',
+    description: 'https://luma.com/new?secret=ignored',
+    location: { name: 'Bergin 116', address: 'Bergin 116' } }).records[0]
+  const page = 'https://luma.com/new'
+  const current = read({ ...event, url: page, location: { name: 'Heafey-Bergin',
+    address: { streetAddress: 'Heafey-Bergin', addressLocality: 'Santa Clara' } } }, { ...source, page }).records[0]
+  assert.equal(moved.location, 'Bergin 116')
+  assert.equal(current.location, 'Heafey-Bergin, Santa Clara')
+  assert.notEqual(moved.occurrenceKey, current.occurrenceKey)
+  const report = compareAnnouncements([moved, current], [], now)
+  assert.equal(report.counts['correction-review'], 1)
+  assert.equal(report.counts.unmatched, 1)
+  assert.equal(report.published, 0)
+  assert.doesNotMatch(JSON.stringify(report), /secret|ignored/)
+  assert.throws(() => read(event, { ...source, page: 'https://luma.com:9000/new' }), /Unsupported/)
+})

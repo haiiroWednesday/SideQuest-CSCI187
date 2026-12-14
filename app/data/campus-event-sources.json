@@ -2,6 +2,14 @@
   "version": 1,
   "sources": [
     {
+      "id": "scu-luma",
+      "name": "Selected public SCU organizer pages on Luma",
+      "page": "https://luma.com/",
+      "adapter": "luma-event-pages",
+      "access": "verified-public-review-only",
+      "coverage": "Explicitly approved event slugs. Cross-check public visibility, title and times against structured event metadata. No personal calendar subscriptions."
+    },
+    {
       "id": "scu-cah-archive",
       "name": "SCU Center for the Arts and Humanities newsletter",
       "page": "https://us6.campaign-archive.com/home/?u=ebea52bf09292745c0b4b713c&id=81ffaaa43c",
