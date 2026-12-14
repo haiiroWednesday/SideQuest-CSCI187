@@ -364,6 +364,70 @@
       "feed": "https://api.lu.ma/ics/get?entity=calendar&id=cal-RkQPt9OJWsE6jWb",
       "access": "public-ics-verified-candidate",
       "coverage": "Run 47997601594, 2026-12-08 05:52 UTC: HTTP 200 valid iCalendar, two VEVENT components. Current eligibility and production-adapter acceptance separate. Not deployed."
+    },
+    {
+      "id": "scu-campus-recreation-newsletter",
+      "name": "SCU Campus Recreation monthly newsletter",
+      "page": "https://www.scu.edu/recreation/about/newsletters/",
+      "adapter": null,
+      "access": "research-only",
+      "coverage": "Public monthly email archive distinct from Club Sports News. November 2026 links home game schedules and intramural competitions; separate event dates from registration deadlines and facility hours."
+    },
+    {
+      "id": "scu-club-sports-dse",
+      "name": "SCU Club Sports DSE portal",
+      "page": "https://scu.dserec.com/online/clubsports",
+      "adapter": null,
+      "access": "research-only",
+      "coverage": "Officially linked from SCU. Public web reader returned no schedule text. Check public event exports or team-specific sites; do not collect member data."
+    },
+    {
+      "id": "scu-lacrosse-schedule",
+      "name": "SCU Men's Lacrosse team schedule",
+      "page": "https://www.scu.edu/recreation/clubsports/current/mens-lacrosse/schedule-and-results/",
+      "adapter": null,
+      "access": "research-only",
+      "coverage": "2026–27 team page labels schedule tentative. Compare against MCLA game pages. No end times supplied."
+    },
+    {
+      "id": "scu-mcla-schedule",
+      "name": "MCLA Santa Clara schedule",
+      "page": "https://mcla.us/teams/santa-clara/2027/schedule",
+      "adapter": null,
+      "access": "research-only",
+      "coverage": "Five future Bellomy Field starts agree with SCU team schedule, including Apr 10 and Mar 20 outside current 90-day window. March 13 opponent/time conflict requires review. Game detail URLs provide provenance."
+    },
+    {
+      "id": "scu-ages",
+      "name": "Association of Graduate Engineering Students",
+      "page": "https://www.scu.edu/engineering/graduate/ages-association-of-graduate-engineering-students/",
+      "adapter": null,
+      "access": "research-only",
+      "coverage": "Official organization page confirms separate weekly AGES newsletter and RSVP workflow. No public newsletter feed identified; honor graduate eligibility."
+    },
+    {
+      "id": "scu-authentic-connections",
+      "name": "Career Center Authentic Connections",
+      "page": "https://www.scu.edu/careercenter/employers/dwe/",
+      "adapter": null,
+      "access": "research-only",
+      "coverage": "Publisher advertises Feb 11 2027 4–7 pm Locatelli Student Activity Center. Compare against central catalog, preserve original ID and eligibility before publication."
+    },
+    {
+      "id": "scu-csi-involvement-fairs",
+      "name": "CSI Involvement Fairs",
+      "page": "https://www.scu.edu/csi/engagement/fairs/",
+      "adapter": null,
+      "access": "research-only",
+      "coverage": "Winter 2027 fair date not yet published; no synthetic event."
+    },
+    {
+      "id": "scu-hack-for-humanity",
+      "name": "Hack for Humanity organizer site",
+      "page": "https://scuacm.github.io/",
+      "adapter": null,
+      "access": "research-only",
+      "coverage": "ACM and ACM-W annual hackathon. 2026 Devpost page is ended; no verified 2027 start located. Do not treat submissions windows as attendance times."
     }
   ]
 }
