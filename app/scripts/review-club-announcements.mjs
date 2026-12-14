@@ -40,7 +40,7 @@ async function main() {
   if (snapshot) {
     if (snapshot.version !== 1 || !Array.isArray(snapshot.results)) throw Error('Invalid independent intake snapshot')
     for (const result of snapshot.results) {
-      if (!['scu-acmw-archive', 'scu-inclusive-newsletter'].includes(result.id)) continue
+      if (!['scu-acmw-archive', 'scu-inclusive-newsletter', 'scu-cah-archive', 'scu-club-sports-newsletter'].includes(result.id)) continue
       const received = ['received', 'partial'].includes(result.status) && Array.isArray(result.snapshot?.records)
       const checkedAt = result.checkedAt ?? snapshot.checkedAt
       const checked = Date.parse(checkedAt)

@@ -63,3 +63,28 @@ The [November issue](https://www.scu.edu/email/inclusive-excellence-division/nov
 The [Engineering directory](https://www.scu.edu/engineering/beyond-the-classroom/student-organizations/) linked 25 profiles during this check. [AI Collaborate](https://linktr.ee/aicollaborate) points to [a term page](https://www.scuaic.com/winter-2026-events) with no dated listings. The [Maker Club](https://www.scu.edu/engineering/beyond-the-classroom/student-organizations/maker-club/) and [Bronco Robotics](https://www.scu.edu/engineering/beyond-the-classroom/student-organizations/bronco-robotics/) profiles provided no dedicated public schedule in their links. The existing server reader for IEEE vTools filters campus meetings across sections. That reader does not establish coverage of every student chapter meeting.
 
 Local integration check against master 5fdae01 passed 1,806 application tests with 9 skipped. The live SJSU request hit its 12-second deadline on the first run. A separate full run passed all five live contracts. A passing rerun does not guarantee upstream availability.
+
+## Arts and Club Sports public sources
+
+A read-only comparison on December 13 Pacific time used the same 285-row staging response for all four sources. No private messages or subscription tokens are inputs to these readers.
+
+| Public evidence | Upcoming rows | Review outcome |
+| --- | ---: | --- |
+| [Center for the Arts and Humanities RSS](https://us6.campaign-archive.com/feed?u=ebea52bf09292745c0b4b713c&id=81ffaaa43c) | 4 | Two Nnedi Okorafor sessions on February 24 had no catalog match. Student Coffeehouse and Brown Bag looked like existing events. |
+| [December Club Sports News](https://www.scu.edu/email/recreation/club-sports---emails/december-club-sports-news/) | 1 | The January 31 Shotokan and MCC workshop had no match. |
+| Inclusive Excellence | 1 | LEAD Symposium lacked a venue. |
+| ACM-W | 0 | No future eligible cards in the ten most recent issues. |
+
+The arts reader separates sessions under a shared heading, checks the weekday against the date and requires a complete clock range. The public [issue](https://mailchi.mp/694c03d0ad46/cah-april-newsletter-day-of-giving-fellowships-and-prizes-and-other-exciting-events-11032932) identifies a noon session at de Saisset and another at 4 pm in the St. Clare Room. Neither session should inherit the other's room or collapse into the LEAD event at the same time.
+
+The sports reader checks three calendar months. It uses year-labelled archive links and confirmed SCU page IDs for November and December 2026, which had no links on the [index](https://www.scu.edu/recreation/clubsports/club-sports-newsletters/) at discovery. Later unindexed pages need independent verification. The reader handles schedule cards and a narrow workshop announcement format. Untimed home openers and away games stay out. The [APB link page](https://linktr.ee/SCU_APB) offered a calendar, but its anonymous ICS export returned HTTP 404.
+
+For local reproduction, use a public catalog array from GET /api/events and run these commands from the repository root.
+
+```sh
+SIDEQUEST_INDEPENDENT_FEEDS='{"scu-cah-archive":{"approved":true},"scu-club-sports-newsletter":{"approved":true},"scu-inclusive-newsletter":{"approved":true},"scu-acmw-archive":{"approved":true}}' \
+  node app/scripts/refresh-independent-events.mjs --approved-read --output /tmp/independent-events.json
+node app/scripts/review-club-announcements.mjs --snapshot /tmp/independent-events.json --catalog /tmp/catalog.json
+```
+
+When exact room strings differ, a matching date and complete interval plus at least two common title words and two shared place words can suggest an existing listing for review. Reviewers see both names and both locations. Such matches cannot change an ID, establish venue equivalence or publish an event. The number of unmatched slots measures leads in one snapshot, not confirmed additions.

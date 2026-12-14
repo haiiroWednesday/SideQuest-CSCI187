@@ -124,3 +124,16 @@ test('organizer conflicts survive comparison and overnight times cannot match a 
   assert.equal(result.match, 'schedule-review')
   assert.equal(result.endEpochSeconds, overnight.endEpochSeconds)
 })
+
+test('a renamed room can surface a review lead only with corroborating time, building and title', () => {
+  const notice = { ...card, title: 'Humanities Brown Bag Talk', location: 'Learning Commons 129 / Viewing Room A' }
+  const listing = { ...event, title: 'Brown Bag in the Humanities', location: 'Learning Commons Viewing and Taping A' }
+  const [lead] = compareAnnouncements([notice], [listing], now).records
+  assert.equal(lead.match, 'detail-review')
+  assert.equal(lead.candidates[0].location, listing.location)
+  assert.equal(lead.location, notice.location)
+  for (const change of [{ start: '18:01' }, { end: '19:30' }, { endAssumed: true },
+    { title: 'Club Meeting' }, { location: 'Benson 105' }]) {
+    assert.equal(compareAnnouncements([notice], [{ ...listing, ...change }], now).records[0].match, 'unmatched')
+  }
+})

@@ -10,6 +10,18 @@ const slotKey = row => dated(row.date) && timed(row.start) && key(row.location)
   ? JSON.stringify([row.date, row.start, key(row.location)])
   : null
 
+// A simultaneous event with a similar name in the same building merits a look.
+// Never infer that different room names are equivalent or merge their IDs.
+function relatedListing(row, event) {
+  if (!timed(row.end) || event.endAssumed || event.end !== row.end) return false
+  const words = value => new Set(key(value).split(' ').filter(word => word.length >= 3))
+  const shared = (left, right) => {
+    const other = words(right)
+    return [...words(left)].filter(word => other.has(word)).length
+  }
+  return shared(row.location, event.location) >= 2 && shared(row.title, event.title) >= 2
+}
+
 function publicLink(value) {
   try {
     const url = new URL(value)
@@ -30,11 +42,15 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
   }
   const today = campusParts(now)
   const bySlot = new Map()
+  const byTime = new Map()
   for (const event of catalog) {
     const slot = slotKey(event)
     if (!slot) continue
     if (!bySlot.has(slot)) bySlot.set(slot, [])
     bySlot.get(slot).push(event)
+    const at = event.date + 'T' + event.start
+    if (!byTime.has(at)) byTime.set(at, [])
+    byTime.get(at).push(event)
   }
   const evidence = new Map()
   const byOccurrence = new Map()
@@ -62,13 +78,16 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
     }
     const eligibleStart = !reasons.includes('outside-same-day-contract') && dated(row.date) && timed(row.start) &&
       (row.date > today.date || (row.date === today.date && row.start > today.time))
-    const candidates = eligibleStart && slot ? bySlot.get(slot) ?? [] : []
+    const exact = eligibleStart && slot ? bySlot.get(slot) ?? [] : []
+    const candidates = eligibleStart && slot && !exact.length
+      ? (byTime.get(row.date + 'T' + row.start) ?? []).filter(event => relatedListing(row, event))
+      : exact
     const existing = candidates.length === 1 ? candidates[0] : null
     const match = canceled ? 'cancellation-review'
       : !eligibleStart || !key(row.location) ? 'schedule-review'
       : !candidates.length ? 'unmatched'
       : !existing ? 'ambiguous'
-      : key(existing.title) !== key(row.title) || (timed(row.end) && (existing.endAssumed || row.end !== existing.end))
+      : !exact.length || key(existing.title) !== key(row.title) || (timed(row.end) && (existing.endAssumed || row.end !== existing.end))
         ? 'detail-review' : 'possible-duplicate'
     const result = {
       source, sourceUrl: url, occurrenceKey: row.occurrenceKey ?? null,
@@ -77,7 +96,7 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
       start: row.start ?? null, end: row.end ?? null,
       reviewState: 'held', match, reasons,
       candidates: candidates.map(event => ({
-        id: event.id, title: event.title, host: event.hostName ?? null, end: event.endAssumed ? null : event.end ?? null,
+        id: event.id, title: event.title, location: event.location, host: event.hostName ?? null, end: event.endAssumed ? null : event.end ?? null,
       })),
     }
     evidence.set(unique, result)

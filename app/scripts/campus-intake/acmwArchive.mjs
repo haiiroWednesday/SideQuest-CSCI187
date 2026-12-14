@@ -1,10 +1,9 @@
 import { readPublic } from './independentSources.mjs'
-import { campusParts } from './normalize.mjs'
+import { maxBytes, readCampaignArchive } from './campaignArchive.mjs'
 import { isoDate, parseTimeRange } from './newsletter.mjs'
 
 export const ACMW_FEED = 'https://us17.campaign-archive.com/feed?u=fdde31514ee30327007146546&id=e3ac79e8a9'
 const source = 'scu-acmw-archive'
-const maxBytes = 3_000_000
 const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const dateLine = /^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday),?\s+([a-z]{3,9})\s+(\d{1,2})(?:st|nd|rd|th)?(?:,\s*(20\d{2}))?(?:\s*,\s*(.+))?$/i
 const campusRoom = /^(?:Kenna|Bergin|Heafey|SCDI|Lucas|O'Connor|Daly Science|Dowd)\s+[A-Z]?\d{2,4}[A-Z]?$/i
@@ -63,37 +62,7 @@ function campaignRecords(html, url, published) {
 }
 
 export function readAcmwArchive(xml, now) {
-  if (typeof xml !== 'string' || Buffer.byteLength(xml) > maxBytes ||
-      !/<title><!\[CDATA\[ACM-W Archive Feed\]\]><\/title>/.test(xml) ||
-      !/<\/channel>\s*<\/rss>\s*$/.test(xml)) throw Error('Invalid ACM-W RSS response')
-  const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)]
-  if (items.length > 30) throw Error('Unexpected ACM-W RSS item count')
-  const nowLocal = campusParts(now)
-  const records = []
-  let recognizedIssues = 0
-  let eligibleIssues = 0
-  let historical = 0
-  let cards = 0
-  for (const [, item] of items) {
-    const link = /<link>(https:\/\/mailchi\.mp\/[a-f0-9]{12}\/[a-z0-9-]+)<\/link>/.exec(item)?.[1]
-    const stamp = Date.parse(/<pubDate>([^<]+)<\/pubDate>/.exec(item)?.[1] ?? '')
-    const html = /<description><!\[CDATA\[([\s\S]*?)\]\]><\/description>/.exec(item)?.[1]
-    if (!link || !Number.isFinite(stamp) || !html) throw Error('Unrecognized ACM-W issue metadata')
-    if (stamp > now.getTime()) continue
-    eligibleIssues++
-    const issue = campaignRecords(html, link, campusParts(new Date(stamp)).date)
-    if (issue.recognized) recognizedIssues++
-    cards += issue.cards
-    for (const record of issue.records) {
-      if (record.date < nowLocal.date || (record.date === nowLocal.date && record.start <= nowLocal.time)) historical++
-      else records.push(record)
-    }
-  }
-  if (eligibleIssues && !recognizedIssues) {
-    throw Error('ACM-W event section layout unavailable')
-  }
-  return { source, complete: false, issueCount: items.length, recognizedIssues, cards,
-    skippedCards: cards - historical - records.length, historical, records }
+  return readCampaignArchive(xml, now, { source, label: 'ACM-W', campaignRecords })
 }
 
 export async function collectAcmwArchive({ approvedRead = false, now = new Date(), fetchImpl = fetch } = {}) {

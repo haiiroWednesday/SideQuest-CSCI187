@@ -2,6 +2,22 @@
   "version": 1,
   "sources": [
     {
+      "id": "scu-cah-archive",
+      "name": "SCU Center for the Arts and Humanities newsletter",
+      "page": "https://us6.campaign-archive.com/home/?u=ebea52bf09292745c0b4b713c&id=81ffaaa43c",
+      "adapter": "cah-archive",
+      "access": "verified-public-review-only",
+      "coverage": "Public RSS issues. Separates timed sessions under one visit and preserves the public campaign URL."
+    },
+    {
+      "id": "scu-club-sports-newsletter",
+      "name": "SCU Campus Recreation Club Sports News",
+      "page": "https://www.scu.edu/recreation/clubsports/club-sports-newsletters/",
+      "adapter": "club-sports-newsletter",
+      "access": "verified-public-review-only",
+      "coverage": "Public SCU issues with a verified year. Review timed campus cards and supported workshop notices."
+    },
+    {
       "id": "scu-inclusive-newsletter",
       "name": "SCU Inclusive Excellence Division newsletter",
       "page": "https://www.scu.edu/inclusive-excellence-division/",
@@ -205,8 +221,8 @@
       "name": "Activities Programming Board",
       "page": "https://www.scu.edu/csi/organizations/cso/directory/apb/",
       "adapter": null,
-      "access": "organizer-partnership-needed",
-      "coverage": "Official page directs readers to Instagram. Request organizer-approved structured export, not automated social-media scraping."
+      "access": "public-ics-http-404-organizer-export-needed",
+      "coverage": "The APB profile at https://linktr.ee/SCU_APB lists an event calendar. Its anonymous public ICS export returned HTTP 404 in December 2026. No reader enabled."
     },
     {
       "id": "scu-engineering-newsletter",

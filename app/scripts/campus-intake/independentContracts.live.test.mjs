@@ -87,3 +87,40 @@ test('public monthly SCU newsletters retain source and review state', { skip: !l
   }
   console.log('Inclusive Excellence', result.issues, result.failures)
 })
+
+test('arts archive keeps distinct timed sessions under one public issue', { skip: !live }, async () => {
+  const { collectArtsArchive, readArtsArchive } = await import('./artsArchive.mjs')
+  let capture
+  const result = await collectArtsArchive({ approvedRead: true, now, fetchImpl: async (url, init) => {
+    const response = await fetch(url, init)
+    if (response.ok) capture = response.clone()
+    return response
+  } })
+  assert.ok(result.recognizedIssues > 0)
+  assert.equal(result.cards, result.skippedCards + result.historical + result.records.length)
+  const xml = await capture.text()
+  const campaign = 'https://mailchi.mp/694c03d0ad46/cah-april-newsletter-day-of-giving-fellowships-and-prizes-and-other-exciting-events-11032932'
+  if (xml.includes('<link>' + campaign + '</link>')) {
+    const replay = readArtsArchive(xml, new Date('2026-12-10T08:00Z'))
+    const visit = replay.records.filter(r => r.issueUrl === campaign && r.title.includes('OKORAFOR'))
+    assert.deepEqual(visit.map(r => [r.date, r.start, r.end]), [
+      ['2027-02-24', '12:00', '12:45'], ['2027-02-24', '16:00', '17:30'],
+    ])
+    assert.notEqual(visit[0].location, visit[1].location)
+  }
+  console.log('CAH issues', result.issueCount, 'upcoming', result.records.length)
+})
+
+test('club sports publishes public issues with campus-only review evidence', { skip: !live }, async () => {
+  const { collectClubSports } = await import('./clubSportsArchive.mjs')
+  const result = await collectClubSports({ approvedRead: true, now })
+  assert.ok(result.issues.length)
+  for (const row of result.records) {
+    assert.match(row.start, clock)
+    assert.ok(row.location)
+    assert.equal(row.reviewState, 'held')
+    assert.ok(result.issues.some(issue => issue.url === row.issueUrl))
+  }
+  console.log('Club sports issues', result.issues.length, 'upcoming', result.records.length, 'failures', result.failures.length)
+  assert.deepEqual(result.failures, [])
+})
