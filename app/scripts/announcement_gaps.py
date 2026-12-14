@@ -16,7 +16,7 @@ DAYS = "Monday Tuesday Wednesday Thursday Friday Saturday Sunday".split()
 STAMP = re.compile(
     r"\b(?:(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),? )?"
     r"(" + "|".join(MONTHS) + r") (\d{1,2})(?:st|nd|rd|th)?(?:,? (20\d\d))?"
-    r"(?:,? at |, | @ )(1[0-2]|0?[1-9])(?::([0-5]\d))? ([ap])\.?m\.?\b", re.I)
+    r"(?:,? at |, | @ | )(1[0-2]|0?[1-9])(?::([0-5]\d))? ?([ap])\.?m\.?\b", re.I)
 HOLD = re.compile(
     r"\b(?:cancell?ed|rescheduled|postponed|correction|deadline|apply by|register by|rsvp by|"
     r"private|invite.only|members.only|confidential|do not forward|original message|forwarded message|time change|moved to|"
@@ -52,7 +52,15 @@ def body_parts(part):
             yield from body_parts(child)
 
 
-def inspect_message(raw, slots, now):
+# A digest can carry several independent cards. Only full standalone schedule
+# lines count. In particular, never borrow PM from the end of "7–9 PM".
+CARD = re.compile(
+    r"(" + "|".join(DAYS) + r")(?:,? | \| )([a-z]+)\.? (\d{1,2})(?:, (20\d\d))? \| "
+    r"(1[0-2]|0?[1-9])(?::([0-5]\d))? ?([ap])\.?m\.?", re.I)
+MONTH_NUMBER = {key.lower(): i for i, name in enumerate(MONTHS, 1) for key in (name, name[:3])}
+
+
+def inspect_message(raw, slots, now, digest=False):
     if len(raw) > MAX_MESSAGE:
         return {"state": "oversize"}
     message = BytesParser(policy=policy.default).parsebytes(raw)
@@ -71,13 +79,39 @@ def inspect_message(raw, slots, now):
     subject = " ".join(str(message.get("Subject", "")).replace("*", "").split())
     if HOLD.search(subject + " " + clean) or re.search(r"(?m)^\s*>", body):
         return {"state": "manual-review"}
+    context = subject + " " + clean
+    if re.search(r"[+-]\d{2}:?\d{2}\b", context):
+        return {"state": "check-time"}
+    zones = set(re.findall(r"\bP[DS]T\b", context, re.I))
+    if digest:
+        cards = []
+        for line in body.splitlines():
+            card = CARD.fullmatch(" ".join(line.replace("*", "").split()))
+            if card and card[2].lower() in MONTH_NUMBER:
+                result = compare_start(card, day, slots, now, zones)
+                if result not in cards:
+                    cards.append(result)
+                if len(cards) > 50:
+                    return {"state": "manual-review"}
+        return {"state": "partial-digest-review", "cards": cards} if cards else {"state": "check-time"}
     matches = list(STAMP.finditer(clean))
-    if len(matches) != 1 or OTHER_TIME.search(subject + " " + STAMP.sub(" ", clean)):
+    if len(matches) != 1:
+        return {"state": "check-time"}
+    match = matches[0]
+    # A sign-off repeating the same day is not an alternative date. Keep
+    # other dates, years and times visible to the ambiguity check.
+    closing = rf"\bsee you (?:on )?{match[2]} {match[3]}(?=[!.]|$)"
+    tail = re.sub(closing, " ", clean[match.end():], flags=re.I)
+    if OTHER_TIME.search(" ".join([subject, clean[:match.start()], tail])):
         return {"state": "check-time"}
     if re.search(r"\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\.?,? $", clean[:matches[0].start()], re.I):
         return {"state": "check-date"}
-    weekday, month, number, year, hour, minute, period = matches[0].groups()
-    month = MONTHS.index(month.title()) + 1
+    return compare_start(match, day, slots, now, zones)
+
+
+def compare_start(match, day, slots, now, zones):
+    weekday, month, number, year, hour, minute, period = match.groups()
+    month = MONTH_NUMBER[month.lower()]
     # Accept a missing year only near the send date, including a December rollover.
     try:
         target = date(int(year) if year else day.year + (month < day.month), month, int(number))
@@ -89,9 +123,7 @@ def inspect_message(raw, slots, now):
     local = datetime(target.year, month, target.day, hour, int(minute or 0), tzinfo=PACIFIC)
     if local.utcoffset() != local.replace(fold=1).utcoffset():
         return {"state": "check-time"}
-    if re.search(r"[+-]\d{2}:?\d{2}\b", subject + " " + clean):
-        return {"state": "check-time"}
-    if any(zone.upper() != local.tzname() for zone in re.findall(r"\bP[DS]T\b", subject + " " + clean, re.I)):
+    if any(zone.upper() != local.tzname() for zone in zones):
         return {"state": "check-time"}
     if local <= now:
         return {"state": "past"}
@@ -101,13 +133,13 @@ def inspect_message(raw, slots, now):
             "date": key[0], "start": key[1], "sameStartCount": count}
 
 
-def audit(paths, slots, now):
+def audit(paths, slots, now, digest=False):
     for index, path in enumerate(paths, 1):
         try:
             if not path.is_file() or path.is_symlink():
                 raise ValueError("Expected regular file")
             with path.open("rb") as stream:
-                result = inspect_message(stream.read(MAX_MESSAGE + 1), slots, now)
+                result = inspect_message(stream.read(MAX_MESSAGE + 1), slots, now, digest)
         except Exception:
             # Decoder and filesystem errors can include private text or file paths.
             result = {"state": "unreadable"}
@@ -116,6 +148,7 @@ def audit(paths, slots, now):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--digest", action="store_true", help="Review standalone weekday | date | time lines only")
     parser.add_argument("--catalog", required=True, type=Path)
     parser.add_argument("messages", nargs="+", type=Path)
     args = parser.parse_args()
@@ -123,4 +156,4 @@ if __name__ == "__main__":
         catalog = catalog_slots(json.loads(args.catalog.read_text(encoding="utf-8")))
     except Exception:
         parser.error("Expected a nonempty Discover JSON array with valid dates and start times")
-    print(json.dumps(list(audit(args.messages, catalog, datetime.now(PACIFIC))), indent=2))
+    print(json.dumps(list(audit(args.messages, catalog, datetime.now(PACIFIC), args.digest)), indent=2))

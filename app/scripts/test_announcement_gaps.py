@@ -54,6 +54,15 @@ class AnnouncementAudit(unittest.TestCase):
             self.assertNotIn("start", self.check(sample(text)))
         self.assertNotIn("start", self.check(sample(subject="January 5 at 7 PM")))
 
+    def test_repeated_signoff_does_not_mask_alternatives(self):
+        for suffix in ["See you January 4!", "See you on January 4."]:
+            self.assertEqual(self.check(sample(NOTICE + " " + suffix))["start"], "19:00")
+        for suffix in ["See you January 5!", "See you January 4 at 8 PM", "See you January 4, 2028!"]:
+            self.assertNotIn("start", self.check(sample(NOTICE + " " + suffix)))
+
+    def test_space_separated_clock(self):
+        self.assertEqual(self.check(sample("Monday January 4, 2027 7:30pm"))["start"], "19:30")
+
     def test_calendar_checks(self):
         for text in ["Tuesday, January 4 at 7 PM", "January 4, 2026 at 7 PM", "June 3 at 7 PM"]:
             self.assertEqual(self.check(sample(text)), {"state": "check-date"})
@@ -84,6 +93,21 @@ class AnnouncementAudit(unittest.TestCase):
             self.assertEqual(list(audit([path.parent / "missing", path], catalog_slots([SLOT]), NOW)),
                              [{"input": 1, "state": "unreadable"},
                               dict(SLOT, input=2, state="same-start-review", sameStartCount=1)])
+
+    def test_digest_keeps_independent_explicit_starts(self):
+        body = ("Monday, Jan. 4 | 7 p.m.\nTuesday | Jan 5 | 7–9 PM\n"
+                "Wednesday | January 6 | 8:30 AM\nMonday, Jan. 4 | 7 p.m.")
+        msg = sample(body)
+        self.assertEqual(self.check(msg), {"state": "check-time"})
+        result = inspect_message(msg.as_bytes(), catalog_slots([SLOT]), NOW, digest=True)
+        self.assertEqual(result["state"], "partial-digest-review")
+        self.assertEqual(result["cards"], [dict(SLOT, state="same-start-review", sameStartCount=1),
+                         dict(state="missing-start", date="2027-01-06", start="08:30", sameStartCount=0)])
+
+    def test_digest_still_holds_a_cancellation(self):
+        msg = sample("Monday, Jan. 4 | 7 PM", subject="Canceled")
+        self.assertEqual(inspect_message(msg.as_bytes(), catalog_slots([SLOT]), NOW, True),
+                         {"state": "manual-review"})
 
     def test_invalid_catalog(self):
         for rows in [[], {}, [dict(SLOT, start="99:00")]]:

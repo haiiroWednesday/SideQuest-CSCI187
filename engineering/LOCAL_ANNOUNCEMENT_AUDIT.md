@@ -17,3 +17,7 @@ The parser looks for a single full month, day and explicit AM or PM time in plai
 HTML-only or image-only mail, unsupported layouts, files over 4 MB and ambiguous times need manual inspection. The output omits filenames, message text, recipients and URLs. Keep even the time-only report private. Look for an official source before proposing a new reader. Never use this report as an approval or as direct input to publication.
 
 Run synthetic tests with `python3 -B app/scripts/test_announcement_gaps.py`.
+
+For selected multi-event newsletters, run the same command with `--digest`. This separate mode examines standalone schedule lines like `Wednesday, Jan. 13 | 3:30 p.m.` or `Friday | Dec 4 | 6:15 AM`. Every card needs a weekday, a date and its own explicit AM or PM start. A line such as `Friday, Jan. 8 | 7–9 p.m.` stays out because its start lacks a meridiem.
+
+The partial report groups identical clock results within one message. It can miss unsupported lines and cannot distinguish two events at the same time. Always check the newsletter before following up. Use the default mode for single announcements written as prose.
