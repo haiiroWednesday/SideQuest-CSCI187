@@ -21,9 +21,23 @@ async function readJson(path, limit) {
   }
 }
 
+function validateDiscoverExport(catalog) {
+  if (!Array.isArray(catalog) || !catalog.length) throw Error('Empty Discover export')
+  const ids = new Set()
+  for (const event of catalog) {
+    const day = new Date(event?.date + 'T00:00:00Z')
+    const id = event?.id?.trim().toLowerCase()
+    if (!id || ids.has(id) || !event.title?.trim() || !event.location?.trim() ||
+        !Number.isFinite(+day) || day.toISOString().slice(0, 10) !== event.date ||
+        typeof event.end !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(event.end) ||
+        typeof event.start !== 'string' || event.start >= event.end) throw Error('Invalid Discover export')
+    ids.add(id)
+  }
+}
+
 async function main() {
   const { values } = parseArgs({ options: Object.fromEntries(
-    ['catalog', 'snapshot', 'gateway', 'sources'].map(option => [option, { type: 'string' }]),
+    ['catalog', 'snapshot', 'gateway', 'sources', 'availability'].map(option => [option, { type: 'string' }]),
   ) })
   if (!values.catalog || (!values.snapshot && !values.gateway) || (values.gateway && !values.sources)) {
     throw Error('Use --catalog FILE with --snapshot FILE or --gateway FILE --sources FILE')
@@ -34,21 +48,34 @@ async function main() {
     values.gateway ? readJson(values.gateway, 256_000) : null,
     values.gateway ? readJson(values.sources, 64_000) : null,
   ])
+  // A partial or empty Discover response would manufacture unmatched leads.
+  // Keep offline signed-delivery replays independent of the scheduled health check.
+  if (values.availability) {
+    const health = await readJson(values.availability, 64_000)
+    if (!Array.isArray(health?.unavailable) || health.unavailable.length) {
+      throw Error('Discover sources unavailable')
+    }
+  }
+  if (values.snapshot || values.availability) validateDiscoverExport(catalog)
   const now = new Date()
   const records = []
   const sourceHealth = []
-  if (snapshot) {
-    if (snapshot.version !== 1 || !Array.isArray(snapshot.results)) throw Error('Invalid independent intake snapshot')
+  if (values.snapshot) {
+    if (snapshot?.version !== 1 || !Array.isArray(snapshot.results) || !snapshot.results.length) throw Error('Invalid independent intake snapshot')
+    const registry = await readJson(new URL('../data/campus-event-sources.json', import.meta.url), 100_000)
+    const known = new Set(registry.sources.map(source => source.id))
     for (const result of snapshot.results) {
-      if (!['scu-bewell', 'scu-acmw-archive', 'scu-inclusive-newsletter', 'scu-cah-archive', 'scu-club-sports-newsletter', 'scu-luma'].includes(result.id)) continue
-      const received = ['received', 'partial'].includes(result.status) && Array.isArray(result.snapshot?.records)
+      // Unknown configuration keys can contain private text. Never echo them.
+      const source = known.has(result.id) ? result.id : 'unknown'
+      const compared = ['scu-bewell', 'scu-acmw-archive', 'scu-inclusive-newsletter', 'scu-cah-archive', 'scu-club-sports-newsletter', 'scu-luma'].includes(source)
+      const received = source !== 'unknown' && ['received', 'partial'].includes(result.status) && Array.isArray(result.snapshot?.records)
       const checkedAt = result.checkedAt ?? snapshot.checkedAt
       const checked = Date.parse(checkedAt)
       if (!Number.isFinite(checked) || checked > now.getTime()) throw Error('Invalid source snapshot timestamp')
-      sourceHealth.push({ source: result.id, status: received ? result.status : 'unavailable',
+      sourceHealth.push({ source, compared: compared && received, status: received ? result.status : 'unavailable',
         checkedAt, ageMinutes: Math.floor((now.getTime() - checked) / 60_000),
         candidates: received ? result.snapshot.records.length : null })
-      if (received) records.push(...result.snapshot.records)
+      if (compared && received) records.push(...result.snapshot.records)
     }
   }
   let rejected = 0

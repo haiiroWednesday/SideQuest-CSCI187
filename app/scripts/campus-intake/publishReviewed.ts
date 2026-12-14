@@ -26,6 +26,8 @@ function main() {
   const registry = readJson('data/campus-event-sources.json')
   const source = registry.sources.find((entry: { id: string }) => entry.id === candidate.provider)
   if (!source) throw new Error('Unregistered source')
+  // Per-event attestations cannot promote a review-only source to a publisher.
+  if (source.access === 'verified-public-review-only') throw new Error('Source is registered for review only')
   const prepared = prepareReviewedPublication({ ...candidate, sourceOrigin: new URL(source.page).origin })
   if (mode === '--validate') {
     console.log(JSON.stringify({ validated: true, published: false, provider: prepared.provider }))

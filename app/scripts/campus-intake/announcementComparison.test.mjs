@@ -143,3 +143,42 @@ test('generic room and club words alone cannot link unrelated meetings', () => {
   const listing = { ...event, title: 'Pottery Club Meeting', location: 'Lucas Hall Room 102' }
   assert.equal(compareAnnouncements([notice], [listing], now).records[0].match, 'unmatched')
 })
+
+test('scheduled comparison includes failures outside its scope and rejects unreliable catalogs', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'scheduled-review-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const runner = fileURLToPath(new URL('../review-club-announcements.mjs', import.meta.url))
+  const snapshot = join(dir, 'receipt.json')
+  const catalog = join(dir, 'catalog.json')
+  const availability = join(dir, 'availability.json')
+  writeFileSync(snapshot, JSON.stringify({
+    version: 1, checkedAt: new Date().toISOString(), results: [
+      { id: 'scu-acmw-archive', status: 'partial', snapshot: { records: [card] } },
+      { id: 'sjsu-concerts-scu', status: 'failed' },
+      { id: 'scu-sps-calendar', status: 'received', snapshot: { records: [{ ...card, title: 'Outside comparison' }] } },
+      { id: 'private@example.org', status: 'failed' },
+    ],
+  }))
+  function run(rows, health = { unavailable: [] }) {
+    writeFileSync(catalog, JSON.stringify(rows))
+    writeFileSync(availability, JSON.stringify(health))
+    return execFileSync(process.execPath, [runner, '--catalog', catalog, '--snapshot', snapshot, '--availability', availability],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  }
+  const output = run([event])
+  assert.doesNotMatch(output, /private@example|Outside comparison/)
+  const report = JSON.parse(output)
+  assert.equal(report.published, 0)
+  assert.equal(report.records.length, 1)
+  assert.deepEqual(report.sourceHealth.map(r => [r.source, r.status, r.compared, r.candidates]), [
+    ['scu-acmw-archive', 'partial', true, 1], ['sjsu-concerts-scu', 'unavailable', false, null],
+    ['scu-sps-calendar', 'received', false, 1], ['unknown', 'unavailable', false, null],
+  ])
+  for (const health of [{}, null, { unavailable: ['SCU official calendar'] }]) {
+    assert.throws(() => run([event], health), /Announcement review failed/)
+  }
+  for (const rows of [[], [event, { ...event, id: event.id.toUpperCase() }], [{ ...event, date: '2027-02-29' }],
+    [{ ...event, end: event.start }], [{ ...event, end: '25:00' }], [{ ...event, location: ' ' }]]) {
+    assert.throws(() => run(rows), /Announcement review failed/)
+  }
+})

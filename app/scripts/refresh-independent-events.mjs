@@ -41,7 +41,7 @@ async function main() {
       (['google-public-calendar', 'scu-presents-dance', 'engineering-newsletter', 'sjsu-campus-concerts'].includes(source.adapter) ||
         newsletters.has(id) || id === 'scu-luma' ||
         typeof value.url === 'string')
-    if (!supported) return { id, status:'failed', reason:'invalid-or-unapproved-source', checkedAt:now.toISOString() }
+    if (!supported) return { id: source?.id ?? 'unknown', status:'failed', reason:'invalid-or-unapproved-source', checkedAt:now.toISOString() }
     try {
       let snapshot
       if (id === 'scu-engineering-newsletter') snapshot = await collectEngineeringNewsletters({approvedRead:true, now})
@@ -71,4 +71,8 @@ async function main() {
   console.log(JSON.stringify(results.map(r => ({id:r.id,status:r.status,candidates:r.snapshot?.records.length ?? 0}))))
   if (results.some(r => r.status !== 'received')) process.exitCode = 1
 }
-try { await main() } catch (error) { console.error(error.message); process.exitCode = 1 }
+try { await main() } catch (error) {
+  // Parse errors can quote private configuration or a local path.
+  console.error(error.message === usage ? usage : 'Independent collection failed. Check configuration and output path.')
+  process.exitCode = 1
+}

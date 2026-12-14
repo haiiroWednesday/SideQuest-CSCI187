@@ -106,10 +106,34 @@ test('arts archive keeps distinct timed sessions under one public issue', { skip
     assert.deepEqual(visit.map(r => [r.date, r.start, r.end]), [
       ['2027-02-24', '12:00', '12:45'], ['2027-02-24', '16:00', '17:30'],
     ])
-    assert.notEqual(visit[0].location, visit[1].location)
+    assert.deepEqual(visit.map(row => row.location), ['de Saisset Museum', 'St. Clare Room, Learning Commons'])
+    assert.ok(visit.every(row => row.reviewState === 'held'))
   }
   console.log('CAH issues', result.issueCount, 'upcoming', result.records.length)
 })
+
+// The SCU parent has no session IDs. Verify the two public intervals in its prose
+// without generating occurrences from midnight, a clock, or the parent's ID.
+test('Arts & Sciences confirms the two CAH sessions under an all-day parent',
+  { skip: !live || now >= new Date('2027-02-25T08:00:00Z') }, async () => {
+    const { readPublic } = await import('./independentSources.mjs')
+    const url = 'https://events.scu.edu/live/json/v2/events/id/534797/response_fields/location,group_title,status,description,cost,event_types'
+    const { data } = JSON.parse(await readPublic(url, 'application/json', fetch))
+    assert.equal(data.length, 1)
+    const [row] = data
+    assert.equal(row.id, 534797)
+    assert.equal(row.status, 1)
+    assert.ok(!row.is_canceled)
+    assert.equal(row.is_all_day, 1)
+    assert.equal(row.date_iso.slice(0, 10), '2027-02-24')
+    assert.equal(row.title, 'Nnedi Okorafor Author Visit')
+    assert.ok(row.event_types.some(value => value.trim() === 'Open to the Public'))
+    const text = row.description.replace(/<[^>]+>|&#160;|&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ')
+    // Avoid printing the full description, including any registration links, on failure.
+    assert.ok(!/\b(?:cancell?ed|postponed|rescheduled)\b/i.test(text))
+    assert.ok(text.includes('Meet & Greet 12 -12:45 pm de Saisset Museum auditorium'))
+    assert.ok(text.includes('In Conversation Q & A and Book Signing 4:00 - 5:30 pm St. Clare Room, Learning Commons'))
+  })
 
 test('club sports publishes public issues with campus-only review evidence', { skip: !live }, async () => {
   const { collectClubSports } = await import('./clubSportsArchive.mjs')
@@ -120,6 +144,12 @@ test('club sports publishes public issues with campus-only review evidence', { s
     assert.ok(row.location)
     assert.equal(row.reviewState, 'held')
     assert.ok(result.issues.some(issue => issue.url === row.issueUrl))
+  }
+  const december = 'https://www.scu.edu/email/recreation/club-sports---emails/december-club-sports-news/'
+  if (result.issues.some(issue => issue.url === december) && now < new Date('2027-01-31T19:30Z')) {
+    const workshop = result.records.filter(r => r.issueUrl === december && r.organizer === 'Shotokan Karate and Multicultural Center')
+    assert.deepEqual(workshop.map(r => [r.date, r.start, r.end, r.location, r.reviewState]),
+      [['2027-01-31', '11:30', '14:00', 'Malley courts', 'held']])
   }
   console.log('Club sports issues', result.issues.length, 'upcoming', result.records.length, 'failures', result.failures.length)
   assert.deepEqual(result.failures, [])
@@ -152,5 +182,9 @@ test('BeWell public issues independently corroborate four winter starts', { skip
   assert.equal(result.records.length, 8)
   const rows = compareAnnouncements(result.records, [], replay).records
   assert.equal(rows.length, 4)
-  assert.ok(rows.every(row => row.evidenceUrls.length === 2 && row.match === 'schedule-review'))
+  assert.ok(rows.every(row => row.evidenceUrls.length === 2 && row.match === 'schedule-review' && row.location === null))
+  assert.deepEqual(rows.map(r => [r.date, r.start, r.end, r.reasons.includes('flyer-end-conflict')]), [
+    ['2027-01-12', '14:30', '16:00', true], ['2027-01-29', '09:00', '17:00', false],
+    ['2027-02-11', '13:00', '15:00', false], ['2027-02-24', '09:00', '10:30', true],
+  ])
 })

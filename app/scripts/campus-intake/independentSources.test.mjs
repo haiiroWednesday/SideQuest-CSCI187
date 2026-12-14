@@ -139,13 +139,14 @@ test('a disabled origin and invalid configuration have separate failure receipts
     const output = join(directory, 'receipt.json')
     const script = fileURLToPath(new URL('../refresh-independent-events.mjs', import.meta.url))
     const config = { qlusion: { approved: true, url: 'https://www.qlusion.com/' },
-      unknown: {}, 'scu-ecp-clubs-calendar': { approved: true } }
+      'private-key@example.org': {}, 'scu-ecp-clubs-calendar': { approved: true } }
     const result = spawnSync(process.execPath, [script, '--approved-read', '--output', output], {
       env: { ...process.env, SIDEQUEST_INDEPENDENT_FEEDS: JSON.stringify(config), SIDEQUEST_GOOGLE_PUBLIC_CALENDAR_API_KEY: '' },
       timeout: 5000,
     })
     assert.equal(result.status, 1)
     const receipt = JSON.parse(await readFile(output, 'utf8'))
+    assert.doesNotMatch(result.stdout + result.stderr + JSON.stringify(receipt), /private-key/)
     assert.deepEqual(receipt.results.map(r => [r.id, r.status, r.reason]), [
       ['qlusion', 'failed', 'invalid-or-unapproved-source'], ['unknown', 'failed', 'invalid-or-unapproved-source'],
       ['scu-ecp-clubs-calendar', 'failed', undefined],

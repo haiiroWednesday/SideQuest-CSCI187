@@ -1,5 +1,7 @@
 # Announcement review pilot (December 7, 2026)
 
+See [December 14 acceptance and publication conditions](INTAKE_ACCEPTANCE_2026-12-14.md) for the live checks, original session sources and remaining deployment gates.
+
 This is the first executable boundary for organizer-authorized announcement delivery, following the proposal in PR #298. It deliberately consumes **redacted structured public-event blocks**, not raw email, and does not deploy an inbox or web endpoint. A real gateway must independently verify publisher identity and permission, redact MIME and attachments, and sign the resulting envelope. The signature does not prove the original sender. No secrets, personal inbox access, mailing list membership changes, or database writes.
 
 ## Contract
@@ -34,7 +36,7 @@ Identical timed announcements from the same source collapse into one review item
 
 The report shows when the archive was checked and distinguishes an unavailable read from a successful empty one. An unavailable source supplies no evidence of cancellation. A timestamp shows when the source was checked, which can differ from when the organizer confirmed an event.
 
-The scheduled independent workflow can emit the public archive comparison alongside its collection receipt when `SIDEQUEST_ANNOUNCEMENT_CATALOG_URL` is set to an approved HTTPS Discover `/api/events` URL. The runner uses a read-only request. A failed catalog read leaves the original intake result available without a misleading comparison report. Mailbox provisioning and provider delivery remain separate.
+The scheduled independent workflow can emit the public archive comparison alongside its collection receipt when `SIDEQUEST_ANNOUNCEMENT_CATALOG_URL` is set to an approved HTTPS Discover `/api/events` URL. The runner reads the catalog and the same origin’s /api/catalog/availability. An unavailable source in Discover blocks the comparison. Failures among independent feeds remain visible in sourceHealth, including feeds outside the comparison. A failed catalog read leaves the original intake result available without a misleading comparison report. Mailbox provisioning and provider delivery remain separate.
 
 ## Tests for independent sources
 

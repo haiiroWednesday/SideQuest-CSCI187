@@ -124,14 +124,23 @@ jobs:
         env:
           SIDEQUEST_ANNOUNCEMENT_CATALOG_URL: ${{ vars.SIDEQUEST_ANNOUNCEMENT_CATALOG_URL }}
         run: |
-          node --input-type=module -e '
-            const url = new URL(process.env.SIDEQUEST_ANNOUNCEMENT_CATALOG_URL)
-            if (url.protocol !== "https:" || url.pathname !== "/api/events" ||
-                url.username || url.password || url.search || url.hash) process.exit(1)
-          '
-          curl --fail --silent --show-error --max-time 45 --max-filesize 4000000 \
-            --output "$RUNNER_TEMP/announcement-catalog.json" "$SIDEQUEST_ANNOUNCEMENT_CATALOG_URL"
+          origin=$(node --input-type=module -e '
+            const input = process.env.SIDEQUEST_ANNOUNCEMENT_CATALOG_URL
+            if (!URL.canParse(input)) process.exit(1)
+            const url = new URL(input)
+            if (url.protocol !== "https:" || input !== url.origin + "/api/events") process.exit(1)
+            console.log(url.origin)
+          ')
+          read_catalog() {
+            local status
+            status=$(curl --fail --silent --show-error --max-time 45 --max-filesize "$2" \
+              --output "$RUNNER_TEMP/$3.json" --write-out '%{http_code}' "$origin/api/$1") || return 1
+            test "$status" = 200
+          }
+          read_catalog events 4000000 announcement-catalog
+          read_catalog catalog/availability 64000 announcement-availability
           node app/scripts/review-club-announcements.mjs --catalog "$RUNNER_TEMP/announcement-catalog.json" \
+            --availability "$RUNNER_TEMP/announcement-availability.json" \
             --snapshot intake-output/independent-events.json > "$RUNNER_TEMP/club-announcement-review.json"
           mv "$RUNNER_TEMP/club-announcement-review.json" intake-output/
       - uses: actions/upload-artifact@v4
@@ -171,11 +180,16 @@ jobs:
       - name: Exercise reviewed publication against the actual catalog schema
         run: |
           if ! command -v psql >/dev/null; then sudo apt-get update && sudo apt-get install -y postgresql-client; fi
-          psql -v ON_ERROR_STOP=1 -c 'create role anon nologin; create role authenticated nologin;'
-          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261103000000_create_events.sql
-          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261108000000_event_date_sanity_bound.sql
-          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261110000000_event_date_posting_horizon.sql
-          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261111000000_event_text_posting_rules.sql
+          # Reproduce the event ownership and sign-in rules in the disposable service.
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/fixture/auth_stub.sql
+          for migration in supabase/migrations/*.sql; do
+            psql -v ON_ERROR_STOP=1 -f "$migration"
+          done
+          psql -v ON_ERROR_STOP=1 -f supabase/proposals/20261124000000_accounts_personal_tables_REVIEW_ONLY.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/proposals/20261124010000_private_session_guard_REVIEW_ONLY.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/proposals/20261126000000_event_attend_REVIEW_ONLY.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/proposals/20261130000000_event_owner_edit_delete_REVIEW_ONLY.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/proposals/20261130010000_events_require_scu_signin_REVIEW_ONLY.sql
           psql -v ON_ERROR_STOP=1 -f supabase/review/campus_intake_publication.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/campus_intake_publication.sql
 
@@ -207,6 +221,10 @@ jobs:
           cli="$RUNNER_TEMP/sidequest-intake/publishReviewed.js"
           review="$RUNNER_TEMP/review-fixture.json"
           node "$cli" --validate "$review"
+          # Same approved fixture and matching SCU origin, but this source only supplies leads.
+          sed 's/scu-engineering-newsletter/scu-club-sports-newsletter/' "$review" > "$RUNNER_TEMP/held.json"
+          if result=$(node "$cli" --validate "$RUNNER_TEMP/held.json" 2>&1); then exit 1; fi
+          test "$result" = 'Source is registered for review only'
           if SIDEQUEST_INTAKE_WRITE_APPROVED=no node "$cli" --publish-reviewed "$review"; then exit 1; fi
           first=$(node "$cli" --publish-reviewed "$review")
           second=$(node "$cli" --publish-reviewed "$review")
