@@ -6,6 +6,7 @@ on:
       - 'app/scripts/refresh-campus-events.mjs'
       - 'app/scripts/refresh-independent-events.mjs'
       - 'app/data/campus-event-sources.json'
+      - 'app/scripts/*announcement_gaps.py'
       - 'app/src/controller/prepareReviewedPublication.ts'
       - 'app/tests/reviewed-campus-publication.test.ts'
       - 'supabase/review/campus_intake_publication.sql'
@@ -36,6 +37,7 @@ jobs:
       - run: npm ci --prefix app --omit=dev --ignore-scripts --no-audit --no-fund
       - run: node --test app/scripts/campus-intake/intake.test.mjs
       - run: node --test app/scripts/campus-intake/knownAnswers.test.mjs
+      - run: python3 -B app/scripts/test_announcement_gaps.py
       - run: node --test app/scripts/campus-intake/announcementReview.test.mjs app/scripts/campus-intake/publicEventEvidence.test.mjs app/scripts/campus-intake/clubSportsNewsletter.test.mjs
       - run: node --test app/scripts/campus-intake/independentSources.test.mjs app/scripts/campus-intake/googlePublicCalendar.test.mjs app/scripts/campus-intake/publicIcs.test.mjs
       - run: node app/scripts/refresh-independent-events.mjs
