@@ -2,6 +2,14 @@
   "version": 1,
   "sources": [
     {
+      "id": "scu-bewell",
+      "name": "SCU BeWell training notices",
+      "page": "https://www.scu.edu/bewell/",
+      "adapter": "bewell-training",
+      "access": "verified-public-review-only",
+      "coverage": "November and December 2026 public issues. Hold incomplete venues and conflicting flyer end times."
+    },
+    {
       "id": "scu-luma",
       "name": "Selected public SCU organizer pages on Luma",
       "page": "https://luma.com/",
@@ -194,7 +202,7 @@
       "page": "https://www.qlusion.com/",
       "adapter": null,
       "access": "research-only",
-      "coverage": "On November 27 the registered domain redirected to a GoDaddy Auctions lander. Collection is disabled until CSI or the organizer confirms a replacement origin and reuse permission."
+      "coverage": "Public project code documents seeded club schedules, administrator edits and outgoing weekly calendars. Four archived snapshots through August 2026 repeat the same 47 meetings. Use directory links for organizer discovery only. See engineering/QLUSION_AND_FLYER_EVIDENCE.md."
     },
     {
       "id": "scu-csi",

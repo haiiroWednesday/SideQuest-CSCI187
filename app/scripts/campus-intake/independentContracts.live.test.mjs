@@ -143,3 +143,14 @@ test('public Luma page replay distinguishes moved registration from the replacem
       ['2026-11-15', '11:00', '17:00'], ['2026-11-15', '11:00', '17:00'], ['2026-11-19', '17:00', '18:00'],
     ])
   })
+
+test('BeWell public issues independently corroborate four winter starts', { skip: !live }, async () => {
+  const { collectBeWell } = await import('./beWell.mjs')
+  const replay = new Date('2026-12-14T16:00:00Z')
+  const result = await collectBeWell({ approvedRead: true, now: replay })
+  assert.deepEqual(result.failures, [])
+  assert.equal(result.records.length, 8)
+  const rows = compareAnnouncements(result.records, [], replay).records
+  assert.equal(rows.length, 4)
+  assert.ok(rows.every(row => row.evidenceUrls.length === 2 && row.match === 'schedule-review'))
+})
