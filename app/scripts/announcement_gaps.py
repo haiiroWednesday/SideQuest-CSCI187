@@ -52,13 +52,29 @@ def body_parts(part):
             yield from body_parts(child)
 
 
-# A digest can carry several independent cards. Only full standalone schedule
-# lines count. In particular, never borrow PM from the end of "7–9 PM".
+# Digest cards are standalone schedule lines, or an explicit-year date line
+# immediately followed by a weekday and clock. Never infer a start meridiem.
 CARD = re.compile(
-    r"(" + "|".join(DAYS) + r")(?:,? | \| )([a-z]+)\.? (\d{1,2})(?:, (20\d\d))? \| "
-    r"(1[0-2]|0?[1-9])(?::([0-5]\d))? ?([ap])\.?m\.?", re.I)
+    r"(" + "|".join(DAYS) + r")(?:,? | \| )([a-z]+)\.? (\d{1,2})(?:st|nd|rd|th)?(?:, (20\d\d))?(?: \| |, )"
+    r"(1[0-2]|0?[1-9])(?::([0-5]\d))? ?([ap])\.?m\.?"
+    r"(?:\s*[-–—]\s*(?:1[0-2]|0?[1-9])(?::[0-5]\d)? ?[ap]\.?m\.?)?", re.I)
 MONTH_NUMBER = {key.lower(): i for i, name in enumerate(MONTHS, 1) for key in (name, name[:3])}
+DATE_LINE = re.compile(r"([a-z]+\.? \d{1,2}, 20\d\d)", re.I)
+CLOCK_LINE = re.compile(r"(" + "|".join(DAYS) + r")(?:, | \| )(.+)", re.I)
 
+
+def digest_cards(body):
+    previous = ""
+    for raw_line in body.splitlines():
+        line = " ".join(raw_line.replace("*", "").split())
+        card = CARD.fullmatch(line)
+        if not card and DATE_LINE.fullmatch(previous):
+            clock = CLOCK_LINE.fullmatch(line)
+            if clock:
+                card = CARD.fullmatch(f"{clock[1]}, {previous} | {clock[2]}")
+        if card and card[2].lower() in MONTH_NUMBER:
+            yield card
+        previous = line
 
 def inspect_message(raw, slots, now, digest=False):
     if len(raw) > MAX_MESSAGE:
@@ -85,14 +101,12 @@ def inspect_message(raw, slots, now, digest=False):
     zones = set(re.findall(r"\bP[DS]T\b", context, re.I))
     if digest:
         cards = []
-        for line in body.splitlines():
-            card = CARD.fullmatch(" ".join(line.replace("*", "").split()))
-            if card and card[2].lower() in MONTH_NUMBER:
-                result = compare_start(card, day, slots, now, zones)
-                if result not in cards:
-                    cards.append(result)
-                if len(cards) > 50:
-                    return {"state": "manual-review"}
+        for card in digest_cards(body):
+            result = compare_start(card, day, slots, now, zones)
+            if result not in cards:
+                cards.append(result)
+            if len(cards) > 50:
+                return {"state": "manual-review"}
         return {"state": "partial-digest-review", "cards": cards} if cards else {"state": "check-time"}
     matches = list(STAMP.finditer(clean))
     if len(matches) != 1:
