@@ -35,3 +35,18 @@ test('refuses a recycled month URL or an unrelated section, wrong weekday, or un
     assert.deepEqual((await collect(html)).records, [])
   }
 })
+
+test('a broken card template fails even when another workshop parses', async () => {
+  const broken = issue.replace('</html>', '<table class="cal-table"><td class="new-title">Game</td></table></html>')
+  await assert.rejects(collect(broken), /No verified/)
+})
+
+test('another club can announce an open clinic without inheriting the original host or room', async () => {
+  const clinic = issue.replace('Shotokan Karate', 'Swim Team')
+    .replace('instructing a self defense workshop in collaboration with the Multicultural Center', 'hosting a swim clinic')
+    .replace('Malley courts', 'Sullivan Aquatic Center')
+    .replace('all experience levels are welcome', 'open to all students')
+  const { records: [row] } = await collect(clinic)
+  assert.deepEqual([row.title, row.organizer, row.location], ['Swim clinic', 'Swim Team', 'Sullivan Aquatic Center'])
+  assert.deepEqual((await collect(clinic.replace('open to all students', 'open to members'))).records, [])
+})

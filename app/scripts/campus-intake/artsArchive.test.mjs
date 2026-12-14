@@ -52,3 +52,27 @@ test('checks feed identity and rejects broken layouts and private links', async 
     assert.throws(() => readArtsArchive(bad, now))
   }
 })
+
+test('logistics and restricted appointments cannot become standalone public sessions', () => {
+  for (const label of ['Doors open', 'Registration closes', 'Check-in', 'Members-only appointment']) {
+    const html = heading + sessions.replace('Meet &amp; Greet', label) + timed
+    const result = readArtsArchive(issue(html), now)
+    assert.ok(!result.records.some(row => row.start === '12:00'), label)
+  }
+})
+
+test('same-day invitation must corroborate the published interval', () => {
+  const event = cell('Panel<br>Tuesday, May 19th, 12:10-1:15pm')
+  function replay(clock) {
+    const invitation = cell('Please join us in the Learning Commons 129 on Tuesday, May 19th from ' + clock + ' for a panel.')
+    const xml = issue(event + invitation).replace('08 Dec', '19 May')
+    return readArtsArchive(xml, new Date('2026-05-19T14:46Z'))
+  }
+  assert.deepEqual(replay('12:15-1:15pm').records, [])
+  assert.deepEqual(replay('12:10-1:20pm').records, [])
+  assert.equal(replay('12:10-1:15pm').records[0].location, 'Learning Commons 129')
+  const screening = cell('Screening<br>Friday, October 23rd, 4-7pm') +
+    cell('This screening will be held in Learning Commons 129 and is the concluding event.')
+  const xml = issue(screening).replace('08 Dec', '06 Oct')
+  assert.equal(readArtsArchive(xml, new Date('2026-10-07T14:00Z')).records[0].location, 'Learning Commons 129')
+})

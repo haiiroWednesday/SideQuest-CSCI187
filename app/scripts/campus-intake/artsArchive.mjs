@@ -6,12 +6,33 @@ const source = 'scu-cah-archive'
 const label = 'Center for the Arts and Humanities'
 const feed = 'https://us6.campaign-archive.com/feed?u=ebea52bf09292745c0b4b713c&id=81ffaaa43c'
 const dateLine = /^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday), (January|February|March|April|May|June|July|August|September|October|November|December) (\d{1,2})(?:st|nd|rd|th)?(?:, (20\d\d))?(?:,\s*(.+))?$/
-const excluded = /\b(?:cancell?ed|postponed|rescheduled|invite only|members only|registration deadline|private event)\b/i
+const excluded = /\b(?:cancell?ed|postponed|rescheduled|invite[- ]only|members[- ]only|registration deadline|private event)\b/i
+const logistical = /\b(?:doors?[- ]open|check[- ]?in|registration|register|rsvp|deadline|arrival|sign[- ]?in|tickets? on sale|ends? at)\b/i
 const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 function clean(value) {
   return value.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
     .replace(/&mdash;|&#8212;/g, '—').replace(/&ndash;|&#8211;/g, '–').replace(/\s+/g, ' ').trim()
+}
+
+// The May 19 issue printed 12:10 in a heading and 12:15 in the invitation.
+// Reject conflicting restatements without treating a separate RSVP deadline as a start.
+function contradicts(text, month, day, time) {
+  const restated = /\b([A-Za-z]+) (\d{1,2})(?:st|nd|rd|th)?(?:,? 20\d{2})?,? (?:from|at) (\d{1,2}(?::\d{2})?\s*(?:[ap]\.?m\.?)?\s*(?:[-–—]|to)\s*\d{1,2}(?::\d{2})?\s*[ap]\.?m\.?)/gi
+  for (const [, word, number, range] of text.matchAll(restated)) {
+    if (word.toLowerCase() !== month.toLowerCase() || Number(number) !== Number(day)) continue
+    const repeat = parseTimeRange(range)
+    if (!repeat || repeat.start !== time.start || repeat.end !== time.end) return true
+  }
+  return false
+}
+
+function venue(text) {
+  const room = /\b(?:will be held in|join us in the) (Learning Commons \d{2,3}(?: \/ Viewing and Production Room [A-Z])?)(?=\.| and | on |$)/i.exec(text)
+  if (room) return room[1]
+  if (/will be held at the de Saisset\b/i.test(text)) return 'de Saisset Museum'
+  if (/come out to the Benson California Mission Room\b/i.test(text)) return 'California Mission Room, Benson'
+  return null
 }
 
 function campaignRecords(html, issueUrl, published) {
@@ -34,15 +55,15 @@ function campaignRecords(html, issueUrl, published) {
     function add(name, clock, location) {
       cards++
       const time = parseTimeRange(clock)
-      if (!time?.end || time.passage !== clock || /[<>@]|https?:/i.test(name + location)) return
+      if (logistical.test(name) || !time?.end || time.passage !== clock || /[<>@]|https?:/i.test(name + location)) return
+      if (inline && contradicts(text, month, day, time)) return
       records.push({ source, issueUrl, title: name, date, start: time.start, end: time.end, location,
         reviewState: 'held', reasons: ['announcement-authority-review', 'source-identity-review',
           'duplicate-review-required', ...(!location ? ['location-unavailable'] : [])] })
     }
 
     if (inline) {
-      const place = /This event will be held in (Learning Commons \d{2,3}(?: \/ Viewing and Production Room [A-Z])?)\./.exec(text)
-      add(title, inline, place?.[1] ?? null)
+      add(title, inline, venue(text))
       continue
     }
     // Date-only headings can introduce multiple sessions with different rooms.

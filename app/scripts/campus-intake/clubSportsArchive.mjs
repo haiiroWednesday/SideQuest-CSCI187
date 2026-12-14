@@ -12,23 +12,30 @@ const weekdays = 'Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.spli
 // A changed page cannot inherit the year from today's date or the site footer.
 const confirmed = new Map([['2026-11', '149075'], ['2026-12', '149627']])
 
-function workshop(html, issueUrl, published) {
+const teams = new Set(['Shotokan Karate', 'Swim Team', 'Sailing', 'Triathlon', "Women's Club Volleyball",
+  "Women's Rugby", "Women's Club Soccer", "Women's Ultimate", "Men's Club Baseball"])
+
+// Require explicit open participation in the same notice. Never infer an open
+// invitation from a team's membership update or an adjacent social.
+function workshops(html, issueUrl, published) {
   const records = []
   const sections = html.split(/<h1\b[^>]*>/i)
   for (const section of sections.slice(1)) {
     const [heading, body] = section.split(/<\/h1>/i)
-    if (!body || heading.trim() !== 'Shotokan Karate') continue
+    const team = heading.trim()
+    if (!body || !teams.has(team)) continue
     const text = body.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ')
     if (/\b(?:cancelled|canceled|postponed|rescheduled)\b/i.test(text)) continue
-    const notice = /instructing a self[- ]defense workshop in collaboration with the Multicultural Center (?:next quarter )?on (\w+), (\w+) (\d{1,2})(?:st|nd|rd|th)? from (.{3,40}?) at the Malley courts\. The event[^.]{0,110}all experience levels are welcome/gi
-    for (const [, weekday, month, day, clock] of text.matchAll(notice)) {
+    const notice = /(?:instructing|hosting|offering) (?:a|an) ([a-z -]{2,42} (?:workshop|clinic))(?: in collaboration with (?:the )?([a-z &'-]{2,60}?))? (?:next quarter )?on (\w+), (\w+) (\d{1,2})(?:st|nd|rd|th)? from (.{3,40}?) at (?:the )?(Malley courts|Bellomy Field|Stanton Field|Sullivan Aquatic Center|Malley Center)\. The event[^.]{0,110}(?:all experience levels are welcome|open to all students)\b/gi
+    for (const [, title, cohost, weekday, month, day, clock, location] of text.matchAll(notice)) {
+      if (/\b(?:private|members[- ]only|invitation[- ]only|invite[- ]only|cancelled)\b/i.test(title)) continue
       if (!months.includes(month)) continue
       const date = isoDate(month, Number(day), published)
       const time = parseTimeRange(clock)
       if (!date || weekdays[new Date(date).getUTCDay()] !== weekday ||
           !time?.end || time.passage !== clock) continue
-      records.push({ source, issueUrl, title: 'Self-defense workshop',
-        organizer: 'Shotokan Karate and Multicultural Center', location: 'Malley courts',
+      records.push({ source, issueUrl, title: title[0].toUpperCase() + title.slice(1),
+        organizer: cohost ? team + ' and ' + cohost : team, location,
         date, start: time.start, end: time.end, reviewState: 'held',
         reasons: ['source-identity-review', 'attendance-and-host-review', 'duplicate-review-required'] })
     }
@@ -65,7 +72,9 @@ export async function collectClubSports({ approvedRead = false, now = new Date()
         throw Error('Unverified sports issue')
       }
       const cards = clubSportsNewsletter(html, { issueUrl, published, now }).records
-      const entries = [...cards, ...workshop(html, issueUrl, published)]
+      const expected = html.match(/<table\b[^>]*\bclass=["']cal-table["']/gi)?.length ?? 0
+      if (expected && cards.length !== expected) throw Error('Incomplete sports card layout')
+      const entries = [...cards, ...workshops(html, issueUrl, published)]
       let historical = 0, omitted = 0
       for (const row of entries) {
         if (!row.start || !row.date || !row.location) { omitted++; continue }

@@ -137,3 +137,9 @@ test('a renamed room can surface a review lead only with corroborating time, bui
     assert.equal(compareAnnouncements([notice], [{ ...listing, ...change }], now).records[0].match, 'unmatched')
   }
 })
+
+test('generic room and club words alone cannot link unrelated meetings', () => {
+  const notice = { ...card, title: 'Robotics Club Meeting', location: 'Kenna Hall Room 102' }
+  const listing = { ...event, title: 'Pottery Club Meeting', location: 'Lucas Hall Room 102' }
+  assert.equal(compareAnnouncements([notice], [listing], now).records[0].match, 'unmatched')
+})

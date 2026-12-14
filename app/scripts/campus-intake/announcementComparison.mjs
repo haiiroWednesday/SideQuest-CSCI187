@@ -12,9 +12,11 @@ const slotKey = row => dated(row.date) && timed(row.start) && key(row.location)
 
 // A simultaneous event with a similar name in the same building merits a look.
 // Never infer that different room names are equivalent or merge their IDs.
+const generic = new Set(['the', 'and', 'for', 'with', 'club', 'event', 'meeting', 'session', 'workshop',
+  'student', 'scu', 'hall', 'room', 'building', 'floor', 'center', 'campus', 'university'])
 function relatedListing(row, event) {
   if (!timed(row.end) || event.endAssumed || event.end !== row.end) return false
-  const words = value => new Set(key(value).split(' ').filter(word => word.length >= 3))
+  const words = value => new Set(key(value).split(' ').filter(word => word.length >= 3 && /\p{L}/u.test(word) && !generic.has(word)))
   const shared = (left, right) => {
     const other = words(right)
     return [...words(left)].filter(word => other.has(word)).length
