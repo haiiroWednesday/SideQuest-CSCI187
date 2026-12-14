@@ -4,6 +4,7 @@ import { resolve, dirname } from 'node:path'
 import { collectEngineeringNewsletters, collectOrganizerFeed } from './campus-intake/independentSources.mjs'
 import { collectScuPresents } from './campus-intake/scuPresents.mjs'
 import { collectSjsuConcerts } from './campus-intake/sjsuConcerts.mjs'
+import { collectInclusiveNewsletters } from './campus-intake/inclusiveNewsletter.mjs'
 import { collectAcmwArchive } from './campus-intake/acmwArchive.mjs'
 import { collectPublicGoogleCalendar } from './campus-intake/googlePublicCalendar.mjs'
 
@@ -26,7 +27,7 @@ async function main() {
     const supported = source && !['qlusion', 'scu-livewhale'].includes(id) &&
       value?.approved === true &&
       (value.transport === undefined || (source.adapter === 'google-public-calendar' && value.transport === 'public-ics')) &&
-      (['google-public-calendar', 'scu-presents-dance', 'engineering-newsletter', 'sjsu-campus-concerts', 'acmw-archive'].includes(source.adapter) ||
+      (['google-public-calendar', 'scu-presents-dance', 'engineering-newsletter', 'sjsu-campus-concerts', 'acmw-archive', 'inclusive-newsletter'].includes(source.adapter) ||
         typeof value.url === 'string')
     if (!supported) return { id, status:'failed', reason:'invalid-or-unapproved-source', checkedAt:now.toISOString() }
     try {
@@ -34,6 +35,7 @@ async function main() {
       if (id === 'scu-engineering-newsletter') snapshot = await collectEngineeringNewsletters({approvedRead:true, now})
       else if (id === 'scu-presents-dance') snapshot = await collectScuPresents({approvedRead:true,now})
       else if (id === 'sjsu-concerts-scu') snapshot = await collectSjsuConcerts({approvedRead:true,now})
+      else if (id === 'scu-inclusive-newsletter') snapshot = await collectInclusiveNewsletters({approvedRead:true,now})
       else if (id === 'scu-acmw-archive') snapshot = await collectAcmwArchive({approvedRead:true,now})
       else if (value.transport === 'public-ics') {
         const { collectPublicIcs } = await import('./campus-intake/publicIcs.mjs')

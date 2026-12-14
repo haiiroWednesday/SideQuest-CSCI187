@@ -74,3 +74,16 @@ for (const id of ['scu-sps-calendar', 'scu-queer-qualified-calendar']) {
     console.log(id, JSON.stringify({ received: result.received, upcoming: result.records.length }))
   })
 }
+
+test('public monthly SCU newsletters retain source and review state', { skip: !live }, async () => {
+  const { collectInclusiveNewsletters } = await import('./inclusiveNewsletter.mjs')
+  const result = await collectInclusiveNewsletters({ approvedRead: true, now })
+  assert.equal(result.issues.length + result.failures.length, 2)
+  for (const row of result.records) {
+    assert.equal(row.reviewState, 'held')
+    assert.match(row.start, clock)
+    assert.match(row.end, clock)
+    assert.ok(result.issues.some(issue => issue.url === row.issueUrl))
+  }
+  console.log('Inclusive Excellence', result.issues, result.failures)
+})

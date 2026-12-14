@@ -2,6 +2,14 @@
   "version": 1,
   "sources": [
     {
+      "id": "scu-inclusive-newsletter",
+      "name": "SCU Inclusive Excellence Division newsletter",
+      "page": "https://www.scu.edu/inclusive-excellence-division/",
+      "adapter": "inclusive-newsletter",
+      "access": "verified-public-review-only",
+      "coverage": "Public monthly issues, including MCC listings. Only supported dated list formats enter review."
+    },
+    {
       "id": "scu-acmw-archive",
       "name": "SCU ACM-W public newsletter archive",
       "page": "https://www.scuacmw.com/newsletter.html",
