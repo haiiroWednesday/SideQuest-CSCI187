@@ -104,6 +104,25 @@ class AnnouncementAudit(unittest.TestCase):
         self.assertEqual(result["cards"], [dict(SLOT, state="same-start-review", sameStartCount=1),
                          dict(state="missing-start", date="2027-01-06", start="08:30", sameStartCount=0)])
 
+    def test_digest_supports_explicit_range_and_split_date(self):
+        body = ("January 22, 2027\nFriday, 7:30 p.m.\n"
+                "Wednesday, January 20th, 11:45am-12:50pm\n"
+                "Friday, January 8 | 7–9 p.m.\n"
+                "January 23, 2027\nFriday, 8 PM")
+        result = inspect_message(sample(body).as_bytes(), catalog_slots([SLOT]), NOW, True)
+        self.assertEqual(result["cards"], [
+            dict(state="missing-start", date="2027-01-22", start="19:30", sameStartCount=0),
+            dict(state="missing-start", date="2027-01-20", start="11:45", sameStartCount=0),
+            dict(state="check-date")])
+
+    def test_digest_does_not_join_distant_or_implicit_dates(self):
+        for body in ["January 22, 2027\nOther event\nFriday, 7:30 p.m.",
+                     "January 22\nFriday, 7:30 p.m.",
+                     "January 22, 2027\nFriday, 7:30",
+                     "January 22, 2027\nFriday, 7–9 PM"]:
+            result = inspect_message(sample(body).as_bytes(), catalog_slots([SLOT]), NOW, True)
+            self.assertEqual(result, {"state": "check-time"})
+
     def test_digest_still_holds_a_cancellation(self):
         msg = sample("Monday, Jan. 4 | 7 PM", subject="Canceled")
         self.assertEqual(inspect_message(msg.as_bytes(), catalog_slots([SLOT]), NOW, True),
