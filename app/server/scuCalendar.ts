@@ -137,21 +137,19 @@ async function readFeedBody(response: Response): Promise<Fields> {
   }
 }
 
-async function fetchSnapshot(fetcher: typeof fetch, horizonDays: number): Promise<{ events: Map<string, CampusEvent>; photos: Map<string, ScuPhoto>; setAside: SetAside }> {
-  // A cold Render instance can take several seconds for its first outside request.
-  const signal = AbortSignal.timeout(20_000)
+async function readCalendarRows(fetcher: typeof fetch, url: string, signal: AbortSignal, pageLimit: number) {
   async function read(page: number): Promise<FeedPage> {
-    const response = await fetcher(`${SCU_CALENDAR_FEED.replace('%2B90%20days', `%2B${horizonDays}%20days`)}?page=${page}`, {
+    const response = await fetcher(`${url}?page=${page}`, {
       redirect: 'error', headers: { Accept: 'application/json' }, signal,
     })
     if (!response.ok) throw new Error(`SCU calendar returned HTTP ${response.status}`)
     const body = await readFeedBody(response), meta = fields(body.meta)
     const { total_pages: pages, total_results: total, per_page: perPage } = meta
-    if (meta.type === 'events' && meta.page === page && typeof pages === 'number' && Number.isSafeInteger(pages) && pages > MAX_PAGES) {
+    if (meta.type === 'events' && meta.page === page && typeof pages === 'number' && Number.isSafeInteger(pages) && pages > pageLimit) {
       throw new CalendarCapacityError('SCU calendar exceeds the bounded page budget')
     }
     if (meta.type !== 'events' || !Array.isArray(body.data) || meta.page !== page ||
-        typeof pages !== 'number' || !Number.isInteger(pages) || pages < 0 || pages > MAX_PAGES ||
+        typeof pages !== 'number' || !Number.isInteger(pages) || pages < 0 || pages > pageLimit ||
         typeof total !== 'number' || !Number.isSafeInteger(total) || total < 0 ||
         typeof perPage !== 'number' || !Number.isSafeInteger(perPage) || perPage < 1 || perPage > MAX_ROWS_PER_PAGE ||
         pages !== Math.ceil(total / perPage) || page > Math.max(pages, 1) ||
@@ -184,12 +182,91 @@ async function fetchSnapshot(fetcher: typeof fetch, horizonDays: number): Promis
       occurrencePages.set(key, pageIndex)
     }
   }
+  return [first, ...rest].flatMap(page => page.rows.map(fields))
+}
+
+// LiveWhale can show only a mirror on the central calendar. Never turn a mirror ID
+// into a listing. Look up the original in the publisher's own public feed.
+const DEPARTMENTS = ['Career Center', 'Center for Spirituality and Faith']
+const DEPARTMENT_PAGE_LIMIT = 2
+// Compare display-equivalent rooms and instants for collisions, but require the
+// original to agree with the mirror's exact fields before accepting it.
+const slot = (row: Fields) => JSON.stringify([
+  plainText(row.group_title).toLowerCase(), typeof row.date_iso === 'string' ? Date.parse(row.date_iso) : null,
+  plainText(row.location).toLowerCase(),
+])
+
+function counts(rows: Fields[], key: (row: Fields) => unknown) {
+  const totals = new Map<unknown, number>()
+  for (const row of rows) {
+    const value = key(row)
+    totals.set(value, (totals.get(value) ?? 0) + 1)
+  }
+  return totals
+}
+
+function hasVerifiedTimes(row: Fields) {
+  if (typeof row.date_iso !== 'string' || typeof row.date_ts !== 'number' || Date.parse(row.date_iso) !== row.date_ts * 1000) return false
+  if (row.date2_iso === null && row.date2_ts === null) return true
+  return typeof row.date2_iso === 'string' && typeof row.date2_ts === 'number' && Date.parse(row.date2_iso) === row.date2_ts * 1000
+}
+
+function missingOriginals(rows: Fields[], group: string) {
+  const ids = counts(rows, row => row.id)
+  const parents = counts(rows, row => row.parent)
+  const slots = counts(rows, slot)
+  const wanted = new Map<number, Fields>()
+  for (const row of rows) {
+    if (row.group_title !== group || row.repeats || typeof row.parent !== 'number' ||
+        typeof row.url !== 'string' || parseScuCalendarSource(row.url)?.occurrenceId !== row.parent) continue
+    // A central original (even a cancellation), competing mirrors or a double-booked
+    // room leave no unambiguous gap to fill.
+    if (ids.has(row.parent) || parents.get(row.parent) !== 1 || slots.get(slot(row)) !== 1) continue
+    if (!hasVerifiedTimes(row) || !Number.isSafeInteger(row.id) || ids.get(row.id) !== 1) continue
+    if (eventFrom(row, scuCalendarId(row.parent), row.url)) wanted.set(row.parent, row)
+  }
+  return wanted
+}
+
+function confirmedOriginals(rows: Fields[], wanted: Map<number, Fields>) {
+  const ids = counts(rows, row => row.id)
+  const slots = counts(rows, slot)
+  return rows.filter(row => {
+    if (typeof row.id !== 'number' || row.parent || row.repeats || !officialOccurrence(row)) return false
+    const mirror = wanted.get(row.id)
+    if (!mirror || row.group_title !== mirror.group_title || row.location !== mirror.location ||
+        row.date_iso !== mirror.date_iso || row.title !== mirror.title ||
+        row.date2_iso !== mirror.date2_iso || row.date2_ts !== mirror.date2_ts) return false
+    return ids.get(row.id) === 1 && slots.get(slot(row)) === 1 && hasVerifiedTimes(row)
+  })
+}
+
+async function fetchSnapshot(fetcher: typeof fetch, horizonDays: number) {
+  const signal = AbortSignal.timeout(20_000)
+  const url = SCU_CALENDAR_FEED.replace('%2B90%20days', `%2B${horizonDays}%20days`)
+  const central = await readCalendarRows(fetcher, url, signal, MAX_PAGES)
+  const unavailable: string[] = []
+  const unresolved = new Set<string>()
+  const additions = await Promise.all(DEPARTMENTS.map(async group => {
+    const wanted = missingOriginals(central, group)
+    if (!wanted.size) return []
+    const department = url.replace('/events/', `/events/group/${encodeURIComponent(group)}/`)
+    try {
+      const rows = await readCalendarRows(fetcher, department, signal, DEPARTMENT_PAGE_LIMIT)
+      return confirmedOriginals(rows, wanted)
+    } catch {
+      // Missing supplemental pages must not shorten or discard the central feed.
+      unavailable.push(group)
+      for (const id of wanted.keys()) unresolved.add(scuCalendarId(id))
+      return []
+    }
+  }))
   const events = new Map<string, CampusEvent>()
   const photos = new Map<string, ScuPhoto>()
   const ambiguous = new Set<string>()
   const setAside: SetAside = new Map()
-  for (const value of [first, ...rest].flatMap(page => page.rows)) {
-    const row = fields(value), occurrence = officialOccurrence(row)
+  for (const row of [...central, ...additions.flat()]) {
+    const occurrence = officialOccurrence(row)
     if (!occurrence) continue
     const { id, source } = occurrence
     const event = eventFrom(row, id, source, setAside)
@@ -204,13 +281,13 @@ async function fetchSnapshot(fetcher: typeof fetch, horizonDays: number): Promis
     }
   }
   for (const id of ambiguous) photos.delete(id)
-  return { events, photos, setAside }
+  return { events, photos, setAside, unavailable: unavailable.sort(), unresolved }
 }
 
 export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: CatalogPublisherPort, {
   fetcher = fetch, clock = Date.now,
 }: { fetcher?: typeof fetch; clock?: () => number } = {}) {
-  let snapshot: { events: Map<string, CampusEvent>; photos: Map<string, ScuPhoto>; at: number; horizonDays: number } | undefined
+  let snapshot: (Awaited<ReturnType<typeof fetchSnapshot>> & { at: number; horizonDays: number }) | undefined
   let published = new Map<string, CampusEvent>()
   let pending: Promise<void> | undefined
 
@@ -224,8 +301,9 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
         // never reinterpret a malformed or failed read as a successful empty feed.
         for (const horizonDays of DISCOVERY_HORIZONS) {
           try {
-            const { events, photos, setAside } = await fetchSnapshot(fetcher, horizonDays)
-            snapshot = { events, photos, at: clock(), horizonDays }
+            const result = await fetchSnapshot(fetcher, horizonDays)
+            const { events, setAside } = result
+            snapshot = { ...result, at: clock(), horizonDays }
             if (setAside.size) console.info(`SCU calendar: ${events.size} campus events; set aside ${[...setAside].map(([why, n]) => `${n} ${why}`).join(', ')}`)
             break
           } catch (error) {
@@ -265,6 +343,7 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
       const events = current()
       if (!events) throw new EventCatalogError('unavailable', 'SCU calendar details are temporarily unavailable. Please try again.')
       const event = events.get(id.toLowerCase())
+      if (!event && snapshot?.unresolved.has(id.toLowerCase())) throw new EventCatalogError('unavailable', 'The department calendar is temporarily unavailable. Please try again.')
       if (!event && snapshot && snapshot.horizonDays < 90) throw new EventCatalogError('unavailable', 'The extended SCU calendar is temporarily unavailable. Please try again.')
       return event ?? null
     },
@@ -289,7 +368,12 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
     catalog,
     photos,
     refresh,
-    unavailableSources: () => !current() ? ['SCU official calendar'] : snapshot && snapshot.horizonDays < 90 ? [`SCU official calendar (beyond ${snapshot.horizonDays} days)`] : [],
+    unavailableSources() {
+      const live = fresh()
+      if (!live) return ['SCU official calendar']
+      const warnings = live.horizonDays < 90 ? [`SCU official calendar (beyond ${live.horizonDays} days)`] : []
+      return [...warnings, ...live.unavailable]
+    },
     start() {
       void refresh()
       const interval = setInterval(() => { void refresh() }, REFRESH_MS)

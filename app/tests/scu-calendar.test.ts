@@ -269,3 +269,104 @@ describe('bounded extended discovery',()=>{
     expect(unavailableSources()).toEqual(['SCU official calendar (beyond 45 days)'])
   })
 })
+
+describe('department confirmation for one-off SCU mirrors', () => {
+  const original = {
+    ...row(506204), group_title: 'Career Center', title: 'Winter Internships Fair', location: 'Locatelli center',
+    url: 'https://events.scu.edu/career-center/event/506204-winter-internships-fair',
+    date_iso: '2027-02-03T14:00:00-08:00', date2_iso: '2027-02-03T17:00:00-08:00',
+    date_ts: 1801692000, date2_ts: 1801702800,
+  }
+  const mirror = { ...original, id: 511674, parent: original.id, url: 'https://events.scu.edu/live/events/506204-winter-internships-fair' }
+  const id = scuCalendarId(original.id)
+
+  it('restores only the requested original using its own ID and source, then honors a cancellation', async () => {
+    const { catalog, fetcher, refresh, publish } = setup()
+    const pagination = { perPage: 1, total: 2 }
+    fetcher.mockResolvedValueOnce(page([mirror]))
+      .mockResolvedValueOnce(page([row()], 1, pagination)).mockResolvedValueOnce(page([original], 2, pagination))
+    await refresh()
+    expect(fetcher.mock.calls[1][0]).toBe(SCU_CALENDAR_FEED.replace('/events/', '/events/group/Career%20Center/') + '?page=1')
+    expect(await catalog.listUpcoming()).toEqual([postedEvent, expect.objectContaining({
+      id, start: '14:00', end: '17:00', description: expect.stringContaining(original.url),
+    })])
+    expect(await catalog.getById(scuCalendarId(mirror.id))).toBeNull()
+    fetcher.mockResolvedValueOnce(page([mirror])).mockResolvedValueOnce(page([{ ...original, is_canceled: 1 }]))
+    await refresh()
+    expect(await catalog.getById(id)).toBeNull()
+    expect(publish.mock.calls).toEqual([[id], [id]])
+  })
+
+  it('preserves distinct start times and marks missing ends as estimated', async () => {
+    const { catalog, fetcher, refresh } = setup()
+    const concerts = [517369, 517226].map((number, index) => ({
+      ...row(number), title: 'iSing’s Holiday Concert', group_title: 'Center for Spirituality and Faith',
+      location: 'Mission Santa Clara de Asis', date2_iso: null, date2_ts: null,
+      date_iso: index ? '2026-12-19T14:00:00-08:00' : '2026-12-18T19:00:00-08:00',
+      date_ts: index ? 1797717600 : 1797649200,
+      url: `https://events.scu.edu/center-for-spirituality-and-faith/event/${number}-isings-holiday-concert`,
+    }))
+    fetcher.mockResolvedValueOnce(page(concerts.map(item => ({ ...item, id: item.id + 2, parent: item.id }))))
+      .mockResolvedValueOnce(page(concerts))
+    await refresh()
+    expect((await catalog.listUpcoming()).slice(1)).toMatchObject([
+      { id: scuCalendarId(517369), start: '19:00', end: '21:00', endAssumed: true },
+      { id: scuCalendarId(517226), start: '14:00', end: '16:00', endAssumed: true },
+    ])
+  })
+
+  it('does not fetch for unsafe or ambiguous mirrors or override a central cancellation', async () => {
+    const { catalog, fetcher, refresh } = setup()
+    for (const rows of [
+      [{ ...mirror, parent: 123 }], [{ ...mirror, repeats: 'weekly' }], [{ ...mirror, date_ts: null }],
+      [{ ...mirror, is_canceled: 1 }], [{ ...mirror, group_title: 'Other group' }],
+      [mirror, { ...original, is_canceled: 1 }], [mirror, { ...mirror, id: 123, parent: 124, title: 'Similar title' }],
+    ]) {
+      fetcher.mockResolvedValueOnce(page(rows))
+      await refresh()
+      expect(await catalog.listUpcoming()).toEqual([postedEvent])
+    }
+    expect(fetcher).toHaveBeenCalledTimes(7)
+  })
+
+  it('keeps the central event alone when the room or UTC offset is written differently', async () => {
+    const { catalog, fetcher, refresh } = setup()
+    for (const change of [{ date_iso: '2027-02-03T22:00:00Z' }, { location: 'Locatelli center  ' }]) {
+      const existing = { ...original, id: 506205, url: row(506205).url, ...change }
+      fetcher.mockResolvedValueOnce(page([mirror, existing]))
+      await refresh()
+      expect(await catalog.listUpcoming()).toMatchObject([postedEvent, { id: scuCalendarId(existing.id) }])
+    }
+    expect(fetcher).toHaveBeenCalledTimes(2)
+  })
+
+  it('rejects mismatched or conflicting department records', async () => {
+    const { catalog, fetcher, refresh } = setup()
+    for (const rows of [
+      [], [{ ...original, title: 'Different' }], [{ ...original, location: 'Elsewhere' }],
+      [{ ...original, group_title: 'Other' }], [{ ...original, date_iso: '2027-02-03T15:00:00-08:00' }],
+      [{ ...original, date_ts: 1801692001 }], [{ ...original, date2_iso: null }], [{ ...original, url: row(9).url }], [{ ...original, date_ts: null }],
+      [original, { ...original, is_canceled: 1 }], [original, { ...original, id: 999, title: 'Different' }],
+    ]) {
+      fetcher.mockResolvedValueOnce(page([mirror])).mockResolvedValueOnce(page(rows))
+      await refresh()
+      expect(await catalog.listUpcoming()).toEqual([postedEvent])
+    }
+  })
+
+  it('isolates a failed or over-budget department and distinguishes an outage from removal', async () => {
+    const { catalog, fetcher, refresh, unavailableSources } = setup()
+    for (const failure of [new Response('', { status: 503 }), page([row()], 1, { perPage: 1, total: 3 })]) {
+      fetcher.mockResolvedValueOnce(page([row(), mirror])).mockResolvedValueOnce(failure)
+      await refresh()
+      expect(await catalog.listUpcoming()).toHaveLength(2)
+      expect(unavailableSources()).toEqual(['Career Center'])
+      await expect(catalog.getById(id)).rejects.toMatchObject({ kind: 'unavailable' })
+    }
+    expect(fetcher).toHaveBeenCalledTimes(4)
+    fetcher.mockResolvedValueOnce(page([mirror])).mockResolvedValueOnce(page([original]))
+    await refresh()
+    expect(unavailableSources()).toEqual([])
+    expect(await catalog.getById(id)).toMatchObject({ id })
+  })
+})
