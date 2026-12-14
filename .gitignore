@@ -4,3 +4,7 @@ build/
 .vscode/
 CMakeUserPresets.json
 Thumbs.db
+
+# Local mail exports stay outside source control
+*.eml
+*.mbox
