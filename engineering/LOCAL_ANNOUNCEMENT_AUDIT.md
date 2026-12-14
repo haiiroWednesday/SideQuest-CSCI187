@@ -20,4 +20,6 @@ Run synthetic tests with `python3 -B app/scripts/test_announcement_gaps.py`.
 
 For selected multi-event newsletters, run the same command with `--digest`. This separate mode examines standalone schedule lines like `Wednesday, Jan. 13 | 3:30 p.m.` or `Friday | Dec 4 | 6:15 AM`. Every card needs a weekday, a date and its own explicit AM or PM start. A line such as `Friday, Jan. 8 | 7–9 p.m.` stays out because its start lacks a meridiem.
 
+It also recognizes a standalone line such as `Wednesday, January 20th, 11:45am-12:50pm` with both meridiems explicit, and an explicit-year date line immediately followed by a weekday and clock (for example, `January 22, 2027` followed by `Friday, 7:30 p.m.`). A blank line, unrelated text, absent year on the split date, or ambiguous start clock prevents joining. The report still records only the start and does not verify the end time or event identity.
+
 The partial report groups identical clock results within one message. It can miss unsupported lines and cannot distinguish two events at the same time. Always check the newsletter before following up. Use the default mode for single announcements written as prose.
