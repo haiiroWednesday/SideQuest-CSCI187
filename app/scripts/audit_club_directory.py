@@ -14,6 +14,7 @@ CATEGORIES = ("Academic & Professional", "Business", "Cultural", "Engineering",
 LINKS = {
     "Association for Computing Machinery (ACM)": "scu-acm-calendar",
     "Association for Computing Machinery - Women's Chapter (ACM-W)": "scu-acmw-archive",
+    "Japanese Student Association": "scu-jsa-calendar",
     "Society of Physics Students": "scu-sps-calendar",
     "Queer & Qualified": "scu-queer-qualified-calendar",
     "Chinese Student Association": "scu-csa-calendar",

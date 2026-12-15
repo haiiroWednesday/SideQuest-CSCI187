@@ -58,7 +58,7 @@ test('SJSU Localist returns only timed Mission Santa Clara evidence with provide
   console.log('SJSU live', JSON.stringify({ pages: result.pages, upcoming: result.records.length }))
 })
 
-for (const id of ['scu-sps-calendar', 'scu-queer-qualified-calendar']) {
+for (const id of ['scu-sps-calendar', 'scu-queer-qualified-calendar', 'scu-jsa-calendar']) {
   test(`public iCalendar contract for ${id}`, { skip: !live }, async () => {
     const registry = JSON.parse(await readFile(new URL('../../data/campus-event-sources.json', import.meta.url), 'utf8'))
     const source = registry.sources.find(entry => entry.id === id)

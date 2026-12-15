@@ -10,15 +10,20 @@ I ran the workflow's independent collector and comparator locally with productio
 
 ```json
 {
+  "scu-jsa-calendar": {"approved": true, "transport": "public-ics"},
   "scu-mcc-profiles": {"approved": true},
   "scu-gallery-receptions": {"approved": true},
   "scu-ai-kitchen-calendar": {"approved": true, "transport": "public-ics"}
 }
 ```
 
-Eleven sources returned successfully. MCC was partial, so collection exited 1. The saved receipt still supported comparison, exit 0. The 11 review rows comprise three unmatched leads (Shotokan, Mayuko and the noon visit), one correction (afternoon visit), two detail checks (Coffeehouse and Brown Bag), and five schedule holds (four BeWell and LEAD). Zero publications. Calendar receipts and undated profiles are separate from announcement matching. A missing match may reflect a different title, room, date or catalog horizon.
+Twelve of thirteen sources returned successfully. MCC was partial, so collection exited 1. The saved receipt still supported comparison, exit 0. The 11 review rows comprise three unmatched leads (Shotokan, Mayuko and the noon visit), one correction (afternoon visit), two detail checks (Coffeehouse and Brown Bag), and five schedule holds (four BeWell and LEAD). Zero publications. Calendar receipts and undated profiles are separate from announcement matching. A missing match may reflect a different title, room, date or catalog horizon.
 
 [PR intake run](https://github.com/haiiroWednesday/SideQuest-CSCI187/actions/runs/49520039579) at 2271908 passed offline and isolated publication tests. It skipped the four live and collection jobs. No scheduled or dispatched collection at that revision was verified. The [earlier schedule](https://github.com/haiiroWednesday/SideQuest-CSCI187/actions/runs/49311210246) ran older code. Local replay does not demonstrate hosted scheduling.
+
+A disposable checkout combined #311 with #315 (d95db93) and #316 (03c2f47). The real HTTP handlers with in-memory posts and live feeds returned 311 unique listings and no unavailable sources. All 306 staging IDs retained date, start, end, title and location. Four additional iSing and Chanticleer performances had assumed ends. Winter Internships Fair had a published end. A repeat GET was identical. The 11 announcement rows were identical against both catalogs. This local check cannot exercise stored post visibility or prove deployment.
+
+The operator's validation-only mode rejected MCC, gallery, CAH, BeWell, JSA and Club Sports at the registry gate. A synthetic engineering fixture validated with published=false. No actual occurrence was promoted.
 
 ## Conflicts and required evidence
 
@@ -45,6 +50,8 @@ python3 app/scripts/audit_club_directory.py --historical app/scripts/campus-inta
 Live comparison reproduced 157 historical, 162 current, 53 exact, 17 of 43 scheduled exact, 13 category changes, 20 proposals and 84 unresolved. No alias was linked. The ZIP contains no four-feed Mailchimp manifest. [VSA RSS](https://us20.campaign-archive.com/feed?u=6857dba4fb10cb90649f7199e&id=aefe098bcf) and its [archive](https://us20.campaign-archive.com/home/?u=6857dba4fb10cb90649f7199e&id=aefe098bcf) responded. Newest RSS issue Dec 2 UTC. [Leavey Microfinance RSS](https://us21.campaign-archive.com/feed?u=1b56d1d2e37419ef7b4b1c955&id=1298790c6f) ended April 2025. Other MCC feed identities and reuse remain unverified.
 
 Both the supplied Python reader and the integrated reader retrieved 16 MCC profiles. Fifteen parsed identically, including VSA's alternative after week six and TLC's missing end. QPOCA prints 5;00. Require a corrected clock. The [central poster](https://www.mccscu.com/calendar-events) was manually transcribed separately with the image hash. All 15 profiles differ from that undated image. Its Tuesday 17:00 QPOCA entry cannot repair the profile. CSA calendar ownership is unverified. Compare two chronological independent receipts with optional `--previous prior.json` on review-club-announcements.mjs. Two live reads yielded 15 unchanged and one unverified. Retain the earlier receipt privately. The hosted workflow currently supplies no previous receipt. Missing pages never imply cancellation.
+
+[JSA's MCC page](https://www.mccscu.com/cultural-clubs/jsa) links the [organizer hub](https://scujsa.carrd.co/) and its Events Calendar. A live public ICS read accounted for 98 entries. The existing adapter excluded 23 recurrence or repeated UID records, seven unverified starts and 68 outside the window. Zero candidates. One Monday series begins Sep 28, 2026 at 18:10–19:10 Pacific and runs through a June 2027 cutoff. It carries eight explicit exclusions including all four December Mondays and two fall overrides. No venue is supplied on the master. MCC's profile says Tuesday 18:10 and its graphic Monday 17:00. Keep all three claims. Require confirmed term dates, exceptions, venue, host, eligibility and stable publisher instances. The directory links only the exact Japanese Student Association name. The registry entry permits review alone.
 
 [KATCHUP](https://katchup.world/student/explore?filter=events) links original organizer posts. Its published [approval code](https://katchup.world/assets/controllers/instagram_approval_controller-bb1c285b.js) and [progress code](https://katchup.world/assets/controllers/instagram_approval_progress_controller-ec9f0fc0.js) show administrator edits and community posting. They do not establish how events are discovered or parsed. The [terms](https://katchup.world/terms) describe operator exports of applicant information, unsuitable for public intake. Use approved organizer links or exports. No public syndication permission verified.
 

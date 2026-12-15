@@ -66,6 +66,16 @@
       "coverage": "Publisher-linked Mailchimp archive. Review dated on-campus event cards and compare with the ACM calendar before publication."
     },
     {
+      "id": "scu-jsa-calendar",
+      "name": "SCU Japanese Student Association",
+      "page": "https://scujsa.carrd.co/",
+      "adapter": "google-public-calendar",
+      "calendarId": "4lu2rpbqbpf4737dkanelk0aqo@group.calendar.google.com",
+      "calendarUrl": "https://calendar.google.com/calendar/embed?src=4lu2rpbqbpf4737dkanelk0aqo%40group.calendar.google.com&ctz=America%2FLos_Angeles",
+      "access": "verified-public-review-only",
+      "coverage": "Organizer-linked public ICS verified December 15, 2026. Recurring meetings conflict with MCC. Hold for quarter, exceptions, venue and access review."
+    },
+    {
       "id": "scu-sps-calendar",
       "name": "SCU Society of Physics Students",
       "page": "https://linktr.ee/scu.sps",
