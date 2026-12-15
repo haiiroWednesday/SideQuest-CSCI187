@@ -25,12 +25,34 @@ const officialId = link => {
   return id && Number(id) <= 0xffffffffffff ? id : null
 }
 
+// Newsletter prose and calendar cards can disagree even without an official
+// occurrence link. Compare only matching titles within the same issue and date;
+// mark a possible conflict without assigning a shared identity or selecting a time.
+function newsletterTitle(value) {
+  return value.normalize('NFKC').toLowerCase()
+    .replace(/\s*[-:–—]\s*(?:register|rsvp|apply)\s+by\b.*$/, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\s+ceremony$/, '')
+}
+
+function reviewNewsletterSlots(groups) {
+  for (const group of groups.values()) {
+    const announcement = new Set(group.filter(row => row.part === 'announcement').map(row => row.record.start))
+    const calendar = new Set(group.filter(row => row.part === 'calendar').map(row => row.record.start))
+    if (!announcement.size || !calendar.size) continue
+    for (const { part, record } of group) {
+      if (!(part === 'announcement' ? calendar : announcement).has(record.start)) {
+        record.reasons.push('publisher-time-conflict')
+      }
+    }
+  }
+}
+
 export function projectPublisherRecords(provider, snapshot, checkedAt) {
   if (!PROJECTED_PUBLISHERS.includes(provider) || !stamp(checkedAt) || snapshot?.provider !== provider ||
       snapshot.checkedAt !== checkedAt || !Array.isArray(snapshot.records) || snapshot.records.length > 1000) {
     throw Error('Invalid publisher receipt')
   }
-  const records = []
+  const records = [], newsletterGroups = new Map()
   let rejected = 0
   for (const row of snapshot.records) {
     const engineering = provider === 'scu-engineering-newsletter', concert = provider === 'sjsu-concerts-scu'
@@ -65,8 +87,19 @@ export function projectPublisherRecords(provider, snapshot, checkedAt) {
       reasons.push('verify-performance-end')
     }
     if (end === null) reasons.push('end-unavailable')
-    records.push({ source: provider, sourceUrl, occurrenceKey, linkedProviderId, title: plain(row.title), location,
-      date: row.date, start: row.start, end, reviewState: 'held', reasons })
+    const record = { source: provider, sourceUrl, occurrenceKey, linkedProviderId, title: plain(row.title), location,
+      date: row.date, start: row.start, end, reviewState: 'held', reasons }
+    records.push(record)
+    if (engineering && ['announcement', 'calendar'].includes(row.part)) {
+      const title = newsletterTitle(record.title)
+      if (title.split(' ').length >= 3) {
+        const key = JSON.stringify([sourceUrl, row.date, title])
+        const group = newsletterGroups.get(key) ?? []
+        group.push({ part: row.part, record })
+        newsletterGroups.set(key, group)
+      }
+    }
   }
+  reviewNewsletterSlots(newsletterGroups)
   return { records, rejected }
 }

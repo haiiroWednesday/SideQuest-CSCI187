@@ -55,3 +55,17 @@ test('invalid intervals remain held without leaking raw fields', () => {
     assert.ok(row.reasons.includes('invalid-interval'))
   }
 })
+
+
+test('real newsletter title variants flag differing starts without joining occurrences', () => {
+  const announcement = {...issue, title: 'Order of the Engineer - Register by Jan. 13', date: '2027-02-20', start: '11:45', end: null, part: 'announcement', links: [], linkedProviderId: null}
+  const calendar = {...announcement, title: 'Order of the Engineer Ceremony', start: '10:45', end: '12:15', part: 'calendar', location: null}
+  const rows = project(engineering, [announcement, calendar]).records
+  assert.deepEqual(rows.map(row => row.start), ['11:45','10:45'])
+  assert.ok(rows.every(row => row.reasons.includes('publisher-time-conflict') && row.occurrenceKey === null))
+  for (const changes of [{start:'11:45'}, {date:'2027-02-21'}, {issueUrl:issue.issueUrl.replace('w10','w9')}, {part:'announcement'}, {title:'Different Engineering Ceremony'}]) {
+    assert.ok(project(engineering, [announcement, {...calendar,...changes}]).records.every(row => !row.reasons.includes('publisher-time-conflict')))
+  }
+  const complete = project(engineering, [announcement, calendar, {...announcement,start:'10:45'}, {...calendar,start:'11:45'}]).records
+  assert.ok(complete.every(row => !row.reasons.includes('publisher-time-conflict')))
+})
