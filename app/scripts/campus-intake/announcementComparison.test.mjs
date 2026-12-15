@@ -290,3 +290,58 @@ test('calendar evidence is compared separately and cannot suppress valid announc
   assert.equal(invalid.calendarReview.sources[0].status, 'invalid-receipt')
   assert.deepEqual(invalid.records, baseline.records)
 })
+
+test('explicit Engineering links corroborate current catalog IDs without equating competing slots', () => {
+  const linkedId = 'da2f880c-2a83-8d1a-8c04-00000000007b'
+  const notice = { ...card, source: 'scu-engineering-newsletter', linkedProviderId: '123',
+    issueUrl: 'https://www.scu.edu/email/engineering/graduate-programs/weekly-newsletters/f26w10/' }
+  const moved = { ...event, id: linkedId, title: notice.title, start: '17:00', end: '18:00' }
+  const [row] = compareAnnouncements([notice], [moved], now).records
+  assert.equal(row.linkedCatalogId, linkedId)
+  assert.equal(row.match, 'detail-review')
+  assert.equal(row.candidates[0].id, linkedId)
+  assert.equal(compareAnnouncements([notice], [moved, event], now).records[0].match, 'ambiguous')
+  assert.equal(compareAnnouncements([notice, {...notice, start: '17:00', end: '18:00'}], [moved], now).counts['correction-review'], 2)
+  assert.equal(compareAnnouncements([{...notice, reasons: ['invalid-interval'], end: null}], [moved], now).records[0].match, 'schedule-review')
+})
+
+test('separate ticket pages do not collapse into one occurrence review', () => {
+  const notice = { ...card, source: 'scu-presents-dance', end: null, occurrenceKey: null,
+    sourceUrl: 'https://scupresents.scu.edu/event/first-show' }
+  const rows = compareAnnouncements([notice, {...notice, sourceUrl: 'https://scupresents.scu.edu/event/second-show'}], [], now).records
+  assert.equal(rows.length, 2)
+  assert.ok(rows.every(row => row.end === null && row.match === 'unmatched'))
+})
+
+test('CLI includes all three publisher projections without inventing ticket end times', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'publisher-projection-'))
+  t.after(() => rmSync(dir, {recursive: true, force: true}))
+  const checkedAt = new Date().toISOString()
+  const future = new Date(Date.now() + 86400000 * 7).toISOString().slice(0,10)
+  const common = { checkedAt, title: 'Fixture event', location: 'Fixture hall', date: future, start: '14:00', end: '15:00' }
+  const engineering = 'scu-engineering-newsletter', concert = 'sjsu-concerts-scu', dance = 'scu-presents-dance'
+  const rows = [
+    [engineering, {...common, source: engineering, reviewState: 'awaiting-review', issueUrl: 'https://www.scu.edu/email/engineering/graduate-programs/weekly-newsletters/f26w10/', contact: 'private@example.invalid'}],
+    [concert, {...common, provider: concert, reviewState: 'held', sourceUrl: 'https://events.sjsu.edu/event/fixture', providerId: '321', occurrenceKey: concert + ':321', reasons: []}],
+    [dance, {...common, source: dance, reviewState: 'held', sourceUrl: 'https://scupresents.scu.edu/event/fixture'}],
+  ]
+  const snapshot = join(dir, 'receipt.json'), catalog = join(dir, 'catalog.json')
+  writeFileSync(catalog, JSON.stringify([{...event, date: future}]))
+  const receipt = { version: 1, published: 0, checkedAt, results: rows.map(([id, row]) => ({
+    id, status: 'received', snapshot: { provider: id, checkedAt, records: [row] }
+  })) }
+  writeFileSync(snapshot, JSON.stringify(receipt))
+  const runner = fileURLToPath(new URL('../review-club-announcements.mjs', import.meta.url))
+  const run = () => JSON.parse(execFileSync(process.execPath, [runner, '--catalog', catalog, '--snapshot', snapshot], {encoding:'utf8'}))
+  const report = run()
+  assert.equal(report.published, 0)
+  assert.equal(report.records.length, 3)
+  assert.equal(report.records.find(row => row.source === dance).end, null)
+  assert.ok(report.sourceHealth.every(row => row.compared && row.projected === 1))
+  assert.doesNotMatch(JSON.stringify(report), /private@example/)
+  receipt.results[0].snapshot.provider = 'wrong-source'
+  writeFileSync(snapshot, JSON.stringify(receipt))
+  const partial = run()
+  assert.equal(partial.records.length, 2)
+  assert.equal(partial.sourceHealth[0].projectionStatus, 'invalid-receipt')
+})

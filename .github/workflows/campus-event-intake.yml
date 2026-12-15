@@ -80,7 +80,7 @@ jobs:
       - run: node --test app/scripts/campus-intake/acmwArchive.test.mjs
       - run: node --test app/scripts/campus-intake/artsArchive.test.mjs app/scripts/campus-intake/clubSportsArchive.test.mjs app/scripts/campus-intake/lumaPages.test.mjs
       - run: node --test app/scripts/campus-intake/inclusiveNewsletter.test.mjs app/scripts/campus-intake/beWell.test.mjs
-      - run: node --test app/scripts/campus-intake/announcementComparison.test.mjs
+      - run: node --test app/scripts/campus-intake/announcementComparison.test.mjs app/scripts/campus-intake/publisherReviewProjection.test.mjs
       - run: node --test app/scripts/campus-intake/publisherSchedules.test.mjs
       - run: node app/scripts/refresh-independent-events.mjs
       - run: node app/scripts/refresh-campus-events.mjs

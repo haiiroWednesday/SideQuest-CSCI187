@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util'
 import { createAnnouncementReview } from './campus-intake/announcementReview.mjs'
 import { compareAnnouncements } from './campus-intake/announcementComparison.mjs'
 import { comparePublicCalendars, compareCalendarHistory } from './campus-intake/calendarComparison.mjs'
+import { PROJECTED_PUBLISHERS, projectPublisherRecords } from './campus-intake/publisherReviewProjection.mjs'
 
 async function readJson(path, limit) {
   const file = await open(path, 'r')
@@ -84,6 +85,16 @@ async function main() {
         checkedAt, ageMinutes: Math.floor((now.getTime() - checked) / 60_000),
         candidates: received ? result.snapshot.records.length : null })
       if (compared && received) records.push(...result.snapshot.records)
+      if (received && PROJECTED_PUBLISHERS.includes(source)) {
+        const health = sourceHealth[sourceHealth.length - 1]
+        try {
+          const projected = projectPublisherRecords(source, result.snapshot, checkedAt)
+          health.compared = true
+          health.projected = projected.records.length
+          health.projectionRejected = projected.rejected
+          records.push(...projected.records)
+        } catch { health.projectionStatus = 'invalid-receipt' }
+      }
     }
   }
   let rejected = 0

@@ -1,0 +1,57 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { projectPublisherRecords } from './publisherReviewProjection.mjs'
+const checkedAt = '2026-12-15T19:00:00.000Z'
+const engineering = 'scu-engineering-newsletter', concert = 'sjsu-concerts-scu', dance = 'scu-presents-dance'
+const base = { checkedAt, title: 'Fixture workshop', location: 'Fixture room', date: '2027-01-12', start: '14:00', end: '15:00' }
+const issue = { ...base, source: engineering, reviewState: 'awaiting-review', issueUrl: 'https://www.scu.edu/email/engineering/graduate-programs/weekly-newsletters/f26w10/', linkedProviderId: '123', links: ['https://events.scu.edu/event/123-workshop'], contact: 'private@example.invalid', evidence: { contact: 'private@example.invalid' } }
+const music = { ...base, provider: concert, providerId: '321', occurrenceKey: concert + ':321', reviewState: 'held', sourceUrl: 'https://events.sjsu.edu/event/winter-concert', reasons: [] }
+const ticket = { ...base, source: dance, reviewState: 'held', sourceUrl: 'https://scupresents.scu.edu/event/fixture-show', evidence: { endDate: 'unconfirmed' } }
+const project = (provider, rows) => projectPublisherRecords(provider, { provider, checkedAt, records: rows }, checkedAt)
+
+test('engineering records enter held review without raw contact or source links', () => {
+  const { records, rejected } = project(engineering, [issue])
+  assert.equal(rejected, 0)
+  assert.equal(records[0].linkedProviderId, '123')
+  assert.equal(records[0].reviewState, 'held')
+  assert.doesNotMatch(JSON.stringify(records), /private@example|links|evidence/)
+  assert.equal(records[0].occurrenceKey, null)
+})
+
+test('ambiguous or forged official links cannot establish linked identity', () => {
+  for (const links of [[], ['https://events.scu.edu/event/456'], ['https://events.scu.edu/event/123','https://events.scu.edu/event/456'], ['https://user:pass@events.scu.edu/event/123'], ['https://events.scu.edu/event/123?token=secret']]) {
+    assert.equal(project(engineering, [{ ...issue, links }]).records[0].linkedProviderId, null)
+  }
+})
+
+test('Mission occurrence keys survive review and unverified ends stay unknown', () => {
+  const rows = project(concert, [{ ...music, end: null }, { ...music, providerId: '322', occurrenceKey: concert + ':322', start: '16:00', end: '17:00' }]).records
+  assert.deepEqual(rows.map(r => [r.occurrenceKey, r.start, r.end]), [[concert + ':321','14:00',null],[concert + ':322','16:00','17:00']])
+  assert.equal(project(concert, [{ ...music, occurrenceKey: 'wrong' }]).rejected, 1)
+  const overnight = project(concert, [{ ...music, reasons: ['outside-same-day-contract'] }]).records[0]
+  assert.equal(overnight.end, null)
+  assert.ok(overnight.reasons.includes('outside-same-day-contract'))
+})
+
+test('ticket page end metadata never becomes a confirmed end', () => {
+  const rows = project(dance, [ticket, { ...ticket, sourceUrl: 'https://scupresents.scu.edu/event/other-show', start: '18:00', end: '20:00' }]).records
+  assert.deepEqual(rows.map(r => r.end), [null,null])
+  assert.ok(rows.every(r => r.reasons.includes('verify-performance-end')))
+  assert.notEqual(rows[0].sourceUrl, rows[1].sourceUrl)
+})
+
+test('invalid dates, starts, states, and publisher links are rejected', () => {
+  for (const changes of [{date:'2027-02-29'},{start:'25:00'},{start:null},{reviewState:'published'},{checkedAt:'bad'},{source:'unknown'},{title:'private@example.invalid'},{issueUrl:'https://example.invalid/issue'},{issueUrl:issue.issueUrl+'?token=secret'}]) {
+    assert.equal(project(engineering, [{...issue,...changes}]).rejected, 1)
+  }
+  assert.throws(() => projectPublisherRecords(engineering, { provider: concert, checkedAt, records: [] }, checkedAt), /Invalid publisher receipt/)
+})
+
+test('invalid intervals remain held without leaking raw fields', () => {
+  for (const end of ['13:00','25:00',{},'14:00']) {
+    const row = project(engineering, [{ ...issue, end, location: 'private@example.invalid' }]).records[0]
+    assert.equal(row.end, null)
+    assert.equal(row.location, null)
+    assert.ok(row.reasons.includes('invalid-interval'))
+  }
+})

@@ -1,6 +1,6 @@
 import { visitFeed } from './artsArchive.mjs'
 import { publicPath } from './announcementReview.mjs'
-import { campusParts } from './normalize.mjs'
+import { campusParts, scuCalendarId } from './normalize.mjs'
 
 const key = value => typeof value === 'string'
   ? value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
@@ -45,6 +45,7 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
     throw Error('Invalid catalog snapshot')
   }
   const today = campusParts(now)
+  const byId = new Map(catalog.map(event => [event.id.toLowerCase(), event]))
   const bySlot = new Map()
   const byTime = new Map()
   for (const event of catalog) {
@@ -64,7 +65,7 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
     const source = row.provider ?? row.source
     if (!url || typeof source !== 'string' || !key(row.title)) continue
     const reasons = Array.isArray(row.reasons) ? row.reasons.filter(reason => typeof reason === 'string') : []
-    const invalidInterval = row.end != null && (!timed(row.end) || (timed(row.start) && row.end <= row.start))
+    const invalidInterval = reasons.includes('invalid-interval') || (row.end != null && (!timed(row.end) || (timed(row.start) && row.end <= row.start)))
     if (invalidInterval && !reasons.includes('invalid-interval')) reasons.push('invalid-interval')
     // Keep malformed field evidence held without forwarding non-string date/time values.
     const date = dated(row.date) ? row.date : null
@@ -78,13 +79,15 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
       ? { sourceUrl:visitFeed, start:claim.start, end:claim.end } : null
     const slot = invalidInterval ? null : slotKey(row)
     const canceled = reasons.includes('canceled')
+    const linkedProviderId = source === 'scu-engineering-newsletter' && typeof row.linkedProviderId === 'string' &&
+      /^[1-9]\d{0,14}$/.test(row.linkedProviderId) && scuCalendarId(row.linkedProviderId) ? row.linkedProviderId : null
     const occurrence = typeof row.occurrenceKey === 'string' && row.occurrenceKey
-      ? JSON.stringify([source, row.occurrenceKey]) : null
+      ? JSON.stringify([source, row.occurrenceKey]) : linkedProviderId ? JSON.stringify([source, 'linked', linkedProviderId]) : null
     // Untimed notices without an ID cannot safely be grouped across issues.
     const organizer = row.listedCalendar ?? row.organizer ?? null
     const startEpochSeconds = row.startEpochSeconds ?? null
     const endEpochSeconds = row.endEpochSeconds ?? null
-    const unique = JSON.stringify([source, occurrence, occurrence || slot ? null : url, key(row.title),
+    const unique = JSON.stringify([source, occurrence, source === 'scu-presents-dance' || (!occurrence && !slot) ? url : null, key(row.title),
       key(organizer), startEpochSeconds, endEpochSeconds, key(row.location), row.date, row.start, row.end ?? null, canceled, publisherClaim])
     const prior = evidence.get(unique)
     if (prior) {
@@ -95,22 +98,25 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
     const eligibleStart = !invalidInterval && !reasons.includes('outside-same-day-contract') && date && start &&
       (row.date > today.date || (row.date === today.date && row.start > today.time))
     const exact = eligibleStart && slot ? bySlot.get(slot) ?? [] : []
-    const candidates = eligibleStart && slot && !exact.length
+    const similar = eligibleStart && slot && !exact.length
       ? (byTime.get(row.date + 'T' + row.start) ?? []).filter(event => relatedListing(row, event))
       : exact
+    const linked = eligibleStart && linkedProviderId ? byId.get(scuCalendarId(linkedProviderId)) : null
+    const candidates = linked ? [...new Map([...similar, linked].map(event => [event.id.toLowerCase(), event])).values()] : similar
     const existing = candidates.length === 1 ? candidates[0] : null
     const match = canceled ? 'cancellation-review'
-      : reasons.some(reason => ['superseded-page-review', 'publisher-time-conflict', 'publisher-check-required', 'reception-conflict'].includes(reason)) ? 'correction-review'
+      : reasons.some(reason => ['superseded-page-review', 'publisher-time-conflict', 'publisher-check-required', 'reception-conflict', 'source-record-conflict', 'status-review'].includes(reason)) ? 'correction-review'
       : !eligibleStart || !key(row.location) ? 'schedule-review'
       : !candidates.length ? 'unmatched'
       : !existing ? 'ambiguous'
-      : !exact.length || key(existing.title) !== key(row.title) || (timed(row.end) && (existing.endAssumed || row.end !== existing.end))
+      : !exact.some(event => event.id === existing.id) || key(existing.title) !== key(row.title) || (timed(row.end) && (existing.endAssumed || row.end !== existing.end))
         ? 'detail-review' : 'possible-duplicate'
     const result = {
       source, sourceUrl: url, occurrenceKey: row.occurrenceKey ?? null,
       organizer, startEpochSeconds, endEpochSeconds, evidenceUrls: [url],
       title: row.title, location: row.location ?? null, date, start, end,
       ...(publisherClaim ? { publisherClaim } : {}),
+      ...(linkedProviderId ? { linkedProviderId, linkedCatalogId: linked?.id ?? null } : {}),
       reviewState: 'held', match, reasons,
       candidates: candidates.map(event => ({
         id: event.id, title: event.title, location: event.location, host: event.hostName ?? null, end: event.endAssumed ? null : event.end ?? null,
