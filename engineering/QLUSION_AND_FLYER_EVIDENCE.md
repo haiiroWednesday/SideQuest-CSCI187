@@ -89,3 +89,47 @@ Additional verified discovery routes:
 Implementation acceptance: extend the existing CSI roster audit with explicit, reviewed publisher aliases; keep schedule claims separate from the occurrence feed until quarter, exceptions, source ownership and explicit times are verified. Reuse the existing public calendar reader for provider-issued recurring occurrence IDs and the organizer export for approved dated events. Never generate a database ID from a mutable clock, a historical Qlusion row, or an undated club page. Distinguish missing sources from canceled meetings. Do not register speculative newsletter URLs as active adapters.
 
 A standalone offline audit of transcribed source fields passed seven tests in the local environment, including KSA conflict retention, VSA conditional timing, missing ends, ambiguous clocks, reversed ranges and wrong origin. Raw HTML acquisition, live calendar exports and complete application regression were not available in that environment (GitHub DNS failure). No runtime adapter or publication permission is changed by this documentation update. All 16 profile claims remain held; zero confirmed Winter 2027 occurrences.
+
+## December 15: historical snapshots, current publisher evidence, and review hardening
+
+### Qlusion's historical JSON revisions
+
+Compared the sorted projection (organization name, category, meeting day, time, venue), with normalized whitespace and case, of all 43 rows in the following revisions:
+
+| Revision (UTC) | Rows | Rows with image field |
+| --- | ---: | ---: |
+| [April 13, 2024](https://github.com/qlusion/website/blob/45b88be7acf3faa0fb70dd45fb593aefc214ccb9/public/data.json) | 43 | 0 |
+| [May 15, revision 1](https://github.com/qlusion/website/blob/988eca4794df09a3f6f83a740d0dfe27d20b5224/public/data.json) | 43 | 7 |
+| [May 15, revision 2](https://github.com/qlusion/website/blob/a763b1bb6e38639a1c1d2b9aa6b58b729b673773/public/data.json) | 43 | 7 |
+| [May 15, revision 3](https://github.com/qlusion/website/blob/3c581c2749ef0682f552d4c046e62613c4ae9e67/public/data.json) | 43 | 9 |
+| [May 15, revision 4](https://github.com/qlusion/website/blob/35cb779d1b7236a6c2274451b663813e1b4f4e23/public/data.json) | 43 | 28 |
+
+All five projections matched. The checked JSON updates do not establish that the deployed MySQL database was unchanged. The [original SQL commit](https://github.com/qlusion/website/commit/89b72be5eb45ad8fa354a8060c2dbbd5c745efcc) additionally exposes spreadsheet-style field names and confirms the import format. The 169 tuples include 157 named organizations; the unfiltered database also has blank categories and a Sports category, so the earlier ten-category comparison applies to the filtered schedule dataset. Do not republish contact fields. Original spreadsheet provenance is still unknown.
+
+A historical replay of the clock logic in the [December 2024 calendar generator](https://github.com/qlusion/website/blob/3446935eabcb12646979ae30c64f8cd90e90e170/src/lib/calendar.js) on the 43 April rows found 15 missing ends filled with an assumed hour, five weekday strings not matching exact weekday keys, three empty locations, two non-numeric starts, and one ambiguous AM/PM converted to morning. Findings overlap. This is a counterfactual replay, not a measurement of the deployed calendar. The code generates weekly repeats through December 31 without academic-term or holiday limits, and its detailed recurrence implementation is commented out. Do not replicate this recurrence policy.
+
+Contemporaneous official corroboration: the [2024 Pride Month page](https://www.scu.edu/belonging/heritage-month-celebrations/pride-month/) identifies a May 22 QPOCA meeting from 5 to 6 p.m. in Shapell, agreeing with the historical weekday, start and room and supplying the omitted end for that occurrence only. The [Fall 2024 heritage program](https://www.scu.edu/belonging/heritage-month-celebrations/hispaniclatinex/) identifies LSU's October 1 meeting at 6:05 to 7:05 p.m. in Shapell, differing from the earlier Qlusion schedule. Neither proves where Qlusion obtained its spreadsheet.
+
+### Current dated publisher claims (all held)
+
+The [annual gallery schedule](https://www.scu.edu/cas/art/gallery-exhibitions/gallery-exhibition-schedule/2026-2027/) and individual gallery pages distinguish receptions from exhibitions. The receptions are free and public. All three detail pages link calendar exhibition entries; distinct reception occurrence IDs are unverified. Preserve the linked parent IDs as evidence, not publication IDs.
+
+| Reception | Pacific date and time | Linked calendar ID | Review |
+| --- | --- | --- | --- |
+| [Mayuko Ono Gray](https://www.scu.edu/cas/art/gallery-exhibitions/gallery-exhibition-schedule/2026-2027/mayuko-ono-gray/) | February 18, 2027, 17:00–18:00, Dowd Lobby | 458168 | Within 90 days; central listing presents exhibition as all-day; distinct reception identity and live duplicate check pending |
+| [Looking Closely](https://www.scu.edu/cas/art/gallery-exhibitions/gallery-exhibition-schedule/2026-2027/looking-closely-observation--practice/) | April 8, 2027, 17:00–18:30, Dowd Lobby | 506163 | Year established by same-page exhibition interval; outside current 90-day window |
+| [Senior Art Exhibition](https://www.scu.edu/cas/art/gallery-exhibitions/gallery-exhibition-schedule/2026-2027/senior-art-exhibition/) | May 14, 2027, 17:00–18:30, Dowd Lobby | 506164 | Detail supplies missing overview end; exhibition opening differs (May 10 overview vs May 11 detail); outside window |
+
+Do not publish daily gallery hours or inherit an exhibition's ID for its reception. The public calendar detail responses did not expose sufficient event data and the staging API could not be retrieved, so these are publisher-verified time claims, not confirmed gaps in the catalog.
+
+### Other independent routes
+
+- [Into the Wild](https://www.scuitw.org/calendar): 14 historical cards in the retrieved calendar, 13 spanning multiple dates and one same-day. Individual calendar export links are present but two retrieval attempts failed. The Tuolumne and Butano trip descriptions disagree with their structured schedule fields. Do not import historical events, overnight intervals, or off-campus events outside the supported contract.
+- [Leavey organization directory](https://www.scu.edu/business/undergraduates/beyond-the-classroom/student-organizations/): direct club publisher routes, including a Microfinance Mailchimp subscription. Its proposed archive/RSS addresses did not retrieve successfully. Do not enable a speculative feed.
+- [Bronco Ventures](https://www.scu.edu/cioccacenter/bronco-ventures/): the general BVA Cafe monthly pattern says third Thursday, but dated winter listings include February 11 and March 11, 2027 (second Thursdays). Preserve dated claims rather than expand the general pattern. Current dynamic listing and individual occurrence identities require independent confirmation.
+
+### Offline prototype checks and integration limitations
+
+The local MCC receipt comparator now validates clock intervals, exact source identities, held-only schemas, required review reasons, bounded receipts and conditional schedules. Reordering claims does not imply a schedule change. An unavailable source cannot carry old claims as new evidence. The parser still only accepts the verified Shapell Lounge field; a changed venue is unsupported pending review, not automatically accepted. Sixteen MCC tests passed, including replay of the 16 publisher fields (15 held profiles, 16 schedule claims, one unsupported literal punctuation error). Seven additional gallery tests passed using transcribed detail and overview fields, including missing end, conflicting claims, invalid date, wrong parent origin and no allocated occurrence identity.
+
+These 23 local tests are not full application regression or live HTML acquisition. No runtime code, workflows, publication permission or database changes are included here. The terminal still cannot resolve github.com; do not claim a production build or live acceptance. The prior workflow write restriction remains respected. Keep research and approved runtime work on PR #311 rather than opening another PR.
