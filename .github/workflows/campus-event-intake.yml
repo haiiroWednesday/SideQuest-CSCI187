@@ -72,7 +72,7 @@ jobs:
       - run: npm ci --prefix app --omit=dev --ignore-scripts --no-audit --no-fund
       - run: python3 app/scripts/test_club_directory.py
       - run: python3 app/scripts/campus-intake/test_find_previous_intake.py
-      - run: node --test app/scripts/campus-intake/intake.test.mjs
+      - run: node --test app/scripts/campus-intake/intake.test.mjs app/scripts/campus-intake/publicationPolicy.test.mjs
       - run: node --test app/scripts/campus-intake/knownAnswers.test.mjs
       - run: node --test app/scripts/campus-intake/announcementReview.test.mjs app/scripts/campus-intake/publicEventEvidence.test.mjs app/scripts/campus-intake/clubSportsNewsletter.test.mjs
       - run: node --test app/scripts/campus-intake/independentSources.test.mjs app/scripts/campus-intake/googlePublicCalendar.test.mjs app/scripts/campus-intake/publicIcs.test.mjs
@@ -244,6 +244,16 @@ jobs:
           NODE
           cli="$RUNNER_TEMP/sidequest-intake/publishReviewed.js"
           review="$RUNNER_TEMP/review-fixture.json"
+          # Production registry access never implies publication approval.
+          if result=$(node "$cli" --validate "$review" 2>&1); then exit 1; fi
+          test "$result" = 'Source is not approved for publication'
+          # Use a separate synthetic registry inside the disposable PostgreSQL job.
+          # No real source is promoted in the checked-in registry.
+          mkdir -p "$RUNNER_TEMP/intake-operator-fixture/data"
+          cd "$RUNNER_TEMP/intake-operator-fixture"
+          cat > data/campus-event-sources.json <<'JSON'
+          {"sources":[{"id":"scu-engineering-newsletter","page":"https://www.scu.edu/email/engineering/","access":"verified-public-publication-approved"},{"id":"scu-club-sports-newsletter","page":"https://www.scu.edu/","access":"verified-public-review-only"}]}
+          JSON
           node "$cli" --validate "$review"
           # Same approved fixture and matching SCU origin, but this source only supplies leads.
           sed 's/scu-engineering-newsletter/scu-club-sports-newsletter/' "$review" > "$RUNNER_TEMP/held.json"
