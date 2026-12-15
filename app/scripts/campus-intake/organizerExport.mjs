@@ -12,7 +12,7 @@ function plain(value) {
   return value.trim()
 }
 
-function instant(value) {
+export function explicitInstant(value) {
   if (typeof value !== 'string' || !EXPLICIT_OFFSET.test(value)) return null
   const millis = Date.parse(value)
   if (!Number.isFinite(millis)) return null
@@ -43,8 +43,8 @@ function normalizeExportRow(row, source, checkedAt) {
   const location = plain(row.location)
   const listedCalendar = plain(row.organizer)
   const sourceUrl = eventLink(row.sourceUrl, source)
-  const start = instant(row.startsAt)
-  const end = instant(row.endsAt)
+  const start = explicitInstant(row.startsAt)
+  const end = explicitInstant(row.endsAt)
   const startLocal = start === null ? null : campusParts(new Date(start * 1000))
   const endLocal = end === null ? null : campusParts(new Date(end * 1000))
   const reasons = []

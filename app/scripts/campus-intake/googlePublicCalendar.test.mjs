@@ -72,3 +72,50 @@ test('empty readable calendar is distinct from failure and creates no events',as
   assert.deepEqual(result.records,[])
   assert.deepEqual(result.cancellations,[])
 })
+
+test('ACM calendar uses the same exact organizer identity as the live server',()=>{
+  const acm={...source,id:'scu-acm-calendar',calendarId:'santaclara.acm@gmail.com',
+    calendarUrl:'https://calendar.google.com/calendar/embed?src=santaclara.acm%40gmail.com&ctz=America%2FLos_Angeles'}
+  assert.equal(registeredCalendarUrl(acm),acm.calendarUrl)
+  assert.throws(()=>registeredCalendarUrl({...acm,id:'other-calendar'}),/Unknown/)
+})
+test('registered links reject duplicate parameters, arbitrary tokens and fragments',()=>{
+  for(const suffix of ['&src=other','&token=fixture-secret','&ctz=UTC','#fragment']){
+    assert.throws(()=>registeredCalendarUrl({...source,calendarUrl:source.calendarUrl+suffix}),/registered/)
+  }
+})
+test('impossible provider dates are counted before normalization',async()=>{
+  const result=await collectPublicGoogleCalendar(source,{...opts,fetchImpl:async()=>page([
+    timed,
+    {...timed,id:'impossible_day',start:{dateTime:'2026-11-31T10:00:00-08:00'}},
+    {...timed,id:'invalid_clock',start:{dateTime:'2026-12-01T24:00:00-08:00'}},
+  ])})
+  assert.equal(result.received,3)
+  assert.equal(result.excludedMissingStart,2)
+  assert.equal(result.records.length,1)
+})
+test('private cancellations and unsupported visibility cannot supply public evidence',async()=>{
+  const result=await collectPublicGoogleCalendar(source,{...opts,fetchImpl:async()=>page([
+    timed,{...timed,id:'private_canceled',status:'cancelled',visibility:'private'},
+    {...timed,id:'unknown_visibility',visibility:'unexpected'},
+    {id:'public_canceled',status:'cancelled'},
+  ])})
+  assert.equal(result.excludedOther,2)
+  assert.deepEqual(result.cancellations,['public_canceled'])
+  assert.equal(result.records.length,1)
+})
+test('calendar visibility never proves student eligibility',async()=>{
+  const result=await collectPublicGoogleCalendar(source,{...opts,fetchImpl:async()=>page([timed])})
+  assert.ok(result.records[0].reasons.includes('eligibility-review'))
+  assert.ok(result.records[0].reasons.includes('attendance-and-host-review'))
+})
+test('AI Kitchen API collection matches the public speaker-series scope of ICS collection',async()=>{
+  const kitchen={...source,id:'scu-ai-kitchen-calendar'}
+  const result=await collectPublicGoogleCalendar(kitchen,{...opts,fetchImpl:async()=>page([
+    {...timed,id:'speaker',summary:'Workshop [AI Kitchen feat. Speaker]'},
+    {...timed,id:'planning',summary:'Internal planning reminder'},
+    {...timed,id:'no_venue',summary:'Workshop [AI Kitchen feat. Speaker]',location:null},
+  ])})
+  assert.equal(result.excludedOther,2)
+  assert.deepEqual(result.records.map(r=>r.providerId),['speaker'])
+})
