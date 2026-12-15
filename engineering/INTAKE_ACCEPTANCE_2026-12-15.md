@@ -141,3 +141,18 @@ The [iSing index](https://isingsv.com/whatson) confirms three distinct 90-minute
 
 The supplied evidence table records these six claims as held. VSA RSS/archive and raw ticket HTML remain inaccessible in this session, and terminal DNS still prevents full repository tests/build. No new PR, source activation, deployment, database changes or new public events. Apply the complete main patch in the connected environment; test the optional IEEE runtime patch separately and review source approval, scheduled execution, and live catalog identity before activation.
 
+## Follow-up integration on the existing draft
+
+The following changes are now committed, superseding the corresponding portions of the local bundles. Do not apply the overlapping bundle wholesale.
+
+| Commit | Integrated scope |
+| --- | --- |
+| 27fb3f3 | Protect stored and live UUID namespaces in the publication planner; compare canonical UUIDs case-insensitively and reject invalid types. Ten targeted tests passed, including five baseline failures corrected. |
+| 61a5161 | Harden Google calendar collection, retain explicit eligibility review, recognize the exact ACM source, and limit AI Kitchen review to its public speaker series. Twelve targeted tests passed, including six baseline failures corrected. |
+| 9d677b2 | Compare calendar receipts independently of announcements, validate freshness, provenance, exact instants and omissions, preserve existing runtime IDs, and register the existing DISC and Forge runtime source identities. All seven runtime Google source IDs now agree with the registry. |
+| 242259e | Compare chronological calendar receipts within seven days without equating absence with cancellation or crossing ICS/API identity namespaces. Missing and incompatible baselines cannot erase current announcement results. Twenty-seven Google/calendar tests plus isolated CLI integration passed. |
+| 4ebc20a | Select retained same-workflow, same-repository, same-branch review artifacts; pass an available previous receipt to the comparator. Four selector tests passed. The existing approval conditions are unchanged; only the independent collection job gains Actions read access. |
+
+The six-hour freshness bound applies to current calendar review; historical receipts are compared against their own collection timestamp. Existing catalog IDs are evidence, not publication authorization. Some local CLI dependencies are stubbed; GitHub intake CI on 242259e passed the repository's actual offline and isolated publication jobs. Public evidence and SQL checks also passed. The later workflow revision requires its own CI and approved live execution.
+
+At this follow-up, the latest checked scheduled run was still [49560468783](https://github.com/haiiroWednesday/SideQuest-CSCI187/actions/runs/49560468783), with both collectors skipped. No hosted collection artifact or manual dispatch was verified. Direct staging/API and ACM ICS requests were inaccessible here; the earlier 306-event observation is not a current count. Local full clone/build remained blocked by DNS. These integrations do not activate feeds, promote any actual occurrence, merge, deploy, or write to a shared database. Other portions of the earlier local bundle are not established as integrated. Review the remaining diff before reapplying them.
