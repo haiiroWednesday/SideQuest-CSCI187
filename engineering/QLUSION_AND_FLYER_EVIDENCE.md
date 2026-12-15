@@ -52,3 +52,40 @@ The [October database change](https://github.com/qlusion/website/commit/85030cf3
 The [CSI directory](https://www.scu.edu/csi/organizations/cso/directory/apb/) points to the club's Instagram. The [APB link page](https://linktr.ee/SCU_APB) has a Google Calendar subscription link. Decoding the linked calendar ID and requesting the anonymous public ICS returned 404. The embed returned 401. Neither proves the calendar is empty. The Tech Interactive tour form exposed no confirmed start in the public text. No form was submitted. The 90-day LiveWhale group queries for APB, Activities Programming Board and Center for Student Involvement returned zero results, which can also mean a group name is wrong. The central feed showed no matching APB title or organizer. [ASG News](https://www.asgscu.org/news) carries announcements and statements. [CSI advertising](https://www.scu.edu/csi/organizations/resources/advertising/) explains how clubs submit to This Week at SCU. Neither supplied an APB calendar. Request an organizer-published public export or a sanctioned current schedule with occurrence IDs and updates. Avoid private subscription URLs and sign-in workarounds.
 
 Rechecked the [five matching lacrosse starts and the disputed dates](CLUB_SPORTS_EXTERNAL_SCHEDULES.md) against both original schedules and the 285-row staging response. No lacrosse listing surfaced. Neither source establishes end times. Keep the January 29 and March 13 discrepancies open. The first three matching Bellomy Field dates fall within the 90-day horizon. Confirm spectator access and published ends before any publication proposal.
+
+## Reconstructing club acquisition independently of Qlusion (December 14)
+
+The [current CSI directory](https://www.scu.edu/csi/organizations/directory/) is dated October 3, 2026. Use it for organization identity, not meeting dates. The [CSI MCC profile](https://www.scu.edu/csi/organizations/cso/directory/mcc/) independently enumerates 16 umbrella organizations and says membership is open to the SCU community. This is evidence of general membership eligibility, not proof that every event is open. The [historical MCC directory](https://scumcc.wordpress.com/the-clubs/) shows that consolidated club meeting schedules existed well before Qlusion. A shared upstream source is plausible, but the original spreadsheet's provenance remains unknown.
+
+The following are undated publisher-profile claims transcribed during the earlier research pass. They are not Winter 2027 schedules. All list Shapell Lounge; confirm the actual term, room, exceptions and audience before deriving dated occurrences.
+
+| Publisher | Weekly schedule claim (Pacific) |
+| --- | --- |
+| [ASA](https://www.mccscu.com/cultural-clubs/asa) | Mon 17:00–18:00 |
+| [APSU](https://www.mccscu.com/cultural-clubs/apsu) | Mon 19:20–20:20 |
+| [Barkada](https://www.mccscu.com/cultural-clubs/barkada) | Tue 19:20–20:20 |
+| [CSA](https://www.mccscu.com/cultural-clubs/csa) | Mon 18:10–19:10 |
+| [Hermanas Unidas](https://www.mccscu.com/cultural-clubs/hermanas) | Thu 20:30–21:30 |
+| [Igwebuike](https://www.mccscu.com/cultural-clubs/igwe) | Wed 17:00–18:00 |
+| [Intandesh](https://www.mccscu.com/cultural-clubs/intandesh) | Mon 20:30–21:30 |
+| [JSA](https://www.mccscu.com/cultural-clubs/jsa) | Tue 18:10–19:10 |
+| [Hawai'i Club](https://www.mccscu.com/cultural-clubs/hawaii) | Wed 20:30–21:30 |
+| [KSA](https://www.mccscu.com/cultural-clubs/ksa) | Wed 19:20–20:20 |
+| [LSU](https://www.mccscu.com/cultural-clubs/lsu) | Wed 18:05–19:05 |
+| [QPOCA](https://www.mccscu.com/cultural-clubs/qpoca) | Tue 17:00–18:00 (punctuation normalized) |
+| [TLC](https://www.mccscu.com/cultural-clubs/togetherladiesincolor) | Thu 17:00, end missing |
+| [VSA](https://www.mccscu.com/cultural-clubs/vsa) | Tue 20:30–21:30; profile also describes Fri 17:15–18:15 after week six |
+| [USAA](https://www.mccscu.com/cultural-clubs/usaa-undocumented-student-allies-association) | Thu 18:00–19:00 |
+| [MENA](https://www.mccscu.com/cultural-clubs/mena-middle-eastern-north-african) | Thu 19:20–20:20 |
+
+The [DISC directory](https://www.scu.edu/scdi/diversity-and-inclusion-student-center/) instead gives KSA Thursday 18:35, with no end; hold both claims. The MCC overview graphic also had conflicting rows in the earlier pass. Do not assume either version supersedes the other. The CSA page previously exposed unrelated footer links: do not assign its linked calendar to CSA without independent ownership evidence. Five clear comparisons with the [April 2024 Qlusion JSON](https://github.com/qlusion/website/blob/45b88be7acf3faa0fb70dd45fb593aefc214ccb9/public/data.json) (ASA, Barkada, CSA, JSA and VSA) differ in weekday or start time.
+
+Additional verified discovery routes:
+- The [ECP club directory](https://www.scu.edu/ecp/studentclubs/) has a dedicated student-clubs event calendar section. The retrieved public text did not expose event rows; keep the existing calendar access-pending classification.
+- The [History Club department page](https://www.scu.edu/cas/history/beyond-the-classroom/history-club/) explicitly directs students to its public social profile for updates, and documents a Fall 2026 event. This is a useful publisher route, not an upcoming dated event.
+- The [current CSI event-planning policy](https://www.scu.edu/csi/organizations/events/) requires 25Live for most reservations but a separate form for designated recreation facilities. A reservation is not proof of a public event; only an authorized public-event export is eligible for an intake proposal.
+- The [Winter 2027 involvement fair](https://www.scu.edu/csi/engagement/fairs/) still has no confirmed precise date/start in the retrieved listing.
+
+Implementation acceptance: extend the existing CSI roster audit with explicit, reviewed publisher aliases; keep schedule claims separate from the occurrence feed until quarter, exceptions, source ownership and explicit times are verified. Reuse the existing public calendar reader for provider-issued recurring occurrence IDs and the organizer export for approved dated events. Never generate a database ID from a mutable clock, a historical Qlusion row, or an undated club page. Distinguish missing sources from canceled meetings. Do not register speculative newsletter URLs as active adapters.
+
+A standalone offline audit of transcribed source fields passed seven tests in the local environment, including KSA conflict retention, VSA conditional timing, missing ends, ambiguous clocks, reversed ranges and wrong origin. Raw HTML acquisition, live calendar exports and complete application regression were not available in that environment (GitHub DNS failure). No runtime adapter or publication permission is changed by this documentation update. All 16 profile claims remain held; zero confirmed Winter 2027 occurrences.
