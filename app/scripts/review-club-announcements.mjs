@@ -1,4 +1,4 @@
-import { changedProfiles } from './campus-intake/publisherSchedules.mjs'
+import { compareProfileReceipts } from './campus-intake/publisherSchedules.mjs'
 import { open } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 import { createAnnouncementReview } from './campus-intake/announcementReview.mjs'
@@ -94,20 +94,8 @@ async function main() {
   }
   if (values.previous) {
     const previous = await readJson(values.previous, 4_000_000)
-    const profiles = receipt => {
-      const matches = receipt.results.filter(r => r.id === 'scu-mcc-profiles')
-      if (receipt.version !== 1 || matches.length !== 1) throw Error('Expected one MCC source')
-      const result = matches[0]
-      if (result.status === 'failed') return null
-      if (!['received', 'partial'].includes(result.status) || !Array.isArray(result.snapshot?.profiles)) {
-        throw Error('Invalid profile receipt')
-      }
-      return result.snapshot.profiles
-    }
-    const before = profiles(previous)
-    const after = profiles(snapshot)
     const health = sourceHealth.find(entry => entry.source === 'scu-mcc-profiles')
-    health.changedProfiles = before && after ? changedProfiles(before, after) : null
+    health.profileReview = compareProfileReceipts(previous, snapshot)
   }
   const report = compareAnnouncements(records, catalog, now)
   console.log(JSON.stringify({ ...report, sourceHealth, rejected }, null, 2))

@@ -1,5 +1,7 @@
 # How Qlusion populated its calendar and what SideQuest can verify
 
+See the [December 15 live acceptance update](INTAKE_ACCEPTANCE_2026-12-15.md) for revised evidence and unresolved conflicts.
+
 Checked December 14, 2026. These are leads for source discovery. No archived club meeting is eligible for publication.
 
 ## Where the meetings came from

@@ -21,44 +21,76 @@ LINKS = {
 }
 
 
-def normalized(name):
-    return " ".join(name.casefold().split())
+def exact(name):
+    return ' '.join(name.casefold().split())
 
 
-def alias_key(name):
-    name = re.sub(r"\s*\([^()]*\)\s*$", "", normalized(name))
-    name = unicodedata.normalize("NFKD", name.replace("&", " and "))
-    return " ".join("".join(c if c.isalnum() else " " for c in name
-                           if not unicodedata.combining(c)).split())
+def alias(name):
+    name = re.sub(r'\s*\([^()]*\)\s*$', '', name)
+    name = unicodedata.normalize('NFKD', name.casefold())
+    name = ''.join(c for c in name if not unicodedata.combining(c))
+    return ' '.join(re.sub(r'[^a-z0-9]+', ' ', name.replace('&', ' and ')).split())
 
 
-def reconcile(groups, historical):
-    """Compare a projected list of names only. Candidate aliases never change LINKS."""
-    if not isinstance(historical, list) or not 0 < len(historical) <= 1000:
-        raise ValueError("Invalid historical roster")
-    current = {}
-    for category, names in groups.items():
-        for name in names:
-            current.setdefault(name, set()).add(category)
-    seen = set()
-    result = []
-    for row in historical:
-        if (not isinstance(row, dict) or set(row) != {"name", "category", "scheduled"}
-                or row["category"] not in CATEGORIES or type(row["scheduled"]) is not bool
-                or not isinstance(row["name"], str) or not 1 <= len(row["name"]) <= 160
-                or re.search(r"[<>\\\r\n]|https?://|@\S+\.", row["name"])):
-            raise ValueError("Expected projected historical fields only")
-        name = normalized(row["name"])
-        if not alias_key(name) or name in seen:
-            raise ValueError("Invalid or repeated historical name")
-        seen.add(name)
-        exact = sorted(n for n in current if normalized(n) == name)
-        candidates = exact or sorted(n for n in current if alias_key(n) == alias_key(name))
-        state = "exact" if len(exact) == 1 else "review" if candidates else "unresolved"
-        result.append(dict(name=row["name"], state=state, candidates=candidates,
-                           scheduled=row["scheduled"], categoryChanged=(
-                               row["category"] not in current[exact[0]] if state == "exact" else None)))
-    return result
+def checked(rows, historical=False):
+    if not isinstance(rows, list) or not rows or len(rows) > 1000:
+        raise ValueError('Expected a bounded nonempty roster')
+    out = []
+    keys = set()
+    for row in rows:
+        if not isinstance(row, list) or len(row) != (3 if historical else 2):
+            raise ValueError('Use projected roster fields only')
+        category, name = row[:2]
+        if not isinstance(category, str) or not isinstance(name, str) or not name.strip() or not category.strip() or any(len(s) > 200 or re.search(r'https?://|[<>\x00-\x1f]|@[^\s]+\.', s) for s in [category, name]):
+            raise ValueError('Unexpected roster text')
+        if historical and type(row[2]) is not bool:
+            raise ValueError('Schedule flag must be boolean')
+        key = (exact(category), exact(name))
+        if key in keys:
+            raise ValueError('Duplicate roster row; review source projection')
+        keys.add(key)
+        out.append(row)
+    return out
+
+
+def compare(old, current):
+    old, current = checked(old, True), checked(current)
+    by_exact = {}
+    by_alias = {}
+    for category, name in current:
+        by_exact.setdefault(exact(name), []).append((category, name))
+        by_alias.setdefault(alias(name), []).append((category, name))
+    old_alias_counts = {}
+    old_exact_counts = {}
+    for _, name, _ in old:
+        old_alias_counts[alias(name)] = old_alias_counts.get(alias(name), 0) + 1
+        old_exact_counts[exact(name)] = old_exact_counts.get(exact(name), 0) + 1
+    matches, changed, proposals, ambiguous, unresolved = [], [], [], [], []
+    for category, name, scheduled in old:
+        item = dict(historicalName=name, historicalCategory=category, historicalSchedule=scheduled)
+        hits = by_exact.get(exact(name), [])
+        if len(hits) == 1 and old_exact_counts[exact(name)] == 1:
+            new_category, new_name = hits[0]
+            match = dict(item, currentName=new_name, currentCategory=new_category)
+            matches.append(match)
+            if exact(category) != exact(new_category):
+                changed.append(match)
+        elif hits:
+            ambiguous.append(dict(item, candidates=hits, reason='multiple-exact-names'))
+        else:
+            possible = by_alias.get(alias(name), [])
+            if alias(name) and len(possible) == 1 and old_alias_counts[alias(name)] == 1:
+                new_category, new_name = possible[0]
+                proposals.append(dict(item, candidateName=new_name, candidateCategory=new_category, state='needs-identity-review'))
+            elif possible:
+                ambiguous.append(dict(item, candidates=possible, reason='alias-collision'))
+            else:
+                unresolved.append(item)
+    return dict(reviewOnly=True, published=0, historicalRows=len(old), currentRows=len(current),
+                historicalSchedules=sum(row[2] for row in old), exactNameMatches=len(matches),
+                exactScheduledNames=sum(row['historicalSchedule'] for row in matches),
+                categoryChanges=changed, aliasProposals=proposals, ambiguousNames=ambiguous,
+                unresolvedNames=unresolved)
 
 
 def audit(page, sources, historical=None):
@@ -81,7 +113,7 @@ def audit(page, sources, historical=None):
                 missingAliases=sorted(set(LINKS) - names),
                 needsSourceCheck={k: [n for n in v if n not in linked] for k, v in groups.items()})
     if historical is not None:
-        result["reconciliation"] = reconcile(groups, historical)
+        result["reconciliation"] = compare(historical, [[k, name] for k, names in groups.items() for name in names])
     return result
 
 

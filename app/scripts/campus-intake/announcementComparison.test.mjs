@@ -194,3 +194,35 @@ test('invalid schedule evidence cannot become a match or an unmatched lead', () 
   }
   assert.equal(compareAnnouncements([{...card, end:null}], [], now).records[0].end, null)
 })
+
+test('impossible evidence dates cannot be unmatched occurrence leads', () => {
+  for (const date of ['2027-02-29', '2027-02-30', '2027-13-01']) {
+    const [result] = compareAnnouncements([{ ...card, date }], [], now).records
+    assert.equal(result.match, 'schedule-review')
+    assert.equal(result.date, null)
+    assert.ok(result.reasons.includes('invalid-date'))
+  }
+})
+
+test('malformed or non-positive end times remain held without invented ends', () => {
+  for (const end of ['17:00', '18:00', '25:00', ['19:00']]) {
+    const [result] = compareAnnouncements([{ ...card, end }], [event], now).records
+    assert.equal(result.match, 'schedule-review')
+    assert.equal(result.end, null)
+    assert.ok(result.reasons.includes('invalid-interval'))
+    assert.equal(result.candidates.length, 0)
+  }
+})
+
+test('direct comparator rejects impossible catalog dates', () => {
+  assert.throws(() => compareAnnouncements([card], [{ ...event, date: '2027-02-30' }], now), /Invalid catalog/)
+})
+
+test('malformed evidence field types cannot crash comparison or enter an exact slot', () => {
+  const records = [{ ...card, date: [card.date] }, { ...card, start: [card.start] }, card]
+  const report = compareAnnouncements(records, [{ ...event, title: card.title }], now)
+  assert.equal(report.counts['schedule-review'], 2)
+  assert.equal(report.counts['possible-duplicate'], 1)
+  assert.equal(report.records.find(row => row.match === 'possible-duplicate').candidates[0].id, event.id)
+  assert.equal(report.published, 0)
+})

@@ -188,3 +188,16 @@ test('publisher HTML accounts for every profile and all reception pages', { skip
   assert.deepEqual(gallery.failures, [])
   assert.ok(gallery.records.every(row => row.start < row.end && !row.occurrenceKey))
 })
+
+test('AI Kitchen named winter instances preserve explicit clocks and distinct calendar identities',
+  { skip: !live || now >= new Date('2027-01-08T21:00:00Z') }, async () => {
+    const registry = JSON.parse(await readFile(new URL('../../data/campus-event-sources.json', import.meta.url), 'utf8'))
+    const source = registry.sources.find(entry => entry.id === 'scu-ai-kitchen-calendar')
+    const { collectPublicIcs } = await import('./publicIcs.mjs')
+    const result = await collectPublicIcs(source, { approvedRead:true, now:new Date('2026-12-15T12:00:00Z') })
+    const dates = ['2027-01-08','2027-01-29','2027-02-05','2027-02-12','2027-02-26']
+    const sessions = result.records.filter(row => dates.includes(row.date))
+    assert.deepEqual(sessions.map(row => row.date).sort(), dates)
+    assert.equal(new Set(sessions.map(row => row.occurrenceKey)).size, dates.length)
+    assert.ok(sessions.every(row => row.start === '13:00' && row.end === '15:00' && row.reviewState === 'held'))
+  })

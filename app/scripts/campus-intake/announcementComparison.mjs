@@ -63,12 +63,20 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
     const url = publicLink(row.sourceUrl ?? row.issueUrl)
     const source = row.provider ?? row.source
     if (!url || typeof source !== 'string' || !key(row.title)) continue
-    const reasons = Array.isArray(row.reasons) ? row.reasons : []
+    const reasons = Array.isArray(row.reasons) ? row.reasons.filter(reason => typeof reason === 'string') : []
+    const invalidInterval = row.end != null && (!timed(row.end) || (timed(row.start) && row.end <= row.start))
+    if (invalidInterval && !reasons.includes('invalid-interval')) reasons.push('invalid-interval')
+    // Keep malformed field evidence held without forwarding non-string date/time values.
+    const date = dated(row.date) ? row.date : null
+    const start = timed(row.start) ? row.start : null
+    const end = timed(row.end) && !invalidInterval ? row.end : null
+    if (row.date != null && date === null && !reasons.includes('invalid-date')) reasons.push('invalid-date')
+    if (row.start != null && start === null && !reasons.includes('invalid-start')) reasons.push('invalid-start')
     const claim = row.publisherClaim
     const publisherClaim = source === 'scu-cah-archive' && claim?.sourceUrl === visitFeed &&
       timed(claim.start) && timed(claim.end) && claim.start < claim.end
       ? { sourceUrl:visitFeed, start:claim.start, end:claim.end } : null
-    const slot = slotKey(row)
+    const slot = invalidInterval ? null : slotKey(row)
     const canceled = reasons.includes('canceled')
     const occurrence = typeof row.occurrenceKey === 'string' && row.occurrenceKey
       ? JSON.stringify([source, row.occurrenceKey]) : null
@@ -84,8 +92,7 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
       prior.reasons = [...new Set([...prior.reasons, ...reasons])]
       continue
     }
-    const eligibleStart = !reasons.includes('outside-same-day-contract') && dated(row.date) && timed(row.start) &&
-      (row.end == null || (timed(row.end) && row.start < row.end)) &&
+    const eligibleStart = !invalidInterval && !reasons.includes('outside-same-day-contract') && date && start &&
       (row.date > today.date || (row.date === today.date && row.start > today.time))
     const exact = eligibleStart && slot ? bySlot.get(slot) ?? [] : []
     const candidates = eligibleStart && slot && !exact.length
@@ -93,7 +100,7 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
       : exact
     const existing = candidates.length === 1 ? candidates[0] : null
     const match = canceled ? 'cancellation-review'
-      : reasons.some(reason => ['superseded-page-review', 'publisher-time-conflict', 'publisher-check-required'].includes(reason)) ? 'correction-review'
+      : reasons.some(reason => ['superseded-page-review', 'publisher-time-conflict', 'publisher-check-required', 'reception-conflict'].includes(reason)) ? 'correction-review'
       : !eligibleStart || !key(row.location) ? 'schedule-review'
       : !candidates.length ? 'unmatched'
       : !existing ? 'ambiguous'
@@ -102,8 +109,7 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
     const result = {
       source, sourceUrl: url, occurrenceKey: row.occurrenceKey ?? null,
       organizer, startEpochSeconds, endEpochSeconds, evidenceUrls: [url],
-      title: row.title, location: row.location ?? null, date: dated(row.date) ? row.date : null,
-      start: timed(row.start) ? row.start : null, end: timed(row.end) ? row.end : null,
+      title: row.title, location: row.location ?? null, date, start, end,
       ...(publisherClaim ? { publisherClaim } : {}),
       reviewState: 'held', match, reasons,
       candidates: candidates.map(event => ({
