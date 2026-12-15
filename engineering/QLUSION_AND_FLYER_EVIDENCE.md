@@ -133,3 +133,45 @@ Do not publish daily gallery hours or inherit an exhibition's ID for its recepti
 The local MCC receipt comparator now validates clock intervals, exact source identities, held-only schemas, required review reasons, bounded receipts and conditional schedules. Reordering claims does not imply a schedule change. An unavailable source cannot carry old claims as new evidence. The parser still only accepts the verified Shapell Lounge field; a changed venue is unsupported pending review, not automatically accepted. Sixteen MCC tests passed, including replay of the 16 publisher fields (15 held profiles, 16 schedule claims, one unsupported literal punctuation error). Seven additional gallery tests passed using transcribed detail and overview fields, including missing end, conflicting claims, invalid date, wrong parent origin and no allocated occurrence identity.
 
 These 23 local tests are not full application regression or live HTML acquisition. No runtime code, workflows, publication permission or database changes are included here. The terminal still cannot resolve github.com; do not claim a production build or live acceptance. The prior workflow write restriction remains respected. Keep research and approved runtime work on PR #311 rather than opening another PR.
+
+### Historical-to-current roster reconciliation (offline review)
+
+Compared the 157 named SQL rows from April 2024 with 162 distinct RSO names listed in the October 3, 2026 [CSI directory](https://www.scu.edu/csi/organizations/directory/). Only name, category and the presence of an old schedule were projected; no contacts or social metadata were retained. Exact comparison used case folding and collapsed whitespace. A separate candidate-alias comparison removed accents, punctuation and trailing parenthetical descriptors and expanded ampersands to "and"; proposals do not assign an organizer identity.
+
+- 53 exact name matches; 13 of these have a different category.
+- 20 distinct candidate aliases; 84 remaining names unresolved by this limited method.
+- 17 of the 43 old scheduled names match a present name exactly.
+- Examples of alias proposals are ACM to Association for Computing Machinery (ACM), Queer and Qualified to Queer & Qualified, and Ballet Folklorico de SCU to Ballet Folklórico de SCU. Category changes include Japanime and Clara Craft Club (Special Interest to Recreational), and Black Business Association (Academic & Professional to Business).
+
+No claim is made that unresolved organizations dissolved. Different directory scopes, renamed clubs and the RSO renewal cycle all matter. Do not treat a name match as a current meeting confirmation. A local roster-audit replay with the projected public name data reproduced these counts, including tests for collisions, extra fields and duplicate rows. The existing runtime directory auditor and canonical organizer mapping remain unchanged.
+
+### Further source discovery and date-specific schedule corrections
+
+**KATCHUP** is a separate campus platform from Qlusion. Its publicly indexed [event exploration page](https://katchup.world/student/explore?filter=events) and event records attribute material to the SCU Korean Student Association Instagram profile. Direct page retrieval failed in this environment; the following are indexed secondary claims, not verified organizer exports. No evidence yet establishes how the service collects the posts or whether it supplies an authorized reusable feed.
+
+| KATCHUP reference | Claim | Disposition |
+| --- | --- | --- |
+| [645](https://katchup.world/student/events/645) | November 10, 2026, Tue 19:20–20:20, Shapell Lounge, Pepero Day | Historical |
+| [781](https://katchup.world/student/events/781) | November 17, 2026, Tue 19:20–20:20, Shapell Lounge, Shout in Silence | Historical |
+| [608](https://katchup.world/student/events/608) | November 14, 2026, 18:00–21:00, Alameda Hall 103, reveal night | Historical; eligibility/RSVP unverified |
+| [897](https://katchup.world/student/events/897) | December 1, 2026, 19:00 to midnight December 2, LC 203, study night | Historical and crosses midnight |
+| [743](https://katchup.world/student/events/743) | January 16–18, 2027, retreat, location TBD | Held; no precise time or venue, multi-day |
+
+The two November Tuesday claims add to the conflicting MCC Wednesday and DISC Thursday schedule claims. No weekly recurrence follows from them. Look for original post permalinks and publisher consent; never adopt third-party record IDs as canonical SCU occurrence IDs. No direct original Instagram post was retrieved.
+
+**AI Kitchen:** an indexed snapshot of the [publisher schedule](https://theaikitchen.org/schedule.html) shows five named winter sessions, all 13:00–15:00 Pacific: January 8 (personal AI agents), January 29 (AI agents for everyday work), February 5 (AI avatars and human connection), February 12 (family travel agent), and February 26 (AI in art). The first three list Williman Room, and the last two the planned AI Center in Heafey Hall. Five other dates list speakers TBD; do not turn placeholder bookings into events. The historical cancellation notes explicitly reschedule November 13 to January 29 and November 6 to February 12. The latest direct text retrieval did not render these dynamic rows, and the linked Google Calendar could not be retrieved. Keep all five as held indexed leads pending fresh calendar instances, venue confirmation, and duplicate checks. Reuse the existing AI Kitchen public calendar source rather than register another adapter by assumption.
+
+**Ethics certificate training:** the [Markkula Center](https://www.scu.edu/ethics/events/ethical-decision-making-certificate-workshop/) directly lists two classes February 10 and 17, 2027, 18:00–20:30, Vari Hall 133. Both sessions are required for certification and registration/application are required. The [linked calendar entry](https://events.scu.edu/ethics/event/ethics-certificate-training-feb-10-17) could not be retrieved; no distinct provider instance IDs or catalog comparison confirmed. Preserve the two-date participation requirement; do not present as two independent drop-ins.
+
+**Engineering:** the [F26W10 official newsletter](https://www.scu.edu/email/engineering/graduate-programs/weekly-newsletters/f26w10/) gives February 20 at 11:45 in its Order of the Engineer prose but 10:45–12:15 in the event card. The January 13 registration deadline is not an event. Eligibility is restricted to graduate students with an engineering bachelor's degree. Hold the contradictory start rather than select the earliest time from the page.
+
+**Admissions:** the [Slate public registration index](https://slate.scu.edu/register/?c=&country=) includes orientations, interview slots and graduate program sessions. It is a discovery lead only, not an open-campus event feed. Check the original eligible audience, full same-day interval, venue and stable ID. Do not submit forms or access private bookings.
+
+**Faith clubs:** the [CSF directory](https://www.scu.edu/csf/getconnected/) corroborates active club names, and [Abide's publisher page](https://abide.bridgewaysv.org/santaclara/) displays a Friday 18:30–21:00 claim in Graham 163 explicitly labeled Fall 2025. Do not silently advance that schedule into Winter 2027.
+
+### Local comparison defect and patch verification
+
+The exact PR comparison module (blob 7c4e6e7cdc213a8e33bc445f57ec2a0cfafc38f0) classified an impossible date and reversed end time as unmatched event leads. A local patch checks strict date/time types, calendar round trips and end-after-start before candidate matching. Invalid fields stay held as schedule-review; missing ends stay null, never assumed. An existing catalog ID remains unchanged and no occurrence ID is allocated.
+
+This pass ran 32 local Python tests (MCC 16, gallery 7, roster 9) and 16 isolated Node comparison tests (9 new, 7 adapted existing scenarios). Node dependencies were reproduced only for the two invoked functions, not full gateway/CLI modules. This is not the complete application suite. All 48 passed. The patch and prototypes remain local; the GitHub terminal DNS restriction prevents the required full application test/build before committing runtime changes. Documentation only on #311; no new PR, workflow write, deployment or live catalog write.
+
