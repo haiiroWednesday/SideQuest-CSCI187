@@ -76,3 +76,23 @@ test('same-day invitation must corroborate the published interval', () => {
   const xml = issue(screening).replace('08 Dec', '06 Oct')
   assert.equal(readArtsArchive(xml, new Date('2026-10-07T14:00Z')).records[0].location, 'Learning Commons 129')
 })
+
+test('department end change or lost parent forces review without merging sessions', async () => {
+  const xml = issue(heading.replace('Author visit','AUTHOR VISIT: NNEDI OKORAFOR') + sessions)
+  const parent = { id:534797, status:1, is_all_day:1, date_iso:'2027-02-24', title:'Nnedi Okorafor Author Visit',
+    event_types:[' Open to the Public'], description:'Meet & Greet 12 -12:45 pm de Saisset Museum auditorium ' +
+      'In Conversation Q & A and Book Signing 4:00 - 6:00 pm St. Clare Room, Learning Commons' }
+  for (const is_canceled of [false,true]) {
+    const result = await collectArtsArchive({approvedRead:true, now, fetchImpl:async url =>
+      url.startsWith('https://events.scu.edu/')
+        ? Response.json({data:[{...parent,is_canceled}]})
+        : new Response(xml, {headers:{'Content-Type':'application/xml'}}) })
+    const report = compareAnnouncements(result.records, [], now)
+    assert.equal(report.counts['correction-review'], is_canceled ? 2 : 1)
+    const row = report.records.find(r => r.start === '16:00')
+    assert.equal(row.occurrenceKey, null)
+    assert.equal(row.end, '17:30')
+    assert.equal(row.publisherClaim?.end, is_canceled ? undefined : '18:00')
+    assert.equal(Boolean(result.failures), is_canceled)
+  }
+})

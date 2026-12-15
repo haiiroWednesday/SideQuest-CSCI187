@@ -182,3 +182,15 @@ test('scheduled comparison includes failures outside its scope and rejects unrel
     assert.throws(() => run(rows), /Announcement review failed/)
   }
 })
+
+test('invalid schedule evidence cannot become a match or an unmatched lead', () => {
+  for (const data of [{date:'2027-02-29'}, {date:'2026-04-31'}, {date:[card.date]}, {start:[card.start]},
+    {end:[card.end]}, {end:'25:00'}, {end:'18:00'}, {end:'17:59'}, {end:''}]) {
+    for (const catalog of [[], [event]]) {
+      const [row] = compareAnnouncements([{...card, ...data}], catalog, now).records
+      assert.equal(row.match, 'schedule-review')
+      assert.deepEqual(row.candidates, [])
+    }
+  }
+  assert.equal(compareAnnouncements([{...card, end:null}], [], now).records[0].end, null)
+})

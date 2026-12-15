@@ -1,5 +1,5 @@
 import unittest
-from audit_club_directory import audit, CATEGORIES
+from audit_club_directory import audit, CATEGORIES, reconcile
 
 
 class DirectoryTest(unittest.TestCase):
@@ -20,6 +20,26 @@ class DirectoryTest(unittest.TestCase):
         for token in ["Engineering", "tabpanel", "Blockchain@SCU"]:
             with self.assertRaises(ValueError):
                 audit(self.page.replace(token, "student@example.org"), self.sources)
+
+
+    def test_historical_identity(self):
+        groups = {CATEGORIES[1]: ["Study Club", "Arts & Crafts (AC)", "Arts and Crafts (A)",
+                                  "Café Club", "K-Pop"]}
+        def row(name):
+            return dict(name=name, category=CATEGORIES[0], scheduled=True)
+        result = reconcile(groups, [row(n) for n in ["study  CLUB", "Arts and Crafts", "Cafe Club", "KPOP"]])
+        self.assertEqual([r["state"] for r in result], ["exact", "review", "review", "unresolved"])
+        self.assertTrue(result[0]["categoryChanged"])
+        self.assertEqual(len(result[1]["candidates"]), 2)
+        self.assertIsNone(result[2]["categoryChanged"])
+        self.assertTrue(all(r["scheduled"] for r in result))
+
+    def test_reject_unprojected_or_duplicate_history(self):
+        row = dict(name="Club", category=CATEGORIES[0], scheduled=False)
+        for rows in [[], [row, row], [dict(row, email="private")], [dict(row, scheduled=1)],
+                     [dict(row, name="a@example.org")], [dict(row, name="  ")], [dict(row, category="Unknown")]]:
+            with self.subTest(rows=rows), self.assertRaises(ValueError):
+                reconcile({}, rows)
 
 
 if __name__ == "__main__":

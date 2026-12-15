@@ -2,6 +2,22 @@
   "version": 1,
   "sources": [
     {
+      "id": "scu-mcc-profiles",
+      "name": "MCC cultural club schedules",
+      "page": "https://www.mccscu.com/cultural-clubs/",
+      "adapter": "mcc-profiles",
+      "access": "verified-public-review-only",
+      "coverage": "Undated schedule evidence only. Never generate occurrences from profiles."
+    },
+    {
+      "id": "scu-gallery-receptions",
+      "name": "SCU Art and Art History receptions",
+      "page": "https://www.scu.edu/cas/art/gallery-exhibitions/gallery-exhibition-schedule/2026-2027/",
+      "adapter": "gallery-receptions",
+      "access": "verified-public-review-only",
+      "coverage": "Three reviewed detail pages. Exhibition IDs are not reception IDs."
+    },
+    {
       "id": "scu-bewell",
       "name": "SCU BeWell training notices",
       "page": "https://www.scu.edu/bewell/",

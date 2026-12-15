@@ -93,7 +93,7 @@ test('arts archive keeps distinct timed sessions under one public issue', { skip
   let capture
   const result = await collectArtsArchive({ approvedRead: true, now, fetchImpl: async (url, init) => {
     const response = await fetch(url, init)
-    if (response.ok) capture = response.clone()
+    if (response.ok && url.startsWith('https://us6.campaign-archive.com/')) capture = response.clone()
     return response
   } })
   assert.ok(result.recognizedIssues > 0)
@@ -117,22 +117,10 @@ test('arts archive keeps distinct timed sessions under one public issue', { skip
 test('Arts & Sciences confirms the two CAH sessions under an all-day parent',
   { skip: !live || now >= new Date('2027-02-25T08:00:00Z') }, async () => {
     const { readPublic } = await import('./independentSources.mjs')
-    const url = 'https://events.scu.edu/live/json/v2/events/id/534797/response_fields/location,group_title,status,description,cost,event_types'
-    const { data } = JSON.parse(await readPublic(url, 'application/json', fetch))
-    assert.equal(data.length, 1)
-    const [row] = data
-    assert.equal(row.id, 534797)
-    assert.equal(row.status, 1)
-    assert.ok(!row.is_canceled)
-    assert.equal(row.is_all_day, 1)
-    assert.equal(row.date_iso.slice(0, 10), '2027-02-24')
-    assert.equal(row.title, 'Nnedi Okorafor Author Visit')
-    assert.ok(row.event_types.some(value => value.trim() === 'Open to the Public'))
-    const text = row.description.replace(/<[^>]+>|&#160;|&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ')
-    // Avoid printing the full description, including any registration links, on failure.
-    assert.ok(!/\b(?:cancell?ed|postponed|rescheduled)\b/i.test(text))
-    assert.ok(text.includes('Meet & Greet 12 -12:45 pm de Saisset Museum auditorium'))
-    assert.ok(text.includes('In Conversation Q & A and Book Signing 4:00 - 5:30 pm St. Clare Room, Learning Commons'))
+    const { visitFeed, visitClaims } = await import('./artsArchive.mjs')
+    const { data } = JSON.parse(await readPublic(visitFeed, 'application/json', fetch))
+    const claims = visitClaims(data)
+    assert.deepEqual(claims.map(c => [c.start, c.end]), [['12:00','12:45'], ['16:00','18:00']])
   })
 
 test('club sports publishes public issues with campus-only review evidence', { skip: !live }, async () => {
@@ -187,4 +175,16 @@ test('BeWell public issues independently corroborate four winter starts', { skip
     ['2027-01-12', '14:30', '16:00', true], ['2027-01-29', '09:00', '17:00', false],
     ['2027-02-11', '13:00', '15:00', false], ['2027-02-24', '09:00', '10:30', true],
   ])
+})
+
+test('publisher HTML accounts for every profile and all reception pages', { skip: !live }, async () => {
+  const { collectSchedules } = await import('./publisherSchedules.mjs')
+  const profiles = await collectSchedules('scu-mcc-profiles', { approvedRead:true, now })
+  assert.equal(profiles.profiles.length + profiles.failures.length, 16)
+  assert.deepEqual(profiles.failures, profiles.malformed)
+  assert.ok(profiles.malformed.every(slug => slug === 'qpoca'))
+  assert.ok(profiles.profiles.every(row => row.reviewState === 'held'))
+  const gallery = await collectSchedules('scu-gallery-receptions', { approvedRead:true, now })
+  assert.deepEqual(gallery.failures, [])
+  assert.ok(gallery.records.every(row => row.start < row.end && !row.occurrenceKey))
 })

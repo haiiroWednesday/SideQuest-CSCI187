@@ -86,5 +86,41 @@ export function readArtsArchive(xml, now) {
 
 export async function collectArtsArchive({ approvedRead = false, now = new Date(), fetchImpl = fetch } = {}) {
   if (!approvedRead) throw Error('Public arts archive read approval required')
-  return readArtsArchive(await readPublic(feed, 'xml', fetchImpl, maxBytes), now)
+  const result = readArtsArchive(await readPublic(feed, 'xml', fetchImpl, maxBytes), now)
+  const visit = result.records.filter(r => r.date === '2027-02-24' && r.title.startsWith('AUTHOR VISIT: NNEDI OKORAFOR / '))
+  if (!visit.length) return result
+  try {
+    const { data } = JSON.parse(await readPublic(visitFeed, 'application/json', fetchImpl))
+    const claims = visitClaims(data)
+    for (const row of visit) {
+      const claim = claims.find(c => c.location === row.location)
+      if (!claim) throw Error('Unknown visit room')
+      row.publisherClaim = claim
+      if (claim.start !== row.start || claim.end !== row.end) row.reasons.push('publisher-time-conflict')
+    }
+  } catch {
+    result.failures = ['visit-verification']
+    for (const row of visit) row.reasons.push('publisher-check-required')
+  }
+  return result
+}
+
+// The all-day ID identifies supporting evidence only. It never identifies a session.
+export const visitFeed = 'https://events.scu.edu/live/json/v2/events/id/534797/response_fields/location,group_title,status,description,cost,event_types'
+export function visitClaims(data) {
+  const [row] = data
+  if (data.length !== 1 || row.id !== 534797 || row.status !== 1 || row.is_canceled ||
+      row.is_all_day !== 1 || row.date_iso.slice(0,10) !== '2027-02-24' ||
+      row.title !== 'Nnedi Okorafor Author Visit' ||
+      !row.event_types.some(t => t.trim() === 'Open to the Public')) throw Error('Visit changed')
+  const text = clean(row.description.replace(/<[^>]+>|&#160;/g, ' '))
+  if (excluded.test(text)) throw Error('Visit needs review')
+  const morning = [...text.matchAll(/Meet & Greet 12\s*-\s*12:45 pm de Saisset Museum auditorium/g)]
+  const afternoon = [...text.matchAll(/In Conversation Q & A and Book Signing 4:00\s*-\s*(5:30|6:00) pm St\. Clare Room, Learning Commons/g)]
+  if (morning.length !== 1 || afternoon.length !== 1) throw Error('Visit timing changed')
+  return [
+    { sourceUrl:visitFeed, location:'de Saisset Museum', start:'12:00', end:'12:45' },
+    { sourceUrl:visitFeed, location:'St. Clare Room, Learning Commons', start:'16:00',
+      end:afternoon[0][1] === '6:00' ? '18:00' : '17:30' },
+  ]
 }

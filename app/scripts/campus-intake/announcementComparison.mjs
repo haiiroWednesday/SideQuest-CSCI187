@@ -1,11 +1,13 @@
+import { visitFeed } from './artsArchive.mjs'
 import { publicPath } from './announcementReview.mjs'
 import { campusParts } from './normalize.mjs'
 
 const key = value => typeof value === 'string'
   ? value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
   : ''
-const timed = value => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value ?? '')
-const dated = value => /^\d{4}-\d{2}-\d{2}$/.test(value ?? '')
+const timed = value => typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value ?? '')
+const dated = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value
 const slotKey = row => dated(row.date) && timed(row.start) && key(row.location)
   ? JSON.stringify([row.date, row.start, key(row.location)])
   : null
@@ -39,7 +41,7 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
   if (!Array.isArray(records) || !Array.isArray(catalog)) throw Error('Expected evidence and catalog arrays')
   if (catalog.some(event => !event || typeof event.id !== 'string' || !event.id ||
       typeof event.title !== 'string' || typeof event.location !== 'string' ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(event.date ?? '') || !timed(event.start))) {
+      !dated(event.date) || !timed(event.start))) {
     throw Error('Invalid catalog snapshot')
   }
   const today = campusParts(now)
@@ -62,6 +64,10 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
     const source = row.provider ?? row.source
     if (!url || typeof source !== 'string' || !key(row.title)) continue
     const reasons = Array.isArray(row.reasons) ? row.reasons : []
+    const claim = row.publisherClaim
+    const publisherClaim = source === 'scu-cah-archive' && claim?.sourceUrl === visitFeed &&
+      timed(claim.start) && timed(claim.end) && claim.start < claim.end
+      ? { sourceUrl:visitFeed, start:claim.start, end:claim.end } : null
     const slot = slotKey(row)
     const canceled = reasons.includes('canceled')
     const occurrence = typeof row.occurrenceKey === 'string' && row.occurrenceKey
@@ -71,7 +77,7 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
     const startEpochSeconds = row.startEpochSeconds ?? null
     const endEpochSeconds = row.endEpochSeconds ?? null
     const unique = JSON.stringify([source, occurrence, occurrence || slot ? null : url, key(row.title),
-      key(organizer), startEpochSeconds, endEpochSeconds, key(row.location), row.date, row.start, row.end ?? null, canceled])
+      key(organizer), startEpochSeconds, endEpochSeconds, key(row.location), row.date, row.start, row.end ?? null, canceled, publisherClaim])
     const prior = evidence.get(unique)
     if (prior) {
       if (!prior.evidenceUrls.includes(url)) prior.evidenceUrls.push(url)
@@ -79,6 +85,7 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
       continue
     }
     const eligibleStart = !reasons.includes('outside-same-day-contract') && dated(row.date) && timed(row.start) &&
+      (row.end == null || (timed(row.end) && row.start < row.end)) &&
       (row.date > today.date || (row.date === today.date && row.start > today.time))
     const exact = eligibleStart && slot ? bySlot.get(slot) ?? [] : []
     const candidates = eligibleStart && slot && !exact.length
@@ -86,7 +93,7 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
       : exact
     const existing = candidates.length === 1 ? candidates[0] : null
     const match = canceled ? 'cancellation-review'
-      : reasons.includes('superseded-page-review') ? 'correction-review'
+      : reasons.some(reason => ['superseded-page-review', 'publisher-time-conflict', 'publisher-check-required'].includes(reason)) ? 'correction-review'
       : !eligibleStart || !key(row.location) ? 'schedule-review'
       : !candidates.length ? 'unmatched'
       : !existing ? 'ambiguous'
@@ -95,8 +102,9 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
     const result = {
       source, sourceUrl: url, occurrenceKey: row.occurrenceKey ?? null,
       organizer, startEpochSeconds, endEpochSeconds, evidenceUrls: [url],
-      title: row.title, location: row.location ?? null, date: row.date ?? null,
-      start: row.start ?? null, end: row.end ?? null,
+      title: row.title, location: row.location ?? null, date: dated(row.date) ? row.date : null,
+      start: timed(row.start) ? row.start : null, end: timed(row.end) ? row.end : null,
+      ...(publisherClaim ? { publisherClaim } : {}),
       reviewState: 'held', match, reasons,
       candidates: candidates.map(event => ({
         id: event.id, title: event.title, location: event.location, host: event.hostName ?? null, end: event.endAssumed ? null : event.end ?? null,

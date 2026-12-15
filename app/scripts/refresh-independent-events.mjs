@@ -4,6 +4,7 @@ import { resolve, dirname } from 'node:path'
 import { collectEngineeringNewsletters, collectOrganizerFeed } from './campus-intake/independentSources.mjs'
 import { collectScuPresents } from './campus-intake/scuPresents.mjs'
 import { collectSjsuConcerts } from './campus-intake/sjsuConcerts.mjs'
+import { collectSchedules } from './campus-intake/publisherSchedules.mjs'
 import { collectBeWell } from './campus-intake/beWell.mjs'
 import { collectInclusiveNewsletters } from './campus-intake/inclusiveNewsletter.mjs'
 import { collectLumaPages } from './campus-intake/lumaPages.mjs'
@@ -14,6 +15,8 @@ import { collectPublicGoogleCalendar } from './campus-intake/googlePublicCalenda
 
 const registry = JSON.parse(await readFile(new URL('../data/campus-event-sources.json', import.meta.url), 'utf8'))
 const newsletters = new Map([
+  ['scu-mcc-profiles', options => collectSchedules('scu-mcc-profiles', options)],
+  ['scu-gallery-receptions', options => collectSchedules('scu-gallery-receptions', options)],
   ['scu-bewell', collectBeWell],
   ['scu-acmw-archive', collectAcmwArchive],
   ['scu-inclusive-newsletter', collectInclusiveNewsletters],
