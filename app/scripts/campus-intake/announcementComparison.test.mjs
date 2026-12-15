@@ -258,10 +258,10 @@ test('calendar evidence is compared separately and cannot suppress valid announc
   writeFileSync(catalogPath, JSON.stringify([listing]))
   writeFileSync(availability, JSON.stringify({ unavailable: [] }))
   const runner = fileURLToPath(new URL('../review-club-announcements.mjs', import.meta.url))
-  function run(input) {
+  function run(input, previous) {
     writeFileSync(snapshotPath, JSON.stringify(input))
     return JSON.parse(execFileSync(process.execPath, [runner, '--catalog', catalogPath, '--snapshot', snapshotPath,
-      '--availability', availability], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }))
+      '--availability', availability, ...(previous ? ['--previous', previous] : [])], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }))
   }
   const baseline = run({ ...receipt, results: [announcement] })
   const report = run(receipt)
@@ -270,6 +270,19 @@ test('calendar evidence is compared separately and cannot suppress valid announc
   assert.equal(report.calendarReview.counts['runtime-id-match'], 1)
   assert.equal(report.calendarReview.sources[0].records[0].existingId, listing.id)
   assert.equal(report.published, 0)
+  assert.equal(report.calendarHistory.status, 'baseline-not-supplied')
+  const previousPath = join(dir, 'previous.json')
+  const older = structuredClone(receipt)
+  older.checkedAt = new Date(+checked - 3600000).toISOString()
+  older.results[1].snapshot.checkedAt = older.checkedAt
+  older.results[1].snapshot.records[0].checkedAt = older.checkedAt
+  writeFileSync(previousPath, JSON.stringify(older))
+  assert.equal(run(receipt, previousPath).calendarHistory.sources[0].unchanged, 1)
+  writeFileSync(previousPath, 'null')
+  assert.equal(run(receipt, previousPath).calendarHistory.status, 'baseline-incompatible')
+  const missing = run(receipt, join(dir, 'missing.json'))
+  assert.equal(missing.calendarHistory.status, 'baseline-unreadable')
+  assert.deepEqual(missing.records, baseline.records)
   const legacy = { ...receipt }; delete legacy.published
   assert.deepEqual(run(legacy).calendarReview, { status: 'invalid-receipt', published: 0 })
   record.sourceUrl = 'https://example.invalid/private'

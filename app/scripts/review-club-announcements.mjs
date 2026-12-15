@@ -3,7 +3,7 @@ import { open } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 import { createAnnouncementReview } from './campus-intake/announcementReview.mjs'
 import { compareAnnouncements } from './campus-intake/announcementComparison.mjs'
-import { comparePublicCalendars } from './campus-intake/calendarComparison.mjs'
+import { comparePublicCalendars, compareCalendarHistory } from './campus-intake/calendarComparison.mjs'
 
 async function readJson(path, limit) {
   const file = await open(path, 'r')
@@ -62,10 +62,10 @@ async function main() {
   const now = new Date()
   const records = []
   const sourceHealth = []
-  let calendarReview
+  let calendarReview, registry
   if (values.snapshot) {
     if (snapshot?.version !== 1 || !Array.isArray(snapshot.results) || !snapshot.results.length) throw Error('Invalid independent intake snapshot')
-    const registry = await readJson(new URL('../data/campus-event-sources.json', import.meta.url), 100_000)
+    registry = await readJson(new URL('../data/campus-event-sources.json', import.meta.url), 100_000)
     const known = new Set(registry.sources.map(source => source.id))
     const calendarIds = new Set(registry.sources.filter(source => source.adapter === 'google-public-calendar').map(source => source.id))
     if (snapshot.results.some(result => calendarIds.has(result?.id))) {
@@ -99,13 +99,30 @@ async function main() {
       records.push(...delivery.records)
     }
   }
-  if (values.previous) {
-    const previous = await readJson(values.previous, 4_000_000)
-    const health = sourceHealth.find(entry => entry.source === 'scu-mcc-profiles')
-    health.profileReview = compareProfileReceipts(previous, snapshot)
+  const profileHealth = sourceHealth.find(entry => entry.source === 'scu-mcc-profiles')
+  let calendarHistory = calendarReview ? { status: 'baseline-not-supplied', published: 0 } : null
+  if (profileHealth) profileHealth.profileReviewStatus = 'baseline-not-supplied'
+  if (values.previous && (profileHealth || calendarReview)) {
+    let previous, readable = false
+    try { previous = await readJson(values.previous, 4_000_000); readable = true } catch {}
+    if (profileHealth) {
+      profileHealth.profileReviewStatus = readable ? 'baseline-incompatible' : 'baseline-unreadable'
+      if (readable) {
+        try {
+          profileHealth.profileReview = compareProfileReceipts(previous, snapshot)
+          profileHealth.profileReviewStatus = 'compared'
+        } catch {}
+      }
+    }
+    if (calendarReview) {
+      calendarHistory = { status: readable ? 'baseline-incompatible' : 'baseline-unreadable', published: 0 }
+      if (readable) {
+        try { calendarHistory = compareCalendarHistory(previous, snapshot, catalog, registry, now) } catch {}
+      }
+    }
   }
   const report = compareAnnouncements(records, catalog, now)
-  console.log(JSON.stringify({ ...report, sourceHealth, rejected, ...(calendarReview ? { calendarReview } : {}) }, null, 2))
+  console.log(JSON.stringify({ ...report, sourceHealth, rejected, ...(calendarReview ? { calendarReview, calendarHistory } : {}) }, null, 2))
 }
 
 try {

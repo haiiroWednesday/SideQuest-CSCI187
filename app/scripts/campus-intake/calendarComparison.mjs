@@ -100,7 +100,8 @@ function sourceReview(source, result, checkedAt, indices, now) {
       : row.startEpochSeconds * 1000 >= +now + HORIZON ? 'beyond-runtime-window'
       : source.access === 'verified-public-review-only' ? 'review-only-unmatched'
       : RUNTIME_IDS.has(id) ? 'unmatched-within-window' : 'not-in-runtime'
-    records.push({ ...evidence, occurrenceKey: row.occurrenceKey, reviewState: 'held', match, reasons,
+    records.push({ ...evidence, occurrenceKey: row.occurrenceKey, startEpochSeconds: row.startEpochSeconds,
+      endEpochSeconds: row.endEpochSeconds, reviewState: 'held', match, reasons,
       existingId: existing?.id ?? null, candidates: candidates.map(event => ({ id: event.id, differingFields: differences(evidence, event) })) })
   }
   if (api && (!Array.isArray(s.cancellations) || new Set(s.cancellations).size !== s.cancellations.length ||
@@ -129,4 +130,48 @@ export function comparePublicCalendars(receipt, catalog, registry, now = new Dat
   const counts = {}
   for (const report of reports) for (const row of report.records) counts[row.match] = (counts[row.match] ?? 0) + 1
   return { version: 1, checkedAt: receipt.checkedAt, catalogSize: catalog.length, published: 0, complete: false, counts, sources: reports }
+}
+
+// Compare only validated, chronological receipts in the same transport namespace.
+// A moved ICS instance may have a different runtime hash; expose only IDs that
+// actually exist in the supplied current catalog. Absence never means cancellation.
+export function compareCalendarHistory(previous, current, catalog, registry, now = new Date()) {
+  if (!stamp(previous?.checkedAt) || !stamp(current?.checkedAt) || previous.checkedAt >= current.checkedAt ||
+      Date.parse(current.checkedAt) - Date.parse(previous.checkedAt) > 7 * 86400000) throw Error('Invalid baseline chronology')
+  const before = comparePublicCalendars(previous, catalog, registry, new Date(previous.checkedAt))
+  const after = comparePublicCalendars(current, catalog, registry, now)
+  const oldSources = new Map(before.sources.map(source => [source.source, source]))
+  const usable = source => ['received', 'partial'].includes(source?.status)
+  const sources = []
+  for (const next of after.sources) {
+    const old = oldSources.get(next.source)
+    const status = !usable(next) ? 'source-unavailable' : !usable(old) ? 'baseline-unavailable'
+      : old.transport !== next.transport ? 'transport-changed' : 'compared'
+    if (status !== 'compared') { sources.push({ source: next.source, status, changes: [] }); continue }
+    const oldRows = new Map(old.records.map(row => [row.occurrenceKey, row]))
+    const newRows = new Map(next.records.map(row => [row.occurrenceKey, row]))
+    const cancellations = new Set(next.transport === 'google-api' ? current.results.find(row => row.id === next.source).snapshot.cancellations : [])
+    const changes = [], fields = ['date', 'start', 'end', 'startEpochSeconds', 'endEpochSeconds', 'title', 'location']
+    let unchanged = 0
+    for (const row of next.records) {
+      const prior = oldRows.get(row.occurrenceKey)
+      if (!prior) { changes.push({ occurrenceKey: row.occurrenceKey, status: 'newly-observed', existingId: row.existingId }); continue }
+      const differingFields = fields.filter(field => row[field] !== prior[field])
+      if (prior.reasons.slice().sort().join('|') !== row.reasons.slice().sort().join('|')) differingFields.push('reasons')
+      if (!differingFields.length) { unchanged++; continue }
+      changes.push({ occurrenceKey: row.occurrenceKey, status: 'change-review', differingFields,
+        previous: Object.fromEntries(differingFields.map(field => [field, prior[field]])),
+        current: Object.fromEntries(differingFields.map(field => [field, row[field]])),
+        catalogEvidence: { previousSlotExistingId: prior.existingId, currentSlotExistingId: row.existingId } })
+    }
+    for (const row of old.records) {
+      if (newRows.has(row.occurrenceKey)) continue
+      const explicit = next.transport === 'google-api' && cancellations.has(row.occurrenceKey.slice(next.source.length + 1))
+      changes.push({ occurrenceKey: row.occurrenceKey, status: explicit ? 'cancellation-evidence-review' : 'not-observed',
+        existingId: row.existingId })
+    }
+    changes.sort((a, b) => a.occurrenceKey.localeCompare(b.occurrenceKey))
+    sources.push({ source: next.source, status, unchanged, changes })
+  }
+  return { status: 'compared', published: 0, previousCheckedAt: before.checkedAt, currentCheckedAt: after.checkedAt, sources }
 }

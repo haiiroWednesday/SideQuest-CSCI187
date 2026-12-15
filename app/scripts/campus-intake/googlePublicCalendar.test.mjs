@@ -241,3 +241,50 @@ test('malformed sources remain isolated from valid independent receipts', () => 
   assert.deepEqual(report.sources.map(source => source.status), ['invalid-receipt', 'received'])
   assert.equal(report.counts['unmatched-within-window'], 1)
 })
+
+const { compareCalendarHistory } = await import('./calendarComparison.mjs')
+const laterCheck = new Date(+auditNow + 3600000)
+const nextReceipt = (events, selected = auditSource) => receiptFor(calendarSnapshot(events, selected, laterCheck), selected, laterCheck)
+const compareHistory = (before, after, catalog = [auditCard], sources = [auditSource]) =>
+  compareCalendarHistory(before, after, catalog, { sources }, laterCheck)
+
+test('calendar history detects exact-instant changes even within the same displayed minute', () => {
+  const moved = { ...auditEvent, startsAt: '2027-01-08T21:00:01Z', endsAt: '2027-01-08T23:00:01Z' }
+  const report = compareHistory(receiptFor(), nextReceipt([moved]))
+  const change = report.sources[0].changes[0]
+  assert.deepEqual(change.differingFields, ['startEpochSeconds', 'endEpochSeconds'])
+  assert.equal(change.occurrenceKey, receiptFor().results[0].snapshot.records[0].occurrenceKey)
+  assert.deepEqual(change.catalogEvidence, { previousSlotExistingId: auditId, currentSlotExistingId: null })
+  assert.equal(report.published, 0)
+})
+test('a missing occurrence never becomes a cancellation and a new observation is only evidence', () => {
+  const newItem = { ...auditEvent, occurrenceId: 'different@google.com' }
+  const changes = compareHistory(receiptFor(), nextReceipt([newItem])).sources[0].changes
+  assert.deepEqual(changes.map(row => row.status).sort(), ['newly-observed', 'not-observed'])
+  assert.equal(compareHistory(receiptFor(), nextReceipt([auditEvent])).sources[0].unchanged, 1)
+})
+test('calendar history isolates unavailable sources, invalid baselines and transport changes', async () => {
+  const unavailable = nextReceipt([]); unavailable.results[0] = { id: auditSource.id, status: 'failed' }
+  assert.equal(compareHistory(receiptFor(), unavailable).sources[0].status, 'source-unavailable')
+  const prior = receiptFor(); prior.results[0].snapshot.feedUrl = 'https://example.invalid/'
+  assert.equal(compareHistory(prior, nextReceipt([auditEvent])).sources[0].status, 'baseline-unavailable')
+  const api = await collectPublicGoogleCalendar(auditSource, { approvedRead: true, apiKey: 'fixture-key', now: laterCheck,
+    fetchImpl: async () => page([]) })
+  assert.equal(compareHistory(receiptFor(), receiptFor(api, auditSource, laterCheck)).sources[0].status, 'transport-changed')
+  assert.throws(() => compareHistory(receiptFor(), receiptFor()), /chronology/)
+  assert.throws(() => compareHistory({ ...receiptFor(), published: 1 }, nextReceipt([auditEvent])), /receipt/)
+})
+test('only explicit matching API cancellation IDs supply cancellation evidence', async () => {
+  const selected = { ...auditSource, id: 'scu-acm-calendar' }
+  const first = await collectPublicGoogleCalendar(selected, { approvedRead: true, apiKey: 'fixture-key', now: auditNow,
+    fetchImpl: async () => page([{ id: 'fixture', summary: auditEvent.title, location: auditEvent.location,
+      status: 'confirmed', start: { dateTime: auditEvent.startsAt }, end: { dateTime: auditEvent.endsAt } }]) })
+  const previous = receiptFor(first, selected, auditNow)
+  for (const [items, status] of [[[], 'not-observed'], [[{ id: 'other', status: 'cancelled' }], 'not-observed'],
+    [[{ id: 'fixture', status: 'cancelled' }], 'cancellation-evidence-review']]) {
+    const next = await collectPublicGoogleCalendar(selected, { approvedRead: true, apiKey: 'fixture-key', now: laterCheck,
+      fetchImpl: async () => page(items) })
+    const report = compareHistory(previous, receiptFor(next, selected, laterCheck), [auditCard], [selected])
+    assert.equal(report.sources[0].changes[0].status, status)
+  }
+})
