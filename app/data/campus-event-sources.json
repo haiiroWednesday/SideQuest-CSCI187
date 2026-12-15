@@ -313,6 +313,8 @@
       "name": "Diversity and Inclusion Student Center (DISC) calendar",
       "page": "https://www.scu.edu/scdi/diversity-and-inclusion-student-center/",
       "adapter": "google-public-calendar",
+      "calendarId": "c_flijnm5mbj7lqf7s6179atv4vc@group.calendar.google.com",
+      "calendarUrl": "https://calendar.google.com/calendar/embed?src=c_flijnm5mbj7lqf7s6179atv4vc%40group.calendar.google.com&ctz=America%2FLos_Angeles",
       "access": "public-ics-verified-live",
       "coverage": "Found Dec 1 embedded on the DISC page: club meetings and socials in SCDI 2306. Read live by server/campusCalendars.ts."
     },
@@ -321,6 +323,8 @@
       "name": "Forge Garden calendar",
       "page": "https://www.scu.edu/sustainability/forgegarden/",
       "adapter": "google-public-calendar",
+      "calendarId": "k7km3664f0c04d6028io9nm6pk@group.calendar.google.com",
+      "calendarUrl": "https://calendar.google.com/calendar/embed?src=k7km3664f0c04d6028io9nm6pk%40group.calendar.google.com&ctz=America%2FLos_Angeles",
       "access": "public-ics-verified-live",
       "coverage": "Found Dec 1 embedded on the Forge Garden page: volunteer hours and garden events (Nourish Nights when scheduled). Read live by server/campusCalendars.ts."
     },

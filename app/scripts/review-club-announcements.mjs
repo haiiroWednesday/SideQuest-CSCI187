@@ -3,6 +3,7 @@ import { open } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 import { createAnnouncementReview } from './campus-intake/announcementReview.mjs'
 import { compareAnnouncements } from './campus-intake/announcementComparison.mjs'
+import { comparePublicCalendars } from './campus-intake/calendarComparison.mjs'
 
 async function readJson(path, limit) {
   const file = await open(path, 'r')
@@ -31,7 +32,7 @@ function validateDiscoverExport(catalog) {
     if (!id || ids.has(id) || !event.title?.trim() || !event.location?.trim() ||
         !Number.isFinite(+day) || day.toISOString().slice(0, 10) !== event.date ||
         typeof event.end !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(event.end) ||
-        typeof event.start !== 'string' || event.start >= event.end) throw Error('Invalid Discover export')
+        typeof event.start !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(event.start) || event.start >= event.end) throw Error('Invalid Discover export')
     ids.add(id)
   }
 }
@@ -61,10 +62,16 @@ async function main() {
   const now = new Date()
   const records = []
   const sourceHealth = []
+  let calendarReview
   if (values.snapshot) {
     if (snapshot?.version !== 1 || !Array.isArray(snapshot.results) || !snapshot.results.length) throw Error('Invalid independent intake snapshot')
     const registry = await readJson(new URL('../data/campus-event-sources.json', import.meta.url), 100_000)
     const known = new Set(registry.sources.map(source => source.id))
+    const calendarIds = new Set(registry.sources.filter(source => source.adapter === 'google-public-calendar').map(source => source.id))
+    if (snapshot.results.some(result => calendarIds.has(result?.id))) {
+      try { calendarReview = comparePublicCalendars(snapshot, catalog, registry, now) }
+      catch { calendarReview = { status: 'invalid-receipt', published: 0 } }
+    }
     for (const result of snapshot.results) {
       // Unknown configuration keys can contain private text. Never echo them.
       const source = known.has(result.id) ? result.id : 'unknown'
@@ -98,7 +105,7 @@ async function main() {
     health.profileReview = compareProfileReceipts(previous, snapshot)
   }
   const report = compareAnnouncements(records, catalog, now)
-  console.log(JSON.stringify({ ...report, sourceHealth, rejected }, null, 2))
+  console.log(JSON.stringify({ ...report, sourceHealth, rejected, ...(calendarReview ? { calendarReview } : {}) }, null, 2))
 }
 
 try {

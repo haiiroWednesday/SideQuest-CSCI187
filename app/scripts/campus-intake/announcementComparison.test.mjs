@@ -226,3 +226,54 @@ test('malformed evidence field types cannot crash comparison or enter an exact s
   assert.equal(report.records.find(row => row.match === 'possible-duplicate').candidates[0].id, event.id)
   assert.equal(report.published, 0)
 })
+
+test('calendar evidence is compared separately and cannot suppress valid announcement results', async t => {
+  const { readFileSync } = await import('node:fs')
+  const { expectedIcsRuntimeId } = await import('./calendarComparison.mjs')
+  const { normalizeOrganizerExport } = await import('./organizerExport.mjs')
+  const { campusParts } = await import('./normalize.mjs')
+  const registry = JSON.parse(readFileSync(new URL('../../data/campus-event-sources.json', import.meta.url), 'utf8'))
+  const source = registry.sources.find(row => row.id === 'scu-ai-kitchen-calendar')
+  const checked = new Date(Date.now() - 1000)
+  const start = new Date(Math.floor((+checked + 7 * 86400000) / 86400000) * 86400000 + 21 * 3600000)
+  const end = new Date(+start + 3600000)
+  const item = { occurrenceId: 'fixture@google.com', title: 'Fixture calendar workshop', location: 'Williman Room',
+    organizer: source.name, sourceUrl: source.calendarUrl, status: 'scheduled',
+    startsAt: start.toISOString().replace('.000', ''), endsAt: end.toISOString().replace('.000', '') }
+  const normalized = normalizeOrganizerExport({ version: 1, provider: source.id, events: [item] },
+    { ...source, page: source.calendarUrl }, { approvedExport: true, now: checked })
+  const record = { ...normalized.records[0], occurrenceKey: source.id + ':ical:' + item.occurrenceId,
+    sourceUrl: source.calendarUrl, reviewState: 'held', reasons: [...normalized.records[0].reasons, 'attendance-and-host-review', 'source-identity-review'] }
+  const calendar = { id: source.id, status: 'received', snapshot: { ...normalized, records: [record], transport: 'public-ics',
+    feedUrl: 'https://calendar.google.com/calendar/ical/' + encodeURIComponent(source.calendarId) + '/public/basic.ics',
+    omitted: { seriesOrRepeatedUid: 0, unverifiedStart: 0, outsideWindow: 0, other: 0 } } }
+  const listing = { id: expectedIcsRuntimeId(source.id, item.occurrenceId, +start / 1000), title: item.title,
+    location: item.location, date: record.date, start: record.start, end: record.end }
+  const announcement = { id: 'scu-acmw-archive', status: 'received', snapshot: { records: [{ ...card,
+    date: campusParts(start).date, start: '10:00', end: '11:00' }] } }
+  const receipt = { version: 1, published: 0, checkedAt: checked.toISOString(), results: [announcement, calendar] }
+  const dir = mkdtempSync(join(tmpdir(), 'calendar-review-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const catalogPath = join(dir, 'catalog.json'), snapshotPath = join(dir, 'snapshot.json'), availability = join(dir, 'availability.json')
+  writeFileSync(catalogPath, JSON.stringify([listing]))
+  writeFileSync(availability, JSON.stringify({ unavailable: [] }))
+  const runner = fileURLToPath(new URL('../review-club-announcements.mjs', import.meta.url))
+  function run(input) {
+    writeFileSync(snapshotPath, JSON.stringify(input))
+    return JSON.parse(execFileSync(process.execPath, [runner, '--catalog', catalogPath, '--snapshot', snapshotPath,
+      '--availability', availability], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }))
+  }
+  const baseline = run({ ...receipt, results: [announcement] })
+  const report = run(receipt)
+  assert.deepEqual(report.records, baseline.records)
+  assert.deepEqual(report.counts, baseline.counts)
+  assert.equal(report.calendarReview.counts['runtime-id-match'], 1)
+  assert.equal(report.calendarReview.sources[0].records[0].existingId, listing.id)
+  assert.equal(report.published, 0)
+  const legacy = { ...receipt }; delete legacy.published
+  assert.deepEqual(run(legacy).calendarReview, { status: 'invalid-receipt', published: 0 })
+  record.sourceUrl = 'https://example.invalid/private'
+  const invalid = run(receipt)
+  assert.equal(invalid.calendarReview.sources[0].status, 'invalid-receipt')
+  assert.deepEqual(invalid.records, baseline.records)
+})
