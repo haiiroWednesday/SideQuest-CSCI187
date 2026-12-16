@@ -33,3 +33,6 @@ const active = presents.results.filter(row=>!['historical-known-answer','outside
 if (active.some(row=>row.status!=='verified')) {
   console.log('::warning::SCU Presents public contract not fully verified; inspect the per-page status. No live coverage or publication claim.')
 }
+
+import { probeCampaignDiscovery } from './campaignDiscovery.mjs'
+console.log(JSON.stringify({ source:'mcc-campaign-discovery', ...await probeCampaignDiscovery({ approvedRead:true }) }))
