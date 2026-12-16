@@ -184,6 +184,14 @@
       "coverage": "Read live by server/scuPresents.ts since Dec 1: every show on the box office's public home page (its robots.txt closes only /api/, checkout and tickets). A hidden end gets two hours assumed. A show the SCU calendar also lists at the same venue and start is shown once."
     },
     {
+      "id": "scu-presents-theatre-music",
+      "name": "SCU Presents theatre and music showtimes",
+      "page": "https://scupresents.scu.edu/",
+      "adapter": "vivenu-page",
+      "access": "verified-public-review-only",
+      "coverage": "Publisher-linked public Theatre and Music sections, with individual ticket pages and a 90-day review window. No automatic publication or confirmed ends. Live collection pending verification."
+    },
+    {
       "id": "scu-mission",
       "name": "Mission and Ministry",
       "page": "https://www.scu.edu/mission-and-ministry/",

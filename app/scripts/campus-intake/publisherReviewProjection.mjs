@@ -1,6 +1,6 @@
 // Project existing public publisher receipts into the held-only review contract.
 // Never copy raw newsletter passages, contact fields, ticket metadata or private URLs.
-export const PROJECTED_PUBLISHERS = ['scu-engineering-newsletter', 'sjsu-concerts-scu', 'scu-presents-dance']
+export const PROJECTED_PUBLISHERS = ['scu-engineering-newsletter', 'sjsu-concerts-scu', 'scu-presents-dance', 'scu-presents-theatre-music']
 const clock = value => typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)
 const date = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value
@@ -85,6 +85,7 @@ export function projectPublisherRecords(provider, snapshot, checkedAt) {
       // A ticket page is evidence of a showtime, not proof of an attendance end.
       end = null
       reasons.push('verify-performance-end')
+      if (Array.isArray(row.reasons) && row.reasons.includes('outside-runtime-window')) reasons.push('outside-runtime-window')
     }
     if (end === null) reasons.push('end-unavailable')
     const record = { source: provider, sourceUrl, occurrenceKey, linkedProviderId, title: plain(row.title), location,

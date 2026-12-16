@@ -69,3 +69,11 @@ test('real newsletter title variants flag differing starts without joining occur
   const complete = project(engineering, [announcement, calendar, {...announcement,start:'10:45'}, {...calendar,start:'11:45'}]).records
   assert.ok(complete.every(row => !row.reasons.includes('publisher-time-conflict')))
 })
+
+test('theatre and music ticket evidence retains its source and review horizon flag', () => {
+  const provider = 'scu-presents-theatre-music'
+  const row = project(provider, [{ ...ticket, source: provider, reasons: ['outside-runtime-window'], end: '15:00' }]).records[0]
+  assert.equal(row.source, provider)
+  assert.equal(row.end, null)
+  assert.ok(row.reasons.includes('outside-runtime-window'))
+})

@@ -3,6 +3,7 @@
 const fixedReaders = new Map([
   ['scu-engineering-newsletter', 'engineering-newsletter'],
   ['scu-presents-dance', 'vivenu-page'],
+  ['scu-presents-theatre-music', 'vivenu-page'],
   ['sjsu-concerts-scu', 'sjsu-campus-concerts'],
   ['scu-luma', 'luma-event-pages'],
   ['scu-mcc-profiles', 'mcc-profiles'],

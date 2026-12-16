@@ -44,7 +44,7 @@ async function main() {
     try {
       let snapshot
       if (id === 'scu-engineering-newsletter') snapshot = await collectEngineeringNewsletters({approvedRead:true, now})
-      else if (id === 'scu-presents-dance') snapshot = await collectScuPresents({approvedRead:true,now})
+      else if (['scu-presents-dance', 'scu-presents-theatre-music'].includes(id)) snapshot = await collectScuPresents({approvedRead:true,now,source:id})
       else if (id === 'sjsu-concerts-scu') snapshot = await collectSjsuConcerts({approvedRead:true,now})
       else if (id === 'scu-luma') snapshot = await collectLumaPages({ approvedRead: true, now, slugs: value.slugs })
       else if (newsletters.has(id)) snapshot = await newsletters.get(id)({ approvedRead: true, now })

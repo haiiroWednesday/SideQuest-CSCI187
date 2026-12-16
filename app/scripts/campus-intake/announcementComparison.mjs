@@ -87,7 +87,7 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
     const organizer = row.listedCalendar ?? row.organizer ?? null
     const startEpochSeconds = row.startEpochSeconds ?? null
     const endEpochSeconds = row.endEpochSeconds ?? null
-    const unique = JSON.stringify([source, occurrence, source === 'scu-presents-dance' || (!occurrence && !slot) ? url : null, key(row.title),
+    const unique = JSON.stringify([source, occurrence, ['scu-presents-dance', 'scu-presents-theatre-music'].includes(source) || (!occurrence && !slot) ? url : null, key(row.title),
       key(organizer), startEpochSeconds, endEpochSeconds, key(row.location), row.date, row.start, row.end ?? null, canceled, publisherClaim])
     const prior = evidence.get(unique)
     if (prior) {
@@ -107,6 +107,7 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
     const match = canceled ? 'cancellation-review'
       : reasons.some(reason => ['superseded-page-review', 'publisher-time-conflict', 'publisher-check-required', 'reception-conflict', 'source-record-conflict', 'status-review'].includes(reason)) ? 'correction-review'
       : !eligibleStart || !key(row.location) ? 'schedule-review'
+      : !candidates.length && reasons.includes('outside-runtime-window') ? 'schedule-review'
       : !candidates.length ? 'unmatched'
       : !existing ? 'ambiguous'
       : !exact.some(event => event.id === existing.id) || key(existing.title) !== key(row.title) || (timed(row.end) && (existing.endAssumed || row.end !== existing.end))

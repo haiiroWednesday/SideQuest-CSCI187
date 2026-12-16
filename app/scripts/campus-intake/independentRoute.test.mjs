@@ -33,3 +33,10 @@ test('a registered organizer export keeps the existing explicit opt-in contract'
   assert.equal(independentRoute(source, approved), null)
   assert.equal(independentRoute(source, { ...approved, url: 'https://example.invalid/' }), 'organizer-export')
 })
+
+test('theatre and music are separately approved fixed readers', () => {
+  const source = { id: 'scu-presents-theatre-music', adapter: 'vivenu-page' }
+  assert.equal(independentRoute(source, approved), 'fixed-reader')
+  assert.equal(independentRoute(source, { approved: false }), null)
+  assert.equal(independentRoute(source, { ...approved, transport: 'public-ics' }), null)
+})

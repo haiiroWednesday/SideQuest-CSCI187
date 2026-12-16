@@ -345,3 +345,11 @@ test('CLI includes all three publisher projections without inventing ticket end 
   assert.equal(partial.records.length, 2)
   assert.equal(partial.sourceHealth[0].projectionStatus, 'invalid-receipt')
 })
+
+test('theatre and music outside the live horizon are review leads rather than missing live listings', () => {
+  const notice = { ...card, source: 'scu-presents-theatre-music', end: null, occurrenceKey: null,
+    sourceUrl: 'https://scupresents.scu.edu/event/first-show', reasons: ['outside-runtime-window'] }
+  const rows = compareAnnouncements([notice, {...notice, sourceUrl: 'https://scupresents.scu.edu/event/second-show'}], [], now).records
+  assert.equal(rows.length, 2)
+  assert.ok(rows.every(row => row.end === null && row.match === 'schedule-review'))
+})
