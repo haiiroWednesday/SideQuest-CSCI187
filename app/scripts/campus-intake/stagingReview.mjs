@@ -47,7 +47,7 @@ function validatedCatalog(rows) {
 export async function probeStaging({approvedRead=false, ticketReport, homeReport, fetchImpl=fetch, now=new Date()}={}){
   if(!approvedRead||!Number.isFinite(+now))throw Error('Public staging read approval required')
   const base={version:1,checkedAt:now.toISOString(),published:0,origin}
-  let release, rows, beforeHealth, afterHealth, after, directChecks=[]
+  let release, rows, beforeHealth, afterHealth, after, directChecks=[], recoveryRead
   try {
     release=await read('/api/version',fetchImpl,64000)
     beforeHealth=availabilityReport(await read('/api/catalog/availability',fetchImpl,64000))
@@ -58,6 +58,20 @@ export async function probeStaging({approvedRead=false, ticketReport, homeReport
       directChecks=await inspectMissingDetails(homeReport,rows,(path,max)=>read(path,fetchImpl,max),validatedCatalog)
     } catch { /* no detail queries from invalid catalog rows */ }
     afterHealth=availabilityReport(await read('/api/catalog/availability',fetchImpl,64000))
+    // One follow-up read only after a missing listing was returned by its detail endpoint.
+    // This separates a recovery during startup from a persistent list/detail discrepancy.
+    const returned=directChecks.filter(row=>row.status==='detail-returned')
+    if(returned.length){
+      try {
+        const recovered=validatedCatalog(await read('/api/events',fetchImpl,4000000))
+        const healthAfterRecovery=availabilityReport(await read('/api/catalog/availability',fetchImpl,64000))
+        const recoveryHealth=combineAvailability(afterHealth,healthAfterRecovery)
+        const observedIds=new Set(recovered.map(row=>row.id.toLowerCase()))
+        recoveryRead={status:'catalog-reread',observedTotal:recovered.length,
+          availability:recoveryHealth?.availability??null,availabilityStable:recoveryHealth?.stable??false,
+          details:returned.map(row=>({page:row.page,id:row.id,observed:observedIds.has(row.id)}))}
+      } catch {recoveryRead={status:'catalog-reread-unavailable'}}
+    }
     after=await read('/api/version',fetchImpl,64000)
   } catch {return {...base,status:'staging-unavailable'}}
   if(typeof release?.commit!=='string'||!commit.test(release.commit)||release.commit!==after?.commit)return {...base,status:'release-unverified'}
@@ -82,5 +96,5 @@ export async function probeStaging({approvedRead=false, ticketReport, homeReport
   return {...released,status:health.healthy?'catalog-received':sampled.stable||health.unrecognized?'catalog-partial':'catalog-health-changed',
     availability:health,availabilityStable:sampled.stable,
     ...(sampled.stable?{}:{availabilitySamples:{before:beforeHealth,after:afterHealth}}),
-    ...(health.healthy?{counts}:{observedCounts:counts}),ticketChecks:checks,homeChecks:homeCatalogEvidence(homeReport,rows),directChecks}
+    ...(health.healthy?{counts}:{observedCounts:counts}),ticketChecks:checks,homeChecks:homeCatalogEvidence(homeReport,rows),directChecks,...(recoveryRead?{recoveryRead}:{})}
 }

@@ -7,13 +7,13 @@ const report={results:[{status:'verified',category:'music',page,date:'2027-01-22
 const event={id:'da2f880c-2a83-8d1a-8c05-123456abcdef',hostName:'SCU Presents',description:'Tickets.\nCalendar: '+page,date:'2027-01-22',start:'19:30',end:'21:30',title:'Fixture',location:'Music Recital Hall',endAssumed:true}
 const other={...event,id:'12345678-1234-4234-8234-123456789012',hostName:'Private student',description:'private@example.invalid'}
 const response=value=>new Response(JSON.stringify(value),{headers:{'content-type':'application/json'}})
-const run=async({rows=[event,other],health={unavailable:[]},versions=['abcdef123','abcdef123'],ticketReport=report,fail=false,healthAfter=health,homeReport,detail=null}={})=>{
- const calls=[];let v=0,h=0
+const run=async({rows=[event,other],health={unavailable:[]},versions=['abcdef123','abcdef123'],ticketReport=report,fail=false,healthAfter=health,homeReport,detail=null,recoveredRows=rows,recoveryHealth=healthAfter}={})=>{
+ const calls=[];let v=0,h=0,r=0
  const out=await probeStaging({approvedRead:true,now,ticketReport,homeReport,fetchImpl:async(url,request)=>{
   assert.match(url,/^https:\/\/sidequest-csci187-rc121-staging\.onrender\.com\/api\//);assert.equal(request.method,'GET');assert.equal(request.redirect,'error');calls.push(url)
   if(fail)throw Error('private@example.invalid')
   if(url.includes('/api/events?id='))return response(detail)
-  return response(url.endsWith('/version')?{commit:versions[v++]}:url.endsWith('/availability')?(h++===0?health:healthAfter):rows)
+  return response(url.endsWith('/version')?{commit:versions[v++]}:url.endsWith('/availability')?([health,healthAfter,recoveryHealth][h++]):(r++===0?rows:recoveredRows))
  }})
  return {out,calls}
 }
@@ -58,7 +58,27 @@ test('availability recovery during the read cannot establish a missing event',as
 test('direct lookup records an existing event independently of the observed Discover list',async()=>{
  const homeReport={status:'homepage-received',results:[{page,status:'homepage-observed',checks:[],expectedId:event.id}]}
  const {out,calls}=await run({rows:[other],homeReport,detail:event})
- assert.equal(calls.length,6);assert.equal(out.homeChecks[0].expectedIdObserved,false)
+ assert.equal(calls.length,8);assert.equal(out.homeChecks[0].expectedIdObserved,false)
  assert.deepEqual(out.directChecks,[{page,id:event.id,status:'detail-returned'}])
  assert.equal(out.ticketChecks[0].status,'not-observed')
+})
+
+
+test('one follow-up read shows a missing listing reappearing during source recovery',async()=>{
+ const homeReport={status:'homepage-received',results:[{page,status:'homepage-observed',checks:[],expectedId:event.id}]}
+ const {out,calls}=await run({rows:[other],homeReport,detail:event,recoveredRows:[event,other],health:{unavailable:['SCU Presents']},healthAfter:{unavailable:[]}})
+ assert.equal(calls.length,8);assert.equal(out.status,'catalog-health-changed');assert.equal(out.homeChecks[0].expectedIdObserved,false)
+ assert.deepEqual(out.recoveryRead,{status:'catalog-reread',observedTotal:2,availability:{unavailable:[],unrecognized:0,healthy:true},availabilityStable:true,details:[{page,id:event.id,observed:true}]})
+})
+test('a persistent omission remains evidence for review, and a malformed reread does not erase the first observation',async()=>{
+ const homeReport={status:'homepage-received',results:[{page,status:'homepage-observed',checks:[],expectedId:event.id}]}
+ const options={rows:[other],homeReport,detail:event}
+ const persistent=(await run(options)).out
+ assert.equal(persistent.recoveryRead.details[0].observed,false)
+ assert.equal(persistent.ticketChecks[0].status,'not-observed')
+ const invalid=(await run({...options,recoveredRows:[]})).out
+ assert.equal(invalid.recoveryRead.status,'catalog-reread-unavailable')
+ assert.equal(invalid.directChecks[0].status,'detail-returned')
+ const changed=(await run({...options,versions:['abcdef123','abcdef124']})).out
+ assert.equal(changed.status,'release-unverified');assert.equal(changed.recoveryRead,undefined)
 })
