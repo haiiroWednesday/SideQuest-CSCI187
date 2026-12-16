@@ -12,6 +12,7 @@ import { collectArtsArchive } from './campus-intake/artsArchive.mjs'
 import { collectClubSports } from './campus-intake/clubSportsArchive.mjs'
 import { collectAcmwArchive } from './campus-intake/acmwArchive.mjs'
 import { collectPublicGoogleCalendar } from './campus-intake/googlePublicCalendar.mjs'
+import { independentRoute } from './campus-intake/independentRoute.mjs'
 
 const registry = JSON.parse(await readFile(new URL('../data/campus-event-sources.json', import.meta.url), 'utf8'))
 const newsletters = new Map([
@@ -38,13 +39,8 @@ async function main() {
   const now = new Date()
   const results = await Promise.all(entries.map(async ([id, value]) => {
     const source = registry.sources.find(s => s.id === id)
-    const supported = source && !['qlusion', 'scu-livewhale'].includes(id) &&
-      value?.approved === true &&
-      (value.transport === undefined || (source.adapter === 'google-public-calendar' && value.transport === 'public-ics')) &&
-      (['google-public-calendar', 'scu-presents-dance', 'engineering-newsletter', 'sjsu-campus-concerts'].includes(source.adapter) ||
-        newsletters.has(id) || id === 'scu-luma' ||
-        typeof value.url === 'string')
-    if (!supported) return { id: source?.id ?? 'unknown', status:'failed', reason:'invalid-or-unapproved-source', checkedAt:now.toISOString() }
+    const route = independentRoute(source, value)
+    if (!route) return { id: source?.id ?? 'unknown', status:'failed', reason:'invalid-or-unapproved-source', checkedAt:now.toISOString() }
     try {
       let snapshot
       if (id === 'scu-engineering-newsletter') snapshot = await collectEngineeringNewsletters({approvedRead:true, now})
@@ -52,10 +48,10 @@ async function main() {
       else if (id === 'sjsu-concerts-scu') snapshot = await collectSjsuConcerts({approvedRead:true,now})
       else if (id === 'scu-luma') snapshot = await collectLumaPages({ approvedRead: true, now, slugs: value.slugs })
       else if (newsletters.has(id)) snapshot = await newsletters.get(id)({ approvedRead: true, now })
-      else if (value.transport === 'public-ics') {
+      else if (route === 'public-ics') {
         const { collectPublicIcs } = await import('./campus-intake/publicIcs.mjs')
         snapshot = await collectPublicIcs(source, { approvedRead: true, now })
-      } else if (source.adapter === 'google-public-calendar') snapshot = await collectPublicGoogleCalendar(source, {
+      } else if (route === 'google-api') snapshot = await collectPublicGoogleCalendar(source, {
         approvedRead:true, now, apiKey:process.env.SIDEQUEST_GOOGLE_PUBLIC_CALENDAR_API_KEY,
       })
       else snapshot = await collectOrganizerFeed(source,value.url,{approvedRead:true, now})
