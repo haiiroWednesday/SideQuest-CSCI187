@@ -41,7 +41,7 @@ test('no network without explicit approval and unverified page evidence is ignor
 
 test('partial availability exposes only registered public labels and positive observed matches',async()=>{
  const health={unavailable:['SCU official calendar (beyond 45 days)','SCU ACM','private@example.invalid','SCU ACM']}
- const {out}=await run({health});assert.equal(out.status,'catalog-health-changed');assert.equal(out.counts,undefined)
+ const {out}=await run({health});assert.equal(out.status,'catalog-partial');assert.equal(out.availabilityStable,false);assert.equal(out.counts,undefined)
  assert.deepEqual(out.observedCounts,{total:2,official:0,independent:1,other:1})
  assert.deepEqual(out.availability,{unavailable:['SCU ACM','SCU official calendar (beyond 45 days)'],unrecognized:1,healthy:false})
  assert.equal(out.ticketChecks[0].status,'present');assert.doesNotMatch(JSON.stringify(out),/private@example/)

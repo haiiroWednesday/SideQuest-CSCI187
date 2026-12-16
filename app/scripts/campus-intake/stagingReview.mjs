@@ -79,7 +79,7 @@ export async function probeStaging({approvedRead=false, ticketReport, homeReport
     const distant=Date.parse(row.date+'T00:00:00Z')>+now+45*86400000
     checks.push({category:row.category,page:row.page,status:matches.length>1?'ambiguous':matches.length===1?(details[0].differingFields.length?'detail-review':'present'):distant?'beyond-runtime-window':health.healthy?'not-observed':'catalog-incomplete',matches:details})
   }
-  return {...released,status:health.healthy?'catalog-received':sampled.stable?'catalog-partial':'catalog-health-changed',
+  return {...released,status:health.healthy?'catalog-received':sampled.stable||health.unrecognized?'catalog-partial':'catalog-health-changed',
     availability:health,availabilityStable:sampled.stable,
     ...(sampled.stable?{}:{availabilitySamples:{before:beforeHealth,after:afterHealth}}),
     ...(health.healthy?{counts}:{observedCounts:counts}),ticketChecks:checks,homeChecks:homeCatalogEvidence(homeReport,rows),directChecks}
