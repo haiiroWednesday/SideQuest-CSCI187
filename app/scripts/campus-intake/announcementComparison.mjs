@@ -1,6 +1,7 @@
 import { visitFeed } from './artsArchive.mjs'
 import { publicPath } from './announcementReview.mjs'
 import { campusParts, scuCalendarId } from './normalize.mjs'
+import { isPresentsSource, indexTicketCatalog, ticketCatalogEvidence } from './ticketCatalogEvidence.mjs'
 
 const key = value => typeof value === 'string'
   ? value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
@@ -46,6 +47,7 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
   }
   const today = campusParts(now)
   const byId = new Map(catalog.map(event => [event.id.toLowerCase(), event]))
+  const ticketIndex = indexTicketCatalog(catalog)
   const bySlot = new Map()
   const byTime = new Map()
   for (const event of catalog) {
@@ -87,7 +89,7 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
     const organizer = row.listedCalendar ?? row.organizer ?? null
     const startEpochSeconds = row.startEpochSeconds ?? null
     const endEpochSeconds = row.endEpochSeconds ?? null
-    const unique = JSON.stringify([source, occurrence, ['scu-presents-dance', 'scu-presents-theatre-music'].includes(source) || (!occurrence && !slot) ? url : null, key(row.title),
+    const unique = JSON.stringify([source, occurrence, isPresentsSource(source) || (!occurrence && !slot) ? url : null, key(row.title),
       key(organizer), startEpochSeconds, endEpochSeconds, key(row.location), row.date, row.start, row.end ?? null, canceled, publisherClaim])
     const prior = evidence.get(unique)
     if (prior) {
@@ -102,7 +104,10 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
       ? (byTime.get(row.date + 'T' + row.start) ?? []).filter(event => relatedListing(row, event))
       : exact
     const linked = eligibleStart && linkedProviderId ? byId.get(scuCalendarId(linkedProviderId)) : null
-    const candidates = linked ? [...new Map([...similar, linked].map(event => [event.id.toLowerCase(), event])).values()] : similar
+    const ticketMatches = eligibleStart ? ticketCatalogEvidence(ticketIndex, source, url) : []
+    const candidates = linked || ticketMatches.length
+      ? [...new Map([...similar, ...(linked ? [linked] : []), ...ticketMatches].map(event => [event.id.toLowerCase(), event])).values()]
+      : similar
     const existing = candidates.length === 1 ? candidates[0] : null
     const match = canceled ? 'cancellation-review'
       : reasons.some(reason => ['superseded-page-review', 'publisher-time-conflict', 'publisher-check-required', 'reception-conflict', 'source-record-conflict', 'status-review'].includes(reason)) ? 'correction-review'
@@ -118,6 +123,7 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
       title: row.title, location: row.location ?? null, date, start, end,
       ...(publisherClaim ? { publisherClaim } : {}),
       ...(linkedProviderId ? { linkedProviderId, linkedCatalogId: linked?.id ?? null } : {}),
+      ...(ticketMatches.length ? { ticketCatalogIds: ticketMatches.map(event => event.id) } : {}),
       reviewState: 'held', match, reasons,
       candidates: candidates.map(event => ({
         id: event.id, title: event.title, location: event.location, host: event.hostName ?? null, end: event.endAssumed ? null : event.end ?? null,

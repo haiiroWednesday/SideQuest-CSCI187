@@ -353,3 +353,23 @@ test('theatre and music outside the live horizon are review leads rather than mi
   assert.equal(rows.length, 2)
   assert.ok(rows.every(row => row.end === null && row.match === 'schedule-review'))
 })
+
+test('ticket page corroborates a live show with a normalized venue and unknown end', () => {
+  const url = 'https://scupresents.scu.edu/event/fixture-show'
+  const notice = { ...card, source:'scu-presents-theatre-music', sourceUrl:url,
+    title:'Fixture show', location:'Louis B. Mayer', end:null }
+  const listing = { ...event, id:'da2f880c-2a83-8d1a-8c05-123456abcdef',
+    hostName:'SCU Presents', description:'Tickets from box office.\nCalendar: ' + url,
+    title:notice.title, location:'Louis B. Mayer Theatre', endAssumed:true }
+  const report = compareAnnouncements([notice], [listing], now)
+  assert.equal(report.records[0].match, 'detail-review')
+  assert.deepEqual(report.records[0].ticketCatalogIds, [listing.id])
+  assert.equal(report.records[0].candidates[0].end, null)
+  assert.equal(report.published, 0)
+  const moved = { ...listing, start:'20:00', end:'21:00' }
+  assert.equal(compareAnnouncements([notice],[moved],now).records[0].match,'detail-review')
+  const other = { ...listing, id:'da2f880c-2a83-8d1a-8c05-abcdef123456' }
+  assert.equal(compareAnnouncements([notice],[listing,other],now).records[0].match,'ambiguous')
+  assert.equal(compareAnnouncements([{...notice,sourceUrl:url+'-second'}],[listing],now).records[0].match,'unmatched')
+  assert.equal(compareAnnouncements([{...notice,start:'25:00'}],[listing],now).records[0].match,'schedule-review')
+})
