@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { combineAvailability, inspectMissingDetails } from './stagingConsistency.mjs'
+import { combineAvailability, inspectMissingDetails, officialSlotEvidence } from './stagingConsistency.mjs'
 const healthy = { unavailable: [], unrecognized: 0, healthy: true }
 const partial = { unavailable: ['SCU Presents'], unrecognized: 0, healthy: false }
 const id = 'da2f880c-2a83-8d1a-8c05-88336cb37ec6'
@@ -40,4 +40,22 @@ test('only missing, in-window, verified homepage identities are requested',async
  const many=Array.from({length:7},(_,i)=>({...row,expectedId:'da2f880c-2a83-8d1a-8c05-'+String(i).padStart(12,'0')}))
  let calls=0;const results=await inspectMissingDetails(report(row,row,...many),[],async()=>{calls++;return null},validate)
  assert.equal(calls,3);assert.equal(results.length,3)
+})
+
+
+test('same-start official cards are evidence for review, never confirmed identities',()=>{
+ const ticket={status:'verified',page:row.page,date:'2027-01-22',start:'19:30',title:'Faculty Recital Series: Carl Schultz',location:'Music Recital Hall'}
+ const official={id:'da2f880c-2a83-8d1a-8c04-00000000007b',date:ticket.date,start:ticket.start,title:'Faculty Recital: Carl Schultz',location:'Music Recital Hall',description:'Official event.\nSource: https://events.scu.edu/event/123-recital'}
+ const result=officialSlotEvidence({results:[ticket]},row.page,[official,{...official,id},{...official,id:'manual-id'},{...official,start:'20:00'}])
+ assert.deepEqual(result,{count:1,candidates:[{id:official.id,providerId:123,sourceUrl:'https://events.scu.edu/event/123-recital',title:official.title,location:official.location,titleMatches:false,venueTextMatches:true}]})
+})
+test('official slot diagnostics redact untrusted fields and reject mismatched source links',()=>{
+ const ticket={status:'verified',page:row.page,date:'2027-01-22',start:'19:30',title:'Recital',location:'Music Recital Hall'}
+ const base={id:'da2f880c-2a83-8d1a-8c04-00000000007b',date:ticket.date,start:ticket.start,title:'private@example.invalid',location:'https://example.invalid/private',description:'Private.\nSource: https://events.scu.edu/event/124-recital?token=secret'}
+ const result=officialSlotEvidence({results:[ticket]},row.page,[base]);assert.equal(result.count,1)
+ assert.deepEqual(result.candidates[0],{id:base.id,providerId:123,sourceUrl:null,title:null,location:null,titleMatches:false,venueTextMatches:false})
+ assert.doesNotMatch(JSON.stringify(result),/private|secret/)
+ assert.equal(officialSlotEvidence({results:[ticket,ticket]},row.page,[base]),null)
+ const rows=Array.from({length:15},(_,i)=>({...base,id:'da2f880c-2a83-8d1a-8c04-'+(i+1).toString(16).padStart(12,'0')}))
+ const many=officialSlotEvidence({results:[ticket]},row.page,rows);assert.equal(many.count,15);assert.equal(many.candidates.length,12)
 })

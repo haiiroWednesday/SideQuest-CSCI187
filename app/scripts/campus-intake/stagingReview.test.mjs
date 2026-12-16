@@ -82,3 +82,12 @@ test('a persistent omission remains evidence for review, and a malformed reread 
  const changed=(await run({...options,versions:['abcdef123','abcdef124']})).out
  assert.equal(changed.status,'release-unverified');assert.equal(changed.recoveryRead,undefined)
 })
+
+
+test('persistent omission reports only bounded official same-slot candidates, never private rows',async()=>{
+ const homeReport={status:'homepage-received',results:[{page,status:'homepage-observed',checks:[],expectedId:event.id}]}
+ const official={...event,id:'da2f880c-2a83-8d1a-8c04-00000000007b',description:'Official.\nSource: https://events.scu.edu/event/123-fixture',hostName:'Music',title:'Fixture recital'}
+ const {out}=await run({rows:[other,official],homeReport,detail:event})
+ assert.deepEqual(out.recoveryRead.details[0].officialSlotEvidence,{count:1,candidates:[{id:official.id,providerId:123,sourceUrl:'https://events.scu.edu/event/123-fixture',title:'Fixture recital',location:event.location,titleMatches:false,venueTextMatches:true}]})
+ assert.equal(out.recoveryRead.details[0].observed,false);assert.doesNotMatch(JSON.stringify(out),/private@example|Private student/)
+})

@@ -1,7 +1,7 @@
 // Read-only verification of the designated public staging catalog.
 import { indexTicketCatalog, ticketCatalogEvidence } from './ticketCatalogEvidence.mjs'
 import { homeCatalogEvidence } from './presentsHomeEvidence.mjs'
-import { combineAvailability, inspectMissingDetails } from './stagingConsistency.mjs'
+import { combineAvailability, inspectMissingDetails, officialSlotEvidence } from './stagingConsistency.mjs'
 const origin = 'https://sidequest-csci187-rc121-staging.onrender.com'
 const clock = /^(?:[01]\d|2[0-3]):[0-5]\d$/
 const id = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
@@ -69,7 +69,10 @@ export async function probeStaging({approvedRead=false, ticketReport, homeReport
         const observedIds=new Set(recovered.map(row=>row.id.toLowerCase()))
         recoveryRead={status:'catalog-reread',observedTotal:recovered.length,
           availability:recoveryHealth?.availability??null,availabilityStable:recoveryHealth?.stable??false,
-          details:returned.map(row=>({page:row.page,id:row.id,observed:observedIds.has(row.id)}))}
+          details:returned.map(row=>{
+            const observed=observedIds.has(row.id)
+            return {page:row.page,id:row.id,observed,...(!observed?{officialSlotEvidence:officialSlotEvidence(ticketReport,row.page,recovered)}:{})}
+          })}
       } catch {recoveryRead={status:'catalog-reread-unavailable'}}
     }
     after=await read('/api/version',fetchImpl,64000)
