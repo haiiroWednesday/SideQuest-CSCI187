@@ -106,6 +106,9 @@ jobs:
           retention-days: 7
 
   collect-independent:
+    outputs:
+      receipt: ${{ steps.receipt-status.outputs.receipt }}
+      review: ${{ steps.receipt-status.outputs.review }}
     permissions:
       contents: read
       actions: read
@@ -176,6 +179,52 @@ jobs:
             intake-output/club-announcement-review.json
           if-no-files-found: ignore
           retention-days: 7
+      - name: Record independent receipt availability
+        id: receipt-status
+        if: always()
+        env:
+          RECEIPT_PRESENT: ${{ hashFiles('intake-output/independent-events.json') != '' }}
+          REVIEW_PRESENT: ${{ hashFiles('intake-output/club-announcement-review.json') != '' }}
+        run: |
+          printf 'receipt=%s\nreview=%s\n' "$RECEIPT_PRESENT" "$REVIEW_PRESENT" >> "$GITHUB_OUTPUT"
+
+  collection-status:
+    needs: [collect, collect-independent]
+    if: ${{ always() && !cancelled() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.collect)) }}
+    permissions: {}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Explain collection status independently of offline tests
+        env:
+          CENTRAL_CONFIGURED: ${{ vars.SIDEQUEST_CAMPUS_FEED_APPROVED == 'yes' }}
+          INDEPENDENT_CONFIGURED: ${{ vars.SIDEQUEST_INDEPENDENT_FEEDS != '' }}
+          CENTRAL_RESULT: ${{ needs.collect.result }}
+          INDEPENDENT_RESULT: ${{ needs.collect-independent.result }}
+          INDEPENDENT_RECEIPT: ${{ needs.collect-independent.outputs.receipt }}
+          INDEPENDENT_REVIEW: ${{ needs.collect-independent.outputs.review }}
+        run: |
+          describe() {
+            case "$2:$3" in
+              false:skipped) printf '%s: disabled by approval/configuration\n' "$1" ;;
+              true:skipped) printf '%s: configured but skipped; inspect dependencies\n' "$1" ;;
+              true:success) printf '%s: collection job succeeded; inspect the receipt for coverage\n' "$1" ;;
+              *) printf '%s: collection not verified (job result: %s)\n' "$1" "$3" ;;
+            esac
+          }
+          {
+            echo '## Campus event collection status'
+            describe 'Central calendar' "$CENTRAL_CONFIGURED" "$CENTRAL_RESULT"
+            describe 'Independent sources' "$INDEPENDENT_CONFIGURED" "$INDEPENDENT_RESULT"
+            if test "$INDEPENDENT_RESULT" != skipped; then
+              case "$INDEPENDENT_RECEIPT:$INDEPENDENT_REVIEW" in
+                true:true) echo 'Independent receipt and catalog comparison present; inspect artifact.' ;;
+                true:*) echo 'Independent receipt present; catalog comparison unavailable or not configured.' ;;
+                *) echo 'No independent receipt confirmed.' ;;
+              esac
+            fi
+            echo 'Offline tests and disposable publication fixtures do not establish live coverage or publication.'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
   isolated-publication:
     runs-on: ubuntu-latest
