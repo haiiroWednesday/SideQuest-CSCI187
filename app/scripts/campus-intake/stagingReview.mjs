@@ -1,5 +1,6 @@
 // Read-only verification of the designated public staging catalog.
 import { indexTicketCatalog, ticketCatalogEvidence } from './ticketCatalogEvidence.mjs'
+import { homeCatalogEvidence } from './presentsHomeEvidence.mjs'
 const origin = 'https://sidequest-csci187-rc121-staging.onrender.com'
 const clock = /^(?:[01]\d|2[0-3]):[0-5]\d$/
 const id = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
@@ -42,7 +43,7 @@ function validatedCatalog(rows) {
   }
   return rows
 }
-export async function probeStaging({approvedRead=false, ticketReport, fetchImpl=fetch, now=new Date()}={}){
+export async function probeStaging({approvedRead=false, ticketReport, homeReport, fetchImpl=fetch, now=new Date()}={}){
   if(!approvedRead||!Number.isFinite(+now))throw Error('Public staging read approval required')
   const base={version:1,checkedAt:now.toISOString(),published:0,origin}
   let release, rows, availability, after
@@ -70,5 +71,5 @@ export async function probeStaging({approvedRead=false, ticketReport, fetchImpl=
     checks.push({category:row.category,page:row.page,status:matches.length>1?'ambiguous':matches.length===1?(details[0].differingFields.length?'detail-review':'present'):distant?'beyond-runtime-window':health.healthy?'not-observed':'catalog-incomplete',matches:details})
   }
   return {...released,status:health.healthy?'catalog-received':'catalog-partial',availability:health,
-    ...(health.healthy?{counts}:{observedCounts:counts}),ticketChecks:checks}
+    ...(health.healthy?{counts}:{observedCounts:counts}),ticketChecks:checks,homeChecks:homeCatalogEvidence(homeReport,rows)}
 }

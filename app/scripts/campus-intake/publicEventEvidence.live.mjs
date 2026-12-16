@@ -37,5 +37,11 @@ if (active.some(row=>row.status!=='verified')) {
 import { probeCampaignDiscovery } from './campaignDiscovery.mjs'
 console.log(JSON.stringify({ source:'mcc-campaign-discovery', ...await probeCampaignDiscovery({ approvedRead:true }) }))
 
+import { inspectPresentsHome } from './presentsHomeEvidence.mjs'
+let homeReport
+try {
+  homeReport = inspectPresentsHome(await readPublic('https://scupresents.scu.edu/','text/html',fetch,2_000_000),presents)
+} catch { homeReport = {status:'homepage-unavailable'} }
+console.log(JSON.stringify({source:'scu-presents-home-evidence',published:0,...homeReport}))
 import { probeStaging } from './stagingReview.mjs'
-console.log(JSON.stringify({ source:'public-staging-review', ...await probeStaging({ approvedRead:true, ticketReport:presents }) }))
+console.log(JSON.stringify({ source:'public-staging-review', ...await probeStaging({ approvedRead:true, ticketReport:presents, homeReport }) }))
