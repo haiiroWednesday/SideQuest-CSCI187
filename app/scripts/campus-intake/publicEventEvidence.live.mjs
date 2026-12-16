@@ -36,3 +36,6 @@ if (active.some(row=>row.status!=='verified')) {
 
 import { probeCampaignDiscovery } from './campaignDiscovery.mjs'
 console.log(JSON.stringify({ source:'mcc-campaign-discovery', ...await probeCampaignDiscovery({ approvedRead:true }) }))
+
+import { probeStaging } from './stagingReview.mjs'
+console.log(JSON.stringify({ source:'public-staging-review', ...await probeStaging({ approvedRead:true, ticketReport:presents }) }))
