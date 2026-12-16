@@ -5,6 +5,7 @@ import { createAnnouncementReview } from './campus-intake/announcementReview.mjs
 import { compareAnnouncements } from './campus-intake/announcementComparison.mjs'
 import { comparePublicCalendars, compareCalendarHistory } from './campus-intake/calendarComparison.mjs'
 import { PROJECTED_PUBLISHERS, projectPublisherRecords } from './campus-intake/publisherReviewProjection.mjs'
+import { inspectAnnouncementReceipt } from './campus-intake/receiptHealth.mjs'
 
 async function readJson(path, limit) {
   const file = await open(path, 'r')
@@ -67,26 +68,19 @@ async function main() {
   if (values.snapshot) {
     if (snapshot?.version !== 1 || !Array.isArray(snapshot.results) || !snapshot.results.length) throw Error('Invalid independent intake snapshot')
     registry = await readJson(new URL('../data/campus-event-sources.json', import.meta.url), 100_000)
-    const known = new Set(registry.sources.map(source => source.id))
+    const inspected = inspectAnnouncementReceipt(snapshot, registry, now)
     const calendarIds = new Set(registry.sources.filter(source => source.adapter === 'google-public-calendar').map(source => source.id))
     if (snapshot.results.some(result => calendarIds.has(result?.id))) {
       try { calendarReview = comparePublicCalendars(snapshot, catalog, registry, now) }
       catch { calendarReview = { status: 'invalid-receipt', published: 0 } }
     }
-    for (const result of snapshot.results) {
-      // Unknown configuration keys can contain private text. Never echo them.
-      const source = known.has(result.id) ? result.id : 'unknown'
+    for (const { result, health, usable: received } of inspected) {
+      const { source, checkedAt } = health
       const compared = ['scu-gallery-receptions', 'scu-bewell', 'scu-acmw-archive', 'scu-inclusive-newsletter', 'scu-cah-archive', 'scu-club-sports-newsletter', 'scu-luma'].includes(source)
-      const received = source !== 'unknown' && ['received', 'partial'].includes(result.status) && Array.isArray(result.snapshot?.records)
-      const checkedAt = result.checkedAt ?? snapshot.checkedAt
-      const checked = Date.parse(checkedAt)
-      if (!Number.isFinite(checked) || checked > now.getTime()) throw Error('Invalid source snapshot timestamp')
-      sourceHealth.push({ source, compared: compared && received, status: received ? result.status : 'unavailable',
-        checkedAt, ageMinutes: Math.floor((now.getTime() - checked) / 60_000),
-        candidates: received ? result.snapshot.records.length : null })
+      health.compared = compared && received
+      sourceHealth.push(health)
       if (compared && received) records.push(...result.snapshot.records)
       if (received && PROJECTED_PUBLISHERS.includes(source)) {
-        const health = sourceHealth[sourceHealth.length - 1]
         try {
           const projected = projectPublisherRecords(source, result.snapshot, checkedAt)
           health.compared = true
@@ -110,7 +104,7 @@ async function main() {
       records.push(...delivery.records)
     }
   }
-  const profileHealth = sourceHealth.find(entry => entry.source === 'scu-mcc-profiles')
+  const profileHealth = sourceHealth.find(entry => entry.source === 'scu-mcc-profiles' && ['received', 'partial', 'unavailable'].includes(entry.status))
   let calendarHistory = calendarReview ? { status: 'baseline-not-supplied', published: 0 } : null
   if (profileHealth) profileHealth.profileReviewStatus = 'baseline-not-supplied'
   if (values.previous && (profileHealth || calendarReview)) {

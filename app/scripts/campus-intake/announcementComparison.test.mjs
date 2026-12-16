@@ -373,3 +373,29 @@ test('ticket page corroborates a live show with a normalized venue and unknown e
   assert.equal(compareAnnouncements([{...notice,sourceUrl:url+'-second'}],[listing],now).records[0].match,'unmatched')
   assert.equal(compareAnnouncements([{...notice,start:'25:00'}],[listing],now).records[0].match,'schedule-review')
 })
+
+test('scheduled comparison isolates stale, duplicate and contradictory publisher receipts', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'receipt-health-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const snapshot = join(dir, 'receipt.json'), catalog = join(dir, 'catalog.json')
+  writeFileSync(catalog, JSON.stringify([event]))
+  const runner = fileURLToPath(new URL('../review-club-announcements.mjs', import.meta.url))
+  const checkedAt = new Date().toISOString()
+  const first = { id:'scu-acmw-archive', status:'received', snapshot:{records:[card]} }
+  const other = { id:'scu-cah-archive', status:'received', snapshot:{records:[{...card,source:'scu-cah-archive'}]} }
+  function run(results, stamp=checkedAt) {
+    writeFileSync(snapshot, JSON.stringify({version:1,published:0,checkedAt:stamp,results}))
+    return JSON.parse(execFileSync(process.execPath,[runner,'--catalog',catalog,'--snapshot',snapshot],{encoding:'utf8'}))
+  }
+  assert.equal(run([first,other]).records.length,2)
+  const duplicate=run([first,{...first},other])
+  assert.equal(duplicate.records.length,1)
+  assert.deepEqual(duplicate.sourceHealth.map(row=>row.status),['duplicate-receipt','duplicate-receipt','received'])
+  const invalid=run([{...first,checkedAt:'private@example.invalid'},other])
+  assert.equal(invalid.records.length,1)
+  assert.equal(invalid.sourceHealth[0].status,'invalid-receipt')
+  assert.doesNotMatch(JSON.stringify(invalid),/private@example/)
+  const stale=run([first,other],new Date(Date.now()-7*3600000).toISOString())
+  assert.equal(stale.records.length,0)
+  assert.ok(stale.sourceHealth.every(row=>row.status==='stale-receipt'&&!row.compared))
+})
