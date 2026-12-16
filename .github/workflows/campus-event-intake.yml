@@ -76,7 +76,7 @@ jobs:
       - run: node --test app/scripts/campus-intake/knownAnswers.test.mjs
       - run: node --test app/scripts/campus-intake/announcementReview.test.mjs app/scripts/campus-intake/publicEventEvidence.test.mjs app/scripts/campus-intake/clubSportsNewsletter.test.mjs
       - run: node --test app/scripts/campus-intake/independentSources.test.mjs app/scripts/campus-intake/independentRoute.test.mjs app/scripts/campus-intake/googlePublicCalendar.test.mjs app/scripts/campus-intake/publicIcs.test.mjs
-      - run: node --test app/scripts/campus-intake/sjsuConcerts.test.mjs app/scripts/campus-intake/scuPresents.test.mjs
+      - run: node --test app/scripts/campus-intake/sjsuConcerts.test.mjs app/scripts/campus-intake/scuPresents.test.mjs app/scripts/campus-intake/presentsPublicProbe.test.mjs
       - run: node --test app/scripts/campus-intake/acmwArchive.test.mjs
       - run: node --test app/scripts/campus-intake/artsArchive.test.mjs app/scripts/campus-intake/clubSportsArchive.test.mjs app/scripts/campus-intake/lumaPages.test.mjs
       - run: node --test app/scripts/campus-intake/inclusiveNewsletter.test.mjs app/scripts/campus-intake/beWell.test.mjs

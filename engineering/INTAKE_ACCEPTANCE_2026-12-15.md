@@ -166,3 +166,22 @@ The last seven scheduled runs reported by the GitHub API (December 10–15) all 
 The [public Slate registration index](https://slate.scu.edu/register/?c=&country=) also lists a January 27 BS/MS information session at 16:30 and January 5 Engineering orientation at 10:00, with publisher registration UUIDs 02dd2144-1b28-4e88-86ce-0aa88debe5a1 and 740c95af-7a29-4a61-b39b-4eed006f21e2 respectively. Individual registration pages were not accessible in this session; venue, ends, and attendance eligibility are unverified. Do not ingest the interview appointments, admissions-only sessions or registration deadlines from the mixed index. This is discovery evidence only. The official winter involvement fair still gives an approximate week rather than a date; VSA RSS and both staging catalog endpoints remain inaccessible.
 
 No new PR, source activation, shared database change, merge, deployment or live publication. Obtain ingestion-owner approval and execute the actual read-only collection and staging comparison before claiming increased coverage.
+
+
+## December 15 evening: performance and receipt reconciliation
+
+The live `app/server/scuPresents.ts` reader already reads theatre, music and dance from the homepage, with a 45-day window and existing assumed-end rules. ef80bd9 expands the independent review to the separately linked Theatre and Music sections and a 90-day review window, not the live source list. The new review source is separately gated. The independent reader keeps ticket metadata ends unverified. Hosted intake CI passed at ef80bd9 and 9b5a509.
+
+9b5a509 adds exact public ticket-page corroboration to the existing catalog comparison, requiring the live calendar UUID namespace, host and canonical description suffix. Venue normalization and changed showtimes surface as detail review; multiple candidate IDs remain ambiguous. 41eed35 applies the calendar comparison's existing six-hour freshness bound to ordinary announcement receipts, isolates duplicate source results and rejects contradictory per-source clocks. Eleven targeted helper tests passed locally; the CLI regression is included in hosted intake CI.
+
+The box-office [Dance](https://scupresents.scu.edu/section/test-3-1h2q), [Theatre](https://scupresents.scu.edu/section/test-2-nriz), and [Music](https://scupresents.scu.edu/section/test-1-4vd3) sections list the following specific upcoming pages:
+
+| Ticket page | Published Pacific start | Venue |
+| --- | --- | --- |
+| [Images 2027](https://scupresents.scu.edu/event/images-2027-32k3l8) | Feb 4, 2027 20:00 | Louis B. Mayer |
+| [Winter One Act Festival](https://scupresents.scu.edu/event/winter-one-act-festival-lbpfni) | Feb 13, 2027 14:00 | Fess Parker Studio Theatre |
+| [Carl Schultz recital](https://scupresents.scu.edu/event/faculty-recital-series-carl-schultz-ttzqs6) | Jan 22, 2027 19:30 | Music Recital Hall |
+
+[Coherence](https://scupresents.scu.edu/event/coherence-mz1d8t) lists February 26 at 20:00 in Louis B. Mayer. The Winter One Act Festival ticket description incorrectly describes jazz music, so do not copy that prose as evidence of the event type. The [January 8 faculty recital](https://scupresents.scu.edu/event/faculty-recital-ht5v3j) page says sales have ended; this does not prove cancellation. All ends and student admission remain unverified for this review.
+
+A bounded public contract probe now shares the production independent parser and checks at most three section pages and three specific showtime pages in the existing public-evidence audit. It reports verified, changed, unavailable, unindexed, or no-longer-current known answers explicitly. Fixture tests for the three probe scenarios and all six existing reader tests passed locally with equivalent reader/time dependencies. No raw HTML or credentials are logged. The probe does not enable scheduled collection, promote a publisher, or claim that the shows exist in staging. Hosted public contract output must be inspected separately from the workflow conclusion.
