@@ -1,6 +1,7 @@
 // Discovery only: fixed organizer-linked Mailchimp account/list identifiers.
 // No newsletter subscription, private archive access or inferred event occurrences.
 import { readPublic } from './independentSources.mjs'
+import { inspectCampaignLayout } from './campaignLayout.mjs'
 const MAX_BYTES = 3_000_000
 const feeds = [
   { id:'scu-vsa-archive', url:'https://us20.campaign-archive.com/feed?u=6857dba4fb10cb90649f7199e&id=aefe098bcf', identity:/\b(?:vsa|vietnamese student association)\b/i },
@@ -26,6 +27,7 @@ export function inspectCampaignArchive(xml, id, now = new Date()) {
   const issues = [], seen = new Set()
   const sectionCounts = Object.fromEntries(labels.map(label=>[label,0]))
   let layoutCards = 0, dateMarkers = 0, timeMarkers = 0, futureIssues = 0
+  const layout = inspectCampaignLayout('')
   for (const [,item] of items) {
     const url = /<link>([^<]{1,240})<\/link>/.exec(item)?.[1]
     const published = pubDate(/<pubDate>([^<]+)<\/pubDate>/.exec(item)?.[1])
@@ -34,6 +36,8 @@ export function inspectCampaignArchive(xml, id, now = new Date()) {
     seen.add(url)
     if (published>+now) {futureIssues++;continue}
     issues.push({url,published})
+    const features = inspectCampaignLayout(html)
+    for (const key of Object.keys(layout)) layout[key] += features[key]
     // Only emit counts of known structural features, not raw headings, prose,
     // contacts, tracking links, recipient data, or image URLs.
     layoutCards += [...html.matchAll(/<table\b[^>]*\bclass=["']mcnTextBlock["'][^>]*>/gi)].length
@@ -51,7 +55,7 @@ export function inspectCampaignArchive(xml, id, now = new Date()) {
   const latest=issues[0]
   return {id,status:latest?'readable-discovery-only':'no-current-issue',issueCount:items.length,futureIssues,
     latestIssue:latest?{url:latest.url,published:new Date(latest.published).toISOString()}:null,
-    ageDays:latest?Math.floor((+now-latest.published)/86400000):null,layoutCards,dateMarkers,timeMarkers,sectionCounts}
+    ageDays:latest?Math.floor((+now-latest.published)/86400000):null,layoutCards,dateMarkers,timeMarkers,sectionCounts,layout}
 }
 
 export async function probeCampaignDiscovery({ approvedRead = false, now = new Date(), fetchImpl = fetch } = {}) {

@@ -35,3 +35,11 @@ test('probe never subscribes, follows redirects, or propagates arbitrary errors'
  assert.doesNotMatch(JSON.stringify(result),/private@example/)
  await assert.rejects(probeCampaignDiscovery({now,fetchImpl:async()=>assert.fail('network')}),/approval/)
 })
+
+
+test('archive diagnostics include body layout counts only from nonfuture issues',()=>{
+ const body='<p>Workshop on December 2 at 6:30 PM.</p><img src="private-url" alt="A flyer about the meeting">'
+ const out=inspectCampaignArchive(rss([item('past','Wed, 2 Dec 2026 18:00:00 +0000',body),item('future','Wed, 16 Dec 2026 18:00:00 +0000',body)]),id,now)
+ assert.equal(out.layout.eventDateAndClockLines,1);assert.equal(out.layout.imageCount,1);assert.equal(out.futureIssues,1)
+ assert.doesNotMatch(JSON.stringify(out),/private-url|A flyer|6:30 PM/)
+})
