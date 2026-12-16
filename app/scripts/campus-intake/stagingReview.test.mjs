@@ -91,3 +91,22 @@ test('persistent omission reports only bounded official same-slot candidates, ne
  assert.deepEqual(out.recoveryRead.details[0].officialSlotEvidence,{count:1,candidates:[{id:official.id,providerId:123,sourceUrl:'https://events.scu.edu/event/123-fixture',title:'Fixture recital',location:event.location,titleMatches:false,venueTextMatches:true}]})
  assert.equal(out.recoveryRead.details[0].observed,false);assert.doesNotMatch(JSON.stringify(out),/private@example|Private student/)
 })
+
+
+test('corroborated official counterpart counts as observed coverage without claiming a shared ID',async()=>{
+ const official={...event,id:'da2f880c-2a83-8d1a-8c04-00000000007b',description:'Official.\nSource: https://events.scu.edu/event/123-fixture',hostName:'Music'}
+ const homeReport={status:'homepage-received',results:[{page,status:'homepage-observed',checks:[],expectedId:event.id}]}
+ const options={rows:[official],homeReport,detail:event}
+ const {out}=await run(options)
+ assert.equal(out.ticketChecks[0].status,'official-slot-match')
+ assert.deepEqual(out.ticketChecks[0].officialMatches,[{id:official.id,providerId:123,sourceUrl:'https://events.scu.edu/event/123-fixture'}])
+ assert.deepEqual(out.ticketChecks[0].matches,[]);assert.equal(out.homeChecks[0].expectedIdObserved,false)
+ assert.equal(out.directChecks[0].status,'detail-returned');assert.equal(out.published,0)
+ assert.equal((await run({...options,health:{unavailable:['SCU ACM']}})).out.ticketChecks[0].status,'official-slot-match')
+ for(const changes of [{title:'Other recital'},{location:'Different room'},{description:'Official.\nSource: https://events.scu.edu/event/124-fixture'}]){
+  const result=(await run({...options,rows:[{...official,...changes}]})).out
+  assert.equal(result.ticketChecks[0].status,'not-observed');assert.equal(result.ticketChecks[0].officialMatches,undefined)
+ }
+ const another={...official,id:'da2f880c-2a83-8d1a-8c04-00000000007c',description:'Official.\nSource: https://events.scu.edu/event/124-fixture'}
+ assert.equal((await run({...options,rows:[official,another]})).out.ticketChecks[0].status,'ambiguous')
+})

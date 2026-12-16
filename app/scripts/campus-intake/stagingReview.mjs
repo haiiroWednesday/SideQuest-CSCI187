@@ -94,7 +94,13 @@ export async function probeStaging({approvedRead=false, ticketReport, homeReport
     // Runtime uses a 45-day instant horizon. Without an offset here, only label
     // clearly distant dates as beyond it; the boundary itself stays unclassified.
     const distant=Date.parse(row.date+'T00:00:00Z')>+now+45*86400000
-    checks.push({category:row.category,page:row.page,status:matches.length>1?'ambiguous':matches.length===1?(details[0].differingFields.length?'detail-review':'present'):distant?'beyond-runtime-window':health.healthy?'not-observed':'catalog-incomplete',matches:details})
+    const official=matches.length?[]:officialSlotEvidence(ticketReport,row.page,rows)?.candidates.filter(candidate=>candidate.titleMatches&&candidate.venueTextMatches&&candidate.sourceUrl)??[]
+    const officialMatches=official.map(candidate=>({id:candidate.id,providerId:candidate.providerId,sourceUrl:candidate.sourceUrl}))
+    // A corroborated central-calendar card is already coverage. Keep the
+    // independent ID as a separate detail observation; do not merge identities.
+    const status=matches.length>1||officialMatches.length>1?'ambiguous':matches.length===1?(details[0].differingFields.length?'detail-review':'present'):
+      officialMatches.length===1?'official-slot-match':distant?'beyond-runtime-window':health.healthy?'not-observed':'catalog-incomplete'
+    checks.push({category:row.category,page:row.page,status,matches:details,...(officialMatches.length?{officialMatches}:{})})
   }
   return {...released,status:health.healthy?'catalog-received':sampled.stable||health.unrecognized?'catalog-partial':'catalog-health-changed',
     availability:health,availabilityStable:sampled.stable,
