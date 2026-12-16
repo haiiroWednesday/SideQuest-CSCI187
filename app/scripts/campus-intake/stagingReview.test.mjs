@@ -20,7 +20,8 @@ test('reads four public endpoints, reports counts and preserves only live ticket
  const {out,calls}=await run();assert.equal(calls.length,4);assert.deepEqual(out.counts,{total:2,official:0,independent:1,other:1});assert.equal(out.status,'catalog-received');assert.equal(out.ticketChecks[0].status,'present');assert.equal(out.ticketChecks[0].matches[0].id,event.id);assert.equal(out.ticketChecks[0].matches[0].endAssumed,true);assert.equal(out.published,0);assert.doesNotMatch(JSON.stringify(out),/Private student|private@example/)
 })
 test('partial catalog, changed release and invalid rows cannot establish coverage',async()=>{
- assert.equal((await run({health:{unavailable:['private@example.invalid']}})).out.status,'catalog-availability-unverified')
+ assert.equal((await run({health:{unavailable:['private@example.invalid']}})).out.status,'catalog-partial')
+ assert.equal((await run({health:{unavailable:[null]}})).out.status,'catalog-availability-unverified')
  assert.equal((await run({versions:['abcdef123','abcdef124']})).out.status,'release-unverified')
  for(const rows of [[],[event,event],[{...event,start:'25:00'}],[{...event,date:'2027-02-29'}]])assert.equal((await run({rows})).out.status,'catalog-invalid')
  const failed=(await run({fail:true})).out;assert.equal(failed.status,'staging-unavailable');assert.doesNotMatch(JSON.stringify(failed),/private@example/)
@@ -34,4 +35,14 @@ test('missing showtime is not observed, distant showtime is outside horizon and 
 test('no network without explicit approval and unverified page evidence is ignored',async()=>{
  await assert.rejects(probeStaging({fetchImpl:async()=>assert.fail('network')}),/approval/)
  const {out}=await run({ticketReport:{results:[{...report.results[0],status:'publisher-claim-changed'},{...report.results[0],page:page+'?token=secret'}]}});assert.deepEqual(out.ticketChecks,[])
+})
+
+
+test('partial availability exposes only registered public labels and positive observed matches',async()=>{
+ const health={unavailable:['SCU official calendar (beyond 45 days)','SCU ACM','private@example.invalid','SCU ACM']}
+ const {out}=await run({health});assert.equal(out.status,'catalog-partial');assert.equal(out.counts,undefined)
+ assert.deepEqual(out.observedCounts,{total:2,official:0,independent:1,other:1})
+ assert.deepEqual(out.availability,{unavailable:['SCU ACM','SCU official calendar (beyond 45 days)'],unrecognized:1,healthy:false})
+ assert.equal(out.ticketChecks[0].status,'present');assert.doesNotMatch(JSON.stringify(out),/private@example/)
+ assert.equal((await run({health,rows:[other]})).out.ticketChecks[0].status,'catalog-incomplete')
 })

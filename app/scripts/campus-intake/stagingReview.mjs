@@ -4,6 +4,21 @@ const origin = 'https://sidequest-csci187-rc121-staging.onrender.com'
 const clock = /^(?:[01]\d|2[0-3]):[0-5]\d$/
 const id = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
 const commit = /^[a-f0-9]{7,40}$/i
+// Only known public labels from the deployed availability contract may be logged.
+const knownSources = new Set(['SCU official calendar','ECP student clubs','Engineering student clubs',
+  'Bronco Athletics','Diversity and Inclusion Student Center','Forge Garden','SCU MBA Toastmasters',
+  'SCU Graduate Marketing Club','SCU Presents','Campus Recreation fitness classes','Leavey undergraduate newsletter',
+  'IEEE events on campus','Graduate Engineering Circuit','SCU ACM','AI Kitchen','SCU XR Club'])
+function availabilityReport(value) {
+  if (!Array.isArray(value?.unavailable) || value.unavailable.length > 100 || value.unavailable.some(item=>typeof item!=='string')) return null
+  const recognized = new Set()
+  let unrecognized = 0
+  for(const name of value.unavailable){
+    if(knownSources.has(name)||/^SCU official calendar \(beyond (?:[1-9]|[1-8]\d) days\)$/.test(name)) recognized.add(name)
+    else unrecognized++
+  }
+  return {unavailable:[...recognized].sort(),unrecognized,healthy:value.unavailable.length===0}
+}
 const day = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10) === value
 async function read(path, fetchImpl, maxBytes) {
@@ -38,8 +53,9 @@ export async function probeStaging({approvedRead=false, ticketReport, fetchImpl=
   } catch {return {...base,status:'staging-unavailable'}}
   if(typeof release?.commit!=='string'||!commit.test(release.commit)||release.commit!==after?.commit)return {...base,status:'release-unverified'}
   const released={...base,release:release.commit}
-  if(!Array.isArray(availability?.unavailable)||availability.unavailable.length)return {...released,status:'catalog-availability-unverified'}
-  try {rows=validatedCatalog(rows)}catch{return {...released,status:'catalog-invalid'}}
+  const health=availabilityReport(availability)
+  if(!health)return {...released,status:'catalog-availability-unverified'}
+  try {rows=validatedCatalog(rows)}catch{return {...released,status:'catalog-invalid',availability:health}}
   const index=indexTicketCatalog(rows)
   const counts={total:rows.length,official:0,independent:0,other:0}
   for(const row of rows){const key=row.id.toLowerCase();counts[key.startsWith('da2f880c-2a83-8d1a-8c04-')?'official':key.startsWith('da2f880c-2a83-8d1a-8c05-')?'independent':'other']++}
@@ -51,7 +67,8 @@ export async function probeStaging({approvedRead=false, ticketReport, fetchImpl=
     // Runtime uses a 45-day instant horizon. Without an offset here, only label
     // clearly distant dates as beyond it; the boundary itself stays unclassified.
     const distant=Date.parse(row.date+'T00:00:00Z')>+now+45*86400000
-    checks.push({category:row.category,page:row.page,status:matches.length>1?'ambiguous':matches.length===1?(details[0].differingFields.length?'detail-review':'present'):distant?'beyond-runtime-window':'not-observed',matches:details})
+    checks.push({category:row.category,page:row.page,status:matches.length>1?'ambiguous':matches.length===1?(details[0].differingFields.length?'detail-review':'present'):distant?'beyond-runtime-window':health.healthy?'not-observed':'catalog-incomplete',matches:details})
   }
-  return {...released,status:'catalog-received',counts,ticketChecks:checks}
+  return {...released,status:health.healthy?'catalog-received':'catalog-partial',availability:health,
+    ...(health.healthy?{counts}:{observedCounts:counts}),ticketChecks:checks}
 }
