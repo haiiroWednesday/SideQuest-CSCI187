@@ -7,17 +7,18 @@ const report={results:[{status:'verified',category:'music',page,date:'2027-01-22
 const event={id:'da2f880c-2a83-8d1a-8c05-123456abcdef',hostName:'SCU Presents',description:'Tickets.\nCalendar: '+page,date:'2027-01-22',start:'19:30',end:'21:30',title:'Fixture',location:'Music Recital Hall',endAssumed:true}
 const other={...event,id:'12345678-1234-4234-8234-123456789012',hostName:'Private student',description:'private@example.invalid'}
 const response=value=>new Response(JSON.stringify(value),{headers:{'content-type':'application/json'}})
-const run=async({rows=[event,other],health={unavailable:[]},versions=['abcdef123','abcdef123'],ticketReport=report,fail=false}={})=>{
- const calls=[];let v=0
- const out=await probeStaging({approvedRead:true,now,ticketReport,fetchImpl:async(url,request)=>{
+const run=async({rows=[event,other],health={unavailable:[]},versions=['abcdef123','abcdef123'],ticketReport=report,fail=false,healthAfter=health,homeReport,detail=null}={})=>{
+ const calls=[];let v=0,h=0
+ const out=await probeStaging({approvedRead:true,now,ticketReport,homeReport,fetchImpl:async(url,request)=>{
   assert.match(url,/^https:\/\/sidequest-csci187-rc121-staging\.onrender\.com\/api\//);assert.equal(request.method,'GET');assert.equal(request.redirect,'error');calls.push(url)
   if(fail)throw Error('private@example.invalid')
-  return response(url.endsWith('/version')?{commit:versions[v++]}:url.endsWith('/availability')?health:rows)
+  if(url.includes('/api/events?id='))return response(detail)
+  return response(url.endsWith('/version')?{commit:versions[v++]}:url.endsWith('/availability')?(h++===0?health:healthAfter):rows)
  }})
  return {out,calls}
 }
-test('reads four public endpoints, reports counts and preserves only live ticket IDs',async()=>{
- const {out,calls}=await run();assert.equal(calls.length,4);assert.deepEqual(out.counts,{total:2,official:0,independent:1,other:1});assert.equal(out.status,'catalog-received');assert.equal(out.ticketChecks[0].status,'present');assert.equal(out.ticketChecks[0].matches[0].id,event.id);assert.equal(out.ticketChecks[0].matches[0].endAssumed,true);assert.equal(out.published,0);assert.doesNotMatch(JSON.stringify(out),/Private student|private@example/)
+test('brackets the catalog with availability samples, reports counts and preserves only live ticket IDs',async()=>{
+ const {out,calls}=await run();assert.equal(calls.length,5);assert.deepEqual(out.counts,{total:2,official:0,independent:1,other:1});assert.equal(out.status,'catalog-received');assert.equal(out.ticketChecks[0].status,'present');assert.equal(out.ticketChecks[0].matches[0].id,event.id);assert.equal(out.ticketChecks[0].matches[0].endAssumed,true);assert.equal(out.published,0);assert.doesNotMatch(JSON.stringify(out),/Private student|private@example/)
 })
 test('partial catalog, changed release and invalid rows cannot establish coverage',async()=>{
  assert.equal((await run({health:{unavailable:['private@example.invalid']}})).out.status,'catalog-partial')
@@ -40,9 +41,24 @@ test('no network without explicit approval and unverified page evidence is ignor
 
 test('partial availability exposes only registered public labels and positive observed matches',async()=>{
  const health={unavailable:['SCU official calendar (beyond 45 days)','SCU ACM','private@example.invalid','SCU ACM']}
- const {out}=await run({health});assert.equal(out.status,'catalog-partial');assert.equal(out.counts,undefined)
+ const {out}=await run({health});assert.equal(out.status,'catalog-health-changed');assert.equal(out.counts,undefined)
  assert.deepEqual(out.observedCounts,{total:2,official:0,independent:1,other:1})
  assert.deepEqual(out.availability,{unavailable:['SCU ACM','SCU official calendar (beyond 45 days)'],unrecognized:1,healthy:false})
  assert.equal(out.ticketChecks[0].status,'present');assert.doesNotMatch(JSON.stringify(out),/private@example/)
  assert.equal((await run({health,rows:[other]})).out.ticketChecks[0].status,'catalog-incomplete')
+})
+
+
+test('availability recovery during the read cannot establish a missing event',async()=>{
+ const {out,calls}=await run({rows:[other],health:{unavailable:['SCU Presents']},healthAfter:{unavailable:[]}})
+ assert.deepEqual(calls.map(url=>new URL(url).pathname),['/api/version','/api/catalog/availability','/api/events','/api/catalog/availability','/api/version'])
+ assert.equal(out.status,'catalog-health-changed');assert.equal(out.availabilityStable,false)
+ assert.equal(out.counts,undefined);assert.equal(out.ticketChecks[0].status,'catalog-incomplete')
+})
+test('direct lookup records an existing event independently of the observed Discover list',async()=>{
+ const homeReport={status:'homepage-received',results:[{page,status:'homepage-observed',checks:[],expectedId:event.id}]}
+ const {out,calls}=await run({rows:[other],homeReport,detail:event})
+ assert.equal(calls.length,6);assert.equal(out.homeChecks[0].expectedIdObserved,false)
+ assert.deepEqual(out.directChecks,[{page,id:event.id,status:'detail-returned'}])
+ assert.equal(out.ticketChecks[0].status,'not-observed')
 })

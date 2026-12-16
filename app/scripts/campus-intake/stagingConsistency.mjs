@@ -1,0 +1,48 @@
+// A pair of public availability samples bounds, but does not make atomic, a catalog read.
+const knownId = /^da2f880c-2a83-8d1a-8c05-[a-f0-9]{12}$/i
+const ticketPage = /^https:\/\/scupresents\.scu\.edu\/event\/[a-z0-9-]{1,120}$/
+
+export function combineAvailability(before, after) {
+  if (!before || !after) return null
+  const stable = before.unrecognized === 0 && after.unrecognized === 0 &&
+    before.healthy === after.healthy && JSON.stringify(before.unavailable) === JSON.stringify(after.unavailable)
+  return {
+    stable,
+    availability: {
+      unavailable: [...new Set([...before.unavailable, ...after.unavailable])].sort(),
+      unrecognized: Math.max(before.unrecognized, after.unrecognized),
+      healthy: stable && before.healthy && after.healthy,
+    },
+  }
+}
+
+// Only the bounded, already-verified public homepage identities qualify.
+// A returned object is evidence of a detail read, not proof of a catalog slot.
+export async function inspectMissingDetails(homeReport, rows, read, validate) {
+  if (homeReport?.status !== 'homepage-received' || !Array.isArray(homeReport.results)) return []
+  const present = new Set(rows.map(row => row.id.toLowerCase()))
+  const seen = new Set(), targets = []
+  for (const row of homeReport.results.slice(0, 10)) {
+    if (row?.status !== 'homepage-observed' || !Array.isArray(row.checks) || row.checks.length ||
+        typeof row.page !== 'string' || !ticketPage.test(row.page) ||
+        typeof row.expectedId !== 'string' || !knownId.test(row.expectedId)) continue
+    const id = row.expectedId.toLowerCase()
+    if (present.has(id) || seen.has(id)) continue
+    seen.add(id)
+    targets.push({ page: row.page, id })
+    if (targets.length === 3) break
+  }
+  return Promise.all(targets.map(async target => {
+    let value
+    try { value = await read('/api/events?id=' + encodeURIComponent(target.id), 64_000) }
+    catch (error) {
+      return { ...target, status: [503, 504].includes(error?.status) ? 'details-unavailable' : 'detail-read-failed' }
+    }
+    if (value === null) return { ...target, status: 'detail-not-found' }
+    try {
+      validate([value])
+      if (value.id.toLowerCase() !== target.id) throw Error('Wrong detail ID')
+      return { ...target, status: 'detail-returned' }
+    } catch { return { ...target, status: 'invalid-detail-response' } }
+  }))
+}

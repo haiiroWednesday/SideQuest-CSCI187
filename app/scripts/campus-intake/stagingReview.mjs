@@ -1,6 +1,7 @@
 // Read-only verification of the designated public staging catalog.
 import { indexTicketCatalog, ticketCatalogEvidence } from './ticketCatalogEvidence.mjs'
 import { homeCatalogEvidence } from './presentsHomeEvidence.mjs'
+import { combineAvailability, inspectMissingDetails } from './stagingConsistency.mjs'
 const origin = 'https://sidequest-csci187-rc121-staging.onrender.com'
 const clock = /^(?:[01]\d|2[0-3]):[0-5]\d$/
 const id = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
@@ -25,7 +26,7 @@ const day = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(val
 async function read(path, fetchImpl, maxBytes) {
   const response = await fetchImpl(origin+path,{method:'GET',redirect:'error',signal:AbortSignal.timeout(20000),headers:{Accept:'application/json'}})
   if (!response.ok || !(response.headers.get('content-type')??'').toLowerCase().includes('application/json') || !response.body || Number(response.headers.get('content-length'))>maxBytes) {
-    await response.body?.cancel().catch(()=>{}); throw Error('Unusable public response')
+    await response.body?.cancel().catch(()=>{}); throw Object.assign(Error('Unusable public response'), {status:response.status})
   }
   const reader=response.body.getReader(), decoder=new TextDecoder('utf-8',{fatal:true})
   let bytes=0, text=''
@@ -46,16 +47,24 @@ function validatedCatalog(rows) {
 export async function probeStaging({approvedRead=false, ticketReport, homeReport, fetchImpl=fetch, now=new Date()}={}){
   if(!approvedRead||!Number.isFinite(+now))throw Error('Public staging read approval required')
   const base={version:1,checkedAt:now.toISOString(),published:0,origin}
-  let release, rows, availability, after
+  let release, rows, beforeHealth, afterHealth, after, directChecks=[]
   try {
     release=await read('/api/version',fetchImpl,64000)
-    ;[rows,availability]=await Promise.all([read('/api/events',fetchImpl,4000000),read('/api/catalog/availability',fetchImpl,64000)])
+    beforeHealth=availabilityReport(await read('/api/catalog/availability',fetchImpl,64000))
+    rows=await read('/api/events',fetchImpl,4000000)
+    // Validate before attempting any detail queries. Invalid catalogs are handled below.
+    try {
+      validatedCatalog(rows)
+      directChecks=await inspectMissingDetails(homeReport,rows,(path,max)=>read(path,fetchImpl,max),validatedCatalog)
+    } catch { /* no detail queries from invalid catalog rows */ }
+    afterHealth=availabilityReport(await read('/api/catalog/availability',fetchImpl,64000))
     after=await read('/api/version',fetchImpl,64000)
   } catch {return {...base,status:'staging-unavailable'}}
   if(typeof release?.commit!=='string'||!commit.test(release.commit)||release.commit!==after?.commit)return {...base,status:'release-unverified'}
   const released={...base,release:release.commit}
-  const health=availabilityReport(availability)
-  if(!health)return {...released,status:'catalog-availability-unverified'}
+  const sampled=combineAvailability(beforeHealth,afterHealth)
+  if(!sampled)return {...released,status:'catalog-availability-unverified'}
+  const health=sampled.availability
   try {rows=validatedCatalog(rows)}catch{return {...released,status:'catalog-invalid',availability:health}}
   const index=indexTicketCatalog(rows)
   const counts={total:rows.length,official:0,independent:0,other:0}
@@ -70,6 +79,8 @@ export async function probeStaging({approvedRead=false, ticketReport, homeReport
     const distant=Date.parse(row.date+'T00:00:00Z')>+now+45*86400000
     checks.push({category:row.category,page:row.page,status:matches.length>1?'ambiguous':matches.length===1?(details[0].differingFields.length?'detail-review':'present'):distant?'beyond-runtime-window':health.healthy?'not-observed':'catalog-incomplete',matches:details})
   }
-  return {...released,status:health.healthy?'catalog-received':'catalog-partial',availability:health,
-    ...(health.healthy?{counts}:{observedCounts:counts}),ticketChecks:checks,homeChecks:homeCatalogEvidence(homeReport,rows)}
+  return {...released,status:health.healthy?'catalog-received':sampled.stable?'catalog-partial':'catalog-health-changed',
+    availability:health,availabilityStable:sampled.stable,
+    ...(sampled.stable?{}:{availabilitySamples:{before:beforeHealth,after:afterHealth}}),
+    ...(health.healthy?{counts}:{observedCounts:counts}),ticketChecks:checks,homeChecks:homeCatalogEvidence(homeReport,rows),directChecks}
 }
