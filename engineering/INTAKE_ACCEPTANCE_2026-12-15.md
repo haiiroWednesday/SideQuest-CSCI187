@@ -195,3 +195,29 @@ The [VSA profile](https://www.mccscu.com/cultural-clubs/vsa) confirms the [publi
 All six workflows passed on 0a401d9. The [public evidence job](https://github.com/haiiroWednesday/SideQuest-CSCI187/actions/runs/49695282245) retrieved the three known box-office showtime pages and confirmed their title, date, start and venue with no differences. Section index counts were Dance 7, Theatre 20, Music 11, which are links, not verified upcoming occurrences. The four archive probes found VSA, Barkada and MENA readable (ten issues each), TLC identity unresolved. VSA's latest public issue was 2026-12-02 01:27 UTC; Barkada 2026-12-01 20:45 UTC; MENA 2026-06-02 22:53 UTC. The existing layout-marker heuristic found zero explicit date/time marker lines in all three feeds, so no timed event claims were inferred. VSA and Barkada warrant deeper format research. All findings are review-only.
 
 A read-only staging diagnostic now checks the designated public release endpoint before and after fetching the catalog and availability. It returns aggregate counts and exact ticket-page matches only after schema and availability validation; no student event content is logged. Four local fixture tests passed. It does not deploy this branch, change collection configuration, or prove that staging serves these changes. Inspect the next actual hosted audit result separately.
+
+
+## December 16 morning: live reconciliation and transient availability
+
+**Correction to the earlier recital finding:** the Carl Schultz recital is already represented in Discover by the official SCU calendar card, provider ID 480837, titled Faculty Recital Series: Carl Schultz, January 22, 2027 at 19:30 in Music Recital Hall. Its independent box-office card is accessible directly by ID but omitted from the merged list. Do not create another event for this recital.
+
+The public staging release remained `2ca031682c9463d1376aa2293bcacb44b91f53cb` across these observations:
+
+| UTC on Dec 16 | Catalog count | Availability and recital evidence |
+| --- | ---: | --- |
+| 02:04 | 315 | Healthy; the earlier ticket-only comparison did not find the independent ID. |
+| 07:06 | 301 | Ten unavailable sources; independent count fell from 21 to 7. |
+| 15:12 | 301 | Ten unavailable before the catalog read, three after; direct independent recital detail returned. |
+| 15:17 | 315 | Healthy before and after; the second list read still omitted the independent ID while direct detail returned. |
+| 15:20 | 315 | Healthy; the official same-slot card matched title, date, start and venue, with its canonical publisher link. |
+| 15:22 | 315 | Healthy; the corrected audit classified the recital as an official-slot-match. |
+
+Official card: [SCU event 480837](https://events.scu.edu/arts-and-sciences/event/480837-faculty-recital-series-carl-schultz), UUID `da2f880c-2a83-8d1a-8c04-000000075645`. The separately addressable independent UUID is `da2f880c-2a83-8d1a-8c05-88336cb37ec6`. The runtime's existing deduplication explains the omitted independent card; preserve both identities and do not replace the official card.
+
+The revised audit brackets list retrieval with availability samples, checks up to three verified missing independent detail IDs, makes at most one follow-up list read, and identifies a corroborated exact official slot without merging IDs. Similar titles or a shared building alone are insufficient. The latest [hosted run](https://github.com/haiiroWednesday/SideQuest-CSCI187/actions/runs/49831795141) passed all 47 tests and observed 294 official plus 21 independent listings. These are observations of the deployed release, not proof that the PR is deployed or complete campus coverage.
+
+Temporary source unavailability is a separate concern. The runtime retains successful in-memory snapshots for six hours. The observed recovery is compatible with refresh or process startup, but the public responses cannot establish whether the server restarted. The client already polls availability every minute and reloads the authoritative catalog on WebSocket reconnection. No client or runtime changes were made in this audit.
+
+A separate local proposal guards negative event-detail lookups during failed or pending refreshes, even when a previous snapshot is still recent. It retains known cached details and the existing expiry behavior. The isolated harness passed six tests and includes four proposed full-suite regression cases; it is not integrated into the PR because the full app tests and build could not run in the local environment. This proposal is separate from the already-resolved recital duplicate.
+
+No deployment, source promotion, shared database change, or additional PR. The live count is restored to 315; no new published events are claimed.
