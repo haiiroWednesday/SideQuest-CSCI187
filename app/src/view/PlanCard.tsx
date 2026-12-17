@@ -36,7 +36,7 @@ export function PlanCard({ stub, detail, from, onClosed, onRetry, onPlan, onRemo
   return (
     <FlipCard key={stub.id} mode="lift" from={from} phone={phone} closing={closing} onClosed={onClosed}
       front={<EventStub stub={stub}>{stub.planned && <span className="sq-planned-mark"><Bookmark label="In My Schedule" /></span>}{notes?.overlap && <span className="sq-pill sq-pill-overlap">{notes.overlap}</span>}{notes?.visit && <span className="sq-pill sq-pill-fit sq-pill-visit">{notes.visit}</span>}</EventStub>}>
-      <EventDetailContent extras={notes?.overlap || notes?.visit ? <>{notes?.overlap && <span className="sq-pill sq-pill-overlap">{notes.overlap}</span>}{notes?.visit && <span className="sq-pill sq-pill-fit sq-pill-visit">{notes.visit}</span>}</> : undefined} selected={stub} verified={detail} onRetryDetail={onRetry} planningBlocked={planningBlocked} onClose={close}
+      <EventDetailContent previewWhileChecking extras={notes?.overlap || notes?.visit ? <>{notes?.overlap && <span className="sq-pill sq-pill-overlap">{notes.overlap}</span>}{notes?.visit && <span className="sq-pill sq-pill-fit sq-pill-visit">{notes.visit}</span>}</> : undefined} selected={stub} verified={detail} onRetryDetail={onRetry} planningBlocked={planningBlocked} onClose={close}
         onPlan={onPlan} onRemove={id => { onRemove(id); close() }} />
     </FlipCard>
   )

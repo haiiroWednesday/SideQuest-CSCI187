@@ -472,7 +472,7 @@ export function DiscoverView({
     </>
   }
   const detailFor = (stub: StubModel) => (
-    <EventDetailContent selected={opened?.id === stub.id ? opened : stub} verified={verified} onRetryDetail={onRetryDetail} onPlan={onPlan} onRemove={onRemove} planningBlocked={screen.planningBlocked} onClose={requestClose}
+    <EventDetailContent previewWhileChecking selected={opened?.id === stub.id ? opened : stub} verified={verified} onRetryDetail={onRetryDetail} onPlan={onPlan} onRemove={onRemove} planningBlocked={screen.planningBlocked} onClose={requestClose}
       extras={detailExtras(stub)} />
   )
   // Opening a card re-renders Discover; unchanged cards skip it (that render was the lag on phones).
