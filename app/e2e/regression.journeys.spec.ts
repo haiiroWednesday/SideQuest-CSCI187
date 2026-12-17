@@ -89,7 +89,7 @@ test('REG-UI-02: identically titled events retain separate IDs and plan operatio
   const choices = page.getByRole('button', { name: 'View details for Workshop' })
   await expect(choices).toHaveCount(2)
   await choices.nth(1).click()
-  await expect(page.getByRole('complementary')).toContainText('Second activity.')
+  await expect(page.getByRole('region', { name: 'Workshop' })).toContainText('Second activity.')
   await page.getByRole('button', { name: '+ Plan to attend' }).click()
   await expect(page.getByRole('button', { name: 'In My Schedule' })).toBeDisabled()
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sidequest.planned-event-ids.v1') ?? '[]')))
@@ -181,7 +181,9 @@ test('REG-UI-04: browser-only posts never appear in an independent browser profi
 
 test('REG-UI-05: zero-match filtering does not delete a saved plan or public event', async ({ page }) => {
   await localCatalog(page, [row()])
+  await page.getByRole('button', { name: 'View details for Workshop' }).click()
   await page.getByRole('button', { name: '+ Plan to attend' }).click()
+  await page.getByRole('button', { name: 'Close details' }).click()
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sidequest.planned-event-ids.v1') ?? '[]')))
     .toEqual([ID_A])
 

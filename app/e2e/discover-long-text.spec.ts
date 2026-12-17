@@ -35,44 +35,30 @@ test('long posts show in full on the trail without filling it, and the details c
 
   // The details card has the full title, and the Plan button stays on screen.
   await long.click()
-  const card = page.getByRole('complementary')
+  const card = page.getByRole('region', { name: LONG_TITLE })
   await expect(card.getByRole('heading', { name: LONG_TITLE })).toBeVisible()
-  await expect(card.getByText(LONG_LOCATION)).toBeVisible()
-  // The card is capped at the screen height: scroll the page until it sticks, and the Plan button is on screen.
-  const cardBox = (await page.locator('.sq-sticker-card').boundingBox())!
-  expect(cardBox.height).toBeLessThanOrEqual(800)
-  await page.mouse.wheel(0, 600)
+  await expect(card).toHaveClass(/sq-flip-done/)
+  await expect(card.locator('.sq-flip-back').getByText(LONG_LOCATION, { exact: true })).toBeVisible()
+  // Inline details can grow vertically. Preserve all content and reach the Plan button without sideways scrolling.
+  await expect(card.getByText('&'.repeat(2000), { exact: true })).toBeVisible()
+  await card.getByRole('button', { name: '+ Plan to attend' }).scrollIntoViewIfNeeded()
   await expect(card.getByRole('button', { name: '+ Plan to attend' })).toBeInViewport()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: test.info().outputPath('long-text-desktop.png') })
 })
 
-test('the selected card stays still on hover and looks different from the others', async ({ page }) => {
+test('desktop opens the selected ticket inline and returns focus to it on close', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await seed(page)
   const choir = stubFor(page, 'Choir')
   await choir.click()
-  await expect(choir).toHaveAttribute('aria-pressed', 'true')
-  // Wait for the selected card's actual CSS transition, without assuming its resting offset is zero.
-  await choir.evaluate(async el => {
-    await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => undefined)))
-  })
-
-  // Compare the card's own movement, so page scrolling cannot affect the result.
-  const shift = (title: string) => stubFor(page, title).evaluate(el => new DOMMatrix(getComputedStyle(el).transform).m42)
-  const before = await shift('Choir')
-  await choir.hover()
-  await expect.poll(() => shift('Choir')).toBe(before)
-
-  // The picked card's time stub turns solid red; an unpicked card keeps the pale stub.
-  const stubColor = (title: string) => stubFor(page, title).locator('.sq-stub-time').evaluate(el => getComputedStyle(el).backgroundColor)
-  expect(await stubColor('Choir')).not.toBe(await stubColor(LONG_TITLE))
-
-  // An unpicked card still reacts to hover, because clicking it does something.
-  const other = stubFor(page, LONG_TITLE)
-  await page.mouse.move(0, 0)
-  expect(await shift(LONG_TITLE)).toBe(0)
-  await other.hover()
-  await expect.poll(() => shift(LONG_TITLE)).toBeLessThan(0)
+  const card = page.getByRole('region', { name: 'Choir' })
+  await expect(card.getByText('Sing together.')).toBeVisible()
+  await expect(page.getByRole('complementary')).toHaveCount(0)
+  await expect(stubFor(page, LONG_TITLE)).toBeVisible()
+  await card.getByRole('button', { name: 'Close details' }).click()
+  await expect(card).toHaveCount(0)
+  await expect(choir).toBeFocused()
 })
 
 test('on a phone, the long details still open in the sheet and the Plan button can be reached', async ({ page }) => {

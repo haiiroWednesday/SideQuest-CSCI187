@@ -24,7 +24,7 @@ export type SelectedDetailState =
   | { id: string; status: 'ready'; stub: StubModel }
 
 type DetailProps = {
-  selected: StubModel | null
+  selected: StubModel
   verified: SelectedDetailState | null
   onRetryDetail?: () => void
   onPlan?: (eventId: string) => void
@@ -182,14 +182,6 @@ function QuietDetails({ event, onPlan, onRemove, planningBlocked }: { event: Stu
 
 export function EventDetailContent({ selected, verified, onRetryDetail, onPlan, onRemove, planningBlocked, onClose, extras }: DetailProps) {
   const quiet = useQuiet()
-  if (!selected) {
-    return (
-      <div className="sq-sticker-placeholder">
-        <span className="sq-detail-eyebrow">EVENT DETAILS</span>
-        <h2 id="sq-detail-title">Your next discovery.</h2>
-      </div>
-    )
-  }
 
   return (
     <div className="sq-sticker-card sq-ticket-scroll sq-carded" key={selected.id}>

@@ -40,6 +40,7 @@ test('independent browser sessions share public posts and keep their personal pl
     await b.getByLabel('Free on', { exact: true }).fill(EVENT_DATE)
     await b.getByLabel('from', { exact: true }).fill('14:30')
     await b.getByLabel('until', { exact: true }).fill('15:30')
+    await b.getByRole('button', { name: 'View details for Shared workshop' }).click()
     await b.getByRole('button', { name: '+ Plan to attend' }).click()
     await b.getByRole('link', { name: 'My Schedule', exact: true }).click()
     await b.reload()

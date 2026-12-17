@@ -16,20 +16,27 @@ const events: DiscoverEvent[] = [
 const draw = (switcher = false) => <DiscoverView screen={presentDiscover({ events, now: NOW })} layoutSwitcher={switcher} />
 
 describe('Discover layout preference', () => {
-  it('defaults to the side panel and remembers a valid choice only', () => {
-    expect(readDiscoverLayout()).toBe('panel')
+  it('defaults to flip-down, remembers valid choices and rejects retired choices', () => {
+    expect(readDiscoverLayout()).toBe('flip-down')
     saveDiscoverLayout('flip-row')
     expect(readDiscoverLayout()).toBe('flip-row')
+    localStorage.setItem(DISCOVER_LAYOUT_KEY, 'panel')
+    expect(readDiscoverLayout()).toBe('flip-down')
     localStorage.setItem(DISCOVER_LAYOUT_KEY, 'sideways')
-    expect(readDiscoverLayout()).toBe('panel')
+    expect(readDiscoverLayout()).toBe('flip-down')
   })
 })
 
 describe('Discover flip cards', () => {
-  it('keeps the side panel by default', () => {
+  it('never restores the retired desktop panel from a saved choice', () => {
+    localStorage.setItem(DISCOVER_LAYOUT_KEY, 'panel')
     render(draw())
-    expect(screen.getByRole('complementary')).toBeTruthy()
+    expect(screen.queryByRole('complementary')).toBeNull()
+    expect(screen.queryByText('Your next discovery.')).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Ceramics Workshop' })).toBeNull()
     expect(screen.queryByRole('group', { name: 'How events open' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'View details for Ceramics Workshop' }))
+    expect(screen.getByRole('region', { name: 'Ceramics Workshop' })).toBeTruthy()
   })
 
   it('opens a card in place with no side panel, and Escape turns it back', () => {

@@ -122,8 +122,8 @@ describe('shared Schedule resolution', () => {
 describe('production wiring and request order', () => {
   it('after planning, the toast offers a link to My Schedule without leaving Discover', async () => {
     render(<App catalog={{ catalog: port(), shared: true }} now={now} />)
-    await screen.findByRole('button', { name: 'View details for Ceramics' })
-    fireEvent.click(screen.getByRole('button', { name: '+ Plan to attend' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'View details for Ceramics' }))
+    fireEvent.click(await screen.findByRole('button', { name: '+ Plan to attend' }))
     const link = await screen.findByRole('link', { name: 'See My Schedule' })
     expect(link.getAttribute('href')).toBe('#schedule')
     expect(location.hash).toBe('#discover')
@@ -134,7 +134,7 @@ describe('production wiring and request order', () => {
     // Catalog selection itself must not touch localStorage, even with Supabase configured.
     expect(connectBrowserEventCatalog({ shared: true }).shared).toBe(true)
     render(<App catalog={{ catalog: port(), shared: true }} now={now} />)
-    expect(await screen.findByRole('button', { name: 'View details for Ceramics' })).toBeTruthy()
+    fireEvent.click(await screen.findByRole('button', { name: 'View details for Ceramics' }))
     // Owner decision (Nov 25): a blocked browser keeps plans in memory and says so in one line.
     await waitFor(() => expect((screen.getByRole('button', { name: '+ Plan to attend' }) as HTMLButtonElement).disabled).toBe(false))
     expect(screen.getByText("This browser won't save your plans.")).toBeTruthy()
@@ -142,7 +142,7 @@ describe('production wiring and request order', () => {
   })
   it('updates the production Schedule on a storage event without reloading the page', async () => {
     render(<App catalog={{ catalog: port(), shared: true }} now={now} />)
-    await screen.findByRole('button', { name: 'View details for Ceramics' })
+    fireEvent.click(await screen.findByRole('button', { name: 'View details for Ceramics' }))
     localStorage.setItem(PLANNED_IDS_KEY, JSON.stringify([ID]))
     act(() => { window.dispatchEvent(new StorageEvent('storage', { key: PLANNED_IDS_KEY, storageArea: localStorage })) })
     // The whole App re-renders on the storage event; waitFor's 1 s default and the 5 s test limit

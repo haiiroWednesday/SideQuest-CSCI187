@@ -12,7 +12,7 @@ const reduced = () => !reviewMotion() && typeof matchMedia === 'function' && mat
 const canAnimate = (el: Element) => typeof (el as HTMLElement).animate === 'function'
 
 export function FlipCard({ mode, from, front, children, closing, onClosed, phone }: {
-  mode: Exclude<DiscoverLayout, 'panel'>
+  mode: DiscoverLayout
   from: Box | null
   front: ReactNode
   children: ReactNode

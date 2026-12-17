@@ -85,7 +85,7 @@ describe('events stored before the posting limits', () => {
     window.location.hash = '#discover'
     render(<App catalog={{ catalog: createEventCatalog(createInMemoryEventTable(rows), now), shared: true }} now={now} />)
     await userEvent.click((await screen.findAllByRole('button', { name: `View details for ${title}` }))[0])
-    const panel = screen.getByRole('complementary')
+    const panel = screen.getByRole('region', { name: title })
     expect(await within(panel).findByText('D'.repeat(2000))).toBeTruthy()
     await userEvent.click(within(panel).getByRole('button', { name: '+ Plan to attend' }))
     await waitFor(() => expect(JSON.parse(window.localStorage.getItem(PLANNED_IDS_KEY) ?? '[]')).toEqual([stored.id]))
