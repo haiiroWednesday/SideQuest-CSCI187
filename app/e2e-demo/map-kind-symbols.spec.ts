@@ -126,3 +126,12 @@ test('every Key symbol has its own colour and an icon that reads on it', async (
   const lum = (c: string) => { const v = c.match(/[\d.]+/g)!.slice(0, 3).map(Number).map(x => x / 255).map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2] }
   for (const b of badges) { const [hi, lo] = [lum(b.bg), lum(b.ink)].sort((x, y) => y - x); expect((hi + .05) / (lo + .05), b.bg).toBeGreaterThanOrEqual(3) }
 })
+
+// Dec 12: the OpenStreetMap credit is at the foot of the Key, not printed on the map itself.
+test('the map credit lives in the Key', async ({ page }) => {
+  await open(page, 'map', 390)
+  const frame = await mapFrame(page)
+  await expect(frame.locator('.credit')).toHaveCount(0)
+  await frame.locator('#legendBtn').click()
+  await expect(frame.locator('#legend .lg-credit a[href*="openstreetmap.org/copyright"]')).toBeVisible()
+})
