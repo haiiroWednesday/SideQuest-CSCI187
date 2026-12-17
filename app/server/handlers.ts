@@ -21,6 +21,7 @@ import { createSupabaseEmailOtpGatewayFromEnv } from './supabaseEmailAuth'
 import { createSupabaseGroupGatewayFromEnv } from './supabaseGroupAccess'
 import { withScuCalendar, type EventPhotoSource } from './scuCalendar'
 import { createEventPhotoApi } from './eventPhotos'
+import { createApprovedFlyerSource, type ApprovedFlyerSource } from './approvedFlyers'
 import { withCampusCalendars } from './campusCalendars'
 import { createSupabaseReportGatewayFromEnv, withHiddenPosts, type ReportGateway } from './eventReports'
 
@@ -35,6 +36,7 @@ export type ServerHandlerOptions = {
   catalog?: EventCatalogPort | null
   /** Host pictures for SCU listings, when the SCU feed is on. */
   photos?: EventPhotoSource
+  flyers?: ApprovedFlyerSource
   /** Where students' reports go, when reporting is on (server/eventReports.ts). */
   reports?: ReportGateway
   unavailableSources?: () => string[]
@@ -49,7 +51,11 @@ export function createServerCatalog(env: Env, publisher: CatalogPublisherPort) {
   // Posts enough students reported are left out (server/eventReports.ts), once the reports SQL is applied.
   const reportGateway = createSupabaseReportGatewayFromEnv(env)
   const checked = clubs.catalog && reportGateway ? withHiddenPosts(clubs.catalog, reportGateway) : null
-  return { catalog: checked?.catalog ?? clubs.catalog, photos: scu.photos, reports: checked?.reports, unavailableSources: () => [...scu.unavailableSources(), ...clubs.unavailableSources()], stop: stops.length ? () => { for (const stop of stops) stop() } : undefined }
+  const catalog = checked?.catalog ?? clubs.catalog
+  let flyers: ApprovedFlyerSource | undefined
+  try { flyers = createApprovedFlyerSource(env.SIDEQUEST_APPROVED_FLYER_DIR, catalog) }
+  catch { console.warn('Approved flyer manifest rejected; flyers disabled.') }
+  return { catalog, photos: scu.photos, flyers, reports: checked?.reports, unavailableSources: () => [...scu.unavailableSources(), ...clubs.unavailableSources()], stop: stops.length ? () => { for (const stop of stops) stop() } : undefined }
 }
 
 /** Every API handler, in the order both servers try them. Static files are not here. */
@@ -95,7 +101,7 @@ export function createServerHandlers(env: Env, options: ServerHandlerOptions = {
     { name: 'ai', handle: ai },
     { name: 'ai-assist', handle: aiAssist },
     // Before the catalog: /api/events/photo(s) would otherwise be an unknown catalog endpoint.
-    { name: 'photos', handle: createEventPhotoApi(options.photos) },
+    { name: 'photos', handle: createEventPhotoApi(options.photos, { flyers: options.flyers }) },
     { name: 'catalog', handle: api },
   ]
 }

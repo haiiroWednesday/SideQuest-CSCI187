@@ -3,6 +3,7 @@
 // never contact SCU's image service directly. Only listings in the current snapshot have a picture.
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { EventPhotoSource } from './scuCalendar'
+import type { ApprovedFlyerSource } from './approvedFlyers'
 
 export const EVENT_PHOTOS_PATH = '/api/events/photos'
 const PHOTO_PREFIX = '/api/events/photo/'
@@ -41,7 +42,7 @@ async function readImage(response: Response): Promise<Buffer> {
   return Buffer.concat(parts)
 }
 
-export function createEventPhotoApi(source: EventPhotoSource | undefined, { fetcher = fetch }: { fetcher?: typeof fetch } = {}) {
+export function createEventPhotoApi(source: EventPhotoSource | undefined, { fetcher = fetch, flyers }: { fetcher?: typeof fetch; flyers?: ApprovedFlyerSource } = {}) {
   // Most recently served last; the oldest is dropped past CACHE_ENTRIES.
   const cache = new Map<string, Cached>()
   const pending = new Map<string, Promise<Cached>>()
@@ -71,8 +72,22 @@ export function createEventPhotoApi(source: EventPhotoSource | undefined, { fetc
     if (!list && !url.pathname.startsWith(PHOTO_PREFIX)) return false
     if (req.method !== 'GET' && req.method !== 'HEAD') { json(res, 405, { error: 'Only reading pictures is supported.' }); return true }
     if ([...url.searchParams.keys()].length) { json(res, 400, { error: 'Unsupported picture query.' }); return true }
-    if (list) { json(res, 200, { photos: source?.list() ?? {} }); return true }
+    if (list) {
+      let approved = {}
+      try { approved = await flyers?.list() ?? {} } catch { /* Fail closed on flyer visibility. */ }
+      json(res, 200, { photos: { ...source?.list(), ...approved } }); return true
+    }
     const id = url.pathname.slice(PHOTO_PREFIX.length)
+    if (ID.test(id) && flyers) {
+      try {
+        const flyer = await flyers.photoFor(id)
+        if (flyer) {
+          res.writeHead(200, { 'Content-Type': flyer.type, 'Content-Length': String(flyer.body.length),
+            'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox" })
+          res.end(req.method === 'HEAD' ? undefined : flyer.body); return true
+        }
+      } catch { json(res, 503, { error: 'Flyer temporarily unavailable.' }); return true }
+    }
     const photo = ID.test(id) ? source?.photoFor(id) : null
     if (!photo) { json(res, 404, { error: 'No picture for this event.' }); return true }
     try {

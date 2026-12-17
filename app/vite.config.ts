@@ -23,9 +23,9 @@ export default defineConfig(({ mode }) => ({
         publish(eventId) { realtime?.publish(eventId) },
       }
       // The same handler list as server/index.ts, so dev and production answer the same routes.
-      const { catalog, photos, reports, stop, unavailableSources } = createServerCatalog(env, notifications)
+      const { catalog, photos, flyers, reports, stop, unavailableSources } = createServerCatalog(env, notifications)
       if (stop) server.httpServer?.once('close', stop)
-      const handlers = createServerHandlers(env, { catalog, photos, reports, unavailableSources, publisher: notifications })
+      const handlers = createServerHandlers(env, { catalog, photos, flyers, reports, unavailableSources, publisher: notifications })
       server.middlewares.use((req, res, next) => {
         void runHandlers(handlers, req, res).then(handled => { if (!handled) next() }).catch(next)
       })

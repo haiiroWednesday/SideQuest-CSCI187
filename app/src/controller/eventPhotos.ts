@@ -3,7 +3,7 @@
 // (server/eventPhotos.ts). Posted and club events have none and show their "Greetings from" card.
 // The review build registers sample photos by title to try the look.
 /** shape: the stamp that suits the photo (a tall photo is a flyer, a wide one is wide). */
-export type EventPhoto = { src: string; alt: string; shape: 'wide' | 'square' | 'flyer' }
+export type EventPhoto = { src: string; alt: string; shape: 'wide' | 'square' | 'flyer'; sourceUrl?: string }
 
 export const EVENT_PHOTOS_PATH = '/api/events/photos'
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -28,9 +28,19 @@ export function registerLivePhotos(altById: Readonly<Record<string, unknown>>): 
   for (const [id, alt] of Object.entries(altById).slice(0, MAX_LIVE_PHOTOS)) {
     if (!ID.test(id)) continue
     const key = id.toLowerCase()
-    next.set(key, { src: `/api/events/photo/${key}`, alt: typeof alt === 'string' ? alt.slice(0, 200) : '', shape: 'square' })
+    const meta = alt && typeof alt === 'object' ? alt as { alt?: unknown; shape?: unknown; sourceUrl?: unknown } : null
+    const shape = meta?.shape === 'flyer' || meta?.shape === 'wide' ? meta.shape : 'square'
+    let sourceUrl: string | undefined
+    try {
+      const u = new URL(typeof meta?.sourceUrl === 'string' ? meta.sourceUrl : '')
+      if (u.protocol === 'https:' && !u.username && !u.password && !u.search && !u.hash &&
+        (['www.instagram.com','instagram.com'].includes(u.hostname) && /^\/(?:p|reel)\/[A-Za-z0-9_-]{5,40}\/?$/.test(u.pathname) ||
+         ['luma.com','lu.ma'].includes(u.hostname) && /^\/[A-Za-z0-9-]{2,120}\/?$/.test(u.pathname) ||
+         u.hostname === 'events.scu.edu' && /\/(?:event|events)\/[1-9]\d*(?:[-/]|$)/.test(u.pathname))) sourceUrl = u.href
+    } catch { /* No unvalidated link. */ }
+    next.set(key, { src: `/api/events/photo/${key}`, alt: typeof alt === 'string' ? alt.slice(0, 200) : typeof meta?.alt === 'string' ? meta.alt.slice(0, 500) : '', shape, ...(sourceUrl ? { sourceUrl } : {}) })
   }
-  const same = next.size === byId.size && [...next].every(([id, photo]) => byId.get(id)?.alt === photo.alt)
+  const same = next.size === byId.size && [...next].every(([id, photo]) => byId.get(id)?.alt === photo.alt && byId.get(id)?.shape === photo.shape && byId.get(id)?.sourceUrl === photo.sourceUrl)
   byId = next
   if (!same) changed()
 }
