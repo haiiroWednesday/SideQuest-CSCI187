@@ -219,7 +219,7 @@
       "page": "https://www.scu.edu/recreation/fitness/fitnessclassschedule/",
       "adapter": "fitness-page",
       "access": "public-page-verified-live",
-      "coverage": "Read live by server/fitnessClasses.ts since Dec 1: the free weekly class table (skipping its 'No class' dates) and the finals-week page, two weeks ahead, in the Malley Center Multipurpose Room."
+      "coverage": "The live fitness reader lists free classes in the Malley Center Multipurpose Room for the next 14 days, honoring exclusions and the finals schedule. Before a dated quarter starts, it also previews opening week up to 28 days ahead."
     },
     {
       "id": "scu-athletics",

@@ -16,8 +16,39 @@ const FINALS = `<table><tr><th>Day</th><th>Time</th><th>Class</th><th>Location</
 <tr><td>Tuesday, Dec. 7</td><td>5 - 6 p.m.</td><td>Mislabelled row</td><td>Malley</td><td>40</td></tr>
 </table>`
 const at = (iso: string) => new Date(iso)
+const WINTER = '<h2>Winter 2027 Fitness Class Schedule<strong>&nbsp;</strong></h2>' +
+  QUARTER.replace('Monday, September 21', 'Monday, January 4').replace('No class 12/3', 'No class 1/7')
 
 describe('Campus Recreation fitness classes', () => {
+  it('shows only opening week during break, with the same IDs and exceptions as the live week', () => {
+    const preview = fitnessEventsFromPages(WINTER, FINALS, at('2026-12-17T18:00:00Z'))
+    const regular = fitnessEventsFromPages(WINTER, FINALS, at('2027-01-04T17:00:00Z'))
+    expect(preview.map(e => e.date)).toEqual(['2027-01-04', '2027-01-05'])
+    expect(preview).toEqual(regular.filter(e => e.date < '2027-01-11'))
+    expect(regular.some(e => e.date === '2027-01-12')).toBe(true)
+  })
+
+  it('limits advance listings to 28 days and never shortens the usual two weeks', () => {
+    const read = (day: string) => fitnessEventsFromPages(WINTER, null, at(day + 'T18:00:00Z')).map(e => e.date)
+    expect(read('2026-12-07')).toEqual([])
+    expect(read('2026-12-08')).toEqual(['2027-01-04'])
+    expect(read('2026-12-30')).toEqual(['2027-01-04', '2027-01-05', '2027-01-11', '2027-01-12'])
+  })
+
+  it('requires a matching term year and start weekday for the advance preview', () => {
+    for (const page of [WINTER.replace('2027', '2026'), WINTER.replace('Monday,', 'Tuesday,'),
+      WINTER.replace('Winter 2027', ''), WINTER.replace('Monday, ', ''), WINTER.replace('January 4', 'January 44')]) {
+      expect(fitnessEventsFromPages(page, null, at('2026-12-17T18:00:00Z'))).toEqual([])
+    }
+  })
+
+  it('keeps undated headings on the ordinary window and rejects a stale year inside that window', () => {
+    const now = at('2026-12-28T18:00:00Z')
+    const ordinary = fitnessEventsFromPages(WINTER.replace('Winter 2027', ''), null, now)
+    expect(ordinary.map(e => e.date)).toEqual(['2027-01-04', '2027-01-05'])
+    expect(fitnessEventsFromPages(WINTER.replace('2027', '2026'), null, now)).toEqual([])
+  })
+
   it('reads the times the schedule prints', () => {
     expect(classTimes('noon - 1 p.m.')).toEqual({ start: '12:00', end: '13:00' })
     expect(classTimes('5:15 - 6:15 p.m.')).toEqual({ start: '17:15', end: '18:15' })
