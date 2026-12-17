@@ -3,8 +3,10 @@ on:
   pull_request:
     paths:
       - 'app/scripts/campus-intake/**'
+      - 'app/scripts/*club_directory.py'
       - 'app/scripts/refresh-campus-events.mjs'
       - 'app/scripts/refresh-independent-events.mjs'
+      - 'app/scripts/review-club-announcements.mjs'
       - 'app/data/campus-event-sources.json'
       - 'app/src/controller/prepareReviewedPublication.ts'
       - 'app/tests/reviewed-campus-publication.test.ts'
@@ -17,6 +19,10 @@ on:
         description: 'Run approved read-only collection (requires repository approval variable)'
         type: boolean
         default: false
+      verify_sources:
+        description: 'Run live RSS, Localist JSON, and club iCalendar contracts'
+        type: boolean
+        default: false
   schedule:
     - cron: '23 */6 * * *'
 permissions:
@@ -25,6 +31,36 @@ concurrency:
   group: campus-intake-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  live-independent-contracts:
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix app --omit=dev --ignore-scripts --no-audit --no-fund
+      - env:
+          SIDEQUEST_LIVE_INDEPENDENT_CONTRACTS: '1'
+        run: node --test app/scripts/campus-intake/independentContracts.live.test.mjs
+
+  club-directory:
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl --fail --silent --show-error --max-time 30 --max-filesize 2000000 \
+            https://www.scu.edu/csi/organizations/directory/ -o roster.html
+          python3 app/scripts/audit_club_directory.py < roster.html > club-directory.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: club-directory
+          path: club-directory.json
+          retention-days: 7
+
   offline-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -34,10 +70,18 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --prefix app --omit=dev --ignore-scripts --no-audit --no-fund
-      - run: node --test app/scripts/campus-intake/intake.test.mjs
+      - run: python3 app/scripts/test_club_directory.py
+      - run: python3 app/scripts/campus-intake/test_find_previous_intake.py
+      - run: node --test app/scripts/campus-intake/intake.test.mjs app/scripts/campus-intake/publicationPolicy.test.mjs
       - run: node --test app/scripts/campus-intake/knownAnswers.test.mjs
       - run: node --test app/scripts/campus-intake/announcementReview.test.mjs app/scripts/campus-intake/publicEventEvidence.test.mjs app/scripts/campus-intake/clubSportsNewsletter.test.mjs
-      - run: node --test app/scripts/campus-intake/independentSources.test.mjs app/scripts/campus-intake/googlePublicCalendar.test.mjs app/scripts/campus-intake/publicIcs.test.mjs
+      - run: node --test app/scripts/campus-intake/independentSources.test.mjs app/scripts/campus-intake/independentRoute.test.mjs app/scripts/campus-intake/googlePublicCalendar.test.mjs app/scripts/campus-intake/publicIcs.test.mjs
+      - run: node --test app/scripts/campus-intake/sjsuConcerts.test.mjs app/scripts/campus-intake/scuPresents.test.mjs app/scripts/campus-intake/presentsPublicProbe.test.mjs
+      - run: node --test app/scripts/campus-intake/acmwArchive.test.mjs
+      - run: node --test app/scripts/campus-intake/artsArchive.test.mjs app/scripts/campus-intake/clubSportsArchive.test.mjs app/scripts/campus-intake/lumaPages.test.mjs
+      - run: node --test app/scripts/campus-intake/inclusiveNewsletter.test.mjs app/scripts/campus-intake/beWell.test.mjs
+      - run: node --test app/scripts/campus-intake/announcementComparison.test.mjs app/scripts/campus-intake/publisherReviewProjection.test.mjs app/scripts/campus-intake/ticketCatalogEvidence.test.mjs app/scripts/campus-intake/receiptHealth.test.mjs
+      - run: node --test app/scripts/campus-intake/publisherSchedules.test.mjs
       - run: node app/scripts/refresh-independent-events.mjs
       - run: node app/scripts/refresh-campus-events.mjs
   collect:
@@ -62,6 +106,12 @@ jobs:
           retention-days: 7
 
   collect-independent:
+    outputs:
+      receipt: ${{ steps.receipt-status.outputs.receipt }}
+      review: ${{ steps.receipt-status.outputs.review }}
+    permissions:
+      contents: read
+      actions: read
     needs: offline-tests
     if: (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.collect)) && vars.SIDEQUEST_INDEPENDENT_FEEDS != ''
     runs-on: ubuntu-latest
@@ -77,13 +127,104 @@ jobs:
           SIDEQUEST_INDEPENDENT_FEEDS: ${{ vars.SIDEQUEST_INDEPENDENT_FEEDS }}
           SIDEQUEST_GOOGLE_PUBLIC_CALENDAR_API_KEY: ${{ secrets.SIDEQUEST_GOOGLE_PUBLIC_CALENDAR_API_KEY }}
         run: node app/scripts/refresh-independent-events.mjs --approved-read --output intake-output/independent-events.json
+      - name: Locate prior independent review receipt
+        id: prior
+        if: ${{ !cancelled() && hashFiles('intake-output/independent-events.json') != '' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 app/scripts/campus-intake/find_previous_intake.py intake-output/independent-events.json >> "$GITHUB_OUTPUT"
+      - name: Download prior independent review receipt
+        if: ${{ !cancelled() && steps.prior.outputs.status == 'found' }}
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: independent-campus-event-review
+          run-id: ${{ steps.prior.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/previous-intake
+      - name: Compare club announcements with Discover
+        if: ${{ !cancelled() && hashFiles('intake-output/independent-events.json') != '' && vars.SIDEQUEST_ANNOUNCEMENT_CATALOG_URL != '' }}
+        env:
+          SIDEQUEST_ANNOUNCEMENT_CATALOG_URL: ${{ vars.SIDEQUEST_ANNOUNCEMENT_CATALOG_URL }}
+        run: |
+          origin=$(node --input-type=module -e '
+            const input = process.env.SIDEQUEST_ANNOUNCEMENT_CATALOG_URL
+            if (!URL.canParse(input)) process.exit(1)
+            const url = new URL(input)
+            if (url.protocol !== "https:" || input !== url.origin + "/api/events") process.exit(1)
+            console.log(url.origin)
+          ')
+          read_catalog() {
+            local status
+            status=$(curl --fail --silent --show-error --max-time 45 --max-filesize "$2" \
+              --output "$RUNNER_TEMP/$3.json" --write-out '%{http_code}' "$origin/api/$1") || return 1
+            test "$status" = 200
+          }
+          read_catalog events 4000000 announcement-catalog
+          read_catalog catalog/availability 64000 announcement-availability
+          previous=()
+          if test -f "$RUNNER_TEMP/previous-intake/independent-events.json"; then
+            previous=(--previous "$RUNNER_TEMP/previous-intake/independent-events.json")
+          fi
+          node app/scripts/review-club-announcements.mjs --catalog "$RUNNER_TEMP/announcement-catalog.json" \
+            --availability "$RUNNER_TEMP/announcement-availability.json" \
+            --snapshot intake-output/independent-events.json "${previous[@]}" > "$RUNNER_TEMP/club-announcement-review.json"
+          mv "$RUNNER_TEMP/club-announcement-review.json" intake-output/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: independent-campus-event-review
-          path: intake-output/independent-events.json
+          path: |
+            intake-output/independent-events.json
+            intake-output/club-announcement-review.json
           if-no-files-found: ignore
           retention-days: 7
+      - name: Record independent receipt availability
+        id: receipt-status
+        if: always()
+        env:
+          RECEIPT_PRESENT: ${{ hashFiles('intake-output/independent-events.json') != '' }}
+          REVIEW_PRESENT: ${{ hashFiles('intake-output/club-announcement-review.json') != '' }}
+        run: |
+          printf 'receipt=%s\nreview=%s\n' "$RECEIPT_PRESENT" "$REVIEW_PRESENT" >> "$GITHUB_OUTPUT"
+
+  collection-status:
+    needs: [collect, collect-independent]
+    if: ${{ always() && !cancelled() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.collect)) }}
+    permissions: {}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Explain collection status independently of offline tests
+        env:
+          CENTRAL_CONFIGURED: ${{ vars.SIDEQUEST_CAMPUS_FEED_APPROVED == 'yes' }}
+          INDEPENDENT_CONFIGURED: ${{ vars.SIDEQUEST_INDEPENDENT_FEEDS != '' }}
+          CENTRAL_RESULT: ${{ needs.collect.result }}
+          INDEPENDENT_RESULT: ${{ needs.collect-independent.result }}
+          INDEPENDENT_RECEIPT: ${{ needs.collect-independent.outputs.receipt }}
+          INDEPENDENT_REVIEW: ${{ needs.collect-independent.outputs.review }}
+        run: |
+          describe() {
+            case "$2:$3" in
+              false:skipped) printf '%s: disabled by approval/configuration\n' "$1" ;;
+              true:skipped) printf '%s: configured but skipped; inspect dependencies\n' "$1" ;;
+              true:success) printf '%s: collection job succeeded; inspect the receipt for coverage\n' "$1" ;;
+              *) printf '%s: collection not verified (job result: %s)\n' "$1" "$3" ;;
+            esac
+          }
+          {
+            echo '## Campus event collection status'
+            describe 'Central calendar' "$CENTRAL_CONFIGURED" "$CENTRAL_RESULT"
+            describe 'Independent sources' "$INDEPENDENT_CONFIGURED" "$INDEPENDENT_RESULT"
+            if test "$INDEPENDENT_RESULT" != skipped; then
+              case "$INDEPENDENT_RECEIPT:$INDEPENDENT_REVIEW" in
+                true:true) echo 'Independent receipt and catalog comparison present; inspect artifact.' ;;
+                true:*) echo 'Independent receipt present; catalog comparison unavailable or not configured.' ;;
+                *) echo 'No independent receipt confirmed.' ;;
+              esac
+            fi
+            echo 'Offline tests and disposable publication fixtures do not establish live coverage or publication.'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
   isolated-publication:
     runs-on: ubuntu-latest
@@ -112,11 +253,16 @@ jobs:
       - name: Exercise reviewed publication against the actual catalog schema
         run: |
           if ! command -v psql >/dev/null; then sudo apt-get update && sudo apt-get install -y postgresql-client; fi
-          psql -v ON_ERROR_STOP=1 -c 'create role anon nologin; create role authenticated nologin;'
-          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261103000000_create_events.sql
-          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261108000000_event_date_sanity_bound.sql
-          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261110000000_event_date_posting_horizon.sql
-          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261111000000_event_text_posting_rules.sql
+          # Reproduce the event ownership and sign-in rules in the disposable service.
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/fixture/auth_stub.sql
+          for migration in supabase/migrations/*.sql; do
+            psql -v ON_ERROR_STOP=1 -f "$migration"
+          done
+          psql -v ON_ERROR_STOP=1 -f supabase/proposals/20261124000000_accounts_personal_tables_REVIEW_ONLY.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/proposals/20261124010000_private_session_guard_REVIEW_ONLY.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/proposals/20261126000000_event_attend_REVIEW_ONLY.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/proposals/20261130000000_event_owner_edit_delete_REVIEW_ONLY.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/proposals/20261130010000_events_require_scu_signin_REVIEW_ONLY.sql
           psql -v ON_ERROR_STOP=1 -f supabase/review/campus_intake_publication.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/campus_intake_publication.sql
 
@@ -147,7 +293,21 @@ jobs:
           NODE
           cli="$RUNNER_TEMP/sidequest-intake/publishReviewed.js"
           review="$RUNNER_TEMP/review-fixture.json"
+          # Production registry access never implies publication approval.
+          if result=$(node "$cli" --validate "$review" 2>&1); then exit 1; fi
+          test "$result" = 'Source is not approved for publication'
+          # Use a separate synthetic registry inside the disposable PostgreSQL job.
+          # No real source is promoted in the checked-in registry.
+          mkdir -p "$RUNNER_TEMP/intake-operator-fixture/data"
+          cd "$RUNNER_TEMP/intake-operator-fixture"
+          cat > data/campus-event-sources.json <<'JSON'
+          {"sources":[{"id":"scu-engineering-newsletter","page":"https://www.scu.edu/email/engineering/","access":"verified-public-publication-approved"},{"id":"scu-club-sports-newsletter","page":"https://www.scu.edu/","access":"verified-public-review-only"}]}
+          JSON
           node "$cli" --validate "$review"
+          # Same approved fixture and matching SCU origin, but this source only supplies leads.
+          sed 's/scu-engineering-newsletter/scu-club-sports-newsletter/' "$review" > "$RUNNER_TEMP/held.json"
+          if result=$(node "$cli" --validate "$RUNNER_TEMP/held.json" 2>&1); then exit 1; fi
+          test "$result" = 'Source is registered for review only'
           if SIDEQUEST_INTAKE_WRITE_APPROVED=no node "$cli" --publish-reviewed "$review"; then exit 1; fi
           first=$(node "$cli" --publish-reviewed "$review")
           second=$(node "$cli" --publish-reviewed "$review")

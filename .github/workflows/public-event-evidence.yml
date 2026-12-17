@@ -4,6 +4,14 @@ on:
     paths:
       - 'app/scripts/campus-intake/publicEventEvidence*'
       - 'app/scripts/campus-intake/clubSportsNewsletter*'
+      - 'app/scripts/campus-intake/scuPresents*'
+      - 'app/scripts/campus-intake/presentsPublicProbe*'
+      - 'app/scripts/campus-intake/campaignDiscovery*'
+      - 'app/scripts/campus-intake/campaignLayout*'
+      - 'app/scripts/campus-intake/stagingReview*'
+      - 'app/scripts/campus-intake/stagingConsistency*'
+      - 'app/scripts/campus-intake/presentsHomeEvidence*'
+      - 'app/scripts/campus-intake/departmentPerformanceEvidence*'
       - '.github/workflows/public-event-evidence.yml'
   workflow_dispatch:
 permissions:
@@ -18,5 +26,8 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - run: node --test app/scripts/campus-intake/publicEventEvidence.test.mjs app/scripts/campus-intake/clubSportsNewsletter.test.mjs
+      - run: node --test app/scripts/campus-intake/publicEventEvidence.test.mjs app/scripts/campus-intake/clubSportsNewsletter.test.mjs app/scripts/campus-intake/presentsPublicProbe.test.mjs app/scripts/campus-intake/campaignDiscovery.test.mjs app/scripts/campus-intake/campaignLayout.test.mjs app/scripts/campus-intake/stagingReview.test.mjs app/scripts/campus-intake/stagingConsistency.test.mjs app/scripts/campus-intake/presentsHomeEvidence.test.mjs app/scripts/campus-intake/departmentPerformanceEvidence.test.mjs
       - run: node app/scripts/campus-intake/publicEventEvidence.live.mjs
+      - name: Discover current department performance evidence
+        timeout-minutes: 3
+        run: node app/scripts/campus-intake/departmentPerformanceEvidence.live.mjs

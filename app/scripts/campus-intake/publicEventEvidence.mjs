@@ -11,6 +11,7 @@ const cleanLink=v=>{
 }
 function pageIdentity(page) {
   const u=new URL(page)
+  if(u.port)return null
   if(['luma.com','lu.ma'].includes(u.hostname)) {
     const m=/^\/([a-zA-Z0-9-]{2,120})\/?$/.exec(u.pathname)
     return m?{providerId:m[1],kind:'luma'}:null
@@ -49,18 +50,33 @@ function exactTime(v){
   const s=v.replace(/\.0+(?=Z|[+-]\d\d:\d\d$)/,'')
   return /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|[+-]\d\d:\d\d)$/.test(s)?s:null
 }
+function distinctPlace(parts) {
+  const unique = new Map()
+  for (const part of parts) {
+    if (!part) continue
+    const key = part.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ')
+    if (!unique.has(key)) unique.set(key, part)
+  }
+  return field([...unique.values()].join(', ')) || null
+}
 function place(value){
   if(!value||typeof value!=='object'||Array.isArray(value)||types(value['@type']).some(t=>/VirtualLocation$/.test(t??'')))return null
   const name=field(value.name)
   const address=value.address
-  if(typeof address==='string')return field([name,address].filter(Boolean).join(', '))
+  if(typeof address==='string')return distinctPlace([name,field(address)])
   if(!address||typeof address!=='object')return name
-  return field([name,field(address.streetAddress),field(address.addressLocality),field(address.addressRegion)].filter(Boolean).join(', '))
+  return distinctPlace([name,field(address.streetAddress),field(address.addressLocality),field(address.addressRegion)])
 }
 function organizer(o){
   if(!o||typeof o!=='object'||Array.isArray(o)||types(o['@type']).some(t=>/Person$/.test(t??'')))return null
   // Only organizational attribution; never copy contact or individual account info.
   return field(o.name)
+}
+// A publisher can leave the old page scheduled after moving registration.
+// Retain its identity for review. Never follow a URL from free text.
+function replacementNotice(identity, title) {
+  return identity.kind === 'luma' &&
+    /\b(?:using a new luma page|moved to (?:a )?new (?:luma |event )?page|use (?:the )?new (?:luma |event )?link instead)\b/i.test(title ?? '')
 }
 export function eventPageEvidence(html,source,{approvedRead=false,now=new Date()}={}){
   if(!approvedRead)throw Error('Public page read approval required')
@@ -89,6 +105,6 @@ export function eventPageEvidence(html,source,{approvedRead=false,now=new Date()
   const candidates=matched.length?matched:found.length===1&&!found[0].declared?found:[]
   const records=normalizeOrganizerExport({version:1,provider:source.id,events:candidates.map(x=>x.row)},source,{approvedExport:true,now}).records
   return {source:source.id,page,complete:false,structuredEvents:found.length,records:records.map(r=>({...r,
-    reviewState:'held',reasons:[...r.reasons,'public-page-authority-review','source-identity-review','duplicate-review-required'],
+    reviewState:'held',reasons:[...r.reasons,...(replacementNotice(identity,r.title)?['superseded-page-review']:[]),'public-page-authority-review','source-identity-review','duplicate-review-required'],
     evidenceKind:'public-event-json-ld'}))}
 }

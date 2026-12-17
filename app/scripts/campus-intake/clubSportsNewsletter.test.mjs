@@ -18,3 +18,11 @@ test('historical evidence stays held and arbitrary issue origins refused',()=>{
  assert.ok(r.reasons.includes('already-started'))
  assert.throws(()=>clubSportsNewsletter('',{...opt,issueUrl:'https://evil.example/'}))
 })
+
+test('ignores an end-only clock and recognizes a start already reached today', () => {
+  const html = card(2, 'Workshop', 'TBD, ends at 5 p.m. at Bellomy Field') +
+    card(2, 'Game', '10 a.m. at Bellomy Field')
+  const [workshop, game] = clubSportsNewsletter(html, { ...opt, now: new Date('2026-10-02T17:00Z') }).records
+  assert.equal(workshop.start, null)
+  assert.ok(game.reasons.includes('already-started'))
+})

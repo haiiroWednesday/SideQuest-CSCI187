@@ -65,3 +65,9 @@ test('oversized body or too many blocks fail closed',()=>{
   assert.throws(()=>run(review,payload(Array(51).fill(block))))
   assert.throws(()=>run(review,payload(['x'.repeat(65000)])))
 })
+
+test('rejects encoded invitation paths and personal addresses in evidence links', () => {
+  for (const path of ['%69nvite/session', 'events/student@example.org', 'events/student%40example.org']) {
+    assert.equal(run(make(), payload([block.replace('events/workshop', path)])).rejected, 1)
+  }
+})

@@ -1,4 +1,5 @@
 // Independent public source readers. No publication or database access.
+import { setTimeout as pause } from 'node:timers/promises'
 import { campusParts } from './normalize.mjs'
 import { normalizeOrganizerExport } from './organizerExport.mjs'
 import { parseEngineeringNewsletter } from './newsletter.mjs'
@@ -15,11 +16,24 @@ function publicUrl(value, origin) {
   return url.href
 }
 
-export async function readPublic(url, mime, fetchImpl) {
-  const response = await fetchImpl(url, { redirect: 'error', signal: AbortSignal.timeout(12_000),
-    headers: { Accept: mime } })
+export async function readPublic(url, mime, fetchImpl, maxBytes = MAX_BYTES) {
+  const request = { redirect: 'error', signal: AbortSignal.timeout(12_000), headers: { Accept: mime } }
+  let response = await fetchImpl(url, request)
+  if ([502, 503, 504].includes(response.status)) {
+    const retryAfter = response.headers.get('retry-after')
+    const delay = retryAfter === null ? 250
+      : /^\d+$/.test(retryAfter) ? Number(retryAfter) * 1000
+      : Math.max(0, Date.parse(retryAfter) - Date.now())
+    // Give a transient upstream error one more attempt within the original budget.
+    // A longer Retry-After, rate limit, or access failure waits for the next scheduled run.
+    if (Number.isFinite(delay) && delay <= 2_000) {
+      await response.body?.cancel().catch(() => {})
+      await pause(delay, undefined, { signal: request.signal })
+      response = await fetchImpl(url, request)
+    }
+  }
   if (!response.ok || !(response.headers.get('content-type') ?? '').toLowerCase().includes(mime) ||
-      !response.body || Number(response.headers.get('content-length')) > MAX_BYTES) {
+      !response.body || Number(response.headers.get('content-length')) > maxBytes) {
     await response.body?.cancel().catch(() => {})
     throw new Error('Unavailable or invalid source response')
   }
@@ -31,7 +45,7 @@ export async function readPublic(url, mime, fetchImpl) {
       const { done, value } = await reader.read()
       if (done) break
       bytes += value.byteLength
-      if (bytes > MAX_BYTES) throw new Error('Source response too large')
+      if (bytes > maxBytes) throw new Error('Source response too large')
       text += decoder.decode(value, { stream: true })
     }
     return text + decoder.decode()

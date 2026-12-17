@@ -3,6 +3,7 @@
 import { spawnSync } from 'node:child_process'
 import { readFileSync, statSync } from 'node:fs'
 import { prepareReviewedPublication } from '../../src/controller/prepareReviewedPublication'
+import { approvedPublicationSource } from './publicationPolicy.mjs'
 
 const query = "select sidequest_intake.publish_reviewed_occurrence(" +
   ":'provider', :'occurrence_id', :'source_url', :'checked_at'::timestamptz, " +
@@ -24,9 +25,8 @@ function main() {
   }
   const candidate = readJson(file)
   const registry = readJson('data/campus-event-sources.json')
-  const source = registry.sources.find((entry: { id: string }) => entry.id === candidate.provider)
-  if (!source) throw new Error('Unregistered source')
-  const prepared = prepareReviewedPublication({ ...candidate, sourceOrigin: new URL(source.page).origin })
+  const source = approvedPublicationSource(registry, candidate?.provider)
+  const prepared = prepareReviewedPublication({ ...candidate, sourceOrigin: source.sourceOrigin })
   if (mode === '--validate') {
     console.log(JSON.stringify({ validated: true, published: false, provider: prepared.provider }))
     return

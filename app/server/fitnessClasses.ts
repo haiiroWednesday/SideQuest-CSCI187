@@ -4,6 +4,7 @@
 // on a stated day; finals week has its own page with dated rows, and replaces the weekly table that week.
 // Both are read as published: a class is listed only on a day the page says it meets.
 import { createHash } from 'node:crypto'
+import { isValidDate } from '../src/model/events'
 import { campusNow, validateCatalogDraft, type CampusEvent } from '../src/model/eventCatalog'
 import { CAMPUS_CALENDAR_SOURCE_LABEL, campusCalendarId } from '../src/model/campusCalendarId'
 
@@ -11,8 +12,10 @@ export const FITNESS_SCHEDULE = 'https://www.scu.edu/recreation/fitness/fitnessc
 export const FINALS_FITNESS_SCHEDULE = 'https://www.scu.edu/recreation/fitness/finalsfitnessclassschedule/'
 const PLACE = 'Malley Center, Multipurpose Room'
 const HOST = 'Campus Recreation'
-/** Classes are listed two weeks ahead: the schedule changes every quarter. */
+/** Keep the rolling two weeks. During breaks, preview opening week up to four weeks ahead. */
 const AHEAD_DAYS = 14
+const PREVIEW_DAYS = 28
+const OPENING_WEEK_DAYS = 7
 /** A quarter is ten weeks and finals; with no finals page to say when it ends, weeks after that are not guessed. */
 const QUARTER_DAYS = 11 * 7
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
@@ -78,10 +81,30 @@ export function finalsMeetings(html: string, today: string): Meeting[] {
   })
 }
 
-/** The day the quarter's classes begin, as the weekly page states it ("Classes will all begin Monday, September 21"). */
+type QuarterStart = { first: string; canPreview: boolean }
+
+/** A dated heading and a matching start weekday are required for the advance preview. */
+function quarterStart(html: string, today: string): QuarterStart | null {
+  const begins = /classes will (?:all )?begin\s+(?:(\w+),\s*)?([a-z]+\.?\s+\d{1,2})\b/i.exec(decode(html))
+  if (!begins) return null
+  const first = monthDay(begins[2]!, today)
+  if (!first || !isValidDate(first)) return null
+  if (begins[1] && begins[1].toLowerCase() !== DAYS[dayOf(first)]) return null
+  const heading = /<h2\b[^>]*>\s*(?:winter|spring|summer|fall)\s+(\d{4})\s+fitness class schedule\b/i.exec(html)
+  if (heading && heading[1] !== first.slice(0, 4)) return null
+  return { first, canPreview: Boolean(heading && begins[1]) }
+}
+
 export function quarterBegins(html: string, today: string): string | null {
-  const begins = /classes will (?:all )?begin\s+(?:\w+,\s*)?([a-z]+\.?\s+\d{1,2})/i.exec(decode(html))
-  return begins ? monthDay(begins[1]!, today) : null
+  return quarterStart(html, today)?.first ?? null
+}
+
+function weeklyLimit(term: QuarterStart, today: string, until: string): string {
+  if (!term.canPreview || term.first <= today) return until
+  const openingEnd = addDays(term.first, OPENING_WEEK_DAYS)
+  const horizon = addDays(today, PREVIEW_DAYS)
+  const previewEnd = openingEnd < horizon ? openingEnd : horizon
+  return previewEnd > until ? previewEnd : until
 }
 
 /** The weekly quarter page, as meetings on the days from `from` up to (not including) `until`. */
@@ -107,15 +130,17 @@ export function weeklyMeetings(html: string, today: string, from: string, until:
   return out
 }
 
-/** Both pages together, as catalog events for the next two weeks. Pure apart from the clock. */
+/** The rolling schedule and any confirmed opening-week preview, with finals taking priority. */
 export function fitnessEventsFromPages(quarterHtml: string, finalsHtml: string | null, now: Date): CampusEvent[] {
   const today = campusNow(now).date, until = addDays(today, AHEAD_DAYS)
-  const first = quarterBegins(quarterHtml, today)
+  const term = quarterStart(quarterHtml, today)
+  if (!term) return []
   // A finals page left over from last quarter (dated before this quarter began) says nothing about this one.
-  const finals = finalsHtml && first ? finalsMeetings(finalsHtml, today).filter(m => m.date >= first) : []
+  const finals = finalsHtml ? finalsMeetings(finalsHtml, today).filter(m => m.date >= term.first) : []
   const finalsDays = finals.map(m => m.date).sort()
   // The weekly table runs until finals week starts; once this quarter's finals week is over, it is out of date.
-  const weeklyUntil = finalsDays.length && finalsDays[0]! < until ? finalsDays[0]! : until
+  const limit = weeklyLimit(term, today, until)
+  const weeklyUntil = finalsDays.length && finalsDays[0]! < limit ? finalsDays[0]! : limit
   const quarterOver = finalsDays.length > 0 && finalsDays[finalsDays.length - 1]! < today
   const weekly = quarterOver ? [] : weeklyMeetings(quarterHtml, today, today, weeklyUntil)
   const clock = campusNow(now).time

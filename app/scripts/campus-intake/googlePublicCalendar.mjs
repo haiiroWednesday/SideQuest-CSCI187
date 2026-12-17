@@ -1,14 +1,17 @@
 // Public organizer calendars only. No account OAuth or access to private calendars.
 // Google expands recurring events and exceptions; SideQuest never expands a guessed schedule.
-import { normalizeOrganizerExport } from './organizerExport.mjs'
+import { normalizeOrganizerExport, explicitInstant } from './organizerExport.mjs'
 
 const ORIGIN = 'https://www.googleapis.com'
 const MAX_PAGES = 10
 const MAX_BYTES = 2_000_000
 const MAX_ROWS = 1000
 const CALENDAR_ID = /^[A-Za-z0-9._-]{1,180}@(?:group|resource)\.calendar\.google\.com$/
+const VERIFIED_CLUB_CALENDARS = new Map([
+  ['scu-queer-qualified-calendar', 'queerandqualified@gmail.com'],
+  ['scu-acm-calendar', 'santaclara.acm@gmail.com'],
+])
 const EVENT_ID = /^[A-Za-z0-9_-]{1,160}$/
-const OFFSET = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/
 
 async function readJson(response) {
   if (!response.ok || !response.body || !(response.headers.get('content-type') ?? '').includes('json') ||
@@ -35,10 +38,16 @@ async function readJson(response) {
 }
 
 export function registeredCalendarUrl(source) {
-  if (source?.adapter !== 'google-public-calendar' || !CALENDAR_ID.test(source.calendarId ?? '')) throw new Error('Unknown public calendar')
+  if (source?.adapter !== 'google-public-calendar' ||
+      !(CALENDAR_ID.test(source.calendarId ?? '') || VERIFIED_CLUB_CALENDARS.get(source.id) === source.calendarId && Boolean(source.calendarId))) {
+    throw new Error('Unknown public calendar')
+  }
   // This is a verified source calendar link, not an invented per-event URL.
   const url = new URL(source.calendarUrl)
-  if (url.origin !== 'https://calendar.google.com' || url.pathname !== '/calendar/embed' ||
+  const keys = [...url.searchParams.keys()]
+  if (url.hash || new Set(keys).size !== keys.length || keys.some(key => !['src', 'ctz'].includes(key)) ||
+      (url.searchParams.has('ctz') && url.searchParams.get('ctz') !== 'America/Los_Angeles') ||
+      url.origin !== 'https://calendar.google.com' || url.pathname !== '/calendar/embed' ||
       url.searchParams.get('src') !== source.calendarId || url.username || url.password) throw new Error('Invalid registered calendar link')
   return url.href
 }
@@ -69,16 +78,22 @@ export async function collectPublicGoogleCalendar(source, {
       if (++received > MAX_ROWS) throw new Error('Calendar record cap reached')
       if (!item || typeof item.id !== 'string' || !EVENT_ID.test(item.id) || seenIds.has(item.id)) throw new Error('Invalid or repeated calendar event ID')
       seenIds.add(item.id)
+      // Private or unknown-visibility records cannot supply even cancellation evidence.
+      if (![undefined, 'default', 'public'].includes(item.visibility) ||
+          ![undefined, 'default'].includes(item.eventType)) { excludedOther++; continue }
       // Cancellations may contain only an ID. Keep them separately from attendable candidates.
       if (item.status === 'cancelled') { cancellations.add(item.id); continue }
-      if (item.visibility === 'private' || item.visibility === 'confidential' ||
-          item.eventType && item.eventType !== 'default' || item.status !== 'confirmed') { excludedOther++; continue }
+      if (item.status !== 'confirmed') { excludedOther++; continue }
       const start = item.start?.dateTime
-      if (typeof start !== 'string' || !OFFSET.test(start) || !Number.isFinite(Date.parse(start))) { excludedMissingStart++; continue }
-      if (Date.parse(start) <= now.getTime() || Date.parse(start) >= end.getTime()) { excludedOther++; continue }
+      const startSeconds = explicitInstant(start)
+      if (startSeconds === null) { excludedMissingStart++; continue }
+      if (startSeconds * 1000 <= now.getTime() || startSeconds * 1000 >= end.getTime()) { excludedOther++; continue }
+      // Match the existing ICS reader's named public speaker-series scope.
+      if (source.id === 'scu-ai-kitchen-calendar' && (!item.location ||
+          typeof item.summary !== 'string' || !/ \[AI Kitchen feat\. [^\]]+\]$/.test(item.summary))) { excludedOther++; continue }
       rows.push({occurrenceId:item.id,title:item.summary,organizer:source.name,location:item.location,
         sourceUrl,startsAt:start,endsAt:item.endTimeUnspecified ? null : item.end?.dateTime ?? null,
-        status:'scheduled',audience:'scu-students'})
+        status:'scheduled'}) // Public visibility does not establish student attendance eligibility.
     }
     const next = payload.nextPageToken
     if (next === undefined || next === null || next === '') break

@@ -2,6 +2,108 @@
   "version": 1,
   "sources": [
     {
+      "id": "scu-mcc-profiles",
+      "name": "MCC cultural club schedules",
+      "page": "https://www.mccscu.com/cultural-clubs/",
+      "adapter": "mcc-profiles",
+      "access": "verified-public-review-only",
+      "coverage": "Undated schedule evidence only. Never generate occurrences from profiles."
+    },
+    {
+      "id": "scu-gallery-receptions",
+      "name": "SCU Art and Art History receptions",
+      "page": "https://www.scu.edu/cas/art/gallery-exhibitions/gallery-exhibition-schedule/2026-2027/",
+      "adapter": "gallery-receptions",
+      "access": "verified-public-review-only",
+      "coverage": "Three reviewed detail pages. Exhibition IDs are not reception IDs."
+    },
+    {
+      "id": "scu-bewell",
+      "name": "SCU BeWell training notices",
+      "page": "https://www.scu.edu/bewell/",
+      "adapter": "bewell-training",
+      "access": "verified-public-review-only",
+      "coverage": "November and December 2026 public issues. Hold incomplete venues and conflicting flyer end times."
+    },
+    {
+      "id": "scu-luma",
+      "name": "Selected public SCU organizer pages on Luma",
+      "page": "https://luma.com/",
+      "adapter": "luma-event-pages",
+      "access": "verified-public-review-only",
+      "coverage": "Explicitly approved event slugs. Cross-check public visibility, title and times against structured event metadata. No personal calendar subscriptions."
+    },
+    {
+      "id": "scu-cah-archive",
+      "name": "SCU Center for the Arts and Humanities newsletter",
+      "page": "https://us6.campaign-archive.com/home/?u=ebea52bf09292745c0b4b713c&id=81ffaaa43c",
+      "adapter": "cah-archive",
+      "access": "verified-public-review-only",
+      "coverage": "Public RSS issues. Separates timed sessions under one visit and preserves the public campaign URL."
+    },
+    {
+      "id": "scu-club-sports-newsletter",
+      "name": "SCU Campus Recreation Club Sports News",
+      "page": "https://www.scu.edu/recreation/clubsports/club-sports-newsletters/",
+      "adapter": "club-sports-newsletter",
+      "access": "verified-public-review-only",
+      "coverage": "Public SCU issues with a verified year. Review timed campus cards and supported workshop notices."
+    },
+    {
+      "id": "scu-inclusive-newsletter",
+      "name": "SCU Inclusive Excellence Division newsletter",
+      "page": "https://www.scu.edu/inclusive-excellence-division/",
+      "adapter": "inclusive-newsletter",
+      "access": "verified-public-review-only",
+      "coverage": "Public monthly issues, including MCC listings. Only supported dated list formats enter review."
+    },
+    {
+      "id": "scu-acmw-archive",
+      "name": "SCU ACM-W public newsletter archive",
+      "page": "https://www.scuacmw.com/newsletter.html",
+      "adapter": "acmw-archive",
+      "access": "verified-public-review-only",
+      "coverage": "Publisher-linked Mailchimp archive. Review dated on-campus event cards and compare with the ACM calendar before publication."
+    },
+    {
+      "id": "scu-jsa-calendar",
+      "name": "SCU Japanese Student Association",
+      "page": "https://scujsa.carrd.co/",
+      "adapter": "google-public-calendar",
+      "calendarId": "4lu2rpbqbpf4737dkanelk0aqo@group.calendar.google.com",
+      "calendarUrl": "https://calendar.google.com/calendar/embed?src=4lu2rpbqbpf4737dkanelk0aqo%40group.calendar.google.com&ctz=America%2FLos_Angeles",
+      "access": "verified-public-review-only",
+      "coverage": "Organizer-linked public ICS verified December 15, 2026. Recurring meetings conflict with MCC. Hold for quarter, exceptions, venue and access review."
+    },
+    {
+      "id": "scu-sps-calendar",
+      "name": "SCU Society of Physics Students",
+      "page": "https://linktr.ee/scu.sps",
+      "adapter": "google-public-calendar",
+      "calendarId": "c_7cd87b2506f293e540336727f5f3013239cafff42b17e318de3d433d4ba583d3@group.calendar.google.com",
+      "calendarUrl": "https://calendar.google.com/calendar/embed?src=c_7cd87b2506f293e540336727f5f3013239cafff42b17e318de3d433d4ba583d3%40group.calendar.google.com&ctz=America%2FLos_Angeles",
+      "access": "verified-public-review-only",
+      "coverage": "Anonymous iCalendar download verified December 9, 2026. Organizer-linked calendar."
+    },
+    {
+      "id": "scu-queer-qualified-calendar",
+      "name": "SCU Queer & Qualified",
+      "page": "https://linktr.ee/qqscu",
+      "adapter": "google-public-calendar",
+      "calendarId": "queerandqualified@gmail.com",
+      "calendarUrl": "https://calendar.google.com/calendar/embed?src=queerandqualified%40gmail.com&ctz=America%2FLos_Angeles",
+      "access": "verified-public-review-only",
+      "coverage": "Anonymous iCalendar download verified December 9, 2026. Organizer-linked calendar."
+    },
+    {
+      "id": "sjsu-concerts-scu",
+      "name": "SJSU School of Music concerts at Mission Santa Clara",
+      "page": "https://events.sjsu.edu",
+      "adapter": "sjsu-campus-concerts",
+      "access": "verified-public-review-only",
+      "coverage": "Public SJSU Localist concert group with exact SCU venue and campus address checks. No automatic publication."
+    },
+    {
       "id": "scu-livewhale",
       "name": "SCU university calendar",
       "page": "https://events.scu.edu/all",
@@ -82,6 +184,14 @@
       "coverage": "Read live by server/scuPresents.ts since Dec 1: every show on the box office's public home page (its robots.txt closes only /api/, checkout and tickets). A hidden end gets two hours assumed. A show the SCU calendar also lists at the same venue and start is shown once."
     },
     {
+      "id": "scu-presents-theatre-music",
+      "name": "SCU Presents theatre and music showtimes",
+      "page": "https://scupresents.scu.edu/",
+      "adapter": "vivenu-page",
+      "access": "verified-public-review-only",
+      "coverage": "Publisher-linked public Theatre and Music sections, with individual ticket pages and a 90-day review window. No automatic publication or confirmed ends. Live collection pending verification."
+    },
+    {
       "id": "scu-mission",
       "name": "Mission and Ministry",
       "page": "https://www.scu.edu/mission-and-ministry/",
@@ -109,7 +219,7 @@
       "page": "https://www.scu.edu/recreation/fitness/fitnessclassschedule/",
       "adapter": "fitness-page",
       "access": "public-page-verified-live",
-      "coverage": "Read live by server/fitnessClasses.ts since Dec 1: the free weekly class table (skipping its 'No class' dates) and the finals-week page, two weeks ahead, in the Malley Center Multipurpose Room."
+      "coverage": "The live fitness reader lists free classes in the Malley Center Multipurpose Room for the next 14 days, honoring exclusions and the finals schedule. Before a dated quarter starts, it also previews opening week up to 28 days ahead."
     },
     {
       "id": "scu-athletics",
@@ -126,7 +236,7 @@
       "page": "https://www.qlusion.com/",
       "adapter": null,
       "access": "research-only",
-      "coverage": "On November 27 the registered domain redirected to a GoDaddy Auctions lander. Collection is disabled until CSI or the organizer confirms a replacement origin and reuse permission."
+      "coverage": "Public project code documents seeded club schedules, administrator edits and outgoing weekly calendars. Four archived snapshots through August 2026 repeat the same 47 meetings. Use directory links for organizer discovery only. See engineering/QLUSION_AND_FLYER_EVIDENCE.md."
     },
     {
       "id": "scu-csi",
@@ -161,8 +271,8 @@
       "name": "Activities Programming Board",
       "page": "https://www.scu.edu/csi/organizations/cso/directory/apb/",
       "adapter": null,
-      "access": "organizer-partnership-needed",
-      "coverage": "Official page directs readers to Instagram. Request organizer-approved structured export, not automated social-media scraping."
+      "access": "public-ics-http-404-organizer-export-needed",
+      "coverage": "The APB profile at https://linktr.ee/SCU_APB lists an event calendar. Its anonymous public ICS export returned HTTP 404 in December 2026. No reader enabled."
     },
     {
       "id": "scu-engineering-newsletter",
@@ -211,6 +321,8 @@
       "name": "Diversity and Inclusion Student Center (DISC) calendar",
       "page": "https://www.scu.edu/scdi/diversity-and-inclusion-student-center/",
       "adapter": "google-public-calendar",
+      "calendarId": "c_flijnm5mbj7lqf7s6179atv4vc@group.calendar.google.com",
+      "calendarUrl": "https://calendar.google.com/calendar/embed?src=c_flijnm5mbj7lqf7s6179atv4vc%40group.calendar.google.com&ctz=America%2FLos_Angeles",
       "access": "public-ics-verified-live",
       "coverage": "Found Dec 1 embedded on the DISC page: club meetings and socials in SCDI 2306. Read live by server/campusCalendars.ts."
     },
@@ -219,6 +331,8 @@
       "name": "Forge Garden calendar",
       "page": "https://www.scu.edu/sustainability/forgegarden/",
       "adapter": "google-public-calendar",
+      "calendarId": "k7km3664f0c04d6028io9nm6pk@group.calendar.google.com",
+      "calendarUrl": "https://calendar.google.com/calendar/embed?src=k7km3664f0c04d6028io9nm6pk%40group.calendar.google.com&ctz=America%2FLos_Angeles",
       "access": "public-ics-verified-live",
       "coverage": "Found Dec 1 embedded on the Forge Garden page: volunteer hours and garden events (Nourish Nights when scheduled). Read live by server/campusCalendars.ts."
     },
@@ -288,6 +402,70 @@
       "feed": "https://api.lu.ma/ics/get?entity=calendar&id=cal-RkQPt9OJWsE6jWb",
       "access": "public-ics-verified-candidate",
       "coverage": "Run 47997601594, 2026-12-08 05:52 UTC: HTTP 200 valid iCalendar, two VEVENT components. Current eligibility and production-adapter acceptance separate. Not deployed."
+    },
+    {
+      "id": "scu-campus-recreation-newsletter",
+      "name": "SCU Campus Recreation monthly newsletter",
+      "page": "https://www.scu.edu/recreation/about/newsletters/",
+      "adapter": null,
+      "access": "research-only",
+      "coverage": "Public monthly email archive distinct from Club Sports News. November 2026 links home game schedules and intramural competitions; separate event dates from registration deadlines and facility hours."
+    },
+    {
+      "id": "scu-club-sports-dse",
+      "name": "SCU Club Sports DSE portal",
+      "page": "https://scu.dserec.com/online/clubsports",
+      "adapter": null,
+      "access": "research-only",
+      "coverage": "Officially linked from SCU. Public web reader returned no schedule text. Check public event exports or team-specific sites; do not collect member data."
+    },
+    {
+      "id": "scu-lacrosse-schedule",
+      "name": "SCU Men's Lacrosse team schedule",
+      "page": "https://www.scu.edu/recreation/clubsports/current/mens-lacrosse/schedule-and-results/",
+      "adapter": null,
+      "access": "research-only",
+      "coverage": "2026–27 team page labels schedule tentative. Compare against MCLA game pages. No end times supplied."
+    },
+    {
+      "id": "scu-mcla-schedule",
+      "name": "MCLA Santa Clara schedule",
+      "page": "https://mcla.us/teams/santa-clara/2027/schedule",
+      "adapter": null,
+      "access": "research-only",
+      "coverage": "Five future Bellomy Field starts agree with SCU team schedule, including Apr 10 and Mar 20 outside current 90-day window. March 13 opponent/time conflict requires review. Game detail URLs provide provenance."
+    },
+    {
+      "id": "scu-ages",
+      "name": "Association of Graduate Engineering Students",
+      "page": "https://www.scu.edu/engineering/graduate/ages-association-of-graduate-engineering-students/",
+      "adapter": null,
+      "access": "research-only",
+      "coverage": "Official organization page confirms separate weekly AGES newsletter and RSVP workflow. No public newsletter feed identified; honor graduate eligibility."
+    },
+    {
+      "id": "scu-authentic-connections",
+      "name": "Career Center Authentic Connections",
+      "page": "https://www.scu.edu/careercenter/employers/dwe/",
+      "adapter": null,
+      "access": "research-only",
+      "coverage": "Publisher advertises Feb 11 2027 4–7 pm Locatelli Student Activity Center. Compare against central catalog, preserve original ID and eligibility before publication."
+    },
+    {
+      "id": "scu-csi-involvement-fairs",
+      "name": "CSI Involvement Fairs",
+      "page": "https://www.scu.edu/csi/engagement/fairs/",
+      "adapter": null,
+      "access": "research-only",
+      "coverage": "Winter 2027 fair date not yet published; no synthetic event."
+    },
+    {
+      "id": "scu-hack-for-humanity",
+      "name": "Hack for Humanity organizer site",
+      "page": "https://scuacm.github.io/",
+      "adapter": null,
+      "access": "research-only",
+      "coverage": "ACM and ACM-W annual hackathon. 2026 Devpost page is ended; no verified 2027 start located. Do not treat submissions windows as attendance times."
     }
   ]
 }
