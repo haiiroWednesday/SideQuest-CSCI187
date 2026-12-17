@@ -30,6 +30,8 @@ const poster = {
   },
 }
 const clubs = Object.keys(poster.claims)
+// Some MCC profiles exceed 1 MB after decompression. Keep the larger cap local to these pages.
+const MCC_PROFILE_MAX_BYTES = 2_000_000
 const gallery = [
   ['mayuko-ono-gray', 'Mayuko Ono Gray', 458168, 'Jan. 4 to Feb. 19', 'Feb. 18', '02-18'],
   ['looking-closely-observation--practice', 'Looking Closely: Observation & Practice', 506163, 'March 8 to April 16', 'April 8', '04-08'],
@@ -173,7 +175,9 @@ export async function collectSchedules(source, { approvedRead, now = new Date(),
     const url = (mcc ? 'https://www.mccscu.com/cultural-clubs/' : galleryRoot) + slug + '/'
     let html
     try {
-      html = await readPublic(mcc ? url.slice(0,-1) : url, 'text/html', fetchImpl)
+      html = mcc
+        ? await readPublic(url.slice(0, -1), 'text/html', fetchImpl, MCC_PROFILE_MAX_BYTES)
+        : await readPublic(url, 'text/html', fetchImpl)
       if (!/<\/html>/i.test(html)) throw Error('Incomplete page')
       if (mcc) profiles.push(parseProfile(html, slug))
       else {

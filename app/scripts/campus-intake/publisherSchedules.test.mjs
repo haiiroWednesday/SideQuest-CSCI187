@@ -164,3 +164,24 @@ test('chronological receipts distinguish lost access, recovery and actual edits'
   assert.equal(compareProfileReceipts(failed, second)[1].status, 'newly-readable')
   assert.throws(() => compareProfileReceipts({...first, published:1}, second))
 })
+
+test('MCC accepts larger decoded profiles while bounding bodies and keeping the gallery limit', async () => {
+  const padded = size => '<html>' + ' '.repeat(size - ksa.length) + ksa.slice(6)
+  const result = await collectSchedules('scu-mcc-profiles', {
+    approvedRead: true, now,
+    fetchImpl: async url => {
+      const body = url.endsWith('/togetherladiesincolor') ? padded(1_097_686)
+        : url.endsWith('/asa') ? padded(2_000_001) : ksa
+      // The transport length can understate the decoded HTML size.
+      return new Response(body, { headers: { 'Content-Type': 'text/html', 'Content-Length': '50399' } })
+    },
+  })
+  assert.deepEqual(result.failures, ['asa'])
+  assert.deepEqual(result.malformed, [])
+  assert.equal(result.profiles.find(row => row.slug === 'togetherladiesincolor')?.reviewState, 'held')
+  assert.deepEqual(result.records, [])
+  await assert.rejects(collectSchedules('scu-gallery-receptions', {
+    approvedRead: true, now,
+    fetchImpl: async () => new Response(padded(1_000_001), { headers: { 'Content-Type': 'text/html' } }),
+  }), /Source response too large/)
+})
