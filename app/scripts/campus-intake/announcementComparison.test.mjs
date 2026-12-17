@@ -399,3 +399,53 @@ test('scheduled comparison isolates stale, duplicate and contradictory publisher
   assert.equal(stale.records.length,0)
   assert.ok(stale.sourceHealth.every(row=>row.status==='stale-receipt'&&!row.compared))
 })
+
+test('correction warnings on repeated notices take precedence in either order', () => {
+  const listing = { ...event, title: card.title }
+  for (const reason of ['superseded-page-review', 'publisher-time-conflict', 'publisher-check-required',
+    'reception-conflict', 'source-record-conflict', 'status-review']) {
+    const warning = { ...card, issueUrl: 'https://mailchi.mp/abcdef012345/warning', reasons: [reason] }
+    for (const notices of [[card, warning], [warning, card]]) {
+      for (const catalog of [[], [listing]]) {
+        const report = compareAnnouncements(notices, catalog, now)
+        assert.equal(report.records.length, 1)
+        const [row] = report.records
+        assert.equal(row.match, 'correction-review', reason)
+        assert.ok(row.reasons.includes(reason))
+        assert.deepEqual(row.evidenceUrls.toSorted(), [card.issueUrl, warning.issueUrl].toSorted())
+        assert.deepEqual(row.candidates.map(candidate => candidate.id), catalog.map(entry => entry.id))
+        assert.equal(report.counts['correction-review'], 1)
+        assert.equal(report.published, 0)
+      }
+    }
+  }
+})
+
+test('invalid and overnight interval warnings prevent a same-day match in either order', () => {
+  const listing = { ...event, title: card.title }
+  for (const initial of [card, { ...card, occurrenceKey: 'club:warning' }]) {
+    for (const reason of ['outside-same-day-contract', 'invalid-interval']) {
+      const warning = { ...initial, issueUrl: 'https://mailchi.mp/abcdef012345/warning', reasons: [reason] }
+      for (const notices of [[initial, warning], [warning, initial]]) {
+        const report = compareAnnouncements(notices, [listing], now)
+        assert.equal(report.records.length, 1)
+        const [row] = report.records
+        assert.equal(row.match, 'schedule-review', reason)
+        assert.deepEqual(row.candidates, [])
+        assert.ok(row.reasons.includes(reason))
+        if (reason === 'invalid-interval') assert.equal(row.end, null)
+      }
+    }
+  }
+})
+
+test('a repeated out-of-window notice cannot become an unmatched live lead', () => {
+  const warning = { ...card, issueUrl: 'https://mailchi.mp/abcdef012345/warning',
+    reasons: ['outside-runtime-window'] }
+  for (const notices of [[card, warning], [warning, card]]) {
+    const report = compareAnnouncements(notices, [], now)
+    assert.equal(report.records.length, 1)
+    assert.equal(report.records[0].match, 'schedule-review')
+    assert.equal(report.counts.unmatched, 0)
+  }
+})

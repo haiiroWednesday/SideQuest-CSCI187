@@ -197,7 +197,7 @@ function announcementRows(html, issue) {
   const end = html.search(EVENT_HEADING)
   const body = end < 0 ? html : html.slice(0, end)
   const out = []
-  for (const cell of body.matchAll(/<td[^>]*>\s*<(?:strong|b)>([\s\S]*?)<\/(?:strong|b)>\s*(?:<br\s*\/?>)?([\s\S]*?)<\/td>/gi)) {
+  for (const cell of body.matchAll(/<td[^>]*>\s*(?:<p\b[^>]*>\s*)?<(?:strong|b)>([\s\S]*?)<\/(?:strong|b)>\s*(?:<br\s*\/?>)?([\s\S]*?)<\/td>/gi)) {
     const title = clean(cell[1]).replace(/:$/, '')
     const prose = clean(cell[2])
     const dateMatch = /\b(?:(?:this|next)\s+)?(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day,\s+([A-Z][a-z]+)\.?\s+(\d{1,2})\b/.exec(prose)

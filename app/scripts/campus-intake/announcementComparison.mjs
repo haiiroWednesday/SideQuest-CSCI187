@@ -60,26 +60,25 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
     byTime.get(at).push(event)
   }
   const evidence = new Map()
-  const byOccurrence = new Map()
   for (const row of records) {
     if (row?.reviewState !== 'held') continue
     const url = publicLink(row.sourceUrl ?? row.issueUrl)
     const source = row.provider ?? row.source
     if (!url || typeof source !== 'string' || !key(row.title)) continue
     const reasons = Array.isArray(row.reasons) ? row.reasons.filter(reason => typeof reason === 'string') : []
-    const invalidInterval = reasons.includes('invalid-interval') || (row.end != null && (!timed(row.end) || (timed(row.start) && row.end <= row.start)))
-    if (invalidInterval && !reasons.includes('invalid-interval')) reasons.push('invalid-interval')
+    const invalidClockRange = row.end != null && (!timed(row.end) || (timed(row.start) && row.end <= row.start))
+    if (invalidClockRange && !reasons.includes('invalid-interval')) reasons.push('invalid-interval')
     // Keep malformed field evidence held without forwarding non-string date/time values.
     const date = dated(row.date) ? row.date : null
     const start = timed(row.start) ? row.start : null
-    const end = timed(row.end) && !invalidInterval ? row.end : null
     if (row.date != null && date === null && !reasons.includes('invalid-date')) reasons.push('invalid-date')
     if (row.start != null && start === null && !reasons.includes('invalid-start')) reasons.push('invalid-start')
     const claim = row.publisherClaim
     const publisherClaim = source === 'scu-cah-archive' && claim?.sourceUrl === visitFeed &&
       timed(claim.start) && timed(claim.end) && claim.start < claim.end
       ? { sourceUrl:visitFeed, start:claim.start, end:claim.end } : null
-    const slot = invalidInterval ? null : slotKey(row)
+    // Group matching facts even when only one reminder carries an interval warning.
+    const slot = invalidClockRange ? null : slotKey(row)
     const canceled = reasons.includes('canceled')
     const linkedProviderId = source === 'scu-engineering-newsletter' && typeof row.linkedProviderId === 'string' &&
       /^[1-9]\d{0,14}$/.test(row.linkedProviderId) && scuCalendarId(row.linkedProviderId) ? row.linkedProviderId : null
@@ -97,6 +96,18 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
       prior.reasons = [...new Set([...prior.reasons, ...reasons])]
       continue
     }
+    evidence.set(unique, { row, source, url, occurrence, organizer, startEpochSeconds, endEpochSeconds,
+      date, start, publisherClaim, slot, canceled, linkedProviderId, reasons, evidenceUrls: [url] })
+  }
+
+  // A later reminder can change the review priority or rule out a same-day match.
+  // Classify only after collecting all warnings for the same facts.
+  const results = []
+  const byOccurrence = new Map()
+  for (const { row, source, url, occurrence, organizer, startEpochSeconds, endEpochSeconds,
+    date, start, publisherClaim, slot, canceled, linkedProviderId, reasons, evidenceUrls } of evidence.values()) {
+    const invalidInterval = reasons.includes('invalid-interval')
+    const end = timed(row.end) && !invalidInterval ? row.end : null
     const eligibleStart = !invalidInterval && !reasons.includes('outside-same-day-contract') && date && start &&
       (row.date > today.date || (row.date === today.date && row.start > today.time))
     const exact = eligibleStart && slot ? bySlot.get(slot) ?? [] : []
@@ -119,7 +130,7 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
         ? 'detail-review' : 'possible-duplicate'
     const result = {
       source, sourceUrl: url, occurrenceKey: row.occurrenceKey ?? null,
-      organizer, startEpochSeconds, endEpochSeconds, evidenceUrls: [url],
+      organizer, startEpochSeconds, endEpochSeconds, evidenceUrls,
       title: row.title, location: row.location ?? null, date, start, end,
       ...(publisherClaim ? { publisherClaim } : {}),
       ...(linkedProviderId ? { linkedProviderId, linkedCatalogId: linked?.id ?? null } : {}),
@@ -129,7 +140,7 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
         id: event.id, title: event.title, location: event.location, host: event.hostName ?? null, end: event.endAssumed ? null : event.end ?? null,
       })),
     }
-    evidence.set(unique, result)
+    results.push(result)
     if (occurrence) {
       if (!byOccurrence.has(occurrence)) byOccurrence.set(occurrence, [])
       byOccurrence.get(occurrence).push(result)
@@ -146,7 +157,7 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
     }
   }
   const priority = ['cancellation-review', 'correction-review', 'ambiguous', 'detail-review', 'unmatched', 'schedule-review', 'possible-duplicate']
-  const ordered = [...evidence.values()].sort((a, b) => priority.indexOf(a.match) - priority.indexOf(b.match) ||
+  const ordered = results.sort((a, b) => priority.indexOf(a.match) - priority.indexOf(b.match) ||
     (a.date ?? '').localeCompare(b.date ?? '') || (a.start ?? '').localeCompare(b.start ?? ''))
   const counts = Object.fromEntries(priority.map(match => [match, ordered.filter(row => row.match === match).length]))
   return { catalogSize: catalog.length, published: 0, counts, records: ordered }

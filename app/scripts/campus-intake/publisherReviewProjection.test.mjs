@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { projectPublisherRecords } from './publisherReviewProjection.mjs'
+import { parseEngineeringNewsletter } from './newsletter.mjs'
+import { compareAnnouncements } from './announcementComparison.mjs'
 const checkedAt = '2026-12-15T19:00:00.000Z'
 const engineering = 'scu-engineering-newsletter', concert = 'sjsu-concerts-scu', dance = 'scu-presents-dance'
 const base = { checkedAt, title: 'Fixture workshop', location: 'Fixture room', date: '2027-01-12', start: '14:00', end: '15:00' }
@@ -76,4 +78,29 @@ test('theatre and music ticket evidence retains its source and review horizon fl
   assert.equal(row.source, provider)
   assert.equal(row.end, null)
   assert.ok(row.reasons.includes('outside-runtime-window'))
+})
+
+test('paragraph-wrapped Engineering notices retain conflicting published clocks', () => {
+  const metadata = { code: 'f26w10', published: '2026-09-01', url: issue.issueUrl }
+  const html = `<table class="image-left"><tr><td><img alt="Order of the Engineer"></td>
+    <td><p><strong><span style="text-decoration: underline;">Order of the Engineer - Register by Jan. 13:<br /></span></strong>
+    Eligible graduates may take part in the induction on Saturday, February 20 at 11:45 a.m. in Locatelli.
+    Applications are due January 13, 2027.</p></td></tr></table>
+    <h3>Upcoming Student Events</h3>
+    <table class="cal-table"><tr><td><div class="cal-date-month">Feb</div><div class="cal-date-day">20</div></td>
+    <td class="cal-event-block"><div class="cal-event-title">Order of the Engineer Ceremony</div>
+    <div class="cal-event-summary">10:45 a.m.-12:15 p.m.</div></td></tr></table>`
+  const parsed = parseEngineeringNewsletter(html, metadata)
+  assert.deepEqual(parsed.map(row => [row.part, row.date, row.start, row.end, row.location]), [
+    ['announcement', '2027-02-20', '11:45', null, 'Locatelli'],
+    ['calendar', '2027-02-20', '10:45', '12:15', null],
+  ])
+  const { records, rejected } = project(engineering, parsed.map(row => ({ ...row, checkedAt, reviewState: 'awaiting-review' })))
+  assert.equal(rejected, 0)
+  const report = compareAnnouncements(records, [], new Date(checkedAt))
+  assert.equal(report.counts['correction-review'], 2)
+  assert.ok(report.records.every(row => row.occurrenceKey === null && row.reasons.includes('publisher-time-conflict')))
+  assert.equal(report.published, 0)
+  const deadline = parseEngineeringNewsletter(html.replace('at 11:45 a.m. in Locatelli', 'with a registration deadline of 5 p.m.'), metadata)
+  assert.equal(deadline.find(row => row.part === 'announcement').start, null)
 })
