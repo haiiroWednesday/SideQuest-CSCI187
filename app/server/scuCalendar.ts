@@ -12,7 +12,7 @@ import { gameTitle } from '../src/model/gameTitle'
 import { listingIntro, plainText } from '../src/model/listingText'
 import { listingAllowsDropIn } from '../src/model/listingAttendance'
 
-export const SCU_CALENDAR_FEED = 'https://events.scu.edu/live/json/v2/events/end_date/%2B90%20days/response_fields/location,group_title,status,thumbnail,summary,description,cost,has_registration,event_types'
+export const SCU_CALENDAR_FEED = 'https://events.scu.edu/live/json/v2/events/end_date/%2B90%20days/response_fields/location,group_title,status,thumbnail,summary,description,cost,has_registration,event_types,tags'
 const REFRESH_MS = 5 * 60_000
 // How long the last good read keeps serving while refreshes fail. Ended events are filtered at read
 // time, so an old copy only risks showing a late cancellation. On Nov 30 a 15-minute limit emptied
@@ -32,7 +32,7 @@ export type ScuPhoto = { url: string; alt: string }
 export type EventPhotoSource = { list(): Record<string, string>; photoFor(id: string): ScuPhoto | null }
 const PHOTO_SIZE = 480
 const SCU_IMAGE = /^\/live\/image\/(?:[^/?#]+\/)*width\/\d+\/height\/\d+\//
-type FeedPage = { pages: number; total: number; perPage: number; rows: unknown[] }
+type FeedPage = { pages: number; total: number; perPage: number; central: boolean; rows: unknown[] }
 
 function fields(value: unknown): Fields {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Fields : {}
@@ -56,6 +56,9 @@ type SetAside = Map<SetAsideReason, number>
 
 function eventFrom(row: Fields, id: string, source: string, setAside?: SetAside): CampusEvent | null {
   if (row.status !== 1 || row.is_all_day || row.is_canceled || row.is_online) return null
+  // LiveWhale publishes private class visits and workshops alongside public events.
+  // Only an exact publisher tag counts, so e.g. a "Private Equity" panel stays public.
+  if (Array.isArray(row.tags) && row.tags.some(tag => typeof tag === 'string' && tag.trim().toLowerCase() === 'private')) return null
   if (LINK_AS_PLACE.test(plainText(row.location))) return null
   // A null raw timestamp means the organizer did not publish that time. No start: left out. A start with no
   // end (a Mass, a concert, a tree lighting): kept, with the end assumed two hours on.
@@ -113,6 +116,45 @@ export function scuPhotoFrom(row: Fields): ScuPhoto | null {
   return { url: url.href, alt: plainText(row.thumbnail_alt).slice(0, 200) }
 }
 
+const MAX_GAP_DAYS = 7
+
+function boundaryTime(value: unknown) {
+  const iso = fields(value).date_iso
+  if (typeof iso !== 'string' || !TIMESTAMP.test(iso) || !isValidDate(iso.slice(0, 10))) return
+  const time = Date.parse(iso)
+  if (Number.isFinite(time)) return { time, date: campusNow(new Date(time)).date }
+}
+
+// LiveWhale caches adjacent pages independently. A different total can mean
+// either an overlap or a hole. For a forward date gap, ask the publisher for
+// one bounded window. Never fill it with rows from an earlier snapshot.
+async function recoverPageGap(pages: FeedPage[], fetcher: typeof fetch, signal: AbortSignal) {
+  for (let i = 1; i < pages.length; i++) {
+    const left = pages[i - 1], right = pages[i]
+    if (left.total === right.total || !left.central || !right.central) continue
+    const from = boundaryTime(left.rows.at(-1)), to = boundaryTime(right.rows[0])
+    if (!from || !to || from.date >= to.date) continue
+    if (Date.parse(to.date) - Date.parse(from.date) > MAX_GAP_DAYS * 86_400_000) continue
+
+    const url = SCU_CALENDAR_FEED.replace('end_date/%2B90%20days', `start_date/${from.date}/end_date/${to.date}`)
+    const response = await fetcher(`${url}?page=1`, { redirect: 'error', headers: { Accept: 'application/json' }, signal })
+    if (!response.ok) throw new Error(`SCU calendar date check returned HTTP ${response.status}`)
+    const body = await readFeedBody(response), meta = fields(body.meta)
+    if (meta.type !== 'events' || meta.page !== 1 || !Array.isArray(body.data) ||
+        meta.per_page !== left.perPage || body.data.length > left.perPage || meta.total_results !== body.data.length ||
+        meta.total_pages !== Math.ceil(body.data.length / left.perPage)) {
+      throw new Error('Incomplete SCU calendar date check')
+    }
+    // Keep the normal identity, eligibility and conflict checks downstream.
+    // Group mirrors and rows outside this boundary cannot add new occurrences.
+    for (const value of body.data) {
+      const at = boundaryTime(value)
+      if (at && at.time > from.time && at.time < to.time && officialOccurrence(fields(value))) left.rows.push(value)
+    }
+    return
+  }
+}
+
 async function readFeedBody(response: Response): Promise<Fields> {
   if (!response.body || Number(response.headers.get('content-length')) > MAX_PAGE_BYTES) {
     await response.body?.cancel().catch(() => {})
@@ -156,18 +198,17 @@ async function readCalendarRows(fetcher: typeof fetch, url: string, signal: Abor
         body.data.length !== Math.min(perPage, total - (page - 1) * perPage)) {
       throw new Error('Unexpected SCU calendar response')
     }
-    return { pages, total, perPage, rows: body.data }
+    return { pages, total, perPage, central: !response.url.includes('/events/group/'), rows: body.data }
   }
 
   const first = await read(1)
   const rest = await Promise.all(Array.from({ length: Math.max(0, first.pages - 1) }, (_, index) => read(index + 2)))
-  // LiveWhale caches each page on its own for up to ~17 minutes, and the rolling window moves,
-  // so pages read together can disagree on the total by an event or two. Up to one page of drift is
-  // accepted: a row may then sit on two neighbouring pages (kept once) or be missed until the next read.
+  // A change of more than one page invalidates the whole read.
   if (rest.some(page => page.perPage !== first.perPage || Math.abs(page.total - first.total) > first.perPage)) {
     throw new Error('SCU calendar changed during pagination')
   }
   const drifted = rest.some(page => page.total !== first.total)
+  if (drifted) await recoverPageGap([first, ...rest], fetcher, signal)
   const occurrencePages = new Map<string, number>()
   for (const [pageIndex, page] of [first, ...rest].entries()) {
     for (const value of page.rows) {
@@ -290,6 +331,7 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
   let snapshot: (Awaited<ReturnType<typeof fetchSnapshot>> & { at: number; horizonDays: number }) | undefined
   let published = new Map<string, CampusEvent>()
   let pending: Promise<void> | undefined
+  let refreshFailed = false
 
   const current = () => snapshot && clock() - snapshot.at < MAX_SNAPSHOT_AGE_MS ? snapshot.events : undefined
 
@@ -305,6 +347,7 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
             const { events, setAside } = result
             snapshot = { ...result, at: clock(), horizonDays }
             if (setAside.size) console.info(`SCU calendar: ${events.size} campus events; set aside ${[...setAside].map(([why, n]) => `${n} ${why}`).join(', ')}`)
+            refreshFailed = false
             break
           } catch (error) {
             if (!(error instanceof CalendarCapacityError) || horizonDays === 45) throw error
@@ -312,6 +355,7 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
           }
         }
       } catch (error) {
+        refreshFailed = true
         console.warn('Could not refresh the SCU calendar:', error instanceof Error ? error.message : 'unknown error')
       }
       const next = current() ?? new Map<string, CampusEvent>()
@@ -345,6 +389,8 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
       const event = events.get(id.toLowerCase())
       if (!event && snapshot?.unresolved.has(id.toLowerCase())) throw new EventCatalogError('unavailable', 'The department calendar is temporarily unavailable. Please try again.')
       if (!event && snapshot && snapshot.horizonDays < 90) throw new EventCatalogError('unavailable', 'The extended SCU calendar is temporarily unavailable. Please try again.')
+      // A retained snapshot can supply details while the latest read is inconclusive.
+      if (!event && (pending || refreshFailed)) throw new EventCatalogError('unavailable', 'SCU calendar details are temporarily unavailable. Please try again.')
       return event ?? null
     },
   }

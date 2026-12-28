@@ -7,7 +7,7 @@ const source = { id:'test-calendar', adapter:'google-public-calendar', calendarI
   calendarUrl:'https://calendar.google.com/calendar/embed?src=' + encodeURIComponent(calendarId) }
 const base = ['UID:fixture@google.com','STATUS:CONFIRMED','SUMMARY:Workshop','DTSTART:20261202T200000Z']
 const event = lines => ['BEGIN:VEVENT',...lines,'END:VEVENT'].join('\r\n')
-const collect = entries => collectPublicIcs(source, { approvedRead:true, now:new Date('2026-11-28T00:00:00Z'),
+const collect = (entries, selected = source) => collectPublicIcs(selected, { approvedRead:true, now:new Date('2026-11-28T00:00:00Z'),
   fetchImpl:async (url,opts) => {
     assert.match(url,/\/public\/basic\.ics$/)
     assert.equal(opts.redirect,'error')
@@ -32,4 +32,13 @@ test('repeated UIDs, series, private, floating and date-only events cannot becom
     assert.equal((await collect([[...base.slice(0,-1),start]])).omitted.unverifiedStart,1)
   }
   assert.equal((await collect([base,[...base,'RECURRENCE-ID:20261202T200000Z']])).omitted.seriesOrRepeatedUid,2)
+})
+
+test('extended AI Kitchen review excludes reminders and keeps provider UID', async () => {
+  const session = ['UID:one','STATUS:CONFIRMED','SUMMARY:Session [AI Kitchen feat. Speaker]',
+    'LOCATION:Hall','DTSTART:20270212T210000Z','DTEND:20270212T230000Z']
+  assert.equal((await collect([session])).records.length,0)
+  const result = await collect([session, ['UID:two','STATUS:CONFIRMED','SUMMARY:Planning',
+    ...session.slice(3)]], {...source, id:'scu-ai-kitchen-calendar'})
+  assert.deepEqual(result.records.map(r => r.occurrenceKey), ['scu-ai-kitchen-calendar:ical:one'])
 })

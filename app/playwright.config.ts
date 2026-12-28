@@ -46,6 +46,13 @@ export default defineConfig({
     timeout: 60_000,
     env: { SIDEQUEST_PUBLIC_GROUP_LOGIN: 'true', SUPABASE_URL: 'http://127.0.0.1:5176', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_server_fixture' },
   }, {
+    // Same disposable PostgREST fixture with the designed, shared-catalog UI.
+    command: 'npm run dev -- --host 127.0.0.1 --port 5178 --strictPort',
+    url: 'http://127.0.0.1:5178',
+    reuseExistingServer: false,
+    timeout: 60_000,
+    env: { SIDEQUEST_PUBLIC_QUIET: 'true', SUPABASE_URL: 'http://127.0.0.1:5176', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_server_fixture' },
+  }, {
     command: 'npm start',
     url: 'http://127.0.0.1:5177',
     reuseExistingServer: false,

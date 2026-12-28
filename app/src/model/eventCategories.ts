@@ -157,6 +157,9 @@ export function suggestedEventCategory(event: CategoryCandidate): EventCategory 
       && /\b(compost|composting|volunteer|donation|food insecurity)\b/i.test(event.title + ' ' + text)) return 'service'
     return category
   }
+  // The fitness reader identifies the activity even when the class name is vague.
+  // Keep more specific title matches such as yoga, and never rely on Malley alone.
+  if (description.length === 0 && event.hostName === 'Campus Recreation' && /^Free group fitness class\./i.test(text)) return 'sports'
   // A mixed exercise class may reasonably fit Sports or Wellness. A recreation
   // organizer provides enough context to select one when both are explicit.
   if (description.length === 2 && description.includes('sports') && description.includes('wellness')

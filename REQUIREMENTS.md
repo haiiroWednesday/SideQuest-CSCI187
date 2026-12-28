@@ -23,6 +23,7 @@
 - An imported event with no published end is listed with an assumed two-hour length and marked "end not given".
 - A signed-in student can report a student post as not real or with wrong details. A post that enough students report is hidden, with no team member approving. Reports are private. (Built and tested. It turns on once its review-only SQL is applied and `SIDEQUEST_REPORTS_ENABLED` is set.)
 - A student can filter by one or more categories.
+- In the shared Discover view, a student can search the full catalog by event, host or place and choose a campus date with matching events. This works without an AI service.
 - Loading, empty and failed catalog requests offer appropriate feedback and a retry. External listings depend on their sources being available; an unavailable feed can temporarily reduce the catalog. Discover warns when configured calendar sources have no fresh snapshot.
 - Every scheduled showing is its own event with its own ID, even when titles repeat.
 

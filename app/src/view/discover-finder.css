@@ -1,0 +1,298 @@
+/* One horizontal strip of stationery. The envelope opens the full letter. */
+.sq-step-head.sq-finder-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 10px 0 18px;
+}
+.sq-finder-head p { margin: 0; font-size: 16px; }
+.sq-ask-toggle {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: end;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  isolation: isolate;
+  border: 0;
+  background: none;
+  padding: 0 23px;
+  min-height: 50px;
+  color: var(--sq-red-deep);
+  font: 750 16px/1 var(--font-sans);
+  cursor: pointer;
+}
+.sq-ask-toggle::before {
+  content: '';
+  position: absolute;
+  inset: 2px 0;
+  z-index: -1;
+  background: #f9d977;
+  mask: url('./assets/mat-torn-wide.svg') 0 0 / 100% 100%;
+}
+.sq-ask-toggle:is(:hover, [aria-expanded=true])::before { background: var(--sq-gold); }
+.sq-ask-toggle .sq-ask-perch { position: absolute; bottom: calc(100% - 20px); right: 1px; width: 90px; pointer-events: none; }
+.sq-ask-toggle svg, .sq-finder svg {
+  width: 23px;
+  height: 23px;
+  flex: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sq-finder {
+  display: flex;
+  align-items: stretch;
+  color: var(--sq-red-deep);
+  background: var(--sq-ticket-bg);
+  border: 1px solid var(--sq-rule-strong);
+  border-radius: 6px;
+  box-shadow: 0 2px 0 var(--sq-ticket-under);
+  margin-bottom: 10px;
+}
+.sq-ticket-search {
+  flex: 1;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  padding-left: 16px;
+}
+.sq-ticket-search:focus-within { box-shadow: inset 0 -3px var(--sq-red-deep); }
+.sq-ticket-search input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: var(--sq-ink);
+  font: 550 18px/1.25 var(--font-sans);
+  border: none;
+  padding: 0;
+  height: 54px;
+  outline: none;
+}
+.sq-ticket-search input::placeholder { color: var(--sq-muted); opacity: 1; }
+.sq-ticket-search input::-webkit-search-cancel-button { display: none; }
+.sq-finder button {
+  cursor: pointer;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  min-height: 50px;
+  min-width: 50px;
+  font: 500 26px/1 var(--font-sans);
+}
+.sq-finder :is(button:disabled) { cursor: default; color: #8a7869; }
+.sq-finder button:focus-visible, .sq-ask-toggle:focus-visible { outline: 3px solid var(--sq-red-deep); outline-offset: -3px; }
+.sq-finder .sq-date-trigger {
+  border-left: 1px dashed var(--sq-rule-strong);
+  padding: 0 20px;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  align-items: center;
+  font: 750 16px/1 var(--font-sans);
+  border-radius: 0 5px 5px 0;
+}
+.sq-date-trigger svg:last-child { width: 12px; }
+.sq-finder .sq-date-trigger[data-picked=true] { background: #ffe9ac; }
+.sq-finder button:enabled:hover { background: var(--sq-row-selected); color: var(--sq-red-deep); }
+.sq-event-calendar {
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: var(--sq-paper);
+  color: var(--sq-ink);
+  width: min(100% - 12px, 434px);
+  max-width: none;
+  max-height: 95%;
+  overscroll-behavior: contain;
+  box-shadow: 0 16px 70px #23080445;
+}
+.sq-event-calendar::backdrop { background: #2b141066; }
+.sq-event-calendar header, .sq-month-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+}
+.sq-event-calendar header {
+  color: var(--sq-red-deep);
+  background: #f9d977;
+  border-bottom: 1.5px dashed #ac7528;
+}
+.sq-event-calendar .sq-all-dates { padding: 0 12px; font: 750 17px/1 var(--font-sans); }
+.sq-all-dates small { padding-left: 8px; font-variant-numeric: tabular-nums; }
+.sq-month-label h2 { margin: 0; font: 400 32px/1 var(--font-display); -webkit-text-stroke: .5px; }
+.sq-month-label button { font-size: 34px; }
+.sq-date-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 0 16px; }
+.sq-date-grid > span {
+  padding: 4px 0 9px;
+  font: 750 12px/1 var(--font-sans);
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--sq-muted);
+}
+.sq-date-grid button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  border-top: 1px solid var(--sq-rule);
+  min-width: 0;
+  min-height: 58px;
+  font: 700 18px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.sq-date-grid button:disabled { font-weight: 450; }
+.sq-date-grid small { font: 750 12px/14px var(--font-sans); color: var(--sq-red-deep); min-height: 14px; }
+.sq-date-grid [aria-pressed=true] { background: var(--sq-red-deep); color: white; }
+.sq-date-grid [aria-pressed=true]:focus-visible { outline-color: var(--sq-gold); }
+.sq-date-grid [aria-pressed=true]:not(:hover) small { color: #f9d977; }
+.sq-event-calendar p { color: var(--sq-muted); margin: 15px 0 22px; text-align: center; font: 550 15px/1.3 var(--font-sans); }
+@media (max-width: 760px) {
+  .sq-step-head.sq-finder-head { margin: 12px 0 14px; }
+  .sq-ticket-search { padding-left: 11px; gap: 7px; }
+  .sq-finder .sq-date-trigger { padding: 0 12px; gap: 7px; }
+  .sq-ask-toggle { padding: 0 14px; }
+  .sq-date-grid { padding: 0 6px; }
+  .sq-ticket-search input { font-size: 19px; }
+}
+@media (max-width: 365px) {
+  .sq-date-trigger svg:last-child { display: none; }
+  .sq-finder .sq-date-trigger { padding: 0 9px; }
+}
+
+.sq-catalog .sq-finder-head h1 { margin: 0; }
+.sq-catalog .sq-finder-head { margin-top: 8px; }
+.sq-catalog .sq-day {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-top: 0;
+  min-height: 58px;
+  margin: 0 0 6px;
+}
+.sq-catalog .sq-day::before {
+  content: '';
+  order: 1;
+  flex: 1;
+  border-top: 1px dashed var(--sq-rule-strong);
+}
+.sq-catalog .sq-day > span {
+  font: 400 28px/1.2 var(--font-display);
+  color: var(--sq-ink);
+  letter-spacing: 0;
+  text-transform: none;
+  margin: 0;
+  -webkit-text-stroke: .45px;
+}
+.sq-catalog .sq-day > small {
+  order: 2;
+  color: var(--sq-muted);
+  font: 650 15px/1 var(--font-sans);
+}
+.sq-catalog .sq-step-filters .sq-tagchip { min-height: 50px; }
+.sq-catalog .sq-trail > .sq-text-button {
+  position: relative;
+  display: flex;
+  margin: 32px auto 16px;
+  min-height: 48px;
+}
+.sq-catalog .sq-day .sq-visually-hidden { position: absolute; }
+.sq-catalog .sq-by b { overflow-wrap: anywhere; }
+/* Leave ordinary titles intact. A single longer-than-column word in a
+   publisher's title must wrap before it can run behind the stamp. */
+:root[data-quiet] .sq-catalog .sq-stub-body strong { overflow-wrap: anywhere !important; }
+@media (min-width: 761px) and (max-width: 1099px) {
+  .sq-catalog .sq-step-filters .sq-category-choices {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 4px 6px;
+    scrollbar-width: thin;
+  }
+  .sq-catalog .sq-category-option { flex: none; }
+  .sq-catalog .sq-flipmode .sq-stubs { grid-template-columns: 1fr; }
+  .sq-catalog .sq-trail { padding-left: 92px; }
+}
+@media (max-width: 760px) {
+  .sq-catalog .sq-ask-toggle { margin-top: 14px; }
+  .sq-catalog .sq-step-filters .sq-categories { margin-bottom: 0; }
+  .sq-catalog .sq-category-choices { padding-bottom: 4px; }
+  .sq-catalog .sq-finder { margin-bottom: 5px; }
+  .sq-catalog .sq-tagfilters {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    gap: 0 10px;
+    margin-top: 0;
+  }
+  .sq-catalog .sq-tagchip { justify-content: space-between; }
+  .sq-catalog .sq-tagchip > span { flex: 1; text-align: left; }
+  .sq-catalog .sq-fitchip { grid-column: 1 / -1; }
+  .sq-catalog .sq-tagfilters-name { display: none; }
+  .sq-catalog .sq-trail { padding-left: 0; }
+  .sq-catalog .sq-trail::before { display: none; }
+  .sq-catalog .sq-trail .sq-bubble { top: 0; left: 0; }
+  .sq-catalog .sq-day { padding-left: 58px; min-height: 46px; margin-bottom: 10px; }
+  .sq-catalog .sq-trail-day { margin-top: 20px; }
+  .sq-catalog .sq-trail-day:first-child { margin-top: 0; }
+  .sq-catalog .sq-by > i { display: none; }
+  .sq-catalog .sq-by > b { display: block; }
+}
+@media (max-width: 365px) {
+  .sq-catalog .sq-tagchip { gap: 4px; padding-right: 10px; font-size: 14px; }
+  .sq-catalog .sq-ticket-search { padding-left: 8px; gap: 4px; }
+  .sq-catalog .sq-ticket-search input { font-size: 18px; }
+  .sq-catalog .sq-stub-faced .sq-stub-body strong { font-size: 24px; }
+  :root[data-quiet] .sq-catalog .sq-stub-faced .sq-stub-stamp { margin: 14px 10px 14px 0; }
+  :root[data-quiet] .sq-catalog .sq-stub-faced .sq-stamp-wide .sq-greet { width: 53px; height: 37px; }
+  :root[data-quiet] .sq-catalog .sq-stub-faced .sq-stamp-square .sq-greet { width: 46px; height: 46px; }
+  :root[data-quiet] .sq-catalog .sq-stub-faced .sq-stamp-flyer .sq-greet { width: 40px; height: 53px; }
+  :root[data-quiet] .sq-catalog .sq-stub-faced .sq-stub-body { padding-inline: 12px 6px; }
+}
+
+/* Reserve space for the time, a multiline title and the controls. Use the
+   small viewport so hiding the phone's address bar never resizes the art. */
+.sq-catalog .sq-quiet-top .sq-pic-plate :is(.sq-greet-sky, .sq-greet-glass, .sq-photo) {
+  max-height: clamp(90px, 100svh - 480px, 30svh);
+}
+.sq-catalog #sq-detail-title { overflow-wrap: anywhere; }
+@container (max-width: 440px) {
+  .sq-catalog #sq-detail-title.sq-title-long { font-size: 30px !important; }
+  .sq-catalog #sq-detail-title.sq-title-xlong { font-size: 26px !important; }
+  :root[data-quiet] .sq-catalog .sq-stub-faced .sq-stub-time b { font-size: 24px; }
+  :root[data-quiet] .sq-catalog .sq-stub-faced .sq-stub-time em { font-size: 12px; letter-spacing: .06em; }
+  :root[data-quiet] .sq-catalog .sq-stub-faced .sq-stub-time small { padding: 0; font-size: 13px; }
+  .sq-catalog .sq-dur-part { text-wrap: balance; }
+}
+
+/* On very short screens, let the action follow the details. */
+@media (max-height: 560px) {
+  .sq-catalog .sq-flip-back .sq-sticker-card .sq-quiet-act { position: relative; bottom: 0; }
+}
+
+/* Extend the postcard to both edges on wide tickets. The title stays at
+   its natural proportions. The campus drawing belongs only to the plate. */
+.sq-catalog .sq-pic-plate .sq-pic-paper:has(.sq-greet-glass, .sq-photo) {
+  position: relative;
+  background: linear-gradient(120deg, #932a40, #671126);
+}
+.sq-catalog .sq-pic-plate .sq-pic-paper:has(.sq-greet-glass, .sq-photo)::before {
+  content: '';
+  position: absolute;
+  inset: 5% 2%;
+  border: 1px solid #e9ae61a6;
+  background: url('./assets/mission-arcade-trail.svg') center bottom / cover no-repeat;
+  opacity: .32;
+  mask-image: linear-gradient(90deg, #000 4%, transparent 39%, transparent 61%, #000 96%);
+}
+.sq-catalog .sq-pic-plate .sq-greet-glass rect { display: none; }
+.sq-catalog .sq-pic-plate .sq-greet-glass { position: relative; }
+/* SCU supplies square pictures. A banner crop can cut off the speaker's face. */
+.sq-catalog .sq-pic-plate .sq-photo { position: relative; object-fit: contain; }
+.sq-catalog .sq-quiet-top .sq-quiet-pic:has(.sq-photo)::after { height: 8%; }

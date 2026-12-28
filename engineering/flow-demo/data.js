@@ -92,6 +92,13 @@ const FLOWS = [
     ['login-done', 'Signed in: My Schedule opens.', 'stays', 'Sign-in ends when the tab closes', []],
     ['account-signed-in', 'Your picture now opens your email and Sign out.', 'stays', '', []],
   ]],
+  ['H', 'Shared Discover preview', 'PR #311', [
+    ['catalog-before', 'Earlier shared view. The letter fills most of the first screen.', 'change', 'Before', []],
+    ['catalog-search', 'Scan tonight’s first ticket or search by event, host or place. Tap the envelope for suggestions.', 'change', 'Draft', []],
+    ['catalog-month', 'Open All dates. January 6 has 14 matches in this capture.', 'change', 'Counts follow the filters', []],
+    ['catalog-jazz', 'Return to All dates and type “jazz”. The festival has two nights.', 'change', 'March 3 and 4', []],
+    ['catalog-detail', 'Open March 4. Check the venue and the missing end time before choosing Plan it.', 'change', 'Official SCU listing', []],
+  ]],
 ]
 // Repeat: [code, title, what, proposal, screenshots, decided (text) or undefined]
 const CUL = [

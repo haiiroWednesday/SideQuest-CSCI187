@@ -27,6 +27,25 @@ const renderCard = (event: ScreenEvent, quiet: boolean, planned = false) => {
 afterEach(cleanup)
 
 describe('source provenance in shared event details', () => {
+  it('keeps the ticket artwork and heading mounted while the source is checked, with planning held', () => {
+    const stub = presentBrowseDetail(listing, [], now)
+    const card = (ready: boolean) => <QuietContext.Provider value={true}>
+      <EventDetailContent selected={stub} planningBlocked={false} onClose={() => {}} onPlan={() => {}}
+        verified={ready ? { id: stub.id, status: 'ready', stub } : { id: stub.id, status: 'loading' }} />
+    </QuietContext.Provider>
+    const { container, rerender } = render(card(false))
+    const art = container.querySelector('.sq-quiet-pic')
+    const heading = screen.getByRole('heading', { name: listing.title })
+    expect(art).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Plan it' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Official SCU event listing' })).toBeNull()
+    rerender(card(true))
+    expect(container.querySelector('.sq-quiet-pic')).toBe(art)
+    expect(screen.getByRole('heading', { name: listing.title })).toBe(heading)
+    expect(screen.getByRole('button', { name: 'Plan it' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Official SCU event listing' })).toBeTruthy()
+  })
+
   it.each([false, true])('preserves the SCU source link and attribution (quiet=%s)', quiet => {
     renderCard(listing, quiet)
     const anchor = screen.getByRole('link', { name: 'Official SCU event listing' })

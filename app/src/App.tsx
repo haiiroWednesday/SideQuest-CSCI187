@@ -9,6 +9,7 @@ import { useOwnedEvents } from './view/useOwnedEvents'
 import { loadLivePhotos } from './controller/eventPhotos'
 import { canReport, reportedHere, sendReport } from './controller/reportPost'
 import { CATALOG_RECOVERY_CONFIRMATION, NOT_YOUR_EVENT_ERROR, canEditEvent, ownsEvent, refreshOwnedEvents, connectBrowserEventCatalog, localCatalogDamaged, recoverLocalCatalog, type ConnectedCatalog } from './controller/postEvent'
+import { ALL_EVENTS, discoverDayFromHash } from './controller/discoverDates'
 import { DiscoverView, SideQuestHeader, useDiscoverScreen } from './view/DiscoverView'
 import { ScheduleTrailView, useScheduleScreen } from './view/ScheduleTrailView'
 import { EditEventForm, EmbeddedPostEventForm } from './view/PostEventForm'
@@ -86,11 +87,6 @@ const walkFromHash = () => {
 const dayFromHash = () => {
   if (!window.location.hash.startsWith('#day/')) return null
   try { return decodeURIComponent(window.location.hash.slice(5)) || null } catch { return null }
-}
-/** "#discover/<date>": Discover opens with that day picked on the bar ("2 hr free" under a later day). */
-const discoverDayFromHash = () => {
-  const m = /^#discover\/(\d{4}-\d{2}-\d{2})$/.exec(window.location.hash)
-  return m ? m[1] : null
 }
 /** "#edit/<event id>": change an event this browser posted. */
 const editIdFromHash = () => {
@@ -192,7 +188,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const busyMarks = useBusyMarks(personalStore, seedBusy)
   const marks: FreeMarks = busyMarks.marks
   const setMarks = busyMarks.setMarks
-  const [markDate, setMarkDate] = useState(() => discoverDayFromHash() ?? '')
+  const [markDate, setMarkDate] = useState(() => discoverDayFromHash(window.location.hash) ?? '')
   const [markWhen, setMarkWhen] = useState<When>('week')
   // "Show all events" stops filtering by free time and changes no marks. Marking again filters again.
   const [showAll, setShowAll] = useState(false)
@@ -342,6 +338,8 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
     onBringIn: blocks => bringIn(blocks, `Added ${blocks.length} busy ${blocks.length === 1 ? 'time' : 'times'}.`),
     social: designReview,
   }
+  const [filter, setFilter] = useState(() => ({ ...ALL_EVENTS, date: discoverDayFromHash(window.location.hash) ?? '' }))
+  const browseCatalog = look && connection.shared
   const [eventTags, setEventTags] = useState<EventTag[]>([])
   // Food notices: in the design review they live in this tab. Shared, they would travel as a public
   // catalog notice over the same WebSocket as catalog.changed, and expire on the server after 30 minutes.
@@ -351,7 +349,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   const told = hasTold(markInput) && !showAll
   const discover = useDiscoverScreen({
     events: events.events, loading: events.loading, error: events.error,
-    plannedIds: plans.schedule.ids, freeWindow, categories, tags: eventTags,
+    plannedIds: plans.schedule.ids, freeWindow, categories, tags: eventTags, filter: browseCatalog ? filter : undefined,
     // While Discover shows what fits a whole group, the group's common free time replaces your own.
     ...(designReview && groupFit ? { freeWindows: groupFit.windows } : timeEnabled && told ? { freeWindows: freeWindows(markInput) } : {}),
     planningBlocked: plans.schedule.blocked || plans.loading,
@@ -415,8 +413,12 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
       document.documentElement.dataset.going = to
       const go = () => startTransition(() => {
         setPage(to); setMapFocus(mapFocusFromHash()); setMapWalk(walkFromHash()); setDayFocus(dayFromHash())
-        const day = discoverDayFromHash()
-        if (day) { setMarkDate(day); setMarkWhen('week') }
+        const day = discoverDayFromHash(window.location.hash)
+        if (day) {
+          setMarkDate(day)
+          setMarkWhen('week')
+          setFilter({ ...ALL_EVENTS, date: day })
+        }
       })
       // Dec 12: let the browser paint the lit tab first. Started straight away, React's work ran before the next frame,
       // so a tap showed nothing at all until the new page was ready (about 0.2 s on My Schedule).
@@ -455,6 +457,12 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [details.open])
   useEffect(() => { if (page !== 'schedule') setPlanCard(null) }, [page])
+  const clearDiscoveryFilters = () => {
+    setFilter(ALL_EVENTS)
+    setShowAll(true)
+    setCategories([])
+    setEventTags([])
+  }
   const openFromMap = useCallback((id: string) => {
     setMapPick(id)
     // The ticket opens in the full list, the See all step.
@@ -516,7 +524,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
           onOpenEvent={id => {
             // The map can show events Discover is not listing just now (outside your free time, or another
             // category). Discover then lists everything, so the event that was tapped always opens.
-            if (!discover.days.some(day => day.events.some(stub => stub.id === id))) { setShowAll(true); setCategories([]); setEventTags([]) }
+            if (!discover.days.some(day => day.events.some(stub => stub.id === id))) clearDiscoveryFilters()
             openFromMap(id)
           }} />
   )
@@ -576,6 +584,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
                     onSaved={saved => {
                       void Promise.resolve(events.refresh()).then(() => {
                         setNotice({ key: `edited-${saved.id}-${Date.now()}`, text: 'Changes saved.' })
+                        if (browseCatalog) clearDiscoveryFilters()
                         openFromMap(saved.id)
                       })
                     }} />
@@ -599,6 +608,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
                   // The designed look shows the new event right away, opened in full, the way students see it.
                   if (look) void Promise.resolve(shown).then(() => {
                     setNotice({ key: `posted-${posted.id}`, text: 'Your event is posted.', bird: true })
+                    if (browseCatalog) clearDiscoveryFilters()
                     openFromMap(posted.id)
                   })
                 }} openOnPost={look} />}
@@ -607,7 +617,7 @@ export default function App({ catalog, now, groupSession, emailAuth, realtimeEna
           </main>
         </div>
       ) : (
-          <DiscoverView screen={discover} routes={routes} sourceNote={sourceNote} aiSearchEnabled={connection.shared}
+          <DiscoverView screen={discover} finder={browseCatalog ? { filter, setFilter } : undefined} routes={routes} sourceNote={sourceNote} aiSearchEnabled={connection.shared}
             detail={selectedDetail} onSelectEvent={details.open} onRetryDetail={details.retry}
             onRetry={() => { void events.refresh() }}
             onPlan={id => { void plans.add(id) }} onRemove={id => { void plans.remove(id) }} onFreeWindowChange={setFreeWindow}

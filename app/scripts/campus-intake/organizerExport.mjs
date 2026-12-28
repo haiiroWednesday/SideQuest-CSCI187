@@ -12,7 +12,7 @@ function plain(value) {
   return value.trim()
 }
 
-function instant(value) {
+export function explicitInstant(value) {
   if (typeof value !== 'string' || !EXPLICIT_OFFSET.test(value)) return null
   const millis = Date.parse(value)
   if (!Number.isFinite(millis)) return null
@@ -43,8 +43,8 @@ function normalizeExportRow(row, source, checkedAt) {
   const location = plain(row.location)
   const listedCalendar = plain(row.organizer)
   const sourceUrl = eventLink(row.sourceUrl, source)
-  const start = instant(row.startsAt)
-  const end = instant(row.endsAt)
+  const start = explicitInstant(row.startsAt)
+  const end = explicitInstant(row.endsAt)
   const startLocal = start === null ? null : campusParts(new Date(start * 1000))
   const endLocal = end === null ? null : campusParts(new Date(end * 1000))
   const reasons = []
@@ -70,6 +70,29 @@ function normalizeExportRow(row, source, checkedAt) {
   }
 }
 
+// One organizer-verified term per series export. Only explicit publisher
+// instances count, so breaks, exceptions and reschedules need no guesses.
+function termSeries(payload, source, rows) {
+  const term = payload.series
+  const ids = new Set()
+  const date = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value
+  if (!term || typeof term.id !== 'string' || !/^[A-Za-z0-9._@-]{1,160}$/.test(term.id) ||
+      !date(term.firstDay) || !date(term.lastDay) || term.firstDay > term.lastDay ||
+      Date.parse(term.lastDay) - Date.parse(term.firstDay) >= 98 * 86400000 ||
+      term.exceptionsVerified !== true || !eventLink(term.sourceUrl, source)) {
+    throw Error('Expected a verified quarter and exception list')
+  }
+  return rows.map(row => {
+    if (row.providerId === term.id || ids.has(row.providerId)) throw Error('Expected distinct instance IDs')
+    ids.add(row.providerId)
+    const outside = !row.date || row.date < term.firstDay || row.date > term.lastDay
+    return { ...row, seriesKey: source.id + ':' + term.id, seriesUrl: eventLink(term.sourceUrl, source),
+      firstDay: term.firstDay, lastDay: term.lastDay,
+      ...(outside ? { reviewState: 'held', reasons: [...row.reasons, 'outside-verified-term'] } : {}) }
+  })
+}
+
 export function normalizeOrganizerExport(payload, source, { approvedExport = false, now = new Date() } = {}) {
   if (!approvedExport) throw new Error('Organizer export and reuse approval required')
   if (!source || !/^[a-z][a-z0-9-]{1,63}$/.test(source.id) || new URL(source.page).protocol !== 'https:') {
@@ -78,10 +101,11 @@ export function normalizeOrganizerExport(payload, source, { approvedExport = fal
   if (!payload || payload.version !== 1 || payload.provider !== source.id ||
       !Array.isArray(payload.events) || payload.events.length > MAX_RECORDS) throw new Error('Invalid organizer export')
   const checkedAt = now.toISOString()
+  const rows = payload.events.map(row => normalizeExportRow(row, source, checkedAt))
   return {
     version: 1, provider: source.id, checkedAt, complete: false,
     // No assertion that an export contains everything; absence never means canceled.
     received: payload.events.length,
-    records: reconcileRecords(payload.events.map(row => normalizeExportRow(row, source, checkedAt))),
+    records: reconcileRecords('series' in payload ? termSeries(payload, source, rows) : rows),
   }
 }

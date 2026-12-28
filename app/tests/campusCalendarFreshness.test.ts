@@ -14,7 +14,7 @@ const b = event('222222222222', 'Music meeting')
 
 function setup() {
   let at = NOW
-  let aRows = [a]
+  let aRows: CampusEvent[] | Promise<CampusEvent[]> = [a]
   let failA = false
   const sources: CampusCalendarSource[] = [
     { kind: 'custom', id: 'a', name: 'Source A', load: async () => {
@@ -26,10 +26,40 @@ function setup() {
   const publish = vi.fn()
   const base = createEventCatalog(createInMemoryEventTable(), () => new Date(at))
   const live = createCampusCalendarCatalog(base, { publish }, { sources, clock: () => at, log: () => {} })
-  return { live, publish, fail: () => { failA = true }, recover: (rows: CampusEvent[]) => { failA = false; aRows = rows }, advance: (ms: number) => { at += ms } }
+  return { live, publish, fail: () => { failA = true }, recover: (rows: typeof aRows) => { failA = false; aRows = rows }, advance: (ms: number) => { at += ms } }
 }
 
 describe('independent source freshness and realtime revisions', () => {
+  it('keeps known listings but cannot confirm a missing ID after a failed refresh', async () => {
+    const { live, fail, recover } = setup()
+    const unknown = campusCalendarId('333333333333')
+    await live.refresh()
+    fail()
+    expect(await live.refresh()).toBe(false)
+    expect(live.unavailableSources()).toEqual([])
+    expect(await live.catalog.getById(a.id)).toEqual(a)
+    expect(await live.catalog.getById(b.id)).toEqual(b)
+    await expect(live.catalog.getById(unknown)).rejects.toMatchObject({ kind: 'unavailable' })
+    recover([])
+    await live.refresh()
+    expect(await live.catalog.getById(unknown)).toBeNull()
+    expect(await live.catalog.getById(a.id)).toBeNull()
+  })
+
+  it('keeps cached details readable while a slow source adds a new listing', async () => {
+    const { live, recover } = setup()
+    const added = event('333333333333', 'Workshop')
+    await live.refresh()
+    let finish!: (rows: CampusEvent[]) => void
+    recover(new Promise(resolve => { finish = resolve }))
+    const refreshing = live.refresh()
+    expect(await live.catalog.getById(a.id)).toEqual(a)
+    await expect(live.catalog.getById(added.id)).rejects.toMatchObject({ kind: 'unavailable' })
+    finish([a, added])
+    await refreshing
+    expect(await live.catalog.getById(added.id)).toEqual(added)
+  })
+
   it('does not turn a failed provider read into a missing saved event while another provider is healthy', async () => {
     const { live, fail, recover, advance } = setup()
     await live.refresh()

@@ -173,7 +173,8 @@
 .sq-pic-plate .sq-photo { aspect-ratio: 300 / 170; }
 .sq-pic-full .sq-pic-paper .sq-photo { width: auto !important; height: auto; max-width: 92vw; max-height: 78vh; aspect-ratio: auto; object-fit: contain; }
 .sq-pic:focus-visible { outline: 3px solid var(--sq-focus, #751728); outline-offset: 4px; }
-.sq-pic-full { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; gap: 14px; align-content: center; background: rgba(30,22,20,.82); cursor: zoom-out; }
+.sq-pic-full[open] { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; padding: 0; display: grid; place-items: center; gap: 14px; align-content: center; background: rgba(30,22,20,.82); cursor: zoom-out; }
+.sq-pic-full::backdrop { background: transparent; }
 .sq-pic-full .sq-greet { width: min(88vw, 70vh * var(--ar, 1.4)); }
 .sq-pic-full .sq-pic-wide .sq-greet, .sq-pic-full.sq-pic-wide .sq-greet { width: min(90vw, 900px); }
 .sq-pic-full .sq-pic-paper.sq-pic-square .sq-greet { width: min(86vw, 72vh); }

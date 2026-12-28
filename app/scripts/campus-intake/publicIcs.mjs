@@ -38,6 +38,10 @@ export async function collectPublicIcs(source, { approvedRead = false, now = new
       seen.add(uid)
     }
   }
+  // AI Kitchen also uses this calendar for private planning reminders.
+  // Only its named public speaker series is in scope for extended review.
+  const kitchen = source.id === 'scu-ai-kitchen-calendar'
+  const horizon = (kitchen ? 90 : 45) * 86400000
   const events = []
   const omitted = { seriesOrRepeatedUid: 0, unverifiedStart: 0, outsideWindow: 0, other: 0 }
   for (const entry of entries) {
@@ -49,8 +53,13 @@ export async function collectPublicIcs(source, { approvedRead = false, now = new
         entry.getFirstPropertyValue('status') !== 'CONFIRMED') { omitted.other++; continue }
     const start = explicitUtc(entry, 'dtstart')
     if (!start) { omitted.unverifiedStart++; continue }
-    if (Date.parse(start) <= now.getTime() || Date.parse(start) >= now.getTime() + 45 * 86400000) {
+    if (Date.parse(start) <= now.getTime() || Date.parse(start) >= now.getTime() + horizon) {
       omitted.outsideWindow++; continue
+    }
+    if (kitchen && (!entry.getFirstPropertyValue('location') ||
+        !/ \[AI Kitchen feat\. [^\]]+\]$/.test(entry.getFirstPropertyValue('summary') ?? ''))) {
+      omitted.other++
+      continue
     }
     events.push({ occurrenceId:uid, title:entry.getFirstPropertyValue('summary'), location:entry.getFirstPropertyValue('location'),
       sourceUrl, startsAt:start, endsAt:explicitUtc(entry,'dtend'), status:'scheduled' })

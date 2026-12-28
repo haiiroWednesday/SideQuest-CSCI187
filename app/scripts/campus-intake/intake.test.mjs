@@ -318,3 +318,37 @@ test('official and retired source decisions cannot create parallel catalog recor
   assert.equal(plan({}, { mappings: [{ ...mapping, eventId: reserved }],
     catalog: [{ id: reserved, origin: 'imported' }] })[0].reason, 'source-ownership-review-required')
 })
+
+test('both live calendar UUID namespaces are protected against update and cancellation', () => {
+  for (const prefix of ['da2f880c-2a83-8d1a-8c04-', 'da2f880c-2a83-8d1a-8c05-']) {
+    const id = prefix + 'abcdef123456'
+    const options = { mappings: [{ ...mapping, eventId: id }], catalog: [{ id, origin: 'imported' }] }
+    assert.equal(plan({}, options)[0].reason, 'source-ownership-review-required')
+    assert.equal(plan({ intent: 'cancel', explicitCancellation: true }, options)[0].reason, 'source-ownership-review-required')
+  }
+})
+
+test('case variants of a canonical UUID cannot create distinct catalog entries', () => {
+  const id = 'abcdef12-1234-4234-8234-123456789012'
+  assert.throws(() => plan({}, { catalog: [{ id }, { id: id.toUpperCase() }] }), /duplicate catalog identity/)
+})
+
+test('UUID lookup ignores case without changing the stored event ID', () => {
+  const id = 'abcdef12-1234-4234-8234-123456789012'
+  const options = { mappings: [{ ...mapping, eventId: id.toUpperCase() }], catalog: [{ id, origin: 'imported' }] }
+  const result = plan({}, options)[0]
+  assert.equal(result.action, 'propose-update')
+  assert.equal(result.eventId, id)
+})
+
+test('case variations cannot conceal multiple sources mapped to one event', () => {
+  const id = 'abcdef12-1234-4234-8234-123456789012'
+  const options = { mappings: [{ ...mapping, eventId: id }, { ...mapping, provider: 'second-source', eventId: id.toUpperCase() }],
+    catalog: [{ id, origin: 'imported' }] }
+  assert.equal(plan({}, options)[0].reason, 'manual-or-multiple-source-conflict')
+})
+
+test('canonical UUIDs must be strings rather than coercible arrays', () => {
+  assert.throws(() => plan({}, { catalog: [{ id: [eventId], origin: 'imported' }] }), /Invalid or duplicate catalog identity/)
+  assert.throws(() => plan({}, { mappings: [{ ...mapping, eventId: [eventId] }] }), /Invalid canonical mapping/)
+})

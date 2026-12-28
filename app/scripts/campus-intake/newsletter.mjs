@@ -31,24 +31,36 @@ export function parseTimeRange(text) {
   const labels = [...text.matchAll(startLabel)]
   if (labels.length > 1) return null
   const explicitlyStarting = labels.length === 1
-  const auxiliary = /\b(?:doors?\s+open|check[- ]in|registration\s+(?:closes?|ends?|deadline)|register\s+by|rsvp\s+by|(?:application|submission)\s+deadline|deadline|due\s+by)\b/i
+  const auxiliary = /\b(?:doors?\s+(?:opens?|at)|check[- ]in|registration\s+(?:at|from|opens?|closes?|ends?)|register\s+by|rsvp\s+by|deadline|due\s+by)\b/i
+  const applicationDue = /\bapplications?\s+(?:(?:are|is)\s+)?due\b/i
   if (!explicitlyStarting && auxiliary.test(text)) return null
 
+  // A labelled start can follow doors or registration. A second showtime
+  // remains ambiguous even when the later one carries a start label.
+  const otherClock = /\b(?:noon|midnight|\d{1,2}:\d{2}|\d{1,2}(?::\d{2})?\s*[ap]\.?m)\b/i
+  const prefix = explicitlyStarting ? text.slice(0, labels[0].index) : ''
+  if (/\b(?:registration|check[- ]in|doors?)\s*$/i.test(prefix)) return null
+  if (otherClock.test(prefix) && !auxiliary.test(prefix) && !applicationDue.test(prefix)) return null
   const timing = explicitlyStarting ? text.slice(labels[0].index + labels[0][0].length).trimStart() : text
-  const parsed = parseClockRange(timing)
-  if (!parsed || (explicitlyStarting && !timing.startsWith(parsed.passage))) return null
-  const remaining = timing.slice(timing.indexOf(parsed.passage) + parsed.passage.length)
-  // Multiple independent clock expressions are ambiguous; an explicit range is already consumed.
-  if (/\b(?:noon|midnight|\d{1,2}(?::\d{2})?\s*[ap]\.?m\.?)\b/i.test(remaining)) return null
+  const match = parseClockRange(timing)
+  if (!match || (explicitlyStarting && match.index !== 0)) return null
+  const { index, ...parsed } = match
+  const before = timing.slice(0, index)
+  const after = timing.slice(index + parsed.passage.length)
+  // A separate application date after a ceremony does not invalidate its start.
+  if (applicationDue.test(before)) return null
+  // Range matching takes priority over single clocks, so check both sides.
+  // Do not reinterpret the minutes in "5;10-6 pm" as a 10 a.m. start.
+  if (otherClock.test(before) || otherClock.test(after) || /\d[;.]$/.test(before) || /^[;.]\d/.test(after)) return null
   return parsed
 }
 
 function parseClockRange(text) {
   // Match complete clock tokens, not substrings of malformed clocks. "Noon"
   // is explicit; midnight without a date boundary is held by the interval rules.
-  const token = '(?<![\\d:])(?:\\bnoon\\b|\\bmidnight\\b|\\d{1,2}(?::\\d{2})?\\s*(?:a\\.?m\\.?|p\\.?m\\.?)?)(?![\\d:])'
+  const token = '(?<![\\w:])(?:noon|midnight|\\d{1,2}(?::\\d{2})?(?:\\s*[ap]\\.?m\\.?)?)(?![\\w:])'
   const range = new RegExp('(' + token + ')\\s*(?:-|–|—|\\bto\\b)\\s*(' + token + ')', 'gi')
-  const single = new RegExp('(?<![\\d:])(?:\\bnoon\\b|\\bmidnight\\b|\\d{1,2}(?::\\d{2})?\\s*(?:a\\.?m\\.?|p\\.?m\\.?))(?![\\d:])', 'i')
+  const single = /(?<![\w:])(?:noon|midnight|\d{1,2}(?::\d{2})?\s*[ap]\.?m\.?)(?![\w:])/i
   function clock(raw) {
     const t = raw.trim().toLowerCase()
     if (t === 'noon') return { hour: 12, minute: 0, mer: 'p' }
@@ -70,7 +82,7 @@ function parseClockRange(text) {
         if (y > x) options.push([x,y])
       }
       options.sort((x,y) => (x[1]-x[0]) - (y[1]-y[0]))
-      if (options.length) return { start: format(options[0][0]), end: format(options[0][1]), passage: m[0].trim() }
+      if (options.length) return { index: m.index, start: format(options[0][0]), end: format(options[0][1]), passage: m[0].trim() }
       return null
     }
     // An explicitly marked but invalid range must never fall back to its end.
@@ -78,7 +90,7 @@ function parseClockRange(text) {
   }
   const s = single.exec(text)
   const c = s ? clock(s[0]) : null
-  return c?.mer ? { start: format(minutes(c,c.mer)), end: null, passage: s[0].trim() } : null
+  return c?.mer ? { index: s.index, start: format(minutes(c,c.mer)), end: null, passage: s[0].trim() } : null
 }
 
 export function isoDate(monthName, day, issueDate) {
@@ -197,7 +209,7 @@ function announcementRows(html, issue) {
   const end = html.search(EVENT_HEADING)
   const body = end < 0 ? html : html.slice(0, end)
   const out = []
-  for (const cell of body.matchAll(/<td[^>]*>\s*<(?:strong|b)>([\s\S]*?)<\/(?:strong|b)>\s*(?:<br\s*\/?>)?([\s\S]*?)<\/td>/gi)) {
+  for (const cell of body.matchAll(/<td[^>]*>\s*(?:<p\b[^>]*>\s*)?<(?:strong|b)>([\s\S]*?)<\/(?:strong|b)>\s*(?:<br\s*\/?>)?([\s\S]*?)<\/td>/gi)) {
     const title = clean(cell[1]).replace(/:$/, '')
     const prose = clean(cell[2])
     const dateMatch = /\b(?:(?:this|next)\s+)?(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day,\s+([A-Z][a-z]+)\.?\s+(\d{1,2})\b/.exec(prose)

@@ -28,6 +28,18 @@ describe('conservative event category suggestions', () => {
 })
 
 describe('event category context', () => {
+  it('uses an explicit Campus Recreation group fitness description for an otherwise unclear class', () => {
+    const session = {
+      title: 'Morning Circuit', hostName: 'Campus Recreation', location: 'Malley Center, Multipurpose Room',
+      description: 'Free group fitness class. No sign-up needed. Room for 30.',
+    }
+    expect(suggestedEventCategory(session)).toBe('sports')
+    expect(suggestedEventCategory({ ...session, title: 'Power Yoga' })).toBe('wellness')
+    expect(suggestedEventCategory({ ...session, description: 'Room for 30.' })).toBe('other')
+    expect(suggestedEventCategory({ ...session, description: 'Planning a free group fitness class.' })).toBe('other')
+    expect(suggestedEventCategory({ ...session, hostName: 'Student Council' })).toBe('other')
+  })
+
   it.each([
     ['The Four (Revisited)', 'de Saisset Museum', 'arts'],
     ['Festival of Lights', 'Louis B. Mayer Theatre', 'arts'],
