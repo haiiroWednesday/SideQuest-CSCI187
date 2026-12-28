@@ -85,14 +85,21 @@ type QuarterStart = { first: string; canPreview: boolean }
 
 /** A dated heading and a matching start weekday are required for the advance preview. */
 function quarterStart(html: string, today: string): QuarterStart | null {
-  const begins = /classes will (?:all )?begin\s+(?:(\w+),\s*)?([a-z]+\.?\s+\d{1,2})\b/i.exec(decode(html))
+  const begins = /classes will (?:all )?begin\s+(?:(\w+),\s*)?([a-z]+\.?\s+\d{1,2})\b(?:,?\s+(\d{4})\b)?/i.exec(decode(html))
   if (!begins) return null
   const first = monthDay(begins[2]!, today)
   if (!first || !isValidDate(first)) return null
   if (begins[1] && begins[1].toLowerCase() !== DAYS[dayOf(first)]) return null
-  const heading = /<h2\b[^>]*>\s*(?:winter|spring|summer|fall)\s+(\d{4})\s+fitness class schedule\b/i.exec(html)
-  if (heading && heading[1] !== first.slice(0, 4)) return null
-  return { first, canPreview: Boolean(heading && begins[1]) }
+  const year = first.slice(0, 4)
+  if (begins[3] && begins[3] !== year) return null
+  let datedHeading = false
+  for (const [heading] of html.matchAll(/<h2\b[^>]*>[\s\S]*?<\/h2>/gi)) {
+    const term = /^\s*(?:winter|spring|summer|fall)\s+(\d{4})\s+fitness class schedule\b/i.exec(decode(heading))
+    if (!term) continue
+    if (term[1] !== year) return null
+    datedHeading = true
+  }
+  return { first, canPreview: Boolean(datedHeading && begins[1]) }
 }
 
 export function quarterBegins(html: string, today: string): string | null {

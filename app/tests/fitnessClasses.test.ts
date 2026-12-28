@@ -49,6 +49,16 @@ describe('Campus Recreation fitness classes', () => {
     expect(fitnessEventsFromPages(WINTER.replace('2027', '2026'), null, now)).toEqual([])
   })
 
+  it('checks the stated start year and the visible term heading even inside the ordinary window', () => {
+    const now = at('2026-12-28T18:00:00Z')
+    const dated = WINTER.replace('January 4.', 'January 4, 2027.')
+    const formatted = dated.replace('Winter 2027', '<strong>Winter 2027</strong>')
+    expect(fitnessEventsFromPages(formatted, null, now)).toEqual(fitnessEventsFromPages(WINTER, null, now))
+    for (const page of [dated.replace('4, 2027', '4, 2026'), formatted.replace('Winter 2027', 'Winter 2026')]) {
+      expect(fitnessEventsFromPages(page, null, now)).toEqual([])
+    }
+  })
+
   it('reads the times the schedule prints', () => {
     expect(classTimes('noon - 1 p.m.')).toEqual({ start: '12:00', end: '13:00' })
     expect(classTimes('5:15 - 6:15 p.m.')).toEqual({ start: '17:15', end: '18:15' })
