@@ -132,3 +132,34 @@ test('a short phone shows the full event name above Plan it', async ({ browser }
     }
   } finally { await context.close() }
 })
+
+test('a compact ticket reaches its resting width before the turn finishes', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'no-preference' })
+  try {
+    await sharedCatalogHttpFixture([rows[0]]).attach(context)
+    await context.addInitScript(() => sessionStorage.setItem('sidequest.setup.later.v2:device', '1'))
+    const page = await context.newPage()
+    await page.goto(URL)
+    const stub = page.locator('[data-flip-id] .sq-stub')
+    await expect(stub).toBeVisible()
+    // Capture the last size in the real Web Animation, even on a slow runner
+    // where the animation may have finished before Playwright can sample it.
+    await page.evaluate(async () => {
+      await document.fonts.ready
+      const animate = Element.prototype.animate
+      Element.prototype.animate = function (frames, options) {
+        const motion = animate.call(this, frames, options)
+        if (this.matches('.sq-flip') && Array.isArray(frames) && frames.at(-1)?.width) {
+          this.setAttribute('data-landing-width', String(frames.at(-1)?.width))
+        }
+        return motion
+      }
+    })
+    await stub.tap()
+    const ticket = page.locator('.sq-flip-done')
+    await expect(ticket).toBeVisible()
+    const difference = await ticket.evaluate(el =>
+      Math.abs(parseFloat(el.getAttribute('data-landing-width') ?? '') - parseFloat(getComputedStyle(el).width)))
+    expect(difference).toBeLessThan(1)
+  } finally { await context.close() }
+})

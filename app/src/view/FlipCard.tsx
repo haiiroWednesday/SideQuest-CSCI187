@@ -39,11 +39,13 @@ export function FlipCard({ mode, from: origin, front, children, closing, onClose
     if (!origin || !canAnimate(el)) { done(); focusTitle(el); return }
     if (reduced()) { done(); el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }); focusTitle(el); return }
     const last = boxOf(el)
+    // offsetWidth rounds away fractions that affect wrapping on zoomed phones.
+    const openWidth = getComputedStyle(el).width
     // Boxes use viewport pixels. Width, height and transform origins on a
     // Compact phone use CSS pixels instead (the page is zoomed to 88%).
     scale.current = lift || !el.offsetWidth ? 1 : last.w / el.offsetWidth || 1
     const from = localBox(origin, scale.current)
-    let growing: Promise<unknown> = Promise.resolve()
+    const opening: Animation[] = []
     if (!lift) {
       // The list reserves the expanding back while the front turns.
       el.classList.add('sq-flip-running')
@@ -61,11 +63,11 @@ export function FlipCard({ mode, from: origin, front, children, closing, onClose
     if (lift) {
       fr.style.transformOrigin = '0 0'
       fr.style.transform = `scale(${last.w / from.w}, ${last.h / from.h})`
-      el.animate([
+      opening.push(el.animate([
         { transformOrigin: '0 0', transform: `translate(${from.x - last.x}px, ${from.y - last.y}px) scale(${from.w / last.w}, ${from.h / last.h})` },
         { transformOrigin: '0 0', transform: 'none' },
-      ], { duration: D, easing: ease, fill: 'forwards' })
-      scrim.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: D * .7, fill: 'forwards' })
+      ], { duration: D, easing: ease, fill: 'forwards' }))
+      if (scrim.current) opening.push(scrim.current.animate([{ opacity: 0 }, { opacity: 1 }], { duration: D * .7, fill: 'forwards' }))
     } else {
       // A pending ticket gains its details during the turn. Reveal up to
       // a viewport, without pinning it to the shorter loading message.
@@ -73,18 +75,31 @@ export function FlipCard({ mode, from: origin, front, children, closing, onClose
       // Size and position are two animations, as closing already does. One animation that mixes a size with a
       // transform let Safari hold the card at its small size until the end, so on an iPhone the turned card showed
       // only its picture for a beat and then the rest jumped in.
-      el.animate([{ transform: `translate(${from.x - last.x}px, ${from.y - last.y}px)` }, { transform: 'none' }], { duration: DO, easing: ease, fill: 'forwards' })
-      const grow = el.animate([
+      opening.push(el.animate([{ transform: `translate(${from.x - last.x}px, ${from.y - last.y}px)` }, { transform: 'none' }], { duration: DO, easing: ease, fill: 'forwards' }))
+      opening.push(el.animate([
         { width: `${from.w}px`, maxHeight: `${from.h}px` },
-        { width: `${last.w / scale.current}px`, maxHeight: `${h}px` },
-      ], { duration: DO, easing: ease, fill: 'forwards' })
-      growing = grow.finished
+        { width: openWidth, maxHeight: `${h}px` },
+      ], { duration: DO, easing: ease, fill: 'forwards' }))
     }
     // A card opened with a mouse was already tipped back by the hover hint (flip.css). The turn carries on
     // from that tilt instead of snapping flat first.
     const start = axis === 'X' && openedByPointer() ? HOVER_TILT_DEG : 0
-    const a = t.animate([{ transform: `rotate${axis}(${start}deg)` }, { transform: `rotate${axis}(180deg)` }], { duration: lift ? D : DO, easing: ease, fill: 'forwards' })
-    a.finished.then(() => growing).then(() => { el.classList.remove('sq-flip-running', 'sq-flip-running-x'); done(); focusTitle(el) }).catch(() => {})
+    opening.push(t.animate([{ transform: `rotate${axis}(${start}deg)` }, { transform: `rotate${axis}(180deg)` }], { duration: lift ? D : DO, easing: ease, fill: 'forwards' }))
+    let active = true
+    const reset = () => el.classList.remove('sq-flip-running', 'sq-flip-running-x')
+    Promise.all(opening.map(motion => motion.finished)).then(() => {
+      if (!active) return
+      reset()
+      done()
+      focusTitle(el)
+    }).catch(() => {})
+    // React can replay this layout effect on the same ticket. Release the
+    // animated stub width before the next layout measures the open card.
+    return () => {
+      active = false
+      opening.forEach(motion => motion.cancel())
+      reset()
+    }
   // Runs once per opened card.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
