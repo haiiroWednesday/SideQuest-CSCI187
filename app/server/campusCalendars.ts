@@ -90,6 +90,7 @@ const RETRY_MS = 60_000
 const MAX_SNAPSHOT_AGE_MS = 6 * 60 * 60_000
 const MAX_BYTES = 1_000_000
 const HORIZON_DAYS = 45
+const ATHLETICS_HORIZON_DAYS = 90
 const MAX_OCCURRENCES = 400
 
 export const icsUrl = (source: FeedSource) => source.kind !== 'google' ? source.ics
@@ -162,29 +163,65 @@ export function upcomingOnly(text: string, now: Date, horizonDays = HORIZON_DAYS
   return text.replace(EVENT_BLOCK, block => kept.has(block) || (field(block, 'RECURRENCE-ID') && series.has(field(block, 'UID'))) ? block : '')
 }
 
-/** One public calendar's events in the next 45 days, as catalog events. Pure apart from the clock. */
+// Compare with the wire value because ical.js normalizes dates like February 30.
+function exactGameTime(component: ICAL.Component, field: 'dtstart' | 'dtend', time: ICAL.Time): boolean {
+  const raw = component.getFirstProperty(field)?.toJSON()[3]
+  const instant = time.toJSDate()
+  return typeof raw === 'string' && !time.isDate && time.zone.tzid === 'UTC' &&
+    Number.isFinite(+instant) && instant.getUTCSeconds() === 0 && raw === instant.toISOString().replace('.000Z', 'Z')
+}
+
+// A SIDEARM game can be previewed early only when its own page and calendar UID
+// agree. A recurring booking, floating time or missing end cannot establish that slot.
+function verifiedAdvanceGame(event: ICAL.Event, source: AthleticsCalendarSource): boolean {
+  const component = event.component
+  if (event.isRecurring() || ['uid', 'url', 'summary', 'location', 'dtstart', 'dtend'].some(
+    field => component.getAllProperties(field).length !== 1)) return false
+  if (['status', 'class'].some(field => component.getAllProperties(field).length > 1)) return false
+  const status = component.getFirstPropertyValue('status')
+  if (status !== null && status !== 'CONFIRMED') return false
+  if (/\b(?:cancell?ed|postponed|tbd|tba)\b/i.test(event.summary)) return false
+  const url = clean(component.getFirstPropertyValue('url')).replace(/&amp;/g, '&')
+  const game = /\?game_id=([1-9]\d{0,8})\b/.exec(url)?.[1]
+  return !!game && event.uid === `vcal_${game}-santaclarabroncos.com` && url === gamePage(source, url) &&
+    exactGameTime(component, 'dtstart', event.startDate) && exactGameTime(component, 'dtend', event.endDate)
+}
+
+/** One public calendar's upcoming events. Only individually timed home games extend beyond 45 days. */
 export function eventsFromIcs(text: string, source: FeedSource, now: Date): CampusEvent[] {
   if (!text.trimEnd().endsWith('END:VCALENDAR')) throw new Error('Incomplete calendar feed')
-  const calendar = new ICAL.Component(ICAL.parse(upcomingOnly(text, now)))
+  const horizon = source.kind === 'athletics' ? ATHLETICS_HORIZON_DAYS : HORIZON_DAYS
+  const calendar = new ICAL.Component(ICAL.parse(upcomingOnly(text, now, horizon)))
   if (calendar.name !== 'vcalendar') throw new Error('Not a calendar feed')
   for (const zone of calendar.getAllSubcomponents('vtimezone')) ICAL.TimezoneService.register(zone)
   const masters = new Map<string, ICAL.Event>()
+  const repeatedGames = new Set<string>()
   const exceptions: ICAL.Component[] = []
   for (const component of calendar.getAllSubcomponents('vevent')) {
     if (component.hasProperty('recurrence-id')) exceptions.push(component)
     // Left alone, ical.js gives every series a copy of every moved week in the file, whoever's it is. On the DISC
     // room calendar (1,000 series, 560 moves) that ran staging out of memory on Dec 1, and it moved one club's
     // meeting when another club's meeting at the same hour was moved. Each series takes only its own moves, below.
-    else { const event = new ICAL.Event(component, { strictExceptions: true, exceptions: [] }); if (event.uid) masters.set(event.uid, event) }
+    else {
+      const event = new ICAL.Event(component, { strictExceptions: true, exceptions: [] })
+      if (source.kind === 'athletics' && masters.has(event.uid)) repeatedGames.add(event.uid)
+      if (event.uid) masters.set(event.uid, event)
+    }
   }
   for (const component of exceptions) masters.get(clean(component.getFirstPropertyValue('uid')))?.relateException(component)
   const end = new Date(now.getTime() + HORIZON_DAYS * 86_400_000)
+  const previewEnd = new Date(now.getTime() + horizon * 86_400_000)
   const out: CampusEvent[] = []
+  const preview: CampusEvent[] = []
   const take = (uid: string, summary: unknown, location: unknown, status: unknown, cls: unknown, startTime: ICAL.Time, endTime: ICAL.Time | null, text: unknown, url: unknown) => {
     if (out.length >= MAX_OCCURRENCES) return
     if (startTime.isDate || endTime?.isDate) return // all-day
     if (clean(status).toUpperCase() === 'CANCELLED' || !['', 'PUBLIC'].includes(clean(cls).toUpperCase())) return
     const startsAt = startTime.toJSDate()
+    if (startsAt >= previewEnd) return
+    const later = startsAt >= end
+    if (later && (source.kind !== 'athletics' || preview.length >= MAX_OCCURRENCES ||
+        !verifiedAdvanceGame(masters.get(uid)!, source))) return
     // No published end (no DTEND, or one equal to the start): kept, with two hours assumed.
     const noEnd = !endTime || endTime.toJSDate().getTime() === startsAt.getTime()
     const s = campusNow(startsAt)
@@ -195,7 +232,7 @@ export function eventsFromIcs(text: string, source: FeedSource, now: Date): Camp
       if (new Date(startsAt.getTime() + 2 * 3_600_000) <= now) return
     } else {
       const endsAt = endTime!.toJSDate()
-      if (!(endsAt > startsAt) || endsAt <= now || startsAt >= end) return
+      if (!(endsAt > startsAt) || endsAt <= now) return
       const e = campusNow(endsAt)
       if (s.date !== e.date) return
       endClock = e.time
@@ -222,9 +259,11 @@ export function eventsFromIcs(text: string, source: FeedSource, now: Date): Camp
     const tags = athletics ? [] : listingTags({ title: result.draft.title, text: typeof text === 'string' ? text : '', location: result.draft.location })
     const id = campusCalendarId(createHash('sha256').update(`${source.id}\n${uid}\n${startsAt.toISOString()}`).digest('hex'))
     const dropIn = !athletics && !noEnd && listingAllowsDropIn(text)
-    out.push({ ...result.draft, id, ...(dropIn ? { attend: 'dropin' as const } : {}), ...(tags.length ? { tags, tagsBy: 'listing' as const } : {}), ...(noEnd ? { endAssumed: true as const } : {}) })
+    const target = later ? preview : out
+    target.push({ ...result.draft, id, ...(dropIn ? { attend: 'dropin' as const } : {}), ...(tags.length ? { tags, tagsBy: 'listing' as const } : {}), ...(noEnd ? { endAssumed: true as const } : {}) })
   }
   for (const [uid, event] of masters) {
+    if (repeatedGames.has(uid)) continue
     const component = event.component
     const status = component.getFirstPropertyValue('status'), cls = component.getFirstPropertyValue('class')
     const url = component.getFirstPropertyValue('url')
@@ -244,7 +283,8 @@ export function eventsFromIcs(text: string, source: FeedSource, now: Date): Camp
       take(uid, details.item.summary, details.item.location, item.getFirstPropertyValue('status') ?? status, item.getFirstPropertyValue('class') ?? cls, details.startDate, details.endDate, details.item.description, url)
     }
   }
-  return out
+  // A long schedule in reverse order must not crowd out this week's listings.
+  return out.concat(preview.slice(0, MAX_OCCURRENCES - out.length))
 }
 
 const TITLE_WORD = /[a-z0-9]{4,}/g

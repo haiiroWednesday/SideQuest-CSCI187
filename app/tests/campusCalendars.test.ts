@@ -181,6 +181,75 @@ describe('a club listing with a start and no end (Nov 30)', () => {
 // .ics feed. Home games are kept, under a plain title, with the game's own page linked.
 describe('Bronco Athletics home games', () => {
   const athletics = CLUB_CALENDARS.find((s): s is AthleticsCalendarSource => s.kind === 'athletics')!
+  const advance = (id: number, start = '20270201T190000Z', end = '20270201T220000Z') => [
+    `UID:vcal_${id}-santaclarabroncos.com`,
+    'SUMMARY:Santa Clara University Tennis vs Visiting Team',
+    'LOCATION:Santa Clara\\, Calif., Degheri Tennis Center',
+    'DTSTART:' + start, 'DTEND:' + end,
+    `URL:https://santaclarabroncos.com/calendar.aspx?game_id=${id}&amp;sport_id=17`,
+  ].join('\n')
+
+  it('keeps a verified home game under the same ID when it enters the normal 45-day window', () => {
+    const feed = ics(ev(advance(91)))
+    const early = eventsFromIcs(feed, athletics, NOW)
+    expect(early).toHaveLength(1)
+    expect(early[0]).toMatchObject({ date: '2027-02-01', start: '11:00', end: '14:00', location: 'Degheri Tennis Center' })
+    expect(early[0]!.endAssumed).toBeUndefined()
+    expect(early[0]!.description).toContain('calendar.aspx?game_id=91&sport_id=17')
+    expect(eventsFromIcs(feed, athletics, new Date('2027-01-09T08:00:00Z'))).toEqual(early)
+    expect(eventsFromIcs(feed, source, NOW)).toEqual([])
+  })
+
+  it('uses an exclusive 90-day limit even when a game is present in the same feed', () => {
+    const start = '20270228T190000Z'
+    const feed = ics(ev(advance(92, start, '20270228T210000Z')))
+    const boundary = Date.parse('2027-02-28T19:00:00Z') - 90 * 86_400_000
+    expect(eventsFromIcs(feed, athletics, new Date(boundary))).toEqual([])
+    expect(eventsFromIcs(feed, athletics, new Date(boundary + 1000))).toHaveLength(1)
+  })
+
+  it('does not extend unconfirmed games, series, away trips or games without a linked interval', () => {
+    const original = advance(93)
+    for (const game of [
+      original.replace('Santa Clara\\, Calif.', 'Oakland'),
+      original.replace('game_id=93', 'game_id=22'),
+      original.replace('https://santaclarabroncos.com', 'https://example.org'),
+      original.replace(/DTEND:.+\n/, ''), original.replace('220000Z', '190000Z'),
+      original.replace('190000Z', '190000'), original.replace('220000Z', '220000'),
+      original.replace('190000Z', '190030Z'), original.replace('220000Z', '220059Z'),
+      original.replaceAll('20270201', '20270230'),
+      original.replace('20270201T220000Z', '20270202T220000Z'),
+      original + '\nSTATUS:CANCELLED', original + '\nCLASS:PRIVATE', original + '\nSTATUS:TENTATIVE',
+      original + '\nRRULE:FREQ=WEEKLY;COUNT=2', original + '\nDTSTART:20270201T200000Z',
+      original.replace('Tennis vs', 'Postponed: Tennis vs'),
+    ]) expect(eventsFromIcs(ics(ev(game)), athletics, NOW), game).toEqual([])
+    expect(eventsFromIcs(ics(ev(original + '\nSTATUS:CANCELLED'), ev(original)), athletics, NOW)).toEqual([])
+  })
+
+  it('withdraws a cancelled advance game on the next successful read', async () => {
+    let feed = ics(ev(advance(94)))
+    const base = createEventCatalog(createInMemoryEventTable(), () => NOW)
+    const live = createCampusCalendarCatalog(base, { publish: vi.fn() }, {
+      sources: [athletics], clock: () => +NOW,
+      fetcher: async () => new Response(feed, { headers: { 'content-type': 'text/calendar' } }),
+    })
+    await live.refresh()
+    const [game] = await live.catalog.listUpcoming()
+    expect(game).toBeDefined()
+    feed = ics(ev(advance(94) + '\nSTATUS:CANCELLED'))
+    await live.refresh()
+    expect(await live.catalog.listUpcoming()).toEqual([])
+    expect(await live.catalog.getById(game!.id)).toBeNull()
+  })
+
+  it('preserves the earlier window at capacity even when later games come first', () => {
+    const crowded = ics(...Array.from({ length: 400 }, (_, i) => ev(advance(i + 100))),
+      ev(advance(95, '20261208T190000Z', '20261208T220000Z')))
+    const games = eventsFromIcs(crowded, athletics, NOW)
+    expect(games).toHaveLength(400)
+    expect(games.some(event => event.date === '2026-12-08')).toBe(true)
+  })
+
   const GAMES = ics(
     ev('UID:vcal_1-santaclarabroncos.com\nSUMMARY:Santa Clara University Men\'s Basketball vs Fresno State\nLOCATION:Santa Clara\\, Calif., Leavey Center\nDTSTART:20261203T030000Z\nDTEND:20261203T050000Z\nURL:https://santaclarabroncos.com/calendar.aspx?game_id=11201&amp;sport_id=3\nDESCRIPTION:Free pizza for the first 100 fans\\nTickets: https://example.com/t'),
     ev('UID:vcal_2-santaclarabroncos.com\nSUMMARY:Santa Clara University Men\'s Basketball at GCU\nLOCATION:Phoenix\nDTSTART:20261206T010000Z\nDTEND:20261206T030000Z'),
