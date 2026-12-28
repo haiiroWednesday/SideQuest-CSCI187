@@ -32,11 +32,18 @@ const poster = {
 const clubs = Object.keys(poster.claims)
 // Hawaii and QPOCA exceed 2.4 MB after decompression. Gallery pages keep the default limit.
 const MCC_PROFILE_MAX_BYTES = 3_000_000
+const galleryRoot = 'https://www.scu.edu/cas/art/gallery-exhibitions/gallery-exhibition-schedule/2026-2027/'
 const gallery = [
   ['mayuko-ono-gray', 'Mayuko Ono Gray', 458168, 'Jan. 4 to Feb. 19', 'Feb. 18', '02-18'],
   ['looking-closely-observation--practice', 'Looking Closely: Observation & Practice', 506163, 'March 8 to April 16', 'April 8', '04-08'],
   ['senior-art-exhibition', 'Senior Art Exhibition and Digital Design Showcase', 506164, 'May 11 to June 11', 'May 14', '05-14'],
-]
+].map(([slug, name, parent, interval, day, date]) => ({
+  slug, title: name + ' Reception', parent, day, date: '2027-' + date,
+  exhibition: 'Exhibition Dates: ' + interval + ', 2027',
+  issueUrl: galleryRoot + slug + '/',
+  feed: 'https://events.scu.edu/live/json/v2/events/id/' + parent +
+    '/response_fields/location,group_title,status,description,cost,event_types',
+}))
 const paragraphs = html => [...html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
   .map(m => m[1].replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim())
 
@@ -115,52 +122,83 @@ export function changedProfiles(previous, current) {
   return [...index(current)].filter(([slug, key]) => old.has(slug) && old.get(slug) !== key).map(([slug]) => slug).sort()
 }
 
-const galleryRoot = 'https://www.scu.edu/cas/art/gallery-exhibitions/gallery-exhibition-schedule/2026-2027/'
+// A parent can corroborate a time, but its ID never identifies a reception.
+// Use the reviewed pair even when replaying a receipt with a supplied URL.
+export function exhibitionFeed(row) {
+  if (row.source !== 'scu-gallery-receptions' || row.location !== 'Dowd Lobby' ||
+      (row.sourceUrl != null && row.sourceUrl !== row.issueUrl)) return null
+  return gallery.find(entry => entry.parent === row.exhibitionId && entry.issueUrl === row.issueUrl &&
+    entry.title === row.title && entry.date === row.date)?.feed ?? null
+}
 
-function receptionField(html, day) {
+function receptionField(html, entry) {
   const lines = paragraphs(html)
   const receptions = lines.filter(line => /^Reception(?: Date)?:/.test(line))
   const exhibitions = lines.filter(line => line.startsWith('Exhibition Dates: '))
   if (receptions.length !== 1 || exhibitions.length !== 1 ||
       /\b(?:cancell?ed|postponed|rescheduled|private reception)\b/i.test(lines.join(' '))) throw Error('Check exhibition')
   const match = /^Reception(?: Date)?: (.+?),? (\d(?::\d\d)?(?:-\d(?::\d\d)?)? p\.m\.),? Dowd Lobby$/.exec(receptions[0])
-  if (!match || ![day,day + ', 2027'].includes(match[1])) throw Error('Check reception date')
+  if (!match || ![entry.day, entry.day + ', ' + entry.date.slice(0, 4)].includes(match[1])) throw Error('Check reception date')
   const time = parseTimeRange(match[2])
   if (!time || time.passage !== match[2] || time.start < '12:00' ||
       (time.end && time.start >= time.end)) throw Error('Check reception time')
-  return { exhibition:exhibitions[0], start:time.start, end:time.end ?? null }
+  const changed = exhibitions[0] !== entry.exhibition && !exhibitions[0].startsWith(entry.exhibition + ' ')
+  if (changed && (entry.slug !== 'senior-art-exhibition' ||
+      !/^Exhibition Dates: May 10 to June 11, 2027(?: |$)/.test(exhibitions[0]))) throw Error('Review changed exhibition dates')
+  return { changed, start: time.start, end: time.end ?? null }
 }
 
 export function parseReception(html, slug, overview, today) {
-  const [, name, parent, interval, day, date] = gallery.find(entry => entry[0] === slug)
-  const item = receptionField(html, day)
-  const expected = 'Exhibition Dates: ' + interval + ', 2027'
-  const parentPrefix = 'https://events.scu.edu/arts-and-sciences/event/' + parent + '-'
+  const entry = gallery.find(item => item.slug === slug)
+  const item = receptionField(html, entry)
+  const parentPrefix = 'https://events.scu.edu/arts-and-sciences/event/' + entry.parent + '-'
   const links = [...html.matchAll(/\bhref="(https:\/\/events\.scu\.edu\/arts-and-sciences\/event\/[a-z0-9-]+)"/g)]
-  if (!item.exhibition.startsWith(expected) || !links.some(m => m[1].startsWith(parentPrefix))) {
+  if (item.changed || !links.some(m => m[1].startsWith(parentPrefix))) {
     throw Error('Check calendar parent')
   }
-  const path = new URL(galleryRoot).pathname + slug + '/'
+  const path = new URL(entry.issueUrl).pathname
   const sections = overview.split(/<h2\b/i).filter(part => part.includes('href="' + path + '#'))
   if (sections.length !== 1) throw Error('Check annual listing')
-  const summary = receptionField(sections[0], day)
+  const summary = receptionField(sections[0], entry)
   const reasons = ['source-identity-review','duplicate-review-required']
-  if (!summary.exhibition.startsWith(expected)) {
-    if (slug !== 'senior-art-exhibition' || summary.exhibition !== 'Exhibition Dates: May 10 to June 11, 2027') {
-      throw Error('Review changed exhibition dates')
-    }
-    reasons.push('exhibition-date-conflict')
-  }
+  if (summary.changed) reasons.push('exhibition-date-conflict')
   if (!item.end) reasons.push('end-unavailable')
   if (summary.start !== item.start || (summary.end && summary.end !== item.end)) reasons.push('reception-conflict')
   else if (!summary.end && item.end) reasons.push('detail-supplies-missing-end')
-  const receptionDate = '2027-' + date
-  const inWindow = receptionDate >= today && Date.parse(receptionDate) <= Date.parse(today) + 90 * 86400000
+  const inWindow = entry.date >= today && Date.parse(entry.date) <= Date.parse(today) + 90 * 86400000
   if (!inWindow) reasons.push('outside-review-window')
-  return { source:'scu-gallery-receptions', issueUrl:galleryRoot + slug + '/', exhibitionId:parent,
+  return { source:'scu-gallery-receptions', issueUrl:entry.issueUrl, exhibitionId:entry.parent,
     overviewUrl:galleryRoot, overviewStart:summary.start, overviewEnd:summary.end, inWindow,
-    title:name + ' Reception', date:receptionDate, location:'Dowd Lobby', start:item.start, end:item.end,
+    title:entry.title, date:entry.date, location:'Dowd Lobby', start:item.start, end:item.end,
     reviewState:'held', reasons }
+}
+
+async function checkExhibition(row, overview, fetchImpl) {
+  const entry = gallery.find(item => item.parent === row.exhibitionId)
+  const { meta, data } = JSON.parse(await readPublic(entry.feed, 'application/json', fetchImpl))
+  const parent = data?.[0]
+  if (meta?.type !== 'events' || meta.total_results !== 1 || meta.total_pages !== 1 || meta.page !== 1 ||
+      !Array.isArray(data) || data.length !== 1 || parent?.id !== row.exhibitionId ||
+      parent.status !== 1 || ![null, false, 0].includes(parent.is_canceled) || parent.is_online ||
+      parent.group_title !== 'Arts &amp; Sciences' ||
+      typeof parent.title !== 'string' || parent.title.replace(/&amp;/g, '&') + ' Reception' !== row.title ||
+      !Array.isArray(parent.event_types) || !parent.event_types.some(t => typeof t === 'string' && t.trim() === 'Open to the Public') ||
+      typeof parent.description !== 'string' ||
+      /\b(?:cancell?ed|postponed|rescheduled|private reception)\b/i.test(parent.description)) {
+    throw Error('Check exhibition status')
+  }
+  // The calendar description must link back to the same department detail as the annual schedule.
+  const links = [...parent.description.matchAll(/<a\b[^>]*\shref="([^"]+)"/gi)]
+  const origin = new URL(galleryRoot).origin
+  if (!links.some(([, href]) => href.startsWith(row.issueUrl + '#') &&
+      overview.includes('href="' + href.slice(origin.length) + '"'))) {
+    throw Error('Check exhibition link')
+  }
+  const claim = receptionField(parent.description, entry)
+  if (!claim.end) throw Error('Incomplete reception interval')
+  row.publisherClaim = { sourceUrl: entry.feed, start: claim.start, end: claim.end }
+  if (claim.changed && !row.reasons.includes('exhibition-date-conflict')) row.reasons.push('exhibition-date-conflict')
+  if (row.start !== claim.start || row.end !== claim.end) row.reasons.push('publisher-time-conflict')
 }
 
 export async function collectSchedules(source, { approvedRead, now = new Date(), fetchImpl = fetch } = {}) {
@@ -171,7 +209,7 @@ export async function collectSchedules(source, { approvedRead, now = new Date(),
   const overview = mcc ? null : await readPublic(galleryRoot, 'text/html', fetchImpl)
   if (!mcc && !/<\/html>/i.test(overview)) throw Error('Incomplete overview')
   const deferred = []
-  for (const slug of mcc ? clubs : gallery.map(entry => entry[0])) {
+  for (const slug of mcc ? clubs : gallery.map(entry => entry.slug)) {
     const url = (mcc ? 'https://www.mccscu.com/cultural-clubs/' : galleryRoot) + slug + '/'
     let html
     try {
@@ -182,11 +220,15 @@ export async function collectSchedules(source, { approvedRead, now = new Date(),
       if (mcc) profiles.push(parseProfile(html, slug))
       else {
         const row = parseReception(html, slug, overview, today.date)
-        if (row.date > today.date && !row.inWindow) {
-          deferred.push(row)
-          continue
+        if (row.date < today.date || (row.date === today.date && row.start <= today.time)) continue
+        try {
+          await checkExhibition(row, overview, fetchImpl)
+        } catch {
+          failures.push(slug + '-verification')
+          row.reasons.push('publisher-check-required')
         }
-        if (row.date > today.date || (row.date === today.date && row.start > today.time)) records.push(row)
+        if (row.inWindow) records.push(row)
+        else deferred.push(row)
       }
     } catch {
       failures.push(slug)

@@ -1,4 +1,5 @@
 import { visitFeed } from './artsArchive.mjs'
+import { exhibitionFeed } from './publisherSchedules.mjs'
 import { publicPath } from './announcementReview.mjs'
 import { campusParts, scuCalendarId } from './normalize.mjs'
 import { isPresentsSource, isPresentsTicket, indexTicketCatalog, ticketCatalogEvidence,
@@ -83,15 +84,22 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
     if (row.date != null && date === null && !reasons.includes('invalid-date')) reasons.push('invalid-date')
     if (row.start != null && start === null && !reasons.includes('invalid-start')) reasons.push('invalid-start')
     const claim = row.publisherClaim
-    const publisherClaim = source === 'scu-cah-archive' && claim?.sourceUrl === visitFeed &&
+    const gallery = source === 'scu-gallery-receptions'
+    const feed = source === 'scu-cah-archive' ? visitFeed : gallery ? exhibitionFeed(row) : null
+    const publisherClaim = feed && claim?.sourceUrl === feed &&
       timed(claim.start) && timed(claim.end) && claim.start < claim.end
-      ? { sourceUrl:visitFeed, start:claim.start, end:claim.end } : null
+      ? { sourceUrl:feed, start:claim.start, end:claim.end } : null
+    if (gallery) {
+      if (!publisherClaim && !reasons.includes('publisher-check-required')) reasons.push('publisher-check-required')
+      if (publisherClaim && (publisherClaim.start !== start || publisherClaim.end !== row.end) &&
+          !reasons.includes('publisher-time-conflict')) reasons.push('publisher-time-conflict')
+    }
     // Group matching facts even when only one reminder carries an interval warning.
     const slot = invalidClockRange ? null : slotKey(row)
     const canceled = reasons.includes('canceled')
     const linkedProviderId = source === 'scu-engineering-newsletter' && typeof row.linkedProviderId === 'string' &&
       /^[1-9]\d{0,14}$/.test(row.linkedProviderId) && scuCalendarId(row.linkedProviderId) ? row.linkedProviderId : null
-    const occurrence = typeof row.occurrenceKey === 'string' && row.occurrenceKey
+    const occurrence = !gallery && typeof row.occurrenceKey === 'string' && row.occurrenceKey
       ? JSON.stringify([source, row.occurrenceKey]) : linkedProviderId ? JSON.stringify([source, 'linked', linkedProviderId]) : null
     // Untimed notices without an ID cannot safely be grouped across issues.
     const organizer = row.listedCalendar ?? row.organizer ?? null
@@ -137,7 +145,7 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
       : !exact.some(event => event.id === existing.id) || key(existing.title) !== key(row.title) || (timed(row.end) && (existing.endAssumed || row.end !== existing.end))
         ? 'detail-review' : 'possible-duplicate'
     const result = {
-      source, sourceUrl: url, occurrenceKey: row.occurrenceKey ?? null,
+      source, sourceUrl: url, occurrenceKey: source === 'scu-gallery-receptions' ? null : row.occurrenceKey ?? null,
       organizer, startEpochSeconds, endEpochSeconds, evidenceUrls,
       title: row.title, location: row.location ?? null, date, start, end,
       ...(publisherClaim ? { publisherClaim } : {}),

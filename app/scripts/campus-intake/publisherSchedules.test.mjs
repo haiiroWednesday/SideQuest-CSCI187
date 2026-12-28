@@ -64,6 +64,104 @@ const exhibition = `<a href="https://events.scu.edu/arts-and-sciences/event/4581
 const annual = '<h2><a href="/cas/art/gallery-exhibitions/gallery-exhibition-schedule/2026-2027/' + slug +
   '/#reference">Mayuko</a></h2>' + exhibition
 const read = (html, overview = annual) => parseReception(html, slug, overview, '2026-12-15')
+
+const detail = read(exhibition)
+const parentUrl = 'https://events.scu.edu/live/json/v2/events/id/' + detail.exhibitionId +
+  '/response_fields/location,group_title,status,description,cost,event_types'
+const parent = {
+  id: detail.exhibitionId, title: detail.title.replace(/ Reception$/, ''), status: 1,
+  is_canceled: null, is_all_day: 1, group_title: 'Arts &amp; Sciences',
+  event_types: [' Open to the Public', 'Exhibits'],
+  description: '<h2><a href="' + detail.issueUrl + '#reference">Artist</a></h2>' +
+    exhibition.slice(exhibition.indexOf('<p>')) + '<p>private@example.org</p>',
+}
+
+async function collectGallery(data, { clock = now, html = exhibition, status = 200 } = {}) {
+  const requests = []
+  const result = await collectSchedules(detail.source, {
+    approvedRead: true, now: clock,
+    fetchImpl: async url => {
+      if (url === detail.overviewUrl || url === detail.issueUrl) {
+        return new Response((url === detail.overviewUrl ? annual : html) + '</html>', { headers: { 'Content-Type': 'text/html' } })
+      }
+      if (url.startsWith(detail.overviewUrl)) return new Response('', { status: 404 })
+      requests.push(url)
+      return Response.json({ meta: { type: 'events', total_results: 1, total_pages: 1, page: 1 }, data }, { status })
+    },
+  })
+  assert.deepEqual(requests, [parentUrl])
+  assert.doesNotMatch(JSON.stringify(result), /private@/)
+  return result
+}
+
+test('a matching exhibition corroborates a held interval without supplying a reception identity', async () => {
+  const { records: [row], failures } = await collectGallery([parent])
+  assert.ok(!failures.some(name => name.startsWith(slug)))
+  assert.deepEqual(row.publisherClaim, { sourceUrl: parentUrl, start: detail.start, end: detail.end })
+  assert.deepEqual(row.reasons, detail.reasons)
+  const report = compareAnnouncements([row], [], now)
+  assert.equal(report.published, 0)
+  assert.equal(report.records[0].occurrenceKey, null)
+  assert.equal(report.records[0].linkedProviderId, undefined)
+  assert.deepEqual(report.records[0].publisherClaim, row.publisherClaim)
+  assert.equal(report.records[0].reviewState, 'held')
+  const forged = { ...row, occurrenceKey: String(row.exhibitionId), linkedProviderId: String(row.exhibitionId) }
+  const [review] = compareAnnouncements([forged], [], now).records
+  assert.equal(review.occurrenceKey, null)
+  assert.equal(review.linkedProviderId, undefined)
+})
+
+test('competing parent starts and ends stay separate through comparison and deferral', async () => {
+  for (const clock of ['5:30-6', '5-6:30']) {
+    const changed = { ...parent, description: parent.description.replace('5-6', clock) }
+    const { records: [row] } = await collectGallery([changed])
+    assert.equal(row.start, detail.start)
+    assert.equal(row.end, detail.end)
+    assert.ok(row.reasons.includes('publisher-time-conflict'))
+    const [review] = compareAnnouncements([row], [], now).records
+    assert.equal(review.match, 'correction-review')
+    assert.equal(review.reviewState, 'held')
+    assert.deepEqual(review.publisherClaim, { sourceUrl: parentUrl,
+      start: clock.startsWith('5:30') ? '17:30' : '17:00', end: clock.endsWith('6:30') ? '18:30' : '18:00' })
+    const deferred = await collectGallery([changed], { clock: new Date(+now - 90 * 86400000) })
+    assert.deepEqual(deferred.records, [])
+    assert.deepEqual(deferred.deferred[0].publisherClaim, row.publisherClaim)
+    assert.ok(deferred.deferred[0].reasons.includes('publisher-time-conflict'))
+  }
+  const { records: [incomplete] } = await collectGallery([parent], { html: exhibition.replace('5-6', '5') })
+  assert.equal(incomplete.end, null)
+  assert.ok(incomplete.reasons.includes('end-unavailable'))
+})
+
+test('absent, canceled, malformed or unrelated parent evidence cannot remove the held detail', async () => {
+  const change = (from, to) => [{ ...parent, description: parent.description.replace(from, to) }]
+  for (const data of [[], [parent, parent], [{ ...parent, id: String(parent.id) }], [{ ...parent, status: 0 }],
+    [{ ...parent, is_canceled: 1 }], [{ ...parent, event_types: [] }], [{ ...parent, title: 'Another exhibition' }],
+    change(detail.issueUrl, 'https://example.org/'), change('#reference', '#wrong'), change('href=', 'data-href='),
+    change('Artist', 'Cancelled'), change('Artist', 'Postponed'), change('2027', '2028'),
+    change('Feb. 18', 'Feb. 19'), change('5-6', '5-4'), change('5-6', '5'),
+    change('Dowd Lobby', 'Elsewhere'), null]) {
+    const { records: [row], failures } = await collectGallery(data, { status: data ? 200 : 404 })
+    assert.ok(failures.includes(slug + '-verification'))
+    assert.equal(row.reviewState, 'held')
+    assert.equal(row.publisherClaim, undefined)
+    assert.ok(row.reasons.includes('publisher-check-required'))
+    assert.deepEqual([row.start, row.end], [detail.start, detail.end])
+    assert.equal(compareAnnouncements([row], [], now).records[0].match, 'correction-review')
+  }
+})
+
+test('gallery comparison accepts only the matching public parent endpoint and valid times', async () => {
+  const { records: [row] } = await collectGallery([parent])
+  for (const change of [{ exhibitionId: 123 }, { issueUrl: 'https://example.org/show' }, { sourceUrl: 'https://example.org/show' },
+    { publisherClaim: { ...row.publisherClaim, sourceUrl: parentUrl + '?private' } },
+    { publisherClaim: { ...row.publisherClaim, end: row.start } }]) {
+    const [review] = compareAnnouncements([{ ...row, ...change }], [], now).records
+    assert.equal(review.publisherClaim, undefined)
+    assert.equal(review.match, 'correction-review')
+  }
+})
+
 test('reception has independent timing and provenance, without copying the parent key', () => {
   const row = read(exhibition)
   assert.deepEqual([row.date,row.start,row.end], ['2027-02-18','17:00','18:00'])
