@@ -213,6 +213,7 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
   let snapshot: { events: Map<string, CampusEvent>; photos: Map<string, ScuPhoto>; at: number; horizonDays: number } | undefined
   let published = new Map<string, CampusEvent>()
   let pending: Promise<void> | undefined
+  let refreshFailed = false
 
   const current = () => snapshot && clock() - snapshot.at < MAX_SNAPSHOT_AGE_MS ? snapshot.events : undefined
 
@@ -227,6 +228,7 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
             const { events, photos, setAside } = await fetchSnapshot(fetcher, horizonDays)
             snapshot = { events, photos, at: clock(), horizonDays }
             if (setAside.size) console.info(`SCU calendar: ${events.size} campus events; set aside ${[...setAside].map(([why, n]) => `${n} ${why}`).join(', ')}`)
+            refreshFailed = false
             break
           } catch (error) {
             if (!(error instanceof CalendarCapacityError) || horizonDays === 45) throw error
@@ -234,6 +236,7 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
           }
         }
       } catch (error) {
+        refreshFailed = true
         console.warn('Could not refresh the SCU calendar:', error instanceof Error ? error.message : 'unknown error')
       }
       const next = current() ?? new Map<string, CampusEvent>()
@@ -266,6 +269,8 @@ export function createScuCalendarCatalog(posted: EventCatalogPort, publisher: Ca
       if (!events) throw new EventCatalogError('unavailable', 'SCU calendar details are temporarily unavailable. Please try again.')
       const event = events.get(id.toLowerCase())
       if (!event && snapshot && snapshot.horizonDays < 90) throw new EventCatalogError('unavailable', 'The extended SCU calendar is temporarily unavailable. Please try again.')
+      // A retained snapshot can supply details while the latest read is inconclusive.
+      if (!event && (pending || refreshFailed)) throw new EventCatalogError('unavailable', 'SCU calendar details are temporarily unavailable. Please try again.')
       return event ?? null
     },
   }

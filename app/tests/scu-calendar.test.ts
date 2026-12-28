@@ -130,6 +130,36 @@ describe('official SCU calendar', () => {
     expect(fetcher).toHaveBeenCalledTimes(3)
   })
 
+  it('keeps cached details but cannot confirm a missing ID after a failed refresh', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { catalog, fetcher, refresh, unavailableSources } = setup()
+    fetcher.mockResolvedValueOnce(page([row(11)]))
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce(page([]))
+    await refresh()
+    await refresh()
+    expect(unavailableSources()).toEqual([])
+    expect(await catalog.getById(scuCalendarId(11))).toMatchObject({ id: scuCalendarId(11) })
+    expect(await catalog.getById(postedEvent.id)).toEqual(postedEvent)
+    await expect(catalog.getById(scuCalendarId(12))).rejects.toMatchObject({ kind: 'unavailable' })
+    await refresh()
+    expect(await catalog.getById(scuCalendarId(12))).toBeNull()
+  })
+
+  it('serves known details while a refresh is adding an official listing', async () => {
+    const { catalog, fetcher, refresh } = setup()
+    let finish!: (response: Response) => void
+    fetcher.mockResolvedValueOnce(page([row(11)]))
+      .mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    await refresh()
+    const refreshing = refresh()
+    expect(await catalog.getById(scuCalendarId(11))).toMatchObject({ id: scuCalendarId(11) })
+    await expect(catalog.getById(scuCalendarId(12))).rejects.toMatchObject({ kind: 'unavailable' })
+    finish(page([row(11), row(12)]))
+    await refreshing
+    expect(await catalog.getById(scuCalendarId(12))).toMatchObject({ id: scuCalendarId(12) })
+  })
+
   it('retains a recent snapshot when a page fails and expires it without treating an outage as a missing event', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const { catalog, fetcher, refresh, advance } = setup()

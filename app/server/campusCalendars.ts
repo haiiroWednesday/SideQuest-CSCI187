@@ -385,12 +385,16 @@ export function createCampusCalendarCatalog(base: EventCatalogPort, publisher: C
     async getById(id) {
       if (!isCampusCalendarId(id)) return base.getById(id)
       if (pending && snapshots.size === 0) await pending
-      const found = current().find(event => event.id === id.toLowerCase())
-      if (found) return found
-      // Not found is "may be cancelled or moved" only when every feed has a fresh read. While one is down or stale,
-      // the event may be on that one, so the answer is "try again", never "missing" (R4, Dec 4 audit ADV-05).
-      const everyFeedRead = sources.every(source => { const snap = snapshots.get(source.id); return !!snap && clock() - snap.at < MAX_SNAPSHOT_AGE_MS })
-      if (!everyFeedRead) throw new EventCatalogError('unavailable', 'Club calendar details are temporarily unavailable. Please try again.')
+      const feeds = fresh()
+      const key = id.toLowerCase()
+      for (const feed of feeds) {
+        const found = feed.events.find(event => event.id === key)
+        if (found) return found
+      }
+      // The ID does not identify its feed. Any outstanding or failed read could account for a miss.
+      if (pending || failures.size || feeds.length !== sources.length) {
+        throw new EventCatalogError('unavailable', 'Club calendar details are temporarily unavailable. Please try again.')
+      }
       return null
     },
   }
