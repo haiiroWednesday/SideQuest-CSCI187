@@ -74,7 +74,7 @@ The following are undated publisher-profile claims transcribed during the earlie
 | [Hawai'i Club](https://www.mccscu.com/cultural-clubs/hawaii) | Wed 20:30–21:30 |
 | [KSA](https://www.mccscu.com/cultural-clubs/ksa) | Wed 19:20–20:20 |
 | [LSU](https://www.mccscu.com/cultural-clubs/lsu) | Wed 18:05–19:05 |
-| [QPOCA](https://www.mccscu.com/cultural-clubs/qpoca) | Tue 17:00–18:00 (punctuation normalized) |
+| [QPOCA](https://www.mccscu.com/cultural-clubs/qpoca) | Tuesday, printed as `5;00-6:00 pm`. Start unverified. The undated poster cannot resolve the profile error. |
 | [TLC](https://www.mccscu.com/cultural-clubs/togetherladiesincolor) | Thu 17:00, end missing |
 | [VSA](https://www.mccscu.com/cultural-clubs/vsa) | Tue 20:30–21:30; profile also describes Fri 17:15–18:15 after week six |
 | [USAA](https://www.mccscu.com/cultural-clubs/usaa-undocumented-student-allies-association) | Thu 18:00–19:00 |

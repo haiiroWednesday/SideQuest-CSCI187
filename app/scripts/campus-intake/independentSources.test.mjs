@@ -169,6 +169,30 @@ test('malformed intervals and unrelated deadlines never supply an event start', 
     {start:'19:00', end:null, passage:'7 p.m.'})
 })
 
+test('a range cannot hide another clock or reuse part of a mistyped time', () => {
+  for (const text of [
+    '6 pm or 7-8 pm', '7-8 pm or 9 pm', '7:30 or 8-9 pm', '7-8 pm or 8:30',
+    'Noon and 2-3 pm', '6 pm or the show begins at 7 pm',
+    '5;00-6:00 pm', '5;10-6:00 pm', '5.10-6:00 pm', '5 pm-6;10', '5:00:10-6 pm',
+    '5PMx', 'Session B5pm', 'Registration starts at 5 p.m.',
+    'Applications are due November 6, 2026 at 11:59pm ET.',
+    'Forum from 5pm - 7pm. Reception and networking begins at 4:30pm.',
+  ]) assert.equal(parseTimeRange(text), null, text)
+})
+
+test('separates a labelled start from logistics and preserves calendar dates and room numbers', () => {
+  assert.equal(parseTimeRange('Ceremony at 11:45 a.m. Applications are due January 13, 2027.').start, '11:45')
+  for (const prefix of [
+    'Doors open at 6 p.m. The concert begins at ',
+    'Registration at 6 pm, show starts at ',
+    'Registration closes at noon. Program starts: ',
+    'December 3-4, Room 212, ', '11/18/26, ', '2026-12-03, ', 'December 3. ',
+  ]) {
+    assert.deepEqual(parseTimeRange(prefix + '7-8 p.m., Benson'),
+      { start: '19:00', end: '20:00', passage: '7-8 p.m.' }, prefix)
+  }
+})
+
 test('independent newsletter collection excludes false starts but retains explicitly labelled starts for review', async () => {
   const card = (day, title, info) => '<table><tr><td>Dec</td><td>' + day +
     '</td></tr></table><p>' + title + '</p><p>' + info + '</p>'
@@ -177,7 +201,9 @@ test('independent newsletter collection excludes false starts but retains explic
     card(2, 'Unscheduled workshop', 'Time TBA; registration closes 5 p.m.') +
     card(3, 'Door time only', 'Doors open at 6 p.m.') +
     card(4, 'Performance', 'Doors open at 6 p.m.; show starts at 7 p.m.') +
-    card(5, 'Workshop', '1:00-3:00 p.m., Benson')
+    card(5, 'Workshop', '1:00-3:00 p.m., Benson') +
+    card(6, 'Conflicting starts', '6 p.m. or 7-8 p.m., Benson') +
+    card(7, 'Broken clock', '5;10-6:00 p.m., Benson')
   let first = true
   const result = await collectEngineeringNewsletters({approvedRead:true, now, fetchImpl:async () => {
     if (!first) return response(issue)
@@ -185,6 +211,7 @@ test('independent newsletter collection excludes false starts but retains explic
     return response('<a href="' + path + 'f26w8/">Issue</a>')
   }})
   assert.equal(result.complete, true)
+  assert.equal(result.omitted.missingStart, 5)
   assert.deepEqual(result.records.map(r => [r.title, r.start, r.end, r.reviewState]), [
     ['Performance', '19:00', null, 'awaiting-review'],
     ['Workshop', '13:00', '15:00', 'awaiting-review'],
