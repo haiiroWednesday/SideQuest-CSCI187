@@ -1,7 +1,8 @@
 import { visitFeed } from './artsArchive.mjs'
 import { publicPath } from './announcementReview.mjs'
 import { campusParts, scuCalendarId } from './normalize.mjs'
-import { isPresentsSource, indexTicketCatalog, ticketCatalogEvidence } from './ticketCatalogEvidence.mjs'
+import { isPresentsSource, isPresentsTicket, indexTicketCatalog, ticketCatalogEvidence,
+  isMayerTheatreAlias, officialCalendarEvidence } from './ticketCatalogEvidence.mjs'
 
 const key = value => typeof value === 'string'
   ? value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
@@ -12,6 +13,14 @@ const dated = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v
 const slotKey = row => dated(row.date) && timed(row.start) && key(row.location)
   ? JSON.stringify([row.date, row.start, key(row.location)])
   : null
+
+// Only compare same-start tickets with a corroborated official card. A series credit
+// can precede the full title, but a discussion after the show has its own title.
+function relatedPerformance(row, event) {
+  if (!isMayerTheatreAlias(row.location, event.location) || !officialCalendarEvidence(event)?.sourceUrl) return false
+  const show = event.title.replace(/^.{1,80}\bseries\s+[-–—]\s+/i, '')
+  return key(event.title) === key(row.title) || key(show) === key(row.title)
+}
 
 // A simultaneous event with a similar name in the same building merits a look.
 // Never infer that different room names are equivalent or merge their IDs.
@@ -111,14 +120,13 @@ export function compareAnnouncements(records, catalog, now = new Date()) {
     const eligibleStart = !invalidInterval && !reasons.includes('outside-same-day-contract') && date && start &&
       (row.date > today.date || (row.date === today.date && row.start > today.time))
     const exact = eligibleStart && slot ? bySlot.get(slot) ?? [] : []
-    const similar = eligibleStart && slot && !exact.length
-      ? (byTime.get(row.date + 'T' + row.start) ?? []).filter(event => relatedListing(row, event))
-      : exact
+    const sameTime = eligibleStart && slot ? byTime.get(row.date + 'T' + row.start) ?? [] : []
+    const similar = exact.length ? exact : sameTime.filter(event => relatedListing(row, event))
+    const performances = isPresentsTicket(source, url) ? sameTime.filter(event => relatedPerformance(row, event)) : []
     const linked = eligibleStart && linkedProviderId ? byId.get(scuCalendarId(linkedProviderId)) : null
     const ticketMatches = eligibleStart ? ticketCatalogEvidence(ticketIndex, source, url) : []
-    const candidates = linked || ticketMatches.length
-      ? [...new Map([...similar, ...(linked ? [linked] : []), ...ticketMatches].map(event => [event.id.toLowerCase(), event])).values()]
-      : similar
+    const matches = [...similar, ...performances, ...(linked ? [linked] : []), ...ticketMatches]
+    const candidates = [...new Map(matches.map(event => [event.id.toLowerCase(), event])).values()]
     const existing = candidates.length === 1 ? candidates[0] : null
     const match = canceled ? 'cancellation-review'
       : reasons.some(reason => ['superseded-page-review', 'publisher-time-conflict', 'publisher-check-required', 'reception-conflict', 'source-record-conflict', 'status-review'].includes(reason)) ? 'correction-review'

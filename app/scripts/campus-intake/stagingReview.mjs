@@ -1,5 +1,5 @@
 // Read-only verification of the designated public staging catalog.
-import { indexTicketCatalog, ticketCatalogEvidence } from './ticketCatalogEvidence.mjs'
+import { indexTicketCatalog, isMayerTheatreAlias, ticketCatalogEvidence } from './ticketCatalogEvidence.mjs'
 import { homeCatalogEvidence } from './presentsHomeEvidence.mjs'
 import { combineAvailability, inspectMissingDetails, officialSlotEvidence } from './stagingConsistency.mjs'
 const origin = 'https://sidequest-csci187-rc121-staging.onrender.com'
@@ -94,7 +94,9 @@ export async function probeStaging({approvedRead=false, ticketReport, homeReport
     // Runtime uses a 45-day instant horizon. Without an offset here, only label
     // clearly distant dates as beyond it; the boundary itself stays unclassified.
     const distant=Date.parse(row.date+'T00:00:00Z')>+now+45*86400000
-    const official=matches.length?[]:officialSlotEvidence(ticketReport,row.page,rows)?.candidates.filter(candidate=>candidate.titleMatches&&candidate.venueTextMatches&&candidate.sourceUrl)??[]
+    const official = matches.length ? [] : officialSlotEvidence(ticketReport, row.page, rows)?.candidates.filter(candidate =>
+      candidate.titleMatches && candidate.sourceUrl &&
+      (candidate.venueTextMatches || isMayerTheatreAlias(row.location, candidate.location))) ?? []
     const officialMatches=official.map(candidate=>({id:candidate.id,providerId:candidate.providerId,sourceUrl:candidate.sourceUrl}))
     // A corroborated central-calendar card is already coverage. Keep the
     // independent ID as a separate detail observation; do not merge identities.

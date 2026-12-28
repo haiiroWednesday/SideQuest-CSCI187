@@ -374,6 +374,37 @@ test('ticket page corroborates a live show with a normalized venue and unknown e
   assert.equal(compareAnnouncements([{...notice,start:'25:00'}],[listing],now).records[0].match,'schedule-review')
 })
 
+test('a department card at Mayer can account for a held ticket without using the assumed end', () => {
+  const notice = { ...card, source: 'scu-presents-dance', sourceUrl: 'https://scupresents.scu.edu/event/fixture',
+    title: 'Fixture 2027', location: 'Louis B. Mayer', end: null }
+  const official = { ...event, id: 'da2f880c-2a83-8d1a-8c04-00000000007b', title: notice.title,
+    description: 'Show.\nSource: https://events.scu.edu/arts-and-sciences/event/123-fixture',
+    location: 'Louis B. Mayer Theatre', endAssumed: true }
+  const second = { ...official, id: 'da2f880c-2a83-8d1a-8c04-00000000007c',
+    description: 'Show.\nSource: https://events.scu.edu/event/124-fixture' }
+  const compare = (events, row = notice) => compareAnnouncements([row], events, now).records[0]
+  const discussion = { ...second, title: 'Arts Series - Fixture 2027 Post-Show Discussion' }
+  for (const title of [notice.title, 'Arts Series - Fixture 2027']) {
+    const result = compare([discussion, { ...official, title }])
+    assert.equal(result.match, 'detail-review')
+    assert.equal(result.reviewState, 'held')
+    assert.deepEqual(result.candidates.map(row => [row.id, row.end]), [[official.id, null]])
+    assert.equal(result.ticketCatalogIds, undefined)
+    assert.equal(result.end, null)
+  }
+  assert.equal(compare([official, second]).match, 'ambiguous')
+  const occupant = { ...event, location: notice.location }
+  const conflict = compare([occupant, official])
+  assert.equal(conflict.match, 'ambiguous')
+  assert.deepEqual(conflict.candidates.map(row => row.id).sort(), [occupant.id, official.id].sort())
+  for (const change of [{ id: 'manual' }, { description: second.description }, { date: '2026-12-03' },
+    { start: '18:01' }, { location: 'Louis B. Mayer Theatre Lobby' }, { title: 'Other performance' }]) {
+    assert.equal(compare([{ ...official, ...change }]).match, 'unmatched')
+  }
+  assert.equal(compare([official], { ...notice, source: card.source }).match, 'unmatched')
+  assert.equal(compare([official], { ...notice, sourceUrl: card.issueUrl }).match, 'unmatched')
+})
+
 test('scheduled comparison isolates stale, duplicate and contradictory publisher receipts', t => {
   const dir = mkdtempSync(join(tmpdir(), 'receipt-health-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))

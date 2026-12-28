@@ -93,6 +93,18 @@ test('persistent omission reports only bounded official same-slot candidates, ne
 })
 
 
+test('the Mayer box-office name still requires the exact show title and correct official ID', async () => {
+  const ticketReport = { results: [{ ...report.results[0], location: 'Louis B. Mayer' }] }
+  const official = { ...event, id: 'da2f880c-2a83-8d1a-8c04-00000000007b', location: 'Louis B. Mayer Theatre',
+    description: 'Show.\nSource: https://events.scu.edu/event/123-fixture' }
+  const check = async change => (await run({ ticketReport, rows: [{ ...official, ...change }] })).out.ticketChecks[0]
+  assert.equal((await check({})).status, 'official-slot-match')
+  for (const change of [{ title: 'Arts Series - Fixture' }, { location: 'Louis B. Mayer Theatre Lobby' },
+    { description: 'Show.\nSource: https://events.scu.edu/event/124-fixture' }]) {
+    assert.equal((await check(change)).status, 'not-observed')
+  }
+})
+
 test('corroborated official counterpart counts as observed coverage without claiming a shared ID',async()=>{
  const official={...event,id:'da2f880c-2a83-8d1a-8c04-00000000007b',description:'Official.\nSource: https://events.scu.edu/event/123-fixture',hostName:'Music'}
  const homeReport={status:'homepage-received',results:[{page,status:'homepage-observed',checks:[],expectedId:event.id}]}
