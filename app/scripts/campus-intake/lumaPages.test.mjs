@@ -3,14 +3,14 @@ import assert from 'node:assert/strict'
 import { collectLumaPages } from './lumaPages.mjs'
 
 const now = new Date('2026-11-01T12:00Z')
-const page = (slug, change = {}) => {
+const page = (slug, change = {}, attributes = '') => {
   const event = { name: 'Student panel', url: slug, visibility: 'public', location_type: 'offline',
     start_at: '2026-11-19T21:00:00.000Z', end_at: '2026-11-19T22:00:00.000Z', ...change }
   const schema = { '@type': 'Event', name: 'Student panel', url: 'https://luma.com/' + slug,
     startDate: '2026-11-19T13:00:00-08:00', endDate: '2026-11-19T14:00:00-08:00',
     eventStatus: 'https://schema.org/EventScheduled', location: { name: 'Kenna 102' } }
   const data = { props: { pageProps: { initialData: { data: { event } } } } }
-  return new Response('<script id="__NEXT_DATA__" type="application/json">' + JSON.stringify(data) +
+  return new Response('<script id="__NEXT_DATA__" type="application/json"' + attributes + '>' + JSON.stringify(data) +
     '</script><script type="application/ld+json">' + JSON.stringify(schema) + '</script>',
   { headers: { 'Content-Type': 'text/html' } })
 }
@@ -28,6 +28,19 @@ test('deduplicates reminders before fetching and isolates inaccessible events wi
   assert.equal(result.records.length, 1)
   assert.equal(result.records[0].occurrenceKey, 'scu-luma:test')
   assert.equal(result.records[0].reviewState, 'held')
+})
+
+test('accepts the current anonymous script attribute and still requires one corroborated public event', async () => {
+  const read = fetchImpl => collectLumaPages({ approvedRead: true, now, slugs: ['test'], fetchImpl })
+  const current = change => page('test', change, ' crossorigin="anonymous"')
+  const result = await read(async () => current({}))
+  assert.equal(result.records[0].occurrenceKey, 'scu-luma:test')
+  assert.equal(result.records[0].reviewState, 'held')
+  await assert.rejects(read(async () => current({ visibility: 'unlisted' })), /No verified/)
+  await assert.rejects(read(async () => current({ start_at: '2026-11-19T21:15:00Z' })), /No verified/)
+  const extraState = (await page('test', { visibility: 'private' }).text()).split('</script>')[0] + '</script>'
+  await assert.rejects(read(async () => new Response(await current({}).text() + extraState,
+    { headers: { 'Content-Type': 'text/html' } })), /No verified/)
 })
 
 test('requires corroboration and excludes past pages from upcoming counts', async () => {

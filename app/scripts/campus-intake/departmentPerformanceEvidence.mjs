@@ -8,9 +8,11 @@ const ORIGIN = 'https://scupresents.scu.edu'
 const pathPattern = /^\/(?:section|event)\/[a-z0-9-]{1,120}$/
 const MAX_LINKS = 40
 const MAX_EVENTS = 80
+// The Music department page is about 3.6 MB decoded. Ticket pages keep their own limits.
+const DEPARTMENT_MAX_BYTES = 4_000_000
 
 export function departmentLinks(html) {
-  if (typeof html !== 'string' || html.length > 2_000_000) throw Error('Invalid department page')
+  if (typeof html !== 'string' || Buffer.byteLength(html) > DEPARTMENT_MAX_BYTES) throw Error('Invalid department page')
   const links = new Set()
   for (const match of html.matchAll(/<a\b[^>]*\bhref\s*=\s*(["'])([^"']+)\1/gi)) {
     let url
@@ -35,7 +37,7 @@ const dateLine = new RegExp('^'+MONTH+' \\d{1,2}(?:\\s*[-–]\\s*(?:'+MONTH+' )?
 const headingDate = new RegExp('^'+MONTH+' \\d{1,2}\\s*[-–]\\s*[^<>@]{1,100}$','i')
 const timeLine = /^(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)s?,?\s+\d{1,2}(?::\d{2})?\s*[ap]\.?m\.?$/i
 export function freeMusicClaims(html) {
-  if (typeof html !== 'string' || html.length > 2_000_000) throw Error('Invalid music page')
+  if (typeof html !== 'string' || Buffer.byteLength(html) > DEPARTMENT_MAX_BYTES) throw Error('Invalid music page')
   const lines = visibleLines(html)
   const start = lines.findIndex(line=>/^Fabulous\s*&\s*Free Series$/i.test(line))
   if (start<0) return {status:'free-section-not-observed',claims:[]}
@@ -68,7 +70,7 @@ export async function collectDepartmentEvidence({approvedRead=false, now=new Dat
   let freeMusic={status:'music-page-unavailable',claims:[]}
   for(const page of DEPARTMENT_PAGES){
     try{
-      const html=await read(page,'text/html')
+      const html=await read(page,'text/html',DEPARTMENT_MAX_BYTES)
       if(page===DEPARTMENT_PAGES[0])freeMusic=freeMusicClaims(html)
       for(const route of departmentLinks(html))routes.add(route)
     }catch{failures.push({sourceUrl:page,status:'department-unavailable-or-invalid'})}

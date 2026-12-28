@@ -171,13 +171,16 @@ test('MCC accepts larger decoded profiles while bounding bodies and keeping the 
     approvedRead: true, now,
     fetchImpl: async url => {
       const body = url.endsWith('/togetherladiesincolor') ? padded(1_097_686)
-        : url.endsWith('/asa') ? padded(2_000_001) : ksa
+        : url.endsWith('/hawaii') ? padded(2_462_202)
+        : url.endsWith('/qpoca') ? padded(2_412_914).replace('7:20', '7;20')
+        : url.endsWith('/asa') ? padded(3_000_001) : ksa
       // The transport length can understate the decoded HTML size.
       return new Response(body, { headers: { 'Content-Type': 'text/html', 'Content-Length': '50399' } })
     },
   })
-  assert.deepEqual(result.failures, ['asa'])
-  assert.deepEqual(result.malformed, [])
+  assert.deepEqual(result.failures, ['asa', 'qpoca'])
+  assert.deepEqual(result.malformed, ['qpoca'])
+  assert.equal(result.profiles.find(row => row.slug === 'hawaii')?.reviewState, 'held')
   assert.equal(result.profiles.find(row => row.slug === 'togetherladiesincolor')?.reviewState, 'held')
   assert.deepEqual(result.records, [])
   await assert.rejects(collectSchedules('scu-gallery-receptions', {

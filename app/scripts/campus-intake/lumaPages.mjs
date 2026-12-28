@@ -4,7 +4,7 @@ import { readPublic } from './independentSources.mjs'
 import { eventPageEvidence } from './publicEventEvidence.mjs'
 
 const source = 'scu-luma'
-const state = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/
+const state = /<script id="__NEXT_DATA__" type="application\/json"(?:\s+crossorigin="anonymous")?\s*>([\s\S]*?)<\/script>/g
 const utc = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.000)?Z$/
 function agrees(stamp, seconds) {
   return typeof stamp === 'string' && utc.test(stamp) && Number.isFinite(seconds) &&
@@ -14,8 +14,9 @@ function agrees(stamp, seconds) {
 async function readEvent(slug, now, fetchImpl) {
   const page = 'https://luma.com/' + slug
   const html = await readPublic(page, 'text/html', fetchImpl)
-  const raw = state.exec(html)?.[1]
-  const event = raw && JSON.parse(raw)?.props?.pageProps?.initialData?.data?.event
+  const matches = [...html.matchAll(state)]
+  if (matches.length !== 1) throw Error('Expected one Luma page state')
+  const event = JSON.parse(matches[0][1])?.props?.pageProps?.initialData?.data?.event
   if (event?.visibility !== 'public' || event.url !== slug || event.location_type !== 'offline') {
     throw Error('Unverified public event')
   }

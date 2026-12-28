@@ -22,7 +22,7 @@ function timestamp(value) {
 
 function plain(value) {
   return typeof value === 'string' && value.length <= 500 && !/[<>\u0000-\u001f]/.test(value) &&
-    !/https?:\/\/|\b[^\s@]+@[^\s@]+\.[a-z]{2,}\b/i.test(value) ? value.trim() || null : null
+    !/https?:\/\/|\b[^\s@]+@[^\s@]+\.[a-z]{2,}\b/i.test(value) ? value.replace(/&amp;/gi, '&').trim() || null : null
 }
 
 // These pure functions are shared by the collector and bounded live contract probes.

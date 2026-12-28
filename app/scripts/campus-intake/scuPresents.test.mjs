@@ -62,6 +62,18 @@ test('unknown sources, missing approval, unsafe links and oversized sections fai
     assert.equal(calls,1)
   }
 })
+test('box-office metadata uses the same ampersands as the public listing', async () => {
+  const result = await collectScuPresents({ approvedRead: true, now, source: season, fetchImpl: async url =>
+    url.includes('/section/') ? response(listing('concert')) :
+      detail(url, { name: 'Orchestra &amp; Wind Ensemble', location: { name: 'Arts & Music Hall' } }) })
+  const [record] = result.records
+  assert.equal(record.title, 'Orchestra & Wind Ensemble')
+  assert.equal(record.location, 'Arts & Music Hall')
+  assert.equal(record.sourceUrl, origin + '/event/concert')
+  assert.equal(record.end, null)
+  assert.equal(record.reviewState, 'held')
+})
+
 test('private-looking fields and invalid end timestamps are not copied', async () => {
   const result=await collectScuPresents({approvedRead:true,now,fetchImpl:async url=>url.includes('/section/')?response(listing('private-fields')):
     detail(url,{name:'Contact private@example.invalid',location:{name:'https://example.invalid/private'},endDate:'token=private'})})

@@ -38,6 +38,29 @@ test('live discovery follows changed links, deduplicates and respects the shared
  assert.ok(!JSON.stringify(second).includes('/original'))
  assert.equal(calls.length,10)
 })
+test('larger department HTML stays bounded by decoded bytes without raising the ticket limits', async () => {
+  const music = a('/section/music') + ' '.repeat(3_588_650)
+  const report = await collectDepartmentEvidence({ approvedRead: true, now,
+    read: async (url, mime, limit) => {
+      assert.equal(mime, 'text/html')
+      if (DEPARTMENT_PAGES.includes(url)) {
+        assert.equal(limit, 4_000_000)
+        return url === DEPARTMENT_PAGES[0] ? music : a('/section/theatre')
+      }
+      assert.equal(limit, undefined)
+      return 'ticket'
+    },
+    discover: () => [origin + '/event/show'],
+    parse: () => ({ omitted: 'outsideWindow' }),
+  })
+  assert.equal(report.complete, true)
+  assert.equal(report.ticketRoutes, 2)
+  assert.equal(report.showtimePages, 1)
+  const oversized = a('/event/show') + 'é'.repeat(2_000_000)
+  assert.throws(() => departmentLinks(oversized), /Invalid department/)
+  assert.throws(() => freeMusicClaims(oversized), /Invalid music/)
+})
+
 test('a failed department does not reuse old records or imply cancellation',async()=>{
  const result=await collectDepartmentEvidence({approvedRead:true,now,read:async url=>{
   if(url===DEPARTMENT_PAGES[0])throw Error('private@example.invalid')

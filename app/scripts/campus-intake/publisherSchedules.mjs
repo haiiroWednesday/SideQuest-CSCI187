@@ -30,8 +30,8 @@ const poster = {
   },
 }
 const clubs = Object.keys(poster.claims)
-// Some MCC profiles exceed 1 MB after decompression. Keep the larger cap local to these pages.
-const MCC_PROFILE_MAX_BYTES = 2_000_000
+// Hawaii and QPOCA exceed 2.4 MB after decompression. Gallery pages keep the default limit.
+const MCC_PROFILE_MAX_BYTES = 3_000_000
 const gallery = [
   ['mayuko-ono-gray', 'Mayuko Ono Gray', 458168, 'Jan. 4 to Feb. 19', 'Feb. 18', '02-18'],
   ['looking-closely-observation--practice', 'Looking Closely: Observation & Practice', 506163, 'March 8 to April 16', 'April 8', '04-08'],
