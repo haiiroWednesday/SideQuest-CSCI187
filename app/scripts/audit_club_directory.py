@@ -15,10 +15,34 @@ LINKS = {
     "Association for Computing Machinery (ACM)": "scu-acm-calendar",
     "Association for Computing Machinery - Women's Chapter (ACM-W)": "scu-acmw-archive",
     "Japanese Student Association": "scu-jsa-calendar",
+    "Abide": "scu-abide-schedule",
+    "National Society of Black Engineers (NSBE)": "scu-nsbe-calendar",
+    "Society of Hispanic Professional Engineers (SHPE)": "scu-shpe-calendar",
     "Society of Physics Students": "scu-sps-calendar",
     "Queer & Qualified": "scu-queer-qualified-calendar",
     "Chinese Student Association": "scu-csa-calendar",
     "Society of Women Engineers (SWE)": "scu-swe-calendar",
+}
+
+# Match the current directory spelling. Two groups share "ASA", and the
+# Chinese Students & Scholars Association is a different club from CSA.
+MCC_PROFILES = {
+    "African Student Association": "asa",
+    "Asian Pacific-Islander Student Union": "apsu",
+    "Barkada of SCU": "barkada",
+    "Chinese Student Association": "csa",
+    "Hermanas Unidas de SCU": "hermanas",
+    "Igwebuike": "igwe",
+    "Intandesh": "intandesh",
+    "Japanese Student Association": "jsa",
+    "Ka Mana`o O Hawai`i": "hawaii",
+    "Korean Student Association": "ksa",
+    "Latiné Student Union": "lsu",
+    "Middle Eastern & North African Club": "mena-middle-eastern-north-african",
+    "QPOC Association (QPOCA)": "qpoca",
+    "Together for Ladies of Color": "togetherladiesincolor",
+    "Undocumented Students & Allies Association (USAA)": "usaa-undocumented-student-allies-association",
+    "Vietnamese Student Association": "vsa",
 }
 
 
@@ -110,8 +134,12 @@ def audit(page, sources, historical=None):
         raise ValueError("Review changed CSI categories")
     names = {name for group in groups.values() for name in group}
     linked = {name: registry[LINKS[name]] for name in sorted(names.intersection(LINKS))}
+    for name in sorted(names.intersection(MCC_PROFILES)):
+        mcc = registry["scu-mcc-profiles"]
+        # Keep a separately linked club calendar, even when its time conflicts.
+        linked[name] = dict(linked.get(name, mcc), mccProfile=mcc["page"] + MCC_PROFILES[name])
     result = dict(directory=DIRECTORY, distinctNames=len(names), linked=linked,
-                missingAliases=sorted(set(LINKS) - names),
+                missingAliases=sorted((set(LINKS) | set(MCC_PROFILES)) - names),
                 needsSourceCheck={k: [n for n in v if n not in linked] for k, v in groups.items()})
     if historical is not None:
         result["reconciliation"] = compare(historical, [[k, name] for k, names in groups.items() for name in names])

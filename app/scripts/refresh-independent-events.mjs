@@ -4,6 +4,7 @@ import { resolve, dirname } from 'node:path'
 import { collectEngineeringNewsletters, collectOrganizerFeed } from './campus-intake/independentSources.mjs'
 import { collectScuPresents } from './campus-intake/scuPresents.mjs'
 import { collectSjsuConcerts } from './campus-intake/sjsuConcerts.mjs'
+import { collectClubSchedule } from './campus-intake/clubSchedule.mjs'
 import { collectSchedules } from './campus-intake/publisherSchedules.mjs'
 import { collectBeWell } from './campus-intake/beWell.mjs'
 import { collectInclusiveNewsletters } from './campus-intake/inclusiveNewsletter.mjs'
@@ -47,6 +48,9 @@ async function main() {
       else if (['scu-presents-dance', 'scu-presents-theatre-music'].includes(id)) snapshot = await collectScuPresents({approvedRead:true,now,source:id})
       else if (id === 'sjsu-concerts-scu') snapshot = await collectSjsuConcerts({approvedRead:true,now})
       else if (id === 'scu-luma') snapshot = await collectLumaPages({ approvedRead: true, now, slugs: value.slugs })
+      else if (source.adapter === 'club-schedule' && route === 'fixed-reader') {
+        snapshot = await collectClubSchedule(source, { approvedRead: true, now })
+      }
       else if (newsletters.has(id)) snapshot = await newsletters.get(id)({ approvedRead: true, now })
       else if (route === 'public-ics') {
         const { collectPublicIcs } = await import('./campus-intake/publicIcs.mjs')

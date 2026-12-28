@@ -288,3 +288,18 @@ test('only explicit matching API cancellation IDs supply cancellation evidence',
     assert.equal(report.sources[0].changes[0].status, status)
   }
 })
+
+test('registered chapter URLs bind the advertised calendar IDs, including the SHPE exception', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const { sources } = JSON.parse(await readFile(new URL('../../data/campus-event-sources.json', import.meta.url), 'utf8'))
+  const shpe = sources.find(row => row.id === 'scu-shpe-calendar')
+  const nsbe = sources.find(row => row.id === 'scu-nsbe-calendar')
+  assert.equal(shpe.calendarId, 'scushpe@gmail.com')
+  assert.equal(nsbe.calendarId, '429f6787865f4b59616a5e8ef21114db322a19d4ddf193c7dad2039fa119a7af@group.calendar.google.com')
+  for (const row of [shpe, nsbe]) {
+    assert.equal(row.access, 'verified-public-review-only')
+    assert.equal(registeredCalendarUrl(row), row.calendarUrl)
+  }
+  assert.throws(() => registeredCalendarUrl({ ...shpe, id: nsbe.id }), /Unknown/)
+  assert.throws(() => registeredCalendarUrl({ ...shpe, calendarUrl: nsbe.calendarUrl }), /Invalid/)
+})

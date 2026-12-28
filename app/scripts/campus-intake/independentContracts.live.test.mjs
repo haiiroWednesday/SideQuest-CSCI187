@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { readFile } from 'node:fs/promises'
 import { collectAcmwArchive, readAcmwArchive } from './acmwArchive.mjs'
 import { collectSjsuConcerts } from './sjsuConcerts.mjs'
+import { collectClubSchedule, verifyWeekendReceipt } from './clubSchedule.mjs'
 import { compareAnnouncements } from './announcementComparison.mjs'
 
 const now = new Date()
@@ -58,7 +59,7 @@ test('SJSU Localist returns only timed Mission Santa Clara evidence with provide
   console.log('SJSU live', JSON.stringify({ pages: result.pages, upcoming: result.records.length }))
 })
 
-for (const id of ['scu-sps-calendar', 'scu-queer-qualified-calendar', 'scu-jsa-calendar']) {
+for (const id of ['scu-sps-calendar', 'scu-queer-qualified-calendar', 'scu-jsa-calendar', 'scu-shpe-calendar', 'scu-nsbe-calendar']) {
   test(`public iCalendar contract for ${id}`, { skip: !live }, async () => {
     const registry = JSON.parse(await readFile(new URL('../../data/campus-event-sources.json', import.meta.url), 'utf8'))
     const source = registry.sources.find(entry => entry.id === id)
@@ -201,3 +202,25 @@ test('AI Kitchen named winter instances preserve explicit clocks and distinct ca
     assert.equal(new Set(sessions.map(row => row.occurrenceKey)).size, dates.length)
     assert.ok(sessions.every(row => row.start === '13:00' && row.end === '15:00' && row.reviewState === 'held'))
   })
+
+test('club schedule pages separate weekly claims from dated student events', { skip: !live }, async () => {
+  const registry = JSON.parse(await readFile(new URL('../../data/campus-event-sources.json', import.meta.url), 'utf8'))
+  const pages = registry.sources.filter(source => source.adapter === 'club-schedule')
+  assert.equal(pages.length, 3)
+  for (const source of pages) {
+    const result = await collectClubSchedule(source, { approvedRead: true, now })
+    assert.equal(result.complete, false)
+    if (source.id === 'scu-family-weekend-schedule') {
+      assert.ok(verifyWeekendReceipt(result, now.toISOString()))
+    } else {
+      assert.equal(result.records.length, 0)
+      assert.equal(result.profiles.length, 1)
+      const [profile] = result.profiles
+      assert.equal(profile.reviewState, 'held')
+      assert.equal(profile.sourceUrl, source.page)
+      assert.match(profile.start, clock)
+      assert.ok(!profile.date)
+    }
+    console.log(source.id, { profiles: result.profiles.length, dated: result.records.length })
+  }
+})

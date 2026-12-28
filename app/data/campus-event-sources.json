@@ -76,6 +76,50 @@
       "coverage": "Organizer-linked public ICS verified December 15, 2026. Recurring meetings conflict with MCC. Hold for quarter, exceptions, venue and access review."
     },
     {
+      "id": "scu-nsbe-calendar",
+      "name": "SCU National Society of Black Engineers",
+      "page": "https://nsbescu.org/chapterResources.html",
+      "adapter": "google-public-calendar",
+      "calendarId": "429f6787865f4b59616a5e8ef21114db322a19d4ddf193c7dad2039fa119a7af@group.calendar.google.com",
+      "calendarUrl": "https://calendar.google.com/calendar/embed?src=429f6787865f4b59616a5e8ef21114db322a19d4ddf193c7dad2039fa119a7af%40group.calendar.google.com&ctz=America%2FLos_Angeles",
+      "access": "verified-public-review-only",
+      "coverage": "Chapter calendar only. Exclude the separate historical Engineering layer. The indefinite meeting series lacks a room."
+    },
+    {
+      "id": "scu-shpe-calendar",
+      "name": "SCU Society of Hispanic Professional Engineers",
+      "page": "https://linktr.ee/shpescu",
+      "adapter": "google-public-calendar",
+      "calendarId": "scushpe@gmail.com",
+      "calendarUrl": "https://calendar.google.com/calendar/embed?src=scushpe%40gmail.com&ctz=America%2FLos_Angeles",
+      "access": "verified-public-review-only",
+      "coverage": "The chapter links this meeting calendar. Old recurring schedules do not establish future sessions."
+    },
+    {
+      "id": "scu-family-weekend-schedule",
+      "name": "SCU Family Weekend student hosts",
+      "page": "https://www.scu.edu/familyweekend/schedule/",
+      "adapter": "club-schedule",
+      "access": "verified-public-review-only",
+      "coverage": "Dated club specials only. Verify audience, registration and duplicates. No recurring schedule inferred."
+    },
+    {
+      "id": "scu-abide-schedule",
+      "name": "SCU Abide Christian Fellowship",
+      "page": "https://abide.bridgewaysv.org/santaclara/",
+      "adapter": "club-schedule",
+      "access": "verified-public-review-only",
+      "coverage": "Weekly claim only. Hold for term dates and exceptions."
+    },
+    {
+      "id": "scu-nsbe-schedule",
+      "name": "SCU NSBE chapter meetings",
+      "page": "https://nsbescu.org/",
+      "adapter": "club-schedule",
+      "access": "verified-public-review-only",
+      "coverage": "Weekly claim only. The chapter homepage gives a start without an end or term dates."
+    },
+    {
       "id": "scu-sps-calendar",
       "name": "SCU Society of Physics Students",
       "page": "https://linktr.ee/scu.sps",
@@ -465,7 +509,7 @@
       "page": "https://scuacm.github.io/",
       "adapter": null,
       "access": "research-only",
-      "coverage": "ACM and ACM-W annual hackathon. 2026 Devpost page is ended; no verified 2027 start located. Do not treat submissions windows as attendance times."
+      "coverage": "The Engineering RSO calendar lists Feb 27–28, 2027 at Heafey. The overnight event is outside the same-day contract. Verify host and attendance times separately from submission deadlines."
     }
   ]
 }

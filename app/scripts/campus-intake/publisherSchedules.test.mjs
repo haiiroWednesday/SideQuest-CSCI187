@@ -1,4 +1,8 @@
 import { test } from 'node:test'
+import { inspectAnnouncementReceipt } from './receiptHealth.mjs'
+import { readFileSync } from 'node:fs'
+import { collectClubSchedule } from './clubSchedule.mjs'
+import { independentRoute } from './independentRoute.mjs'
 import assert from 'node:assert/strict'
 import { parseProfile, parseReception, changedProfiles, collectSchedules, compareProfileReceipts } from './publisherSchedules.mjs'
 import { normalizeOrganizerExport } from './organizerExport.mjs'
@@ -285,4 +289,123 @@ test('MCC accepts larger decoded profiles while bounding bodies and keeping the 
     approvedRead: true, now,
     fetchImpl: async () => new Response(padded(1_000_001), { headers: { 'Content-Type': 'text/html' } }),
   }), /Source response too large/)
+})
+
+const manifest = JSON.parse(readFileSync(new URL('../../data/campus-event-sources.json', import.meta.url)))
+const schedule = key => manifest.sources.find(source => source.id === 'scu-' + key + '-schedule')
+const weekend = schedule('family-weekend')
+const card = '<p><strong>Winter Social</strong><br />Hosted by the Game Night Club<br />8:00pm-10:00pm @ Graham Hall, Commons</p>'
+const panel = (id, day, content) => `<div id="d.en.${id}" class="default-accordion accordion-item ">
+  <a href="#accordion-panel-${id}"><h3 class="default-accordion">${day}, 2027</h3></a>
+  <div id="accordion-panel-${id}" class="collapse" role="tabpanel">${content}</div></div>`
+const page = '<html><h1>Family Weekend 2027</h1>' + panel(11, 'Friday, February 19', card) + '</html>'
+const readSchedule = (html, source = weekend, when = now) => collectClubSchedule(source, {
+  approvedRead: true, now: when, fetchImpl: async (url, request) => {
+    assert.equal(request.redirect, 'error')
+    assert.equal(url, source.page)
+    return new Response(html, { headers: { 'content-type': 'text/html' } })
+  },
+})
+
+test('the club readers require both explicit approval and the registered publisher', async () => {
+  for (const source of [weekend, schedule('abide'), schedule('nsbe')]) {
+    assert.equal(independentRoute(source, { approved: true }), 'fixed-reader')
+    assert.equal(independentRoute(source, { approved: true, transport: 'public-ics' }), null)
+    await assert.rejects(collectClubSchedule(source), /Unapproved/)
+    for (const change of [{ page: 'https://example.com/' }, { adapter: 'wrong' }, { id: 'qlusion' }]) {
+      await assert.rejects(collectClubSchedule({ ...source, ...change }, { approvedRead: true }), /Unapproved/)
+    }
+  }
+})
+
+test('Family Weekend preserves host, date and room across heading and line break variants', async () => {
+  const more = panel(12, 'Saturday, February 20', `
+    <p><span><strong>Spring Market<br /></strong>Hosted by Barkada (Filipino Student Association)<br />5:30pm-8:30pm @ SCDI &amp; Courtyard</span></p>
+    <p><strong>Afternoon Class</strong><br />Hosted by the CHAARG Women's Wellness Club<br />(Changing Health Attitudes &amp; Actions to Recreate Girls)<br />12:00pm-1:30pm @ Mission Gardens</p>
+    <p><strong>Open House</strong><br />Hosted by the Office of Admission<br />5:00pm @ Library</p>
+  `).replaceAll('h3', 'h2')
+  const snapshot = await readSchedule(page.replace('</html>', more + '</html>'))
+  assert.equal(snapshot.complete, false)
+  assert.deepEqual(snapshot.profiles, [])
+  assert.deepEqual(snapshot.records.map(row => [row.date, row.title, row.organizer, row.start, row.end, row.location]), [
+    ['2027-02-19', 'Winter Social', 'Game Night Club', '20:00', '22:00', 'Graham Hall, Commons'],
+    ['2027-02-20', 'Spring Market', 'Barkada (Filipino Student Association)', '17:30', '20:30', 'SCDI & Courtyard'],
+    ['2027-02-20', 'Afternoon Class', "CHAARG Women's Wellness Club", '12:00', '13:30', 'Mission Gardens'],
+  ])
+  for (const row of snapshot.records) {
+    assert.equal(row.reviewState, 'held')
+    assert.equal(row.sourceUrl, weekend.page)
+    assert.ok(row.reasons.includes('registration-review'))
+  }
+  const report = compareAnnouncements(snapshot.records, [{ ...snapshot.records[0], id: 'other' }], now)
+  assert.equal(report.published, 0)
+  assert.equal(report.counts['possible-duplicate'], 1)
+  assert.equal(report.counts.unmatched, 2)
+})
+
+test('a fresh publisher read reflects changed places and hours without retaining an obsolete slot', async () => {
+  const revised = page.replace('8:00pm', '7:45pm').replace('Graham Hall, Commons', 'Benson Center')
+  const { records } = await readSchedule(revised)
+  assert.deepEqual(records.map(row => [row.start, row.location]), [['19:45', 'Benson Center']])
+  const before = await readSchedule(revised, weekend, new Date('2027-02-20T03:44:00Z'))
+  const after = await readSchedule(revised, weekend, new Date('2027-02-20T03:45:00Z'))
+  assert.equal(before.records.length, 1)
+  assert.deepEqual(after.records, [])
+})
+
+test('ambiguous, cancelled, incomplete or stale schedules never become clean zero results', async () => {
+  for (const bad of [
+    page.replace('Friday', 'Saturday'), page.replace('February 19', 'February 31'),
+    page.replace('Weekend 2027', 'Weekend 2026'), page.replace('panel-11', 'panel-12'),
+    page.replace('8:00pm-', ''), page.replace('8:00pm', '8;00pm'), page.replace('8:00pm', '8:00'),
+    page.replace('10:00pm', '1:00am'), page.replace('Commons', 'TBD'),
+    page.replace('Winter', 'Postponed'), page.replace('Winter', 'Canceled'), page.replace('Winter', 'Rescheduled'),
+    page.replace('Winter', 'a@example.org'), page.replace('Winter', '<del>Old</del>'),
+    page.replace('Winter', 'Call (408) 555-0100'), page.replace('Commons', 'To Be Announced'),
+    page.replace('</p>', '<br />(Sold out)</p>'), page.replace('</p>', '<br />(Venue changed)</p>'),
+    page.replace(card, '<section hidden>' + card + '</section>'), page.replace(card, '<template>' + card + '</template>'),
+    page.replace('</html>', ''), page.replace(card, card + card.replace('8:00pm', '9:00pm')),
+    page.replace(card, '<!--' + card + '-->'), page.replace(card, '<script>' + card + '</script>'),
+    page.replace('</html>', card.replace('Winter Social', 'Unbound') + '</html>'),
+  ]) await assert.rejects(readSchedule(bad), Error, bad)
+  await assert.rejects(readSchedule(page, weekend, new Date('2028-01-01T10:00Z')), /edition/)
+})
+
+test('weekly claims retain missing ends and terms without creating any dated event', async () => {
+  const bible = '<html><h2>Weekly Bible Study and Fellowship starting Fall 2026.</h2><h3>Fridays 6:30 - 9:00 PM @ Graham 163</h3></html>'
+  const chapter = "<html><h2>General Body Meetings</h2><h3>Monday's @ 7:15 PM in Graham 164</h3></html>"
+  const a = await readSchedule(bible, schedule('abide'))
+  const b = await readSchedule(chapter, schedule('nsbe'))
+  assert.deepEqual([...a.records, ...b.records], [])
+  assert.deepEqual([a, b].map(({ profiles: [row] }) => [row.startingTerm, row.weekday, row.start, row.end, row.location, row.reviewState]), [
+    ['Fall 2026', 'Friday', '18:30', '21:00', 'Graham 163', 'held'],
+    [null, 'Monday', '19:15', null, 'Graham 164', 'held'],
+  ])
+  assert.ok(b.profiles[0].reasons.includes('end-unavailable'))
+  await assert.rejects(readSchedule(bible.replace('6:30', '6;30'), schedule('abide')))
+  await assert.rejects(readSchedule(chapter.replace('Graham 164', 'TBD'), schedule('nsbe')))
+  await assert.rejects(readSchedule(chapter + chapter, schedule('nsbe')))
+  await assert.rejects(readSchedule(chapter.replace('<html>', '<html>No meetings this week'), schedule('nsbe')))
+})
+
+
+test('a saved schedule cannot relabel sources, skip holds or add contact fields in review', async () => {
+  const snapshot = await readSchedule(page)
+  const inspect = value => inspectAnnouncementReceipt({
+    version: 1, checkedAt: now.toISOString(), published: 0,
+    results: [{ id: weekend.id, status: 'received', snapshot: value }],
+  }, manifest, now)[0]
+  assert.equal(inspect(snapshot).usable, true)
+  const [row] = snapshot.records
+  for (const change of [
+    { source: 'scu-nsbe-schedule' }, { provider: 'scu-acm-calendar' }, { sourceUrl: 'https://example.org/' },
+    { listedCalendar: 'Unrelated' }, { reviewState: 'approved' }, { reasons: [] }, { title: 'Call (408) 555-0100' },
+    { organizer: 'Unverified' }, { location: null }, { start: '7:00' }, { date: '2027-02-29' },
+  ]) {
+    const check = inspect({ ...snapshot, records: [{ ...row, ...change }] })
+    assert.equal(check.usable, false)
+    assert.equal(check.health.status, 'invalid-receipt')
+  }
+  assert.equal(inspect({ ...snapshot, source: 'scu-nsbe-schedule' }).usable, false)
+  assert.equal(inspect({ ...snapshot, records: [row, row] }).usable, false)
 })

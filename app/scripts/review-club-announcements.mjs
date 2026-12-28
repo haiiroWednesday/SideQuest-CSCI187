@@ -76,7 +76,7 @@ async function main() {
     }
     for (const { result, health, usable: received } of inspected) {
       const { source, checkedAt } = health
-      const compared = ['scu-gallery-receptions', 'scu-bewell', 'scu-acmw-archive', 'scu-inclusive-newsletter', 'scu-cah-archive', 'scu-club-sports-newsletter', 'scu-luma'].includes(source)
+      const compared = ['scu-family-weekend-schedule', 'scu-gallery-receptions', 'scu-bewell', 'scu-acmw-archive', 'scu-inclusive-newsletter', 'scu-cah-archive', 'scu-club-sports-newsletter', 'scu-luma'].includes(source)
       health.compared = compared && received
       sourceHealth.push(health)
       if (compared && received) records.push(...result.snapshot.records)

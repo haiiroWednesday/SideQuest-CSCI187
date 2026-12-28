@@ -1,3 +1,5 @@
+import { verifyWeekendReceipt } from './clubSchedule.mjs'
+
 // One collection receipt uses a single clock for every source. Reject stale,
 // contradictory or duplicated evidence before it can generate current leads.
 const MAX_AGE = 6 * 3600000
@@ -30,6 +32,10 @@ export function inspectAnnouncementReceipt(receipt, registry, now = new Date()) 
     if (result.status === 'failed') return rejected('unavailable')
     if (!['received', 'partial'].includes(result.status) || !Array.isArray(result.snapshot?.records) ||
         result.snapshot.records.length > 1000) return rejected('invalid-receipt')
+    if (source === 'scu-family-weekend-schedule' &&
+        (result.status !== 'received' || !verifyWeekendReceipt(result.snapshot, receipt.checkedAt))) {
+      return rejected('invalid-receipt')
+    }
     return { result, health: { ...base, status: result.status, candidates: result.snapshot.records.length }, usable: true }
   })
 }

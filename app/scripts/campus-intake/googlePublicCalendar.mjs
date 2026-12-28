@@ -9,6 +9,7 @@ const MAX_ROWS = 1000
 const CALENDAR_ID = /^[A-Za-z0-9._-]{1,180}@(?:group|resource)\.calendar\.google\.com$/
 const VERIFIED_CLUB_CALENDARS = new Map([
   ['scu-queer-qualified-calendar', 'queerandqualified@gmail.com'],
+  ['scu-shpe-calendar', 'scushpe@gmail.com'],
   ['scu-acm-calendar', 'santaclara.acm@gmail.com'],
 ])
 const EVENT_ID = /^[A-Za-z0-9_-]{1,160}$/

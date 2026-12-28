@@ -18,6 +18,32 @@ class DirectoryTest(unittest.TestCase):
         self.assertEqual(result["needsSourceCheck"]["Engineering"], ["Blockchain@SCU"])
         self.assertEqual(result["linked"]["Queer & Qualified"], self.sources[0])
 
+    def test_public_chapter_links_follow_exact_directory_names(self):
+        manifest = Path(__file__).parent.parent / "data/campus-event-sources.json"
+        entries = {
+            "National Society of Black Engineers (NSBE)": "scu-nsbe-calendar",
+            "Society of Hispanic Professional Engineers (SHPE)": "scu-shpe-calendar",
+            "Abide": "scu-abide-schedule",
+        }
+        page = self.page.replace("Blockchain@SCU", "<br />".join([*entries, "NSBE"]))
+        result = audit(page, json.loads(manifest.read_text())["sources"])
+        for name, source in entries.items():
+            self.assertEqual(result["linked"][name]["id"], source)
+        self.assertEqual(result["needsSourceCheck"]["Engineering"], ["NSBE"])
+
+    def test_profile_links_do_not_replace_calendars_or_guess_from_initials(self):
+        manifest = Path(__file__).parent.parent / "data/campus-event-sources.json"
+        clubs = ["African Student Association", "Chinese Student Association", "Japanese Student Association"]
+        other = ["Armenian Student Association", "Chinese Students &amp; Scholars Association"]
+        page = self.page.replace("Blockchain@SCU", "<br />".join(clubs + other))
+        result = audit(page, json.loads(manifest.read_text())["sources"])
+        self.assertEqual(set(result["linked"]), {*clubs, "Queer & Qualified"})
+        for name, slug in zip(clubs, ["asa", "csa", "jsa"]):
+            row = result["linked"][name]
+            self.assertEqual(row["mccProfile"], "https://www.mccscu.com/cultural-clubs/" + slug)
+            self.assertEqual(row["id"], "scu-mcc-profiles" if slug == "asa" else f"scu-{slug}-calendar")
+        self.assertIn("Barkada of SCU", result["missingAliases"])
+
     def test_layout_change_and_contact_data(self):
         for token in ["Engineering", "tabpanel", "Blockchain@SCU"]:
             with self.assertRaises(ValueError):
