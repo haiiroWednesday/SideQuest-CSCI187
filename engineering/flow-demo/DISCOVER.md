@@ -1,6 +1,18 @@
 # Discover on a full winter calendar
 
-Draft for [PR #311](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/311), December 28, 2026. These are local Chromium captures of the shared catalog with the designed interface enabled. They use public event data read by the adapters and replayed locally with no student posts. The before and after pair was captured late on December 27 in Santa Clara. The game on December 28 was still tomorrow.
+Draft for [PR #311](https://github.com/haiiroWednesday/SideQuest-CSCI187/pull/311), December 28, 2026. These are local Chromium captures of the shared catalog with the designed interface enabled. The club screens use live public feeds with no student posts. The earlier captures replay the adapter output locally. The before and after pair was captured late on December 27 in Santa Clara. The game on December 28 was still tomorrow.
+
+## Winter club events
+
+Search for **club sports** to see the 12 home games in this capture. Type **Stanford lacrosse** and open the first of the two results. The game starts at 11 am, well after the field reservation begins at 9:30. Follow **SCU Club Sports schedule** to check for changes, or choose **Plan it** to add the game to your day. Search **AI Collaborate** to find six events including the Ethics Debate.
+
+| Club sports · 390 px | January 24 at Bellomy | February 25 in SCDI |
+| --- | --- | --- |
+| ![Rugby and lacrosse games](shots/club-list-p.webp) | ![Stanford game with schedule link](shots/club-game-p.webp) | ![AI Collaborate Ethics Debate](shots/club-debate-p.webp) |
+
+[Club sports at 1280 px](shots/club-list-d.webp) · [Source checks and exclusions](../research/WINTER_CLUBS.md)
+
+The December 28 build returned **473 listings**. I checked search, ticket details and adding and removing a game at 320, 390 and 1280 px. The comparisons below use the earlier **464-listing** capture.
 
 ## What fits on a phone
 

@@ -2,6 +2,8 @@
 
 Research pass: December 14, 2026. These are review leads, not catalog writes.
 
+**December 28 update.** See the [winter club checks](research/WINTER_CLUBS.md) for the public schedule, the twelve verified home games and the changes to the tentative dates below.
+
 ## Club lacrosse
 
 Compare the [SCU team schedule](https://www.scu.edu/recreation/clubsports/current/mens-lacrosse/schedule-and-results/) and the [MCLA league schedule](https://mcla.us/teams/santa-clara/2027/schedule). SCU labels its schedule tentative. The league provides individual game URLs (for example [Oregon State](https://mcla.us/games/santa-clara-vs-oregon-state-2027-05b6f2)). Five upcoming Bellomy Field starts agree in both listings:

@@ -20,6 +20,7 @@ import { listingAllowsDropIn } from '../src/model/listingAttendance'
 import { presentsEventsFromPage, SCU_PRESENTS_HOME } from './scuPresents'
 import { FINALS_FITNESS_SCHEDULE, FITNESS_SCHEDULE, fitnessEventsFromPages } from './fitnessClasses'
 import { LEAVEY_NEWS_SOURCE } from './leaveyNews'
+import { CLUB_SPORTS_SOURCE } from './clubSports'
 import { IEEE_EVENTS_SOURCE } from './ieeeEvents'
 import { ENGINEERING_NEWS_SOURCE } from './engineeringNews'
 
@@ -38,7 +39,7 @@ export type SchedulePageSource = {
   sameVenueIsSame?: true
 }
 /** Reads a public page or feed for a custom source, with the same size and type checks as every source. */
-export type SourceReader = (url: string, type: 'text/html' | 'application/json', maxBytes?: number) => Promise<string>
+export type SourceReader = (url: string, type: 'text/html' | 'application/json' | 'text/calendar', maxBytes?: number) => Promise<string>
 /** A source with its own reading steps (Dec 3): a newsletter's issues, or a public events API. */
 export type CustomCalendarSource = {
   kind: 'custom'; id: string; name: string
@@ -76,6 +77,7 @@ export const CLUB_CALENDARS: readonly CampusCalendarSource[] = [
   LEAVEY_NEWS_SOURCE,
   IEEE_EVENTS_SOURCE,
   ENGINEERING_NEWS_SOURCE,
+  CLUB_SPORTS_SOURCE,
   // Recovered from #188: the ACM club-owned calendar, shared with its subclubs.
   { kind: 'google', id: 'scu-acm-calendar', name: 'SCU ACM', calendarId: 'santaclara.acm@gmail.com' },
   // Linked by the organizer at https://theaikitchen.org/schedule.html.
@@ -90,7 +92,7 @@ const RETRY_MS = 60_000
 const MAX_SNAPSHOT_AGE_MS = 6 * 60 * 60_000
 const MAX_BYTES = 1_000_000
 const HORIZON_DAYS = 45
-const ATHLETICS_HORIZON_DAYS = 90
+const PREVIEW_DAYS = 90
 const MAX_OCCURRENCES = 400
 
 export const icsUrl = (source: FeedSource) => source.kind !== 'google' ? source.ics
@@ -177,7 +179,7 @@ export function upcomingOnly(text: string, now: Date, horizonDays = HORIZON_DAYS
 }
 
 // Compare with the wire value because ical.js normalizes dates like February 30.
-function exactGameTime(component: ICAL.Component, field: 'dtstart' | 'dtend', time: ICAL.Time): boolean {
+function exactUtcTime(component: ICAL.Component, field: 'dtstart' | 'dtend', time: ICAL.Time): boolean {
   const raw = component.getFirstProperty(field)?.toJSON()[3]
   const instant = time.toJSDate()
   return typeof raw === 'string' && !time.isDate && time.zone.tzid === 'UTC' &&
@@ -197,18 +199,59 @@ function verifiedAdvanceGame(event: ICAL.Event, source: AthleticsCalendarSource)
   const url = clean(component.getFirstPropertyValue('url')).replace(/&amp;/g, '&')
   const game = /\?game_id=([1-9]\d{0,8})\b/.exec(url)?.[1]
   return !!game && event.uid === `vcal_${game}-santaclarabroncos.com` && url === gamePage(source, url) &&
-    exactGameTime(component, 'dtstart', event.startDate) && exactGameTime(component, 'dtend', event.endDate)
+    exactUtcTime(component, 'dtstart', event.startDate) && exactUtcTime(component, 'dtend', event.endDate)
 }
 
-/** One public calendar's upcoming events. Only individually timed home games extend beyond 45 days. */
+const DISC = 'scu-disc-calendar'
+const KITCHEN = 'scu-ai-kitchen-calendar'
+const aic = /^AI Collaborate:\s+\S/i
+const speaker = / \[AI Kitchen feat\. [^\]]+\]$/
+const restricted = /\b(?:cancell?ed|postponed|(?:invite|invitation|officers?|members?|staff)[- ]only|private|(?:not|isn['’]t|no longer) open to|restricted to|closed to)\b/i
+
+// Both calendars mix student programs with internal bookings. DISC is a venue,
+// not the host of every event. Keep the original title and calendar link.
+function studentProgram(id: string, title: string, note: string): boolean {
+  if (restricted.test(title + ' ' + note) || /\b(?:tbd|tba|tentative)\b/i.test(title)) return false
+  if (id === KITCHEN) return speaker.test(title)
+  return !/^(?:DISC Assistant:|Drahmann Center:? Team (?:Meeting|Dinner)\b)/i.test(title)
+}
+
+function verifiedAdvanceProgram(event: ICAL.Event, id: string): boolean {
+  const c = event.component
+  if (['uid', 'summary', 'location', 'dtstart', 'dtend', 'status'].some(key => c.getAllProperties(key).length !== 1) ||
+      ['class', 'description'].some(key => c.getAllProperties(key).length > 1) ||
+      ['rrule', 'exrule', 'exdate', 'rdate', 'recurrence-id', 'duration'].some(key => c.hasProperty(key)) ||
+      c.getFirstPropertyValue('status') !== 'CONFIRMED' ||
+      !exactUtcTime(c, 'dtstart', event.startDate) || !exactUtcTime(c, 'dtend', event.endDate)) return false
+  const room = clean(event.location)
+  if (/\b(?:tbd|tba|online|zoom|virtual|off campus|to be (?:confirmed|announced))\b/i.test(room)) return false
+  if (id === KITCHEN) return /\bBenson (?:Memorial )?Center\b/i.test(room)
+  return id === DISC && /\bSCDI \d{4}\b/i.test(room) &&
+    (aic.test(event.summary) || /\bopen to all (?:SCU )?students\b/i.test(plainText(event.description)))
+}
+
+/** Only verified one-off programs and home games can use the longer window. */
 export function eventsFromIcs(text: string, source: FeedSource, now: Date): CampusEvent[] {
   if (!text.trimEnd().endsWith('END:VCALENDAR')) throw new Error('Incomplete calendar feed')
-  const horizon = source.kind === 'athletics' ? ATHLETICS_HORIZON_DAYS : HORIZON_DAYS
+  const shared = source.kind === 'google' && (source.id === DISC || source.id === KITCHEN)
+  const horizon = source.kind === 'athletics' || shared ? PREVIEW_DAYS : HORIZON_DAYS
   const calendar = new ICAL.Component(ICAL.parse(upcomingOnly(text, now, horizon)))
   if (calendar.name !== 'vcalendar') throw new Error('Not a calendar feed')
+  if (shared && (calendar.getAllProperties('method').length > 1 ||
+      calendar.getFirstPropertyValue('method') === 'CANCEL')) return []
   for (const zone of calendar.getAllSubcomponents('vtimezone')) ICAL.TimezoneService.register(zone)
   const masters = new Map<string, ICAL.Event>()
-  const repeatedGames = new Set<string>()
+  // An override or a cancellation without a start can be outside upcomingOnly.
+  // A second component with the same UID means we cannot use it as a one-off.
+  const repeated = new Set<string>()
+  if (shared) {
+    const seen = new Set<string>()
+    for (const [block] of text.matchAll(EVENT_BLOCK)) {
+      const uid = field(block, 'UID')
+      if (seen.has(uid)) repeated.add(uid)
+      seen.add(uid)
+    }
+  }
   const exceptions: ICAL.Component[] = []
   for (const component of calendar.getAllSubcomponents('vevent')) {
     if (component.hasProperty('recurrence-id')) exceptions.push(component)
@@ -217,7 +260,7 @@ export function eventsFromIcs(text: string, source: FeedSource, now: Date): Camp
     // meeting when another club's meeting at the same hour was moved. Each series takes only its own moves, below.
     else {
       const event = new ICAL.Event(component, { strictExceptions: true, exceptions: [] })
-      if (source.kind === 'athletics' && masters.has(event.uid)) repeatedGames.add(event.uid)
+      if (source.kind === 'athletics' && masters.has(event.uid)) repeated.add(event.uid)
       if (event.uid) masters.set(event.uid, event)
     }
   }
@@ -233,8 +276,14 @@ export function eventsFromIcs(text: string, source: FeedSource, now: Date): Camp
     const startsAt = startTime.toJSDate()
     if (startsAt >= previewEnd) return
     const later = startsAt >= end
-    if (later && (source.kind !== 'athletics' || preview.length >= MAX_OCCURRENCES ||
-        !verifiedAdvanceGame(masters.get(uid)!, source))) return
+    if (shared && !studentProgram(source.id, clean(summary), plainText(text))) return
+    if (later) {
+      if (preview.length >= MAX_OCCURRENCES || (shared && calendar.getFirstPropertyValue('method') !== 'PUBLISH')) return
+      const master = masters.get(uid)!
+      const verified = source.kind === 'athletics' ? verifiedAdvanceGame(master, source)
+        : shared && verifiedAdvanceProgram(master, source.id)
+      if (!verified) return
+    }
     // No published end (no DTEND, or one equal to the start): kept, with two hours assumed.
     const noEnd = !endTime || endTime.toJSDate().getTime() === startsAt.getTime()
     const s = campusNow(startsAt)
@@ -257,7 +306,8 @@ export function eventsFromIcs(text: string, source: FeedSource, now: Date): Camp
       description: `A Bronco home game, from the Santa Clara Athletics schedule. Check the game page for tickets and times.${CAMPUS_CALENDAR_SOURCE_LABEL}${gamePage(source, url)}`,
       date: s.date, start: s.time, end: endClock,
     } : {
-      title: clean(summary), hostName: source.name, location: clean(location),
+      title: clean(summary), hostName: source.id === DISC && aic.test(clean(summary)) ? 'AI Collaborate' : source.name,
+      location: clean(location),
       description: `${listingIntro(publicNote(source, text)) || `From the ${source.name} public calendar. Check with the club before you go.`}${CAMPUS_CALENDAR_SOURCE_LABEL}${pageUrl(source)}`,
       date: s.date, start: s.time, end: endClock,
     }
@@ -276,7 +326,7 @@ export function eventsFromIcs(text: string, source: FeedSource, now: Date): Camp
     target.push({ ...result.draft, id, ...(dropIn ? { attend: 'dropin' as const } : {}), ...(tags.length ? { tags, tagsBy: 'listing' as const } : {}), ...(noEnd ? { endAssumed: true as const } : {}) })
   }
   for (const [uid, event] of masters) {
-    if (repeatedGames.has(uid)) continue
+    if (repeated.has(uid) && (source.kind === 'athletics' || !event.isRecurring())) continue
     const component = event.component
     const status = component.getFirstPropertyValue('status'), cls = component.getFirstPropertyValue('class')
     const url = component.getFirstPropertyValue('url')

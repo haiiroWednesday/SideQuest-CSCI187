@@ -7,6 +7,7 @@ const ATHLETICS = 'https://santaclarabroncos.com'
 const PRESENTS = 'https://scupresents.scu.edu'
 const LUMA = 'https://luma.com'
 const SCU = 'https://www.scu.edu'
+export const CLUB_SPORTS_PAGE = 'https://scu.dserec.com/online/clubsports/club/events'
 const IEEE = 'https://events.vtools.ieee.org'
 /** One issue of the Leavey undergraduate newsletter, e.g. /business/undergraduates/news/2026-2027/career-center-1113-issue-.html. */
 const LEAVEY_ISSUE = /^\/business\/undergraduates\/news\/20\d\d-(?:20)?\d\d\/[a-z0-9-]{1,120}\.html$/
@@ -39,6 +40,7 @@ export function parseCampusCalendarSource(value: string): string | null {
   }
   if (url.username || url.password || url.hash) return null
   // One show's box-office page, a club's Luma page, or a fitness schedule page: a fixed path and no query.
+  if (url.href === CLUB_SPORTS_PAGE) return url.href
   if (!url.search && url.origin === PRESENTS && /^\/event\/[a-z0-9-]{1,120}$/.test(url.pathname)) return url.href
   if (!url.search && url.origin === LUMA && /^\/[a-z0-9-]{2,60}$/.test(url.pathname)) return url.href
   if (!url.search && FITNESS_PAGES.has(url.href)) return url.href
@@ -53,10 +55,11 @@ export function parseCampusCalendarSource(value: string): string | null {
 /** What the link under a calendar listing is called. */
 export const campusCalendarSourceName = (href: string) =>
   href.startsWith(`${ATHLETICS}/`) ? 'Bronco Athletics game page'
+    : href === CLUB_SPORTS_PAGE ? 'SCU Club Sports schedule'
     : href.startsWith(`${PRESENTS}/`) ? 'SCU Presents tickets'
       : FITNESS_PAGES.has(href) ? 'Campus Recreation fitness schedule'
         : href.startsWith(`${LUMA}/`) ? 'Club page on Luma'
           : href.startsWith(`${SCU}/business/`) ? 'Leavey newsletter issue'
             : href.startsWith(`${SCU}/email/engineering/`) ? 'Graduate Engineering Circuit issue'
             : href.startsWith(`${IEEE}/`) ? 'IEEE event page'
-          : 'Club calendar'
+              : 'Club calendar'

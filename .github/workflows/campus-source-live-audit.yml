@@ -4,6 +4,7 @@ on:
     paths:
       - 'app/server/engineeringNews.ts'
       - 'app/server/campusCalendars.ts'
+      - 'app/server/clubSports.ts'
       - 'app/tests/campusSources.live.test.ts'
       - '.github/workflows/campus-source-live-audit.yml'
   workflow_dispatch:

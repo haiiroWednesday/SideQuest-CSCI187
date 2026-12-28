@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { CLUB_CALENDARS, createCampusCalendarCatalog } from '../server/campusCalendars'
 import { campusNow, type EventCatalogPort } from '../src/model/eventCatalog'
 
-const candidates = ['scu-engineering-newsletter', 'scu-acm-calendar', 'scu-ai-kitchen-calendar', 'scu-xr-calendar', 'scu-bronco-athletics']
+const candidates = ['scu-club-sports-dse', 'scu-disc-calendar', 'scu-engineering-newsletter', 'scu-acm-calendar', 'scu-ai-kitchen-calendar', 'scu-xr-calendar', 'scu-bronco-athletics']
 const run = process.env.SIDEQUEST_LIVE_SOURCE_PROBE === '1' ? describe : describe.skip
 run('public campus source acceptance', () => {
   for (const id of candidates) {
@@ -18,6 +18,15 @@ run('public campus source acceptance', () => {
       console.log(JSON.stringify({ source: id, ok, unavailable: live.unavailableSources(), eligible: events.length, notes }))
       expect(ok, notes.join('; ')).toBe(true)
       expect(live.unavailableSources()).toEqual([])
+      if (id === 'scu-club-sports-dse') {
+        expect(new Set(events.map(event => event.id)).size).toBe(events.length)
+        for (const game of events) {
+          expect(game.endAssumed).toBeUndefined()
+          expect(['Bellomy Field', 'Malley Center Court']).toContain(game.location)
+          expect(game.description).toContain('https://scu.dserec.com/online/clubsports/club/events')
+          expect(await live.catalog.getById(game.id)).toEqual(game)
+        }
+      }
       if (source.kind === 'athletics') {
         const cutoff = campusNow(new Date(now + 45 * 86_400_000))
         const later = events.filter(event => event.date > cutoff.date || (event.date === cutoff.date && event.start >= cutoff.time))

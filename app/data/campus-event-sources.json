@@ -66,6 +66,16 @@
       "coverage": "Publisher-linked Mailchimp archive. Review dated on-campus event cards and compare with the ACM calendar before publication."
     },
     {
+      "id": "scu-dchtl-calendar",
+      "name": "Datta Center for High Tech Law",
+      "page": "https://law.scu.edu/centers/hightech/current-students/",
+      "adapter": "google-public-calendar",
+      "calendarId": "c_cropos3j8tlplet0ssngdq0e90@group.calendar.google.com",
+      "calendarUrl": "https://calendar.google.com/calendar/embed?src=c_cropos3j8tlplet0ssngdq0e90%40group.calendar.google.com&ctz=America%2FLos_Angeles",
+      "access": "verified-public-review-only",
+      "coverage": "Public law school calendar including SIPLA and ILSO. Check law student eligibility, current venue and duplicates."
+    },
+    {
       "id": "scu-jsa-calendar",
       "name": "SCU Japanese Student Association",
       "page": "https://scujsa.carrd.co/",
@@ -458,10 +468,10 @@
     {
       "id": "scu-club-sports-dse",
       "name": "SCU Club Sports DSE portal",
-      "page": "https://scu.dserec.com/online/clubsports",
-      "adapter": null,
-      "access": "research-only",
-      "coverage": "Officially linked from SCU. Public web reader returned no schedule text. Check public event exports or team-specific sites; do not collect member data."
+      "page": "https://scu.dserec.com/online/clubsports/club/events",
+      "adapter": "club-sports-games",
+      "access": "public-schedule-verified-candidate",
+      "coverage": "Approved home games in the public schedule. Require one matching start, team and opponent on the Bellomy or Malley venue calendar. Read-only in server/clubSports.ts."
     },
     {
       "id": "scu-lacrosse-schedule",

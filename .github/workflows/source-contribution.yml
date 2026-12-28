@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'app/server/campusCalendars.ts'
+      - 'app/server/clubSports.ts'
       - 'app/tests/sourceContribution*'
       - '.github/workflows/source-contribution.yml'
   workflow_dispatch:
