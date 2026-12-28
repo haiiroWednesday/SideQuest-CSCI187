@@ -53,4 +53,12 @@ describe('which imported listings belong in a campus app for students', () => {
       expect(verdict('New Student Mixer', 'CSI', place)).toEqual({ keep: false, reason: 'no-place' })
     }
   })
+
+  it('recognizes drop-in advising with either spelling and keeps other drop-ins', () => {
+    for (const title of ['4+1 Program Drop in Advising', '4+1 Program Drop-in Advising']) {
+      expect(verdict(title, 'Graduate Business', 'Lucas Hall')).toEqual({ keep: false, reason: 'opening-hours' })
+    }
+    expect(verdict('Drop in for lunch', 'Peer Advising', 'Lucas Hall')).toEqual({ keep: true })
+    expect(verdict('Peer Advising Workshop', 'Career Center', 'Lucas Hall')).toEqual({ keep: true })
+  })
 })

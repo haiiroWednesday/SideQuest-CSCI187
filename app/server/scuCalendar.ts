@@ -12,7 +12,7 @@ import { gameTitle } from '../src/model/gameTitle'
 import { listingIntro, plainText } from '../src/model/listingText'
 import { listingAllowsDropIn } from '../src/model/listingAttendance'
 
-export const SCU_CALENDAR_FEED = 'https://events.scu.edu/live/json/v2/events/end_date/%2B90%20days/response_fields/location,group_title,status,thumbnail,summary,description,cost,has_registration,event_types'
+export const SCU_CALENDAR_FEED = 'https://events.scu.edu/live/json/v2/events/end_date/%2B90%20days/response_fields/location,group_title,status,thumbnail,summary,description,cost,has_registration,event_types,tags'
 const REFRESH_MS = 5 * 60_000
 // How long the last good read keeps serving while refreshes fail. Ended events are filtered at read
 // time, so an old copy only risks showing a late cancellation. On Nov 30 a 15-minute limit emptied
@@ -56,6 +56,9 @@ type SetAside = Map<SetAsideReason, number>
 
 function eventFrom(row: Fields, id: string, source: string, setAside?: SetAside): CampusEvent | null {
   if (row.status !== 1 || row.is_all_day || row.is_canceled || row.is_online) return null
+  // LiveWhale publishes private class visits and workshops alongside public events.
+  // Only an exact publisher tag counts, so e.g. a "Private Equity" panel stays public.
+  if (Array.isArray(row.tags) && row.tags.some(tag => typeof tag === 'string' && tag.trim().toLowerCase() === 'private')) return null
   if (LINK_AS_PLACE.test(plainText(row.location))) return null
   // A null raw timestamp means the organizer did not publish that time. No start: left out. A start with no
   // end (a Mass, a concert, a tree lighting): kept, with the end assumed two hours on.

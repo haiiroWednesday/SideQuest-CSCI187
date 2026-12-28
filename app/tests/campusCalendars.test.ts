@@ -339,6 +339,19 @@ describe('schedule pages and the new club calendars (Dec 1)', () => {
 // Dec 1, Cyn: imports should carry their own real descriptions, read live like SCU's, never typed in by hand.
 describe("a club calendar listing shows the club's own description", () => {
   const one = (description: string) => eventsFromIcs(ics(ev(`UID:d@x\nSUMMARY:BMES: Gingerbread House Competition\nLOCATION:DISC - SCDI 2306\nDTSTART:20261202T023000Z\nDTEND:20261202T033000Z${description}`)), source, NOW)[0]!
+  it('removes Google Calendar conference details without changing the host note, tags, room or link', () => {
+    const note = '\nDESCRIPTION:Bring a laptop. Pizza will be provided! Please RSVP on the form.'
+    const footer = '\\n\\nJoin with Google Meet: https://meet.google.com/example\\nOr dial: [removed]\\nMore phone numbers: [removed]\\n\\nLearn more about Meet at: [removed]'
+    const clean = one(note)
+    expect(clean).toMatchObject({ tags: ['free-food', 'registration'], location: 'DISC - SCDI 2306' })
+    expect(one(note + footer)).toEqual(clean)
+    expect(one('\nDESCRIPTION:' + footer)).toEqual(one(''))
+    expect(one(note + footer + '\\nUse the side entrance.')).toEqual(one(note + ' Use the side entrance.'))
+  })
+  it('keeps ordinary references to Meet in organizer instructions', () => {
+    const note = 'Learn how to join with Google Meet: bring your laptop.'
+    expect(one('\nDESCRIPTION:' + note).description).toBe(note + '\nCalendar: ' + pageUrl(source))
+  })
   it('as plain text, before the calendar link', () => {
     const event = one('\nDESCRIPTION:<b>Build a gingerbread house</b> with BMES!<br>Kits &amp; icing provided.')
     expect(event.description).toBe(`Build a gingerbread house with BMES! Kits & icing provided.\nCalendar: ${pageUrl(source)}`)

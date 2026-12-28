@@ -133,6 +133,19 @@ async function readText(fetcher: typeof fetch, url: string, type: 'text/calendar
 
 const clean = (value: unknown) => typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : ''
 
+// Google appends meeting credentials to some in-person listings. Remove the generated lines
+// before plainText flattens them, leaving any organizer notes on either side intact.
+function publicNote(source: FeedSource, text: unknown): string {
+  if (source.kind !== 'google' || typeof text !== 'string') return plainText(text)
+  let inMeetBlock = false
+  const note = text.split(/\r?\n/).filter(line => {
+    if (/^Join with Google Meet:[ \t]*https:\/\/meet\.google\.com\//i.test(line)) inMeetBlock = true
+    else if (!/^(?:\s*$|Or dial:|More phone numbers:|Learn more about Meet at:)/i.test(line)) inMeetBlock = false
+    return !inMeetBlock
+  })
+  return plainText(note.join('\n'))
+}
+
 const EVENT_BLOCK = /BEGIN:VEVENT\r?\n[\s\S]*?END:VEVENT\r?\n?/g
 /** A property's value from one VEVENT block, with folded lines joined first. */
 const field = (block: string, name: string) => new RegExp(`^${name}(?:;[^:\\r\\n]*)?:([^\\r\\n]*)`, 'm').exec(block.replace(/\r?\n[ \t]/g, ''))?.[1] ?? ''
@@ -245,7 +258,7 @@ export function eventsFromIcs(text: string, source: FeedSource, now: Date): Camp
       date: s.date, start: s.time, end: endClock,
     } : {
       title: clean(summary), hostName: source.name, location: clean(location),
-      description: `${listingIntro(plainText(text)) || `From the ${source.name} public calendar. Check with the club before you go.`}${CAMPUS_CALENDAR_SOURCE_LABEL}${pageUrl(source)}`,
+      description: `${listingIntro(publicNote(source, text)) || `From the ${source.name} public calendar. Check with the club before you go.`}${CAMPUS_CALENDAR_SOURCE_LABEL}${pageUrl(source)}`,
       date: s.date, start: s.time, end: endClock,
     }
     // The club's own words go on the card. If the posting rules refuse them (a phone number, say), the listing

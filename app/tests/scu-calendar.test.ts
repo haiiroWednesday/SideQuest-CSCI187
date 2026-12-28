@@ -130,6 +130,29 @@ describe('official SCU calendar', () => {
     expect(fetcher).toHaveBeenCalledTimes(3)
   })
 
+  it('honors a private tag even when the calendar publishes a public copy or a thumbnail', async () => {
+    const { catalog, fetcher, refresh, photos, publish } = setup()
+    const listing = { ...row(11), title: 'Class Visit: CTW 2', group_title: 'Archives &amp; Special Collections',
+      thumbnail: 'https://events.scu.edu/live/image/width/100/height/100/photo.jpg' }
+    const id = scuCalendarId(listing.id)
+    fetcher.mockResolvedValueOnce(page([listing]))
+    await refresh()
+    expect(photos.photoFor(id)).not.toBeNull()
+    fetcher.mockResolvedValueOnce(page([
+      listing, { ...listing, tags: ['private'] },
+      { ...row(12), group_title: 'School of Law', tags: ['Bar Success', ' Private '] },
+      { ...row(13), group_title: 'School of Law', title: 'Private Equity Panel', tags: ['Private Equity'] },
+      { ...row(14), group_title: listing.group_title, tags: null },
+    ]))
+    await refresh()
+    expect(new URL(String(fetcher.mock.calls[0][0])).pathname.split('/').at(-1)?.split(',')).toContain('tags')
+    expect((await catalog.listUpcoming()).map(event => event.id)).toEqual([postedEvent.id, scuCalendarId(13), scuCalendarId(14)])
+    expect(await catalog.getById(id)).toBeNull()
+    expect(photos.photoFor(id)).toBeNull()
+    expect(photos.list()).toEqual({})
+    expect(publish.mock.calls).toEqual([[id], [id]])
+  })
+
   it('keeps cached details but cannot confirm a missing ID after a failed refresh', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const { catalog, fetcher, refresh, unavailableSources } = setup()
