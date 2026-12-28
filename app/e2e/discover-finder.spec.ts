@@ -87,3 +87,48 @@ for (const width of [390, 1280]) {
     } finally { await context.close() }
   })
 }
+
+test('a short phone shows the full event name above Plan it', async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 320, height: 568 }, hasTouch: true, reducedMotion: 'reduce',
+  })
+  try {
+    const concerts = [
+      'Winter Jazz Band & Combos Festival',
+      'An Evening at the Music Recital Hall with the University Jazz Band, Student Combos and Special Guests',
+    ].map((title, i) => ({ ...rows[i], title, location: 'Music Recital Hall' }))
+    await sharedCatalogHttpFixture(concerts).attach(context)
+    const photo = concerts[0].id
+    await context.route('**/api/events/photos', route =>
+      route.fulfill({ json: { photos: { [photo]: 'On campus' } } }))
+    await context.route('**/api/events/photo/' + photo, route =>
+      route.fulfill({ path: 'src/view/assets/fac-mission.png' }))
+    await context.addInitScript(() => sessionStorage.setItem('sidequest.setup.later.v2:device', '1'))
+    const page = await context.newPage()
+    await page.goto(URL)
+    for (const concert of concerts) {
+      await page.getByRole('button', { name: 'View details for ' + concert.title }).tap()
+      const title = page.locator('.sq-flip-done #sq-detail-title')
+      await expect(title).toHaveText(concert.title)
+      await expect(page.getByRole('button', { name: 'Plan it' })).toBeEnabled()
+      await expect.poll(async () => {
+        const heading = await title.boundingBox()
+        const action = await page.locator('.sq-quiet-act').boundingBox()
+        return Boolean(heading && action && heading.y > 0 && heading.y + heading.height < action.y && action.y < 568)
+      }).toBe(true)
+      if (concert.id === photo) {
+        const picture = page.locator('.sq-quiet-pic button')
+        await expect(picture.getByRole('img')).toHaveCSS('object-fit', 'contain')
+        await picture.press('Enter')
+        const viewer = page.getByRole('dialog', { name: 'Picture for ' + concert.title })
+        await expect(viewer.getByRole('button', { name: 'Close' })).toBeFocused()
+        await page.keyboard.press('Escape')
+        await expect(viewer).toHaveCount(0)
+        await expect(picture).toBeFocused()
+        await expect(title).toBeVisible()
+      }
+      await page.getByRole('button', { name: 'Close details' }).tap()
+      await expect(title).toHaveCount(0)
+    }
+  } finally { await context.close() }
+})
