@@ -4,6 +4,21 @@
 
 ## Live catalog and recovery
 
+### Missing records between cached pages at 08:19 UTC
+
+A fresh read returned 462 listings. Page 8 of the official feed reported 1,163 rows and ended at midnight on February 20. Page 9 reported 1,160 and started on February 22. The next two pages overlapped. The [date query for February 20 and 21](https://events.scu.edu/live/json/v2/events/start_date/2027-02-20/end_date/2027-02-22/response_fields/location,group_title,status,thumbnail,summary,description,cost,has_registration,event_types,tags?page=1) still contained four eligible originals.
+
+| Campus date and time | Missing listing | Effect before the repair |
+| --- | --- | --- |
+| Feb 20, 1 pm | Women's basketball vs Pepperdine, 525232 | Athletics supplied another ID |
+| Feb 20, 5 pm | Men's basketball vs LMU, 525192 | Athletics supplied another ID |
+| Feb 21, 10 am | 10AM Mass, 323655 | Missing from Discover |
+| Feb 21, 7:30 pm | Sacrament of Reconciliation, 511597 | Missing from Discover |
+
+The [reader](../app/server/scuCalendar.ts) checks the first forward date gap of at most seven days between central pages with different totals. It spends at most one extra request within the existing timeout. The window must fit a single page. Only direct occurrences strictly between the two timestamps enter the usual checks. If the request fails or the page is incomplete, the existing snapshot expiry rules apply. There is no guarantee for same-day gaps, multiple gaps or a publisher changing the rows without changing the total.
+
+At 08:24 UTC I replayed the twelve original responses with the date response, then read the live feeds again. Both runs returned 388 official listings plus 76 independent additions. All 464 IDs matched the earlier capture on title, host, date, start, end, venue and description. The [tests](../app/tests/scu-calendar.test.ts) cover campus dates across UTC midnight, cancellation, private tags, conflicting IDs, empty results and incomplete reads.
+
 ### Audience check at 07:40 UTC
 
 The later [Discover review](flow-demo/DISCOVER.md) supersedes the 482 total below. Requesting publisher tags removed 17 listings explicitly marked private. A drop-in advising listing used a space in place of the hyphen and now follows the existing opening-hours rule. The remaining **464** kept their IDs and schedules. One public club description lost an automatically generated meeting footer.

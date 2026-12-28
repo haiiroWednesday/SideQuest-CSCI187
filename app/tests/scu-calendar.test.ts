@@ -221,6 +221,72 @@ describe('official SCU calendar', () => {
     expect(publish).toHaveBeenCalledTimes(1)
   })
 
+  // The left page ends on Dec 2 at 11 pm campus time (Dec 3 in UTC).
+  // A fresher right page starts on Dec 4. Both retain valid pagination.
+  function separatedPages() {
+    const left = { ...row(11), date_iso: '2026-12-03T07:00:00Z', date2_iso: '2026-12-03T07:30:00Z' }
+    const right = { ...row(13), date_iso: '2026-12-04T20:00:00Z', date2_iso: '2026-12-04T21:00:00Z' }
+    return [
+      page([...Array.from({ length: 9 }, (_, i) => row(i + 1)), left], 1, { total: 12, perPage: 10 }),
+      page([right], 2, { total: 11, perPage: 10 }),
+    ]
+  }
+
+  it('recovers a skipped campus date from a single live window and honors later cancellations', async () => {
+    const { catalog, fetcher, refresh, photos } = setup()
+    const between = (id: number) => ({ ...row(id), date_iso: '2026-12-03T20:00:00Z', date2_iso: '2026-12-03T21:00:00Z' })
+    const event = { ...between(12), thumbnail: 'https://events.scu.edu/live/image/width/100/height/100/photo.jpg' }
+    for (const canceled of [false, true]) {
+      const [left, right] = separatedPages()
+      fetcher.mockResolvedValueOnce(left).mockResolvedValueOnce(right).mockResolvedValueOnce(page([
+        event, { ...between(14), tags: ['Private'] }, { ...between(15), date_ts: null },
+        { ...between(16), url: row(17).url }, row(18), { ...between(19), is_all_day: true },
+        { ...between(20), date_iso: '2026-12-05T21:00:00Z', date2_iso: '2026-12-05T22:00:00Z' },
+        ...(canceled ? [{ ...event, is_canceled: true }] : []),
+      ], 1, { perPage: 10 }))
+      await refresh()
+      const ids = (await catalog.listUpcoming()).map(item => item.id)
+      expect(ids).toHaveLength(canceled ? 12 : 13)
+      expect(ids).toContain(scuCalendarId(13))
+      expect(ids.includes(scuCalendarId(12))).toBe(!canceled)
+      expect(Boolean(photos.photoFor(scuCalendarId(12)))).toBe(!canceled)
+      expect(await catalog.getById(scuCalendarId(12))).toEqual(canceled ? null : expect.objectContaining({ date: '2026-12-03' }))
+    }
+    expect(fetcher).toHaveBeenCalledTimes(6)
+    expect(fetcher.mock.calls[2][0]).toBe(SCU_CALENDAR_FEED.replace('end_date/%2B90%20days', 'start_date/2026-12-02/end_date/2026-12-04') + '?page=1')
+    expect(fetcher.mock.calls[2][1]?.signal).toBe(fetcher.mock.calls[0][1]?.signal)
+  })
+
+  it('accepts an empty date window without resurrecting an earlier event', async () => {
+    const { catalog, fetcher, refresh } = setup()
+    const [left, right] = separatedPages()
+    fetcher.mockResolvedValueOnce(page([row(50)])).mockResolvedValueOnce(left)
+      .mockResolvedValueOnce(right).mockResolvedValueOnce(page([], 1, { perPage: 10 }))
+    await refresh()
+    await refresh()
+    expect(await catalog.getById(scuCalendarId(50))).toBeNull()
+    expect(await catalog.getById(scuCalendarId(13))).toMatchObject({ date: '2026-12-04' })
+    expect(fetcher).toHaveBeenCalledTimes(4)
+  })
+
+  it.each([
+    ['unavailable', () => new Response(null, { status: 503 })],
+    ['multiple pages', () => page(Array.from({ length: 10 }, (_, i) => row(31 + i)), 1, { total: 12, perPage: 10 })],
+    ['truncated', () => page([row(32)], 1, { total: 2, perPage: 10 })],
+  ])('retains the previous snapshot when the date check is incomplete (%s)', async (_, result) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { catalog, fetcher, refresh, publish } = setup()
+    const [left, right] = separatedPages()
+    fetcher.mockResolvedValueOnce(page([row(50)])).mockResolvedValueOnce(left)
+      .mockResolvedValueOnce(right).mockResolvedValueOnce(result())
+    await refresh()
+    const before = await catalog.listUpcoming()
+    await refresh()
+    expect(await catalog.listUpcoming()).toEqual(before)
+    expect(fetcher).toHaveBeenCalledTimes(4)
+    expect(publish).toHaveBeenCalledTimes(1)
+  })
+
   it('accepts pages whose cached totals drifted by an event, keeping a row repeated across the seam once', async () => {
     const { catalog, fetcher, refresh } = setup()
     // Page 1 was cached when 4 events were listed; page 2 is fresher after one ended, so row 12 moved onto it.
@@ -228,6 +294,7 @@ describe('official SCU calendar', () => {
       .mockResolvedValueOnce(page([row(12)], 2, { total: 3, perPage: 2 }))
     await refresh()
     const ids = (await catalog.listUpcoming()).map(event => event.id)
+    expect(fetcher).toHaveBeenCalledTimes(2)
     expect(ids).toHaveLength(3)
     expect(ids).toEqual(expect.arrayContaining([scuCalendarId(11), scuCalendarId(12), postedEvent.id]))
   })

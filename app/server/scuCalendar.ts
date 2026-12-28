@@ -32,7 +32,7 @@ export type ScuPhoto = { url: string; alt: string }
 export type EventPhotoSource = { list(): Record<string, string>; photoFor(id: string): ScuPhoto | null }
 const PHOTO_SIZE = 480
 const SCU_IMAGE = /^\/live\/image\/(?:[^/?#]+\/)*width\/\d+\/height\/\d+\//
-type FeedPage = { pages: number; total: number; perPage: number; rows: unknown[] }
+type FeedPage = { pages: number; total: number; perPage: number; central: boolean; rows: unknown[] }
 
 function fields(value: unknown): Fields {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Fields : {}
@@ -116,6 +116,45 @@ export function scuPhotoFrom(row: Fields): ScuPhoto | null {
   return { url: url.href, alt: plainText(row.thumbnail_alt).slice(0, 200) }
 }
 
+const MAX_GAP_DAYS = 7
+
+function boundaryTime(value: unknown) {
+  const iso = fields(value).date_iso
+  if (typeof iso !== 'string' || !TIMESTAMP.test(iso) || !isValidDate(iso.slice(0, 10))) return
+  const time = Date.parse(iso)
+  if (Number.isFinite(time)) return { time, date: campusNow(new Date(time)).date }
+}
+
+// LiveWhale caches adjacent pages independently. A different total can mean
+// either an overlap or a hole. For a forward date gap, ask the publisher for
+// one bounded window. Never fill it with rows from an earlier snapshot.
+async function recoverPageGap(pages: FeedPage[], fetcher: typeof fetch, signal: AbortSignal) {
+  for (let i = 1; i < pages.length; i++) {
+    const left = pages[i - 1], right = pages[i]
+    if (left.total === right.total || !left.central || !right.central) continue
+    const from = boundaryTime(left.rows.at(-1)), to = boundaryTime(right.rows[0])
+    if (!from || !to || from.date >= to.date) continue
+    if (Date.parse(to.date) - Date.parse(from.date) > MAX_GAP_DAYS * 86_400_000) continue
+
+    const url = SCU_CALENDAR_FEED.replace('end_date/%2B90%20days', `start_date/${from.date}/end_date/${to.date}`)
+    const response = await fetcher(`${url}?page=1`, { redirect: 'error', headers: { Accept: 'application/json' }, signal })
+    if (!response.ok) throw new Error(`SCU calendar date check returned HTTP ${response.status}`)
+    const body = await readFeedBody(response), meta = fields(body.meta)
+    if (meta.type !== 'events' || meta.page !== 1 || !Array.isArray(body.data) ||
+        meta.per_page !== left.perPage || body.data.length > left.perPage || meta.total_results !== body.data.length ||
+        meta.total_pages !== Math.ceil(body.data.length / left.perPage)) {
+      throw new Error('Incomplete SCU calendar date check')
+    }
+    // Keep the normal identity, eligibility and conflict checks downstream.
+    // Group mirrors and rows outside this boundary cannot add new occurrences.
+    for (const value of body.data) {
+      const at = boundaryTime(value)
+      if (at && at.time > from.time && at.time < to.time && officialOccurrence(fields(value))) left.rows.push(value)
+    }
+    return
+  }
+}
+
 async function readFeedBody(response: Response): Promise<Fields> {
   if (!response.body || Number(response.headers.get('content-length')) > MAX_PAGE_BYTES) {
     await response.body?.cancel().catch(() => {})
@@ -161,18 +200,17 @@ async function fetchSnapshot(fetcher: typeof fetch, horizonDays: number): Promis
         body.data.length !== Math.min(perPage, total - (page - 1) * perPage)) {
       throw new Error('Unexpected SCU calendar response')
     }
-    return { pages, total, perPage, rows: body.data }
+    return { pages, total, perPage, central: !response.url.includes('/events/group/'), rows: body.data }
   }
 
   const first = await read(1)
   const rest = await Promise.all(Array.from({ length: Math.max(0, first.pages - 1) }, (_, index) => read(index + 2)))
-  // LiveWhale caches each page on its own for up to ~17 minutes, and the rolling window moves,
-  // so pages read together can disagree on the total by an event or two. Up to one page of drift is
-  // accepted: a row may then sit on two neighbouring pages (kept once) or be missed until the next read.
+  // A change of more than one page invalidates the whole read.
   if (rest.some(page => page.perPage !== first.perPage || Math.abs(page.total - first.total) > first.perPage)) {
     throw new Error('SCU calendar changed during pagination')
   }
   const drifted = rest.some(page => page.total !== first.total)
+  if (drifted) await recoverPageGap([first, ...rest], fetcher, signal)
   const occurrencePages = new Map<string, number>()
   for (const [pageIndex, page] of [first, ...rest].entries()) {
     for (const value of page.rows) {
