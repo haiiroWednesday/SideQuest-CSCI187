@@ -4,6 +4,10 @@
 
 ## Live catalog and recovery
 
+### Audience check at 07:40 UTC
+
+The later [Discover review](flow-demo/DISCOVER.md) supersedes the 482 total below. Requesting publisher tags removed 17 listings explicitly marked private. A drop-in advising listing used a space in place of the hyphen and now follows the existing opening-hours rule. The remaining **464** kept their IDs and schedules. One public club description lost an automatically generated meeting footer.
+
 ### Athletics follow-up at 07:11 UTC
 
 The local combined build returned **482 distinct listings**. It kept the 462 staging listings below, added the January 10 fitness class and showed 19 additional home games. The [athletics subscription](https://santaclarabroncos.com/calendar.ashx/calendar.ics?sport_id=0) supplied 24 eligible games in 45 days and 55 in 90 days. SCU already listed 12 of the 31 later games. The remaining 19 matched the public [women's tennis](https://santaclarabroncos.com/sports/womens-tennis/schedule), [men's tennis](https://santaclarabroncos.com/sports/mens-tennis/schedule) and [women's water polo](https://santaclarabroncos.com/sports/womens-water-polo/schedule/2027) schedules by game ID, home designation, local date, start and venue. The subscription supplied the ends. The team pages served as a one-time cross-check.
