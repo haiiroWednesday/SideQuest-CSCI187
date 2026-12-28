@@ -43,7 +43,8 @@ const imports = (source: ts.SourceFile) => source.statements.flatMap(node => (ts
 
 describe('MVC boundaries: Views, Controllers and Models', () => {
   it('browser tests cannot reuse a developer server connected to live Supabase', () => {
-    expect(playwrightConfig.match(/reuseExistingServer:\s*false/g)).toHaveLength(4)
+    expect(playwrightConfig.match(/command:/g)).toHaveLength(5)
+    expect(playwrightConfig.match(/reuseExistingServer:\s*false/g)).toHaveLength(5)
     expect(playwrightConfig).not.toMatch(/reuseExistingServer:\s*(?:true|!process\.env\.CI)/)
   })
   it('the boundary check sees every way a view could reach storage or the network', () => {

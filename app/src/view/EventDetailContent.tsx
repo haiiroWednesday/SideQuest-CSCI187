@@ -52,14 +52,9 @@ function EventProvenance({ event }: { event: StubModel }) {
   )
 }
 
-function VerifiedEventDetails({ event, onPlan, onRemove, planningBlocked }: {
-  event: StubModel
-  onPlan?: (eventId: string) => void
-  onRemove?: (eventId: string) => void
-  planningBlocked: boolean
-}) {
-  const quiet = useQuiet()
-  if (quiet) return <QuietDetails event={event} onPlan={onPlan} onRemove={onRemove} planningBlocked={planningBlocked} />
+type CardProps = Pick<DetailProps, 'onPlan' | 'onRemove' | 'planningBlocked'> & { event: StubModel }
+
+function PlainDetails({ event, onPlan, onRemove, planningBlocked }: CardProps) {
   return (
     <>
       <div className="sq-sticker-top">
@@ -143,39 +138,51 @@ function RemovePlan({ event, onRemove, disabled }: { event: StubModel; onRemove:
   return <button type="button" className="sq-text-button sq-remove sq-card-remove" disabled={disabled} onClick={() => onRemove(event.id)}>Remove<span className="sq-visually-hidden"> {event.title} from My Schedule</span></button>
 }
 
-function QuietDetails({ event, onPlan, onRemove, planningBlocked }: { event: StubModel; onPlan?: (eventId: string) => void; onRemove?: (eventId: string) => void; planningBlocked: boolean }) {
-  useOwnedEvents()
+// Keep the same picture and focus target while the catalog checks this ID.
+// Remounting the illustration during the turn leaves a blank frame on mobile.
+function QuietDetails({ event, checking, onPlan, onRemove, planningBlocked }: CardProps & { checking: boolean }) {
   const now = event.live?.kind === 'now'
   return (
     <>
       <QuietTop event={event} live={now ? <NowMark /> : event.live ? <span className="sq-soon">{event.live.text}</span> : null} />
       <div className="sq-sticker-body">
         <h2 id="sq-detail-title" className={titleSizeClass(event.title)}>{event.title}</h2>
-        <ul className="sq-quiet-facts">
-          {shownHost(event) && <li><svg viewBox="0 0 24 24" aria-label="Host" role="img"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-5 4-7 8-7s7 2 8 7" /></svg>{event.host}</li>}
-          <li><svg viewBox="0 0 24 24" aria-label="Where" role="img"><path d="M12 22s7-7 7-12a7 7 0 1 0-14 0c0 5 7 12 7 12z" /><circle cx="12" cy="10" r="2.5" /></svg>
-            {event.location.trim() ? <a href={`#map/${encodeURIComponent(event.location.trim())}`}>{event.location}</a> : 'Place not given'}</li>
-          <GoingFact eventId={event.id} />
-          {/* Only the browser that posted this event holds its edit key (Nov 29). */}
-          {canEditEvent(event.id) && <li className="sq-edit-own"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
-            <a href={`#edit/${encodeURIComponent(event.id)}`}>{ownsEvent(event.id) ? 'Edit or delete your event' : 'Edit your event'}</a></li>}
-        </ul>
-        {/* Why it fits, almost fits or does not (Nov 28), and the part of a near miss you can make. */}
-        {!event.planned && event.fitMark && event.fitWhy && <FitWhy why={event.fitWhy} mark={event.fitMark} disabled={planningBlocked}
-          onGo={onPlan ? go => { setGoNote(event.id, { kind: go.kind, at: go.at }); onPlan(event.id) } : undefined} />}
-        {event.planned && <GoNoteRow eventId={event.id} />}
-        {event.dropIn && <p className="sq-dropin-line">{event.dropIn.line}</p>}
-        {event.description && !/Sample data for the design review/.test(event.description) && <p className="sq-sticker-desc">{event.description}</p>}
-        <EventProvenance event={event} />
-        <QuietHandoffs event={event} />
+        {checking
+          ? <p className="sq-sticker-desc" role="status">Checking the latest event details…</p>
+          : <QuietFacts event={event} onPlan={onPlan} planningBlocked={planningBlocked} />}
       </div>
       {/* H3 (Nov 26): the share box and Plan it travel together and stay in reach while the card is read. */}
-      {onPlan && <div className="sq-quiet-act">
+      {!checking && onPlan && <div className="sq-quiet-act">
         <ShareGoing eventId={event.id} planned={event.planned} />
         {event.planned
           ? <div className="sq-quiet-planned">{onRemove && <RemovePlan event={event} onRemove={onRemove} disabled={planningBlocked} />}</div>
           : <button className="sq-plan-button" type="button" disabled={planningBlocked} onClick={() => onPlan(event.id)}>Plan it</button>}
       </div>}
+    </>
+  )
+}
+
+function QuietFacts({ event, onPlan, planningBlocked }: CardProps) {
+  useOwnedEvents()
+  return (
+    <>
+      <ul className="sq-quiet-facts">
+        {shownHost(event) && <li><svg viewBox="0 0 24 24" aria-label="Host" role="img"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-5 4-7 8-7s7 2 8 7" /></svg>{event.host}</li>}
+        <li><svg viewBox="0 0 24 24" aria-label="Where" role="img"><path d="M12 22s7-7 7-12a7 7 0 1 0-14 0c0 5 7 12 7 12z" /><circle cx="12" cy="10" r="2.5" /></svg>
+          {event.location.trim() ? <a href={`#map/${encodeURIComponent(event.location.trim())}`}>{event.location}</a> : 'Place not given'}</li>
+        <GoingFact eventId={event.id} />
+        {/* Only the browser that posted this event holds its edit key (Nov 29). */}
+        {canEditEvent(event.id) && <li className="sq-edit-own"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
+          <a href={`#edit/${encodeURIComponent(event.id)}`}>{ownsEvent(event.id) ? 'Edit or delete your event' : 'Edit your event'}</a></li>}
+      </ul>
+      {/* Why it fits, almost fits or does not (Nov 28), and the part of a near miss you can make. */}
+      {!event.planned && event.fitMark && event.fitWhy && <FitWhy why={event.fitWhy} mark={event.fitMark} disabled={planningBlocked}
+        onGo={onPlan ? go => { setGoNote(event.id, { kind: go.kind, at: go.at }); onPlan(event.id) } : undefined} />}
+      {event.planned && <GoNoteRow eventId={event.id} />}
+      {event.dropIn && <p className="sq-dropin-line">{event.dropIn.line}</p>}
+      {event.description && !/Sample data for the design review/.test(event.description) && <p className="sq-sticker-desc">{event.description}</p>}
+      <EventProvenance event={event} />
+      <QuietHandoffs event={event} />
     </>
   )
 }
@@ -195,7 +202,7 @@ export function EventDetailContent({ selected, verified, onRetryDetail, onPlan, 
     <div className="sq-sticker-card sq-ticket-scroll sq-carded" key={selected.id}>
       <button type="button" className="sq-sheet-close" aria-label="Close details" onClick={onClose}>×</button>
       {!quiet && <div className="sq-card-face"><EventPicture id={selected.id} title={selected.title} location={selected.location} /></div>}
-      {verified?.status === 'loading' ? (
+      {!quiet && verified?.status === 'loading' ? (
         <div className="sq-detail-verification" role="status">
           <h2 id="sq-detail-title">{selected.title}</h2>
           <p>Checking the latest event details…</p>
@@ -213,8 +220,10 @@ export function EventDetailContent({ selected, verified, onRetryDetail, onPlan, 
             <button type="button" className="sq-text-button" onClick={onRetryDetail}>Retry event details</button>
           )}
         </div>
+      ) : quiet ? (
+        <QuietDetails event={selected} checking={verified?.status === 'loading'} onPlan={onPlan} onRemove={onRemove} planningBlocked={planningBlocked} />
       ) : (
-        <VerifiedEventDetails event={selected} onPlan={onPlan} onRemove={onRemove} planningBlocked={planningBlocked} />
+        <PlainDetails event={selected} onPlan={onPlan} onRemove={onRemove} planningBlocked={planningBlocked} />
       )}
       {extras && <div className="sq-detail-extras">{extras}</div>}
     </div>

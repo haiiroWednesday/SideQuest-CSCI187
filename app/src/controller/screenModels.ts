@@ -115,6 +115,7 @@ export type CategoryFiltersModel = {
 
 export type TagFiltersModel = { selected: string[]; options: { id: string; label: string; count: number }[] }
 export type DiscoverScreen = {
+  dates?: import('./discoverDates').DiscoverDates
   status: 'loading' | 'error' | 'empty' | 'ready'
   errorMessage: string | null
   days: (DayModel & { events: StubModel[] })[]

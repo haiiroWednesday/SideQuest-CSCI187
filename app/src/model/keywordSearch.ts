@@ -48,3 +48,15 @@ export function keywordMatches(events: readonly SearchableEvent[], query: string
     .slice(0, KEYWORD_MATCH_LIMIT)
     .map(item => item.id)
 }
+
+/** Direct lookup narrows the trail instead of ranking a few suggestions. Every
+ * term must start a word on the ticket. Never match a hidden URL or email. */
+export function ticketMatches(query: string) {
+  const words = (text: string) => fold(text).match(/[\p{L}\p{N}]+/gu) ?? []
+  const terms = [...new Set(words(query))]
+  return (event: { title: string; hostName?: string; location: string }) => {
+    if (!terms.length) return !query.trim()
+    const ticket = words([event.title, event.hostName, event.location].join(' '))
+    return terms.every(term => ticket.some(word => word.startsWith(term)))
+  }
+}

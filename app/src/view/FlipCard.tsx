@@ -9,9 +9,10 @@ export const boxOf = (el: Element): Box => { const r = el.getBoundingClientRect(
 // The design-review demo plays full motion so the team can judge it, even with Reduce Motion on.
 const reviewMotion = () => typeof document !== 'undefined' && document.documentElement.dataset.sqMotion === 'review'
 const reduced = () => !reviewMotion() && typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+const localBox = (box: Box, zoom: number): Box => ({ ...box, w: box.w / zoom, h: box.h / zoom })
 const canAnimate = (el: Element) => typeof (el as HTMLElement).animate === 'function'
 
-export function FlipCard({ mode, from, front, children, closing, onClosed, phone }: {
+export function FlipCard({ mode, from: origin, front, children, closing, onClosed, phone, reveal = false }: {
   mode: Exclude<DiscoverLayout, 'panel'>
   from: Box | null
   front: ReactNode
@@ -19,7 +20,9 @@ export function FlipCard({ mode, from, front, children, closing, onClosed, phone
   closing: boolean
   onClosed: () => void
   phone: boolean
+  reveal?: boolean
 }) {
+  const scale = useRef(1)
   const card = useRef<HTMLDivElement>(null)
   const turn = useRef<HTMLDivElement>(null)
   const frontRef = useRef<HTMLDivElement>(null)
@@ -32,12 +35,17 @@ export function FlipCard({ mode, from, front, children, closing, onClosed, phone
     const el = card.current, t = turn.current, fr = frontRef.current
     if (!el || !t || !fr) return
     const done = () => { el.classList.add('sq-flip-done'); el.getAnimations?.().forEach(a => a.cancel()); t.getAnimations?.().forEach(a => a.cancel()); fr.getAnimations?.().forEach(a => a.cancel()) }
-    if (!from || !canAnimate(el)) { done(); focusTitle(el); return }
+    if (reveal && origin && !lift) revealTicket(el, phone)
+    if (!origin || !canAnimate(el)) { done(); focusTitle(el); return }
     if (reduced()) { done(); el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }); focusTitle(el); return }
     const last = boxOf(el)
+    // Boxes use viewport pixels. Width, height and transform origins on a
+    // Compact phone use CSS pixels instead (the page is zoomed to 88%).
+    scale.current = lift || !el.offsetWidth ? 1 : last.w / el.offsetWidth || 1
+    const from = localBox(origin, scale.current)
     let growing: Promise<unknown> = Promise.resolve()
     if (!lift) {
-      // Opening mirrors closing: one motion, no page scroll, so nothing else on the page lurches.
+      // The list reserves the expanding back while the front turns.
       el.classList.add('sq-flip-running')
       if (axis === 'X') el.classList.add('sq-flip-running-x')
     }
@@ -59,13 +67,17 @@ export function FlipCard({ mode, from, front, children, closing, onClosed, phone
       ], { duration: D, easing: ease, fill: 'forwards' })
       scrim.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: D * .7, fill: 'forwards' })
     } else {
-      // Measure the open height once. Re-aiming the animation mid-flight is what made the page wobble.
-      const h = Math.max(t.offsetHeight, last.h)
+      // A pending ticket gains its details during the turn. Reveal up to
+      // a viewport, without pinning it to the shorter loading message.
+      const h = Math.max(t.offsetHeight, (reveal ? innerHeight : last.h) / scale.current)
       // Size and position are two animations, as closing already does. One animation that mixes a size with a
       // transform let Safari hold the card at its small size until the end, so on an iPhone the turned card showed
       // only its picture for a beat and then the rest jumped in.
       el.animate([{ transform: `translate(${from.x - last.x}px, ${from.y - last.y}px)` }, { transform: 'none' }], { duration: DO, easing: ease, fill: 'forwards' })
-      const grow = el.animate([{ width: `${from.w}px`, height: `${from.h}px` }, { width: `${last.w}px`, height: `${h}px` }], { duration: DO, easing: ease, fill: 'forwards' })
+      const grow = el.animate([
+        { width: `${from.w}px`, maxHeight: `${from.h}px` },
+        { width: `${last.w / scale.current}px`, maxHeight: `${h}px` },
+      ], { duration: DO, easing: ease, fill: 'forwards' })
       growing = grow.finished
     }
     // A card opened with a mouse was already tipped back by the hover hint (flip.css). The turn carries on
@@ -80,8 +92,8 @@ export function FlipCard({ mode, from, front, children, closing, onClosed, phone
   useEffect(() => {
     if (!closing) return
     const el = card.current, t = turn.current, fr = frontRef.current
-    if (!el || !t || !fr || !from || reduced() || !canAnimate(el)) { onClosed(); return }
-    const now = boxOf(el)
+    if (!el || !t || !fr || !origin || reduced() || !canAnimate(el)) { onClosed(); return }
+    const now = localBox(boxOf(el), scale.current), from = localBox(origin, scale.current)
     el.classList.remove('sq-flip-done')
     if (!lift) el.classList.add('sq-flip-running')
     if (axis === 'X' && !lift) { t.style.transformOrigin = `50% ${from.h / 2 + 14}px`; const back = t.querySelector<HTMLElement>('.sq-flip-back'); if (back) back.style.transformOrigin = `50% ${from.h / 2 + 14}px` }
@@ -141,6 +153,29 @@ export function FlipCard({ mode, from, front, children, closing, onClosed, phone
       {body}
     </div>
   )
+}
+
+export function pinnedCategoryHeight(page: Element) {
+  const filters = page.querySelector<HTMLElement>('.sq-categories')
+  return filters && getComputedStyle(filters).position === 'sticky' ? filters.getBoundingClientRect().height : 0
+}
+
+// A ticket opened near the bottom can otherwise show only its artwork and
+// Plan button. Move once, leaving room for the pinned filters and tab bar.
+// Never schedule a follow-up scroll that could fight the reader.
+function revealTicket(root: HTMLElement, phone: boolean) {
+  const page = root.closest('.sq-catalog')
+  const title = root.querySelector<HTMLElement>('#sq-detail-title')
+  if (!page || !title || !root.offsetWidth) return
+  const top = pinnedCategoryHeight(page)
+  const nav = phone ? page.querySelector('.sq-nav')?.getBoundingClientRect().height ?? 0 : 0
+  const y = root.getBoundingClientRect().top
+  const zoom = root.getBoundingClientRect().width / root.offsetWidth
+  // Measure the untransformed title, before the back face has turned upright.
+  const header = root.querySelector<HTMLElement>('.sq-quiet-top')
+  const titleBottom = y + ((header?.offsetHeight ?? 0) + title.offsetHeight + 64) * zoom
+  if (y >= top && titleBottom < innerHeight - nav - 88) return
+  window.scrollBy({ top: y - top - 4, behavior: reduced() ? 'instant' : 'smooth' })
 }
 
 function focusTitle(root: HTMLElement) {

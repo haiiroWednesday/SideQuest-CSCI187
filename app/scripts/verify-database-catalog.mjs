@@ -2,7 +2,10 @@
 // and owns the disposable database lifecycle. No browser routes are mocked.
 import { expect } from '@playwright/test'
 
-const card = (page, title) => page.getByRole('button', { name: 'View details for ' + title, exact: true })
+// Designed tickets announce time and place too. Match the entire visible title
+// so similarly named events cannot satisfy the database identity check.
+const card = (page, title, scope = page) => scope.getByRole('button', { name: 'View details for ' + title })
+  .filter({ has: page.getByText(title, { exact: true }) })
 const detail = page => page.locator('.sq-sticker-card:visible')
 
 export async function verifyDatabaseCatalog({ browser, base, admin, app, json, pass, runId, expectQuiet }) {
@@ -61,7 +64,7 @@ export async function verifyDatabaseCatalog({ browser, base, admin, app, json, p
       for (const [index, event] of [first, second].entries()) {
         console.log('CHECK: open database occurrence ' + (index + 1) + ' at ' + width + 'px')
         const row = page.locator('[data-flip-id="' + event.id + '"]')
-        const target = row.getByRole('button', { name: 'View details for ' + title, exact: true })
+        const target = card(page, title, row)
         await expect(target).toBeVisible()
         await target.click()
         const openDetail = expectQuiet ? row.locator('.sq-flip-back .sq-sticker-card') : detail(page)

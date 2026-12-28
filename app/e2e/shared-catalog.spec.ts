@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { sharedCatalogHttpFixture, SHARED_APP } from './helpers/sharedCatalog'
 import { latestPostingDate, type EventRow } from '../src/model/eventCatalog'
 import { campusDateFromToday } from '../tests/fixtures/campusDateValue'
@@ -8,6 +8,14 @@ import { campusDateFromToday } from '../tests/fixtures/campusDateValue'
 const EVENT_DATE = campusDateFromToday(30)
 // 9-10am campus time on the day before EVENT_DATE, so the event is "tomorrow".
 const PAGE_NOW = new Date(`${campusDateFromToday(29)}T17:00:00Z`)
+
+// Keep real API timers. A successful socket handshake rereads the catalog
+// and can remove Try again between finding it and clicking it. The realtime
+// suite covers those automatic reads separately.
+async function prepareManualRetry(page: Page) {
+  await page.clock.setFixedTime(PAGE_NOW)
+  await page.addInitScript(() => { Object.defineProperty(window, 'WebSocket', { value: undefined }) })
+}
 
 const ID = '11111111-1111-4111-8111-111111111111'
 const row: EventRow = { id: ID, title: 'Shared workshop', host_name: 'Art Club', description: 'A workshop in the public catalog.', location: 'Library', event_date: EVENT_DATE, start_time: '14:30:00', end_time: '15:30:00' }
@@ -64,10 +72,7 @@ test('a shared catalog read failure offers retry and never silently switches to 
     const page = await test.step('prepare isolated catalog and browser', async () => {
       await backend.attach(context)
       const page = await context.newPage()
-      // Only the calendar date is relevant here. Keep native timers for real network I/O.
-      await page.clock.setFixedTime(PAGE_NOW)
-      // Exercise manual retry without a socket open triggering its own read.
-      await page.addInitScript(() => { Object.defineProperty(window, 'WebSocket', { value: undefined }) })
+      await prepareManualRetry(page)
       await backend.failReads(true)
       return page
     })
@@ -95,7 +100,7 @@ test('failed plan lookups retain the ID, allow retry, and still allow local remo
   try {
     await backend.attach(context)
     const page = await context.newPage()
-    await page.clock.install({ time: PAGE_NOW })
+    await prepareManualRetry(page)
     await page.goto(SHARED_APP)
     await page.evaluate(id => localStorage.setItem('sidequest.planned-event-ids.v1', JSON.stringify([id])), ID)
     await backend.failReads(true)

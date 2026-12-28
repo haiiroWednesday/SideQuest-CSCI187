@@ -167,7 +167,10 @@ describe('My Schedule reads the busy time marked on its own week', () => {
     expect(link.getAttribute('href')).toBe('#discover/2030-11-09')
     // Discover is the events list now: the link lands there, and the week keeps that day open in My Schedule.
     await go('#discover/2030-11-09')
-    expect(await screen.findByRole('heading', { level: 1, name: /Events|What fits your free time/ })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Discover' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Filter by date, Nov 9' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: /View details for Brunch/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /View details for Ceramics/ })).toBeNull()
     await go('#schedule')
     expect(await screen.findByRole('button', { pressed: true, name: /^Sat\s*9/ })).toBeTruthy()
   })
