@@ -1,5 +1,7 @@
 # Competitor sources and the Mission Santa Clara concert feed
 
+December 28 follow-up. [Qlusion's source history](research/QLUSION_SOURCES.md) compares the meeting records across 20 months. [Up-To and CalEvents](research/CAMPUS_PEERS.md) traces newsletter intake and tests how many extra listings survive reconciliation.
+
 ## What the projects actually collect
 
 | Project | Evidence checked | What SideQuest can use |
